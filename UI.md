@@ -1,6 +1,6 @@
 # UI.md — UI ডিজাইন গাইড
 
-> **শেষ আপডেট:** 2026-12-02 (অ্যাডমিন ড্যাশবোর্ড v3 + Order Details প্ল্যান — মালিকের স্যাম্পল)
+> **শেষ আপডেট:** 2026-12-02 (অ্যাডমিন ড্যাশবোর্ড v3, Order Details, Orders তালিকা — মালিকের স্যাম্পল)
 > **ডিজাইন ক্যানভাস:** https://claude.ai/artifact/8a4xDszXkqvCwCDZ4T3QyC
 > **মালিকের রেফারেন্স (চূড়ান্ত স্টাইল):** [design/reference-homepage.png](design/reference-homepage.png)
 >
@@ -213,6 +213,22 @@
 
 **নিয়ম:** ডেমো অর্ডারে Send SMS / Create Shipment (আসল কুরিয়ার) বন্ধ থাকবে (আগের গার্ড)।
 
+## ৩.গ অ্যাডমিন Orders তালিকা — মালিকের স্যাম্পল অনুযায়ী (2026-12-02)
+
+> ⚠️ **মালিকের নির্দেশ:** "Order list পেজের ডিজাইন ঠিক আমার দেয়া স্যাম্পলের মতো, ১০০% মিল।"
+> **রেফারেন্স:** [design/Orders List.png](design/Orders%20List.png) (১৬৭২px)। সাইডবার/টপবার §৩.ক-এর মতো; এই পেজে টপবারে ☰ আর সার্চের লেখা "Search order, customer, phone..."।
+
+| অংশ | স্যাম্পলে যা আছে → আমাদের বাস্তবায়ন |
+|---|---|
+| **হেডার** | বামে মেরুন কার্ট আইকন + "Orders" + নিচে "Manage, track and process all customer orders"; ডানে **+ Create Order** (মেরুন আউটলাইন), **Bulk Action ⌄** (সাদা — বাছাই করা অর্ডারে: স্ট্যাটাস বদল, Pathao/Steadfast-এ পাঠানো, ইনভয়েস প্রিন্ট, এক্সপোর্ট), **Export** (সাদা, ফিল্টার অনুযায়ী CSV) |
+| **৬টা কার্ড** | Total Orders (গোলাপি, কার্ট), Confirmed (সবুজ, টিক), Processing (বেগুনি, ট্রাক), Shipped (নীল, ট্রাক), Delivered (সবুজ, গোল টিক), Cancelled (লাল, ✕) — ক্লিক করলে ওই স্ট্যাটাসের ফিল্টার |
+| **সোর্স ট্যাব** | সাদা বার: All Orders (n) [সক্রিয় = গোলাপি], Website, Landing Page, WhatsApp, Facebook, Phone, Admin — আইকন + সংখ্যা |
+| **ফিল্টার সারি** | All Dates (ক্যালেন্ডার), All Status, All Sources, All Payment, All Couriers সিলেক্ট; সার্চ "Search by Order ID, Phone, Name..."; মেরুন **Filter** বাটন |
+| **টেবিল** | গোলাপি হেডার; কলাম: ☐, Order ID (মেরুন bold), Customer (নাম + ফোন), Source পিল, Items ("2 Items"), Amount (৳), Payment (COD হলুদ পিল / bKash লোগো), Courier (লোগো + নাম / —), Order Status পিল, Date & Time (দুই লাইন), Actions (👁 ✎ 🖨 ⋮) |
+| **ফুটার** | বামে "Showing 1 – 10 of n orders"; ডানে ‹ 1 2 3 … › (সক্রিয় পেজ মেরুন) |
+
+**আগের ফিচার যা থাকছে:** স্ট্যাটাস গ্রুপ (To call = Pending+On hold, Ready to ship = Confirmed+Processing) এখন **All Status** সিলেক্টে; ⋮ মেনুতে Log call, Courier, Change status; Fraud/কল কলাম বাদ (Order Details-এ আছে)। ড্যাশবোর্ড/মেনুর লিংক `?status=` ব্যবহার করবে।
+
 ## ৪. স্ক্রিন স্ট্যাটাস
 
 | স্ক্রিন | ডিজাইন | ক্যানভাস artboard | কোড |
@@ -221,7 +237,7 @@
 | প্রোডাক্ট ডিটেইল | ✅ v2 স্টাইল (ছবি বদলানো, সাইজ, পরিমাণ, ট্যাব কাজ করে) | `Product` | ⏳ |
 | ল্যান্ডিং পেজ (মোবাইল) | ✅ v2 স্টাইল (স্টোর মেনু ছাড়া) | `Landing` | ⏳ |
 | অর্ডার ট্র্যাকিং (মোবাইল) | ✅ v2 স্টাইল | `Track` | ⏳ |
-| অ্যাডমিন অর্ডার লিস্ট | ✅ v2 স্টাইল + ফ্রড রিস্ক কলাম ও ফিল্টার | `Admin` | ⏳ |
+| অ্যাডমিন অর্ডার লিস্ট | ✅ মালিকের স্যাম্পল (§৩.গ) | `design/Orders List.png` | ✅ ১৬৭২px-এ মিলিয়ে দেখা |
 | হোমপেজ (মোবাইল) | ⏳ | — | ⏳ |
 | ক্যাটাগরি/লিস্টিং | ⏳ | — | ⏳ |
 | কার্ট + চেকআউট | ⏳ | — | ⏳ |

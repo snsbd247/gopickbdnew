@@ -34,6 +34,12 @@
 
 ## লগ
 
+### 2026-12-02 — অ্যাডমিন Orders তালিকা (মালিকের স্যাম্পল, UI.md §৩.গ)
+- কাস্টম ListOrders view: হেডার (আইকন, শিরোনাম, সাবটাইটেল; Create Order, Bulk Action ⌄ — বাছাই করা অর্ডারে স্ট্যাটাস/Pathao/Steadfast/ইনভয়েস/Assign/Export, Export), ৬টা রঙিন স্ট্যাটাস কার্ড (ক্লিকে ফিল্টার), সোর্স ট্যাব (Admin সহ, সংখ্যাসহ), ফিল্টার সারি (তারিখ, স্ট্যাটাস — To call/Ready to ship গ্রুপসহ, সোর্স, পেমেন্ট, কুরিয়ার, সার্চ + Filter বাটন; URL-এ থাকে)।
+- টেবিল স্যাম্পলের কলামে: Order ID, Customer, Source পিল, Items, Amount (৳ বাংলাদেশি কমা), Payment (COD/bKash), Courier, Order Status, Date & Time, 👁 ✎ 🖨 ⋮; পেজিনেশন "Showing 1 – 10 of n orders", মেরুন সক্রিয় পেজ।
+- ড্যাশবোর্ড/মেনুর লিংক এখন `?status=` (to_call, ready, returned)।
+- টেস্ট: `OrderListPageTest` (৩); পুরনো `AdminOrderTest` নতুন ফিল্টারে আপডেট — মোট ১২৮টা পাস।
+
 ### 2026-12-02 — অ্যাডমিন Order Details (মালিকের স্যাম্পল, UI.md §৩.খ)
 - কাস্টম ViewOrder পেজ: হেডারে Print Invoice, **Print Packing Slip** (নতুন, দাম ছাড়া), Edit Order, Update Status ড্রপডাউন; গোলাপি অর্ডার কার্ড (কপি বাটন, সোর্স পিল, স্ট্যাটাস সিলেক্ট), ৬ ধাপের স্টেপার, কাস্টমার (WhatsApp/কল, Returning/New), ঠিকানা (District/Upazila/Area), আইটেম + মোট (Grand Total বক্স) আর Remarks পাশাপাশি, Order Summary, Actions (Mark as পরের ধাপ, Create Shipment, Add Note, Send WhatsApp, Send SMS, Cancel), Order Timeline; নিচে Fraud/কনফার্মেশন কল/বিকাশ কার্ড।
 - টপবারে এই পেজে ☰ (স্যাম্পল অনুযায়ী)।

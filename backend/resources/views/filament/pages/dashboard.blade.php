@@ -149,17 +149,17 @@
                     <a class="q1" href="{{ ProductResource::getUrl('create') }}"><x-filament::icon icon="heroicon-o-cube" />Add Product</a>
                     <a class="q2" href="{{ LandingPageResource::getUrl('create') }}"><x-filament::icon icon="heroicon-o-square-3-stack-3d" />Create LP</a>
                     <a class="q3" href="{{ OrderResource::getUrl('create') }}"><x-filament::icon icon="heroicon-o-shopping-cart" />New Order</a>
-                    <a class="q4" href="{{ $ordersUrl }}?activeTab=confirmed"><x-filament::icon icon="heroicon-o-truck" />Bulk Courier</a>
+                    <a class="q4" href="{{ $ordersUrl }}?status=ready"><x-filament::icon icon="heroicon-o-truck" />Bulk Courier</a>
                 </div>
             </div>
             <div class="nr-card nr-card-tinted">
                 <div class="nr-card-head"><h3>To Do List</h3></div>
                 <div class="nr-todo">
                     @foreach ([
-                        ['Pending Orders', $todo['pending'], $ordersUrl.'?activeTab=to_call'],
-                        ['Ready to Ship', $todo['ready'], $ordersUrl.'?activeTab=confirmed'],
+                        ['Pending Orders', $todo['pending'], $ordersUrl.'?status=to_call'],
+                        ['Ready to Ship', $todo['ready'], $ordersUrl.'?status=ready'],
                         ['Low Stock Products', $todo['low'], StockLevels::getUrl().'?low=1'],
-                        ['Return Requests', $todo['returns'], $ordersUrl.'?activeTab=closed'],
+                        ['Return Requests', $todo['returns'], $ordersUrl.'?status=returned'],
                     ] as $i => [$text, $count, $url])
                         <a href="{{ $url }}">
                             <span class="box {{ $i === 0 ? 'on' : '' }}">@if ($i === 0)<x-filament::icon icon="heroicon-m-check" />@endif</span>

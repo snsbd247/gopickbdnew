@@ -48,9 +48,9 @@ class AdminOrderTest extends TestCase
         $this->actingAs($this->staff);
         Livewire::test(ListOrders::class)
             ->assertCanSeeTableRecords([$web, $lp])
-            ->assertSee('Landing page')
+            ->assertSee('Landing Page')
             ->assertSee('Website')
-            ->filterTable('source', [Order::SOURCE_LANDING])
+            ->set('source', Order::SOURCE_LANDING)
             ->assertCanSeeTableRecords([$lp])
             ->assertCanNotSeeTableRecords([$web]);
     }

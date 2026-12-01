@@ -4,43 +4,183 @@ namespace App\Filament\Resources\OrderResource\Pages;
 
 use App\Filament\Resources\OrderResource;
 use App\Models\Order;
+use App\Services\Report\OrderCsvExporter;
+use Filament\Actions;
 use Filament\Resources\Components\Tab;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Database\Eloquent\Builder;
+use Livewire\Attributes\Url;
 
+/** Orders তালিকা — মালিকের স্যাম্পল (design/Orders List.png, UI.md §৩.গ) */
 class ListOrders extends ListRecords
 {
     protected static string $resource = OrderResource::class;
+    protected static string $view = 'filament.resources.order-resource.pages.list-orders';
 
-    protected function getHeaderActions(): array
+    /** All Status সিলেক্টের অপশন (গ্রুপসহ) */
+    public const STATUS_OPTIONS = [
+        'to_call' => 'To call (Pending + On hold)',
+        Order::PENDING => 'Pending',
+        Order::ON_HOLD => 'On hold',
+        Order::CONFIRMED => 'Confirmed',
+        Order::PROCESSING => 'Processing',
+        'ready' => 'Ready to ship',
+        Order::SHIPPED => 'Shipped',
+        Order::DELIVERED => 'Delivered',
+        Order::RETURNED => 'Returned',
+        Order::CANCELLED => 'Cancelled',
+    ];
+    public const DATE_OPTIONS = ['today' => 'Today', 'yesterday' => 'Yesterday', '7d' => 'Last 7 days', '30d' => 'Last 30 days', 'month' => 'This month', 'last_month' => 'Last month'];
+    public const PAYMENT_OPTIONS = ['cod' => 'COD', 'bkash' => 'bKash', 'paid' => 'Paid', 'unpaid' => 'Unpaid'];
+    public const COURIER_OPTIONS = ['pathao' => 'Pathao', 'steadfast' => 'Steadfast', 'manual' => 'Other courier', 'none' => 'Not assigned'];
+
+    #[Url]
+    public ?string $status = null;
+    #[Url]
+    public ?string $date = null;
+    #[Url]
+    public ?string $source = null;
+    #[Url]
+    public ?string $payment = null;
+    #[Url]
+    public ?string $courier = null;
+    #[Url(as: 'q')]
+    public ?string $search = null;
+
+    public function getHeading(): string
     {
+        return ''; // শিরোনাম view-এ
+    }
+
+    public function getBreadcrumbs(): array
+    {
+        return [];
+    }
+
+    public function updated(string $property): void
+    {
+        if (in_array($property, ['status', 'date', 'source', 'payment', 'courier'], true)) {
+            $this->resetPage();
+        }
+    }
+
+    public function applyFilters(): void
+    {
+        $this->resetPage();
+    }
+
+    public function setStatusFilter(?string $status): void
+    {
+        $this->status = $status;
+        $this->resetPage();
+    }
+
+    public function table(\Filament\Tables\Table $table): \Filament\Tables\Table
+    {
+        return OrderResource::table($table)
+            ->modifyQueryUsing(fn (Builder $query) => $this->applyBar(OrderResource::baseQuery($query)));
+    }
+
+    /** ফিল্টার সারি → কোয়েরি */
+    public function applyBar(Builder $q): Builder
+    {
+        $statuses = match ($this->status) {
+            'to_call' => [Order::PENDING, Order::ON_HOLD],
+            'ready' => [Order::CONFIRMED, Order::PROCESSING],
+            Order::DELIVERED => [Order::DELIVERED, Order::PARTIAL_DELIVERED],
+            null, '' => null,
+            default => array_key_exists($this->status, Order::STATUSES) ? [$this->status] : null,
+        };
+        $q->when($statuses, fn ($q) => $q->whereIn('orders.status', $statuses));
+        $q->when($this->source && array_key_exists($this->source, Order::SOURCES), fn ($q) => $q->where('orders.source', $this->source));
+        match ($this->payment) {
+            'cod', 'bkash' => $q->where('payment_method', $this->payment),
+            'paid' => $q->where('payment_status', 'paid'),
+            'unpaid' => $q->where('payment_status', '!=', 'paid'),
+            default => null,
+        };
+        match ($this->courier) {
+            'pathao', 'steadfast', 'manual' => $q->whereHas('latestShipment', fn ($s) => $s->where('courier', $this->courier)),
+            'none' => $q->doesntHave('shipments'),
+            default => null,
+        };
+        $now = now();
+        [$from, $to] = match ($this->date) {
+            'today' => [$now->copy()->startOfDay(), $now->copy()->endOfDay()],
+            'yesterday' => [$now->copy()->subDay()->startOfDay(), $now->copy()->subDay()->endOfDay()],
+            '7d' => [$now->copy()->subDays(6)->startOfDay(), $now->copy()->endOfDay()],
+            '30d' => [$now->copy()->subDays(29)->startOfDay(), $now->copy()->endOfDay()],
+            'month' => [$now->copy()->startOfMonth(), $now->copy()->endOfDay()],
+            'last_month' => [$now->copy()->subMonthNoOverflow()->startOfMonth(), $now->copy()->subMonthNoOverflow()->endOfMonth()],
+            default => [null, null],
+        };
+        $q->when($from, fn ($q) => $q->whereBetween('orders.created_at', [$from, $to]));
+        if ($term = trim((string) $this->search)) {
+            $like = '%'.str_replace(['%', '_'], ['\%', '\_'], ltrim($term, '#')).'%';
+            $q->where(fn ($w) => $w->where('order_no', 'like', $like)->orWhere('phone', 'like', $like)->orWhere('name', 'like', $like));
+        }
+
+        return $q;
+    }
+
+    /** কার্ডের সংখ্যা (সব অর্ডার) */
+    public function statusCounts(): array
+    {
+        $c = Order::query()->selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status');
+
         return [
-            \Filament\Actions\CreateAction::make()->label('New manual order (WhatsApp / FB / Phone)')->icon('heroicon-o-plus'),
-            // বর্তমান ট্যাব, ফিল্টার আর সার্চ অনুযায়ী সব অর্ডার (শুধু ম্যানেজার/সুপার অ্যাডমিন — কাস্টমারের ফোন নম্বর থাকে)
-            \Filament\Actions\Action::make('exportCsv')->label('Export CSV')->icon('heroicon-o-arrow-down-tray')->color('gray')
-                ->visible(fn () => (bool) auth()->user()?->canManageCatalog())
-                ->action(fn () => app(\App\Services\Report\OrderCsvExporter::class)
-                    ->download($this->getFilteredTableQuery(), 'orders-'.now()->format('Ymd-His').'.csv')),
+            'total' => (int) $c->sum(),
+            'confirmed' => (int) ($c[Order::CONFIRMED] ?? 0),
+            'processing' => (int) ($c[Order::PROCESSING] ?? 0),
+            'shipped' => (int) ($c[Order::SHIPPED] ?? 0),
+            'delivered' => (int) (($c[Order::DELIVERED] ?? 0) + ($c[Order::PARTIAL_DELIVERED] ?? 0)),
+            'cancelled' => (int) ($c[Order::CANCELLED] ?? 0),
         ];
     }
 
-    /** স্ট্যাটাস অনুযায়ী ট্যাব (গণনাসহ) */
     public function getTabs(): array
     {
-        $counts = Order::query()->selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status');
-        $tab = fn (string $label, array $statuses) => Tab::make($label)
-            ->badge((int) collect($statuses)->sum(fn ($s) => $counts[$s] ?? 0) ?: null)
-            ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('status', $statuses));
+        $counts = Order::query()->selectRaw('source, count(*) as c')->groupBy('source')->pluck('c', 'source');
+        $tab = fn (string $source, string $label, string $icon) => Tab::make($label.' ('.number_format((int) ($counts[$source] ?? 0)).')')
+            ->icon($icon)->modifyQueryUsing(fn (Builder $query) => $query->where('orders.source', $source));
 
         return [
-            'all' => Tab::make('All'),
-            'to_call' => $tab('To call', [Order::PENDING, Order::ON_HOLD])->icon('heroicon-o-phone'),
-            'pending' => $tab('Pending', [Order::PENDING]),
-            'on_hold' => $tab('On hold', [Order::ON_HOLD]),
-            'confirmed' => $tab('Confirmed', [Order::CONFIRMED, Order::PROCESSING]),
-            'shipped' => $tab('Shipped', [Order::SHIPPED]),
-            'delivered' => $tab('Delivered', [Order::DELIVERED, Order::PARTIAL_DELIVERED]),
-            'closed' => $tab('Cancelled / Returned', [Order::CANCELLED, Order::RETURNED]),
+            'all' => Tab::make('All Orders ('.number_format((int) $counts->sum()).')')->icon('heroicon-o-shopping-cart'),
+            Order::SOURCE_WEBSITE => $tab(Order::SOURCE_WEBSITE, 'Website', 'heroicon-o-computer-desktop'),
+            Order::SOURCE_LANDING => $tab(Order::SOURCE_LANDING, 'Landing Page', 'heroicon-o-square-3-stack-3d'),
+            Order::SOURCE_WHATSAPP => $tab(Order::SOURCE_WHATSAPP, 'WhatsApp', 'heroicon-o-chat-bubble-oval-left-ellipsis'),
+            Order::SOURCE_FACEBOOK => $tab(Order::SOURCE_FACEBOOK, 'Facebook', 'heroicon-o-hand-thumb-up'),
+            Order::SOURCE_PHONE => $tab(Order::SOURCE_PHONE, 'Phone', 'heroicon-o-phone'),
+            Order::SOURCE_ADMIN => $tab(Order::SOURCE_ADMIN, 'Admin', 'heroicon-o-user'),
         ];
+    }
+
+    /** হেডারের Bulk Action ড্রপডাউন (টেবিলের bulk action-এ যায়) */
+    public function bulkMenu(): array
+    {
+        $canExport = (bool) auth()->user()?->canManageCatalog();
+
+        return array_values(array_filter([
+            ['bulkStatus', 'Change status', 'heroicon-o-arrow-path'],
+            ['bulk_pathao', 'Send to Pathao', 'heroicon-o-truck'],
+            ['bulk_steadfast', 'Send to Steadfast', 'heroicon-o-truck'],
+            ['printInvoices', 'Print invoices', 'heroicon-o-printer'],
+            ['assignMe', 'Assign to me', 'heroicon-o-user'],
+            $canExport ? ['exportCsv', 'Export selected (CSV)', 'heroicon-o-arrow-down-tray'] : null,
+        ]));
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return []; // হেডার view-এ (Create Order · Bulk Action · Export — স্যাম্পলের ক্রমে)
+    }
+
+    /** Export: ফিল্টার/ট্যাব/সার্চ অনুযায়ী সব অর্ডার (শুধু ম্যানেজার/সুপার অ্যাডমিন — কাস্টমারের ফোন থাকে) */
+    public function exportCsvAction(): Actions\Action
+    {
+        return Actions\Action::make('exportCsv')->label('Export')
+            ->visible(fn () => (bool) auth()->user()?->canManageCatalog())
+            ->action(fn () => app(OrderCsvExporter::class)
+                ->download($this->getFilteredTableQuery(), 'orders-'.now()->format('Ymd-His').'.csv'));
     }
 }

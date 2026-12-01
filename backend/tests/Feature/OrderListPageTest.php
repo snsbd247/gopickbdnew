@@ -1,0 +1,98 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Resources\OrderResource\Pages\ListOrders;
+use App\Models\DeliveryZone;
+use App\Models\Order;
+use App\Models\Product;
+use App\Models\Shipment;
+use App\Models\User;
+use App\Services\Order\OrderService;
+use Database\Seeders\RolesSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+/** Orders তালিকা — মালিকের স্যাম্পল (UI.md §৩.গ) */
+class OrderListPageTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private DeliveryZone $zone;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(RolesSeeder::class);
+        $this->zone = DeliveryZone::create(['name' => ['en' => 'Dhaka'], 'area_type' => 'inside_dhaka', 'charge' => 60, 'is_active' => true]);
+        $u = User::factory()->create(['type' => User::TYPE_ADMIN]);
+        $u->assignRole(User::ROLE_SUPER_ADMIN);
+        $this->actingAs($u);
+    }
+
+    private function order(string $source, string $phone, string $status = Order::PENDING, array $extra = []): Order
+    {
+        $o = app(OrderService::class)->place([
+            'name' => 'তানিয়া আক্তার', 'phone' => $phone, 'address' => 'House 4, Road 8, Banani, Dhaka',
+            'delivery_zone_id' => $this->zone->id, 'items' => [['product_id' => Product::factory()->create(['price' => 990])->id, 'qty' => 2]],
+        ], $source);
+        $o->forceFill(['status' => $status] + $extra)->save();
+
+        return $o->fresh();
+    }
+
+    public function test_page_matches_sample_sections(): void
+    {
+        $this->order(Order::SOURCE_WEBSITE, '01911000001', Order::CONFIRMED);
+        $this->order(Order::SOURCE_ADMIN, '01911000002', Order::CANCELLED);
+
+        Livewire::test(ListOrders::class)
+            ->assertSee(['Orders', 'Manage, track and process all customer orders', 'Create Order', 'Bulk Action', 'Export'])
+            ->assertSee(['Total Orders', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'])
+            ->assertSee(['All Orders (2)', 'Website (1)', 'Landing Page (0)', 'WhatsApp (0)', 'Facebook (0)', 'Phone (0)', 'Admin (1)'])
+            ->assertSee(['All Dates', 'All Status', 'All Sources', 'All Payment', 'All Couriers', 'Search by Order ID, Phone, Name...', 'Filter'])
+            ->assertSee(['Order ID', 'Customer', 'Source', 'Items', 'Amount', 'Payment', 'Courier', 'Order Status', 'Date &amp; Time'], false)
+            ->assertSee(['তানিয়া আক্তার', '1 Item', '৳ 2,040', 'COD']);
+    }
+
+    public function test_filter_bar_status_groups_source_payment_courier_date_and_search(): void
+    {
+        $pending = $this->order(Order::SOURCE_WEBSITE, '01911000011');
+        $hold = $this->order(Order::SOURCE_FACEBOOK, '01911000012', Order::ON_HOLD);
+        $confirmed = $this->order(Order::SOURCE_LANDING, '01911000013', Order::CONFIRMED, ['payment_method' => 'bkash', 'payment_status' => 'paid']);
+        $shipped = $this->order(Order::SOURCE_PHONE, '01911000014', Order::SHIPPED);
+        Shipment::create(['order_id' => $shipped->id, 'courier' => 'steadfast', 'cod_amount' => 0, 'sent_at' => now()]);
+        $old = $this->order(Order::SOURCE_WEBSITE, '01911000015', Order::DELIVERED);
+        $old->forceFill(['created_at' => now()->subDays(40)])->save();
+
+        $page = fn () => Livewire::test(ListOrders::class);
+
+        $page()->set('status', 'to_call')->assertCanSeeTableRecords([$pending, $hold])->assertCanNotSeeTableRecords([$confirmed, $shipped]);
+        $page()->set('status', 'ready')->assertCanSeeTableRecords([$confirmed])->assertCanNotSeeTableRecords([$pending]);
+        $page()->set('source', Order::SOURCE_PHONE)->assertCanSeeTableRecords([$shipped])->assertCanNotSeeTableRecords([$pending]);
+        $page()->set('payment', 'bkash')->assertCanSeeTableRecords([$confirmed])->assertCanNotSeeTableRecords([$pending]);
+        $page()->set('courier', 'steadfast')->assertCanSeeTableRecords([$shipped])->assertCanNotSeeTableRecords([$confirmed]);
+        $page()->set('courier', 'none')->assertCanSeeTableRecords([$pending])->assertCanNotSeeTableRecords([$shipped]);
+        $page()->set('date', '7d')->assertCanSeeTableRecords([$pending])->assertCanNotSeeTableRecords([$old]);
+        $page()->set('search', '01911000013')->call('applyFilters')->assertCanSeeTableRecords([$confirmed])->assertCanNotSeeTableRecords([$pending]);
+        $page()->set('search', '#'.$hold->order_no)->call('applyFilters')->assertCanSeeTableRecords([$hold])->assertCanNotSeeTableRecords([$pending]);
+        $page()->call('setStatusFilter', Order::SHIPPED)->assertSet('status', Order::SHIPPED)->assertCanSeeTableRecords([$shipped])->assertCanNotSeeTableRecords([$pending]);
+
+        // সোর্স ট্যাব
+        $page()->set('activeTab', Order::SOURCE_FACEBOOK)->assertCanSeeTableRecords([$hold])->assertCanNotSeeTableRecords([$pending]);
+    }
+
+    public function test_bulk_status_change_and_filtered_export(): void
+    {
+        $a = $this->order(Order::SOURCE_WEBSITE, '01911000021');
+        $b = $this->order(Order::SOURCE_WEBSITE, '01911000022');
+
+        Livewire::test(ListOrders::class)
+            ->callTableBulkAction('bulkStatus', [$a, $b], ['status' => Order::CONFIRMED])
+            ->assertHasNoTableBulkActionErrors();
+        $this->assertSame([Order::CONFIRMED, Order::CONFIRMED], [$a->fresh()->status, $b->fresh()->status]);
+
+        Livewire::test(ListOrders::class)->set('status', Order::CONFIRMED)->callAction('exportCsv')->assertFileDownloaded();
+    }
+}

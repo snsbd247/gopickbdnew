@@ -66,7 +66,7 @@ class AdminNavigation
             ]),
             NavigationGroup::make('Couriers')->icon('heroicon-o-truck')->collapsed()->items([
                 self::res(Resources\ShipmentResource::class, 'Shipments'),
-                self::res(Resources\OrderResource::class, 'Ready to ship', url: Resources\OrderResource::getUrl().'?activeTab=confirmed'),
+                self::res(Resources\OrderResource::class, 'Ready to ship', url: Resources\OrderResource::getUrl().'?status=ready'),
             ]),
             NavigationGroup::make('Payments')->icon('heroicon-o-credit-card')->collapsed()->items([
                 self::res(Resources\PaymentResource::class, 'bKash payments'),
@@ -116,7 +116,7 @@ class AdminNavigation
             }
         }
         // Order Details স্যাম্পল: টপবারে শিরোনামের বদলে ☰
-        if (in_array(Resources\OrderResource\Pages\ViewOrder::class, $scopes, true)) {
+        if (array_intersect([Resources\OrderResource\Pages\ViewOrder::class, Resources\OrderResource\Pages\ListOrders::class], $scopes)) {
             return [null, 'heroicon-o-bars-3'];
         }
         foreach ($scopes as $scope) {

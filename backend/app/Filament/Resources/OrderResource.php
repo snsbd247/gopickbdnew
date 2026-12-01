@@ -18,6 +18,7 @@ use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\HtmlString;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -85,70 +86,84 @@ class OrderResource extends Resource
         ]);
     }
 
+    /** তালিকার কোয়েরিতে যা লাগে (eager load) */
+    public static function baseQuery(Builder $query): Builder
+    {
+        return $query->withCount('items')->with(['landingPage:id,slug', 'latestShipment']);
+    }
+
+    /** UI.md §৩.গ — স্যাম্পলের পিল/লোগো (HTML, e() দিয়ে নিরাপদ) */
+    public static function sourcePill(string $source): HtmlString
+    {
+        $label = match ($source) { Order::SOURCE_LANDING => 'Landing Page', Order::SOURCE_PHONE => 'Phone', default => Order::SOURCES[$source] ?? $source };
+
+        return new HtmlString('<span class="nr-pill src-'.e($source).'">'.e($label).'</span>');
+    }
+
+    public static function statusPill(Order $r): HtmlString
+    {
+        return new HtmlString('<span class="nr-pill st-'.e($r->status).'">'.e(Order::STATUSES[$r->status] ?? $r->status).'</span>');
+    }
+
+    public static function paymentHtml(Order $r): HtmlString
+    {
+        if ($r->payment_method === 'bkash') {
+            return new HtmlString('<span class="nr-bkash">bKash<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M1 1 L11 4 L6 6 L8 11 Z" fill="#E2136E"/></svg></span>');
+        }
+
+        return new HtmlString('<span class="nr-pill nr-pill-cod">COD</span>');
+    }
+
+    public static function courierHtml(Order $r): HtmlString
+    {
+        $s = $r->latestShipment;
+        if (! $s) {
+            return new HtmlString('<span class="nr-dash-empty">—</span>');
+        }
+        $name = $s->courier === 'manual' ? preg_replace('/\s*\(demo\)/i', '', $s->courier_name ?: 'Courier') : ucfirst($s->courier);
+        $bg = str_contains(strtolower($name), 'steadfast') ? '#1F6FEB' : '#1C1A1F';
+
+        return new HtmlString('<span class="nr-courier"><i style="background:'.$bg.'">'.e(strtoupper(substr($name, 0, 1))).'</i>'.e($name).'</span>');
+    }
+
     public static function table(Table $table): Table
     {
         return $table
             ->defaultSort('created_at', 'desc')
-            ->modifyQueryUsing(fn (Builder $query) => $query->withCount('items')->with(['landingPage:id,slug', 'lastCall', 'assignee:id,name', 'fraudCheck:id,success_ratio', 'latestShipment']))
+            ->modifyQueryUsing(fn (Builder $query) => static::baseQuery($query))
+            ->paginated([10, 25, 50, 100])->defaultPaginationPageOption(10)
             ->columns([
-                Tables\Columns\TextColumn::make('order_no')->label('Order')->searchable()->copyable()->weight('bold')
-                    ->description(fn (Order $r) => $r->created_at?->format('d M, h:i A')),
-                Tables\Columns\TextColumn::make('source')->badge()
-                    ->formatStateUsing(fn ($state) => OrderBadges::sourceLabel($state))
-                    ->color(fn ($state) => OrderBadges::sourceColor($state))
-                    ->description(fn (Order $r) => $r->landingPage ? '/lp/'.$r->landingPage->slug : null),
+                Tables\Columns\TextColumn::make('order_no')->label('Order ID')->searchable()->sortable()
+                    ->formatStateUsing(fn ($state) => '#'.$state)->extraAttributes(['class' => 'nr-col-id']),
                 Tables\Columns\TextColumn::make('name')->label('Customer')->searchable(['name', 'phone'])
-                    ->description(fn (Order $r) => $r->phone),
-                Tables\Columns\TextColumn::make('risk_level')->label('Fraud')->badge()->placeholder('—')
-                    ->formatStateUsing(fn ($state, Order $r) => CourierActions::riskLabel($r))
-                    ->color(fn ($state) => CourierActions::riskColor($state))
-                    ->tooltip('ডেলিভারি সাকসেস (Pathao + এই সাইটের হিস্ট্রি)'),
-                Tables\Columns\TextColumn::make('items_count')->label('Items')->alignCenter()->toggleable(isToggledHiddenByDefault: true),
-                Tables\Columns\TextColumn::make('total')->money('BDT')->sortable(),
-                Tables\Columns\TextColumn::make('payment_method')->label('Payment')->badge()
-                    ->formatStateUsing(fn ($state) => strtoupper($state))
-                    ->color(fn (Order $r) => $r->payment_status === 'paid' ? 'success' : ($r->payment_status === 'partial' ? 'info' : 'gray'))
-                    ->description(fn (Order $r) => $r->payment_status !== 'unpaid' ? $r->payment_status : ($r->requires_advance ? 'advance due' : null)),
-                Tables\Columns\TextColumn::make('status')->badge()
-                    ->formatStateUsing(fn ($state) => OrderBadges::statusLabel($state))
-                    ->color(fn ($state) => OrderBadges::statusColor($state)),
-                Tables\Columns\TextColumn::make('latestShipment.tracking_code')->label('Courier')->placeholder('—')
-                    ->description(fn (Order $r) => $r->latestShipment?->courierLabel())
-                    ->url(fn (Order $r) => $r->latestShipment?->tracking_url, true)->toggleable(),
-                Tables\Columns\TextColumn::make('lastCall.result')->label('Last call')->badge()->placeholder('—')
-                    ->formatStateUsing(fn ($state) => OrderCall::RESULTS[$state] ?? $state)
-                    ->color(fn ($state) => match ($state) { 'confirmed' => 'success', 'cancelled', 'wrong_number' => 'danger', null => 'gray', default => 'warning' })
-                    ->description(fn (Order $r) => $r->assignee?->name)
-                    ->toggleable(),
-                Tables\Columns\IconColumn::make('is_duplicate_suspect')->label('Dup?')->boolean()
-                    ->trueIcon('heroicon-o-exclamation-triangle')->trueColor('danger')->falseIcon('')
-                    ->tooltip('একই নম্বর থেকে ৬ ঘণ্টার মধ্যে আগে অর্ডার আছে'),
-            ])
-            ->filters([
-                Tables\Filters\SelectFilter::make('source')->multiple()->options(Order::SOURCES),
-                Tables\Filters\SelectFilter::make('status')->multiple()->options(Order::STATUSES),
-                Tables\Filters\SelectFilter::make('landing_page_id')->label('Landing page')
-                    ->relationship('landingPage', 'slug')->searchable()->preload(),
-                Tables\Filters\SelectFilter::make('risk_level')->label('Fraud risk')->multiple()->options(FraudCheck::LEVELS),
-                Tables\Filters\SelectFilter::make('payment_method')->options(['cod' => 'COD', 'bkash' => 'bKash']),
-                Tables\Filters\TernaryFilter::make('is_duplicate_suspect')->label('Duplicate suspect'),
-                Tables\Filters\Filter::make('mine')->label('Assigned to me')
-                    ->query(fn (Builder $query) => $query->where('assigned_to', auth()->id())),
-                Tables\Filters\Filter::make('created_at')->form([
-                    Forms\Components\DatePicker::make('from'),
-                    Forms\Components\DatePicker::make('until'),
-                ])->query(fn (Builder $query, array $data) => $query
-                    ->when($data['from'] ?? null, fn ($q, $d) => $q->whereDate('created_at', '>=', $d))
-                    ->when($data['until'] ?? null, fn ($q, $d) => $q->whereDate('created_at', '<=', $d))),
+                    ->description(fn (Order $r) => $r->phone)->extraAttributes(['class' => 'nr-col-cust']),
+                Tables\Columns\TextColumn::make('source')->html()->alignCenter()
+                    ->formatStateUsing(fn ($state) => static::sourcePill((string) $state)),
+                Tables\Columns\TextColumn::make('items_count')->label('Items')
+                    ->formatStateUsing(fn ($state) => $state.' '.((int) $state === 1 ? 'Item' : 'Items')),
+                Tables\Columns\TextColumn::make('total')->label('Amount')->sortable()
+                    ->formatStateUsing(fn ($state) => '৳ '.\App\Services\Report\DashboardData::bdt((float) $state))->extraAttributes(['class' => 'nr-col-amt']),
+                Tables\Columns\TextColumn::make('payment_method')->label('Payment')->html()->alignCenter()
+                    ->state(fn (Order $r) => static::paymentHtml($r)),
+                Tables\Columns\TextColumn::make('courier')->label('Courier')->html()
+                    ->state(fn (Order $r) => static::courierHtml($r)),
+                Tables\Columns\TextColumn::make('status')->label('Order Status')->html()->alignCenter()
+                    ->state(fn (Order $r) => static::statusPill($r)),
+                Tables\Columns\TextColumn::make('created_at')->label('Date & Time')->sortable()->html()
+                    ->formatStateUsing(fn ($state, Order $r) => new HtmlString(e($r->created_at->format('M j, Y')).'<span class="nr-sub-line">'.e($r->created_at->format('h:i A')).'</span>')),
             ])
             ->actions([
-                Tables\Actions\ViewAction::make(),
-                LogCallAction::table(),
-                CourierActions::sendTable(),
-                ChangeStatusAction::table(),
-                Tables\Actions\Action::make('invoice')->icon('heroicon-o-printer')->color('gray')
+                Tables\Actions\ViewAction::make()->iconButton()->icon('heroicon-o-eye')->color('gray')->tooltip('View'),
+                Tables\Actions\EditAction::make()->iconButton()->icon('heroicon-o-pencil')->color('gray')->tooltip('Edit')
+                    ->disabled(fn (Order $record) => ! in_array($record->status, self::EDITABLE_STATUSES, true)),
+                Tables\Actions\Action::make('invoice')->iconButton()->icon('heroicon-o-printer')->color('gray')->tooltip('Print invoice')
                     ->url(fn (Order $r) => route('admin.invoices', ['ids' => $r->id]))->openUrlInNewTab(),
-            ])
+                Tables\Actions\ActionGroup::make([
+                    LogCallAction::table(),
+                    CourierActions::sendTable(),
+                    ChangeStatusAction::table(),
+                ])->icon('heroicon-m-ellipsis-vertical')->color('gray')->tooltip('More'),
+            ], position: Tables\Enums\ActionsPosition::AfterColumns)
             ->bulkActions([
                 ChangeStatusAction::bulk(),
                 Tables\Actions\BulkAction::make('exportCsv')->label('Export CSV')->icon('heroicon-o-arrow-down-tray')
