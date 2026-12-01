@@ -164,6 +164,12 @@ class Order extends Model
     }
 
     /** থ্যাংক-ইউ পেজের জন্য সই করা টোকেন (অর্ডার নম্বর অনুমান করে অন্যের অর্ডার দেখা যাবে না) */
+    /** ডেমো ডাটা (demo:purge মুছবে) — এতে কোনো মেসেজ, কুরিয়ার API বা Facebook ইভেন্ট যায় না */
+    public function isDemo(): bool
+    {
+        return DemoRecord::has($this);
+    }
+
     public function publicToken(): string
     {
         return substr(hash_hmac('sha256', $this->order_no.'|'.$this->phone, (string) config('app.key')), 0, 32);

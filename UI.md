@@ -1,6 +1,6 @@
 # UI.md — UI ডিজাইন গাইড
 
-> **শেষ আপডেট:** 2026-12-01 (অ্যাডমিন ড্যাশবোর্ড ও Reports পেজ — ফেজ ৭)
+> **শেষ আপডেট:** 2026-12-02 (অ্যাডমিন ড্যাশবোর্ড v3 প্ল্যান — মালিকের স্যাম্পল)
 > **ডিজাইন ক্যানভাস:** https://claude.ai/artifact/8a4xDszXkqvCwCDZ4T3QyC
 > **মালিকের রেফারেন্স (চূড়ান্ত স্টাইল):** [design/reference-homepage.png](design/reference-homepage.png)
 >
@@ -143,6 +143,54 @@
   - প্রোডাক্ট গ্রিড ২ কলামে।
   - প্রোডাক্ট ডিটেইলে নিচে "এখনই কিনুন" বার sticky থাকবে।
 
+## ৩.ক অ্যাডমিন ড্যাশবোর্ড — মালিকের স্যাম্পল অনুযায়ী (v3, 2026-12-02)
+
+> ⚠️ **মালিকের নির্দেশ:** "ড্যাশবোর্ডের ডিজাইন ঠিক আমার দেয়া স্যাম্পলের মতো করবেন, ১০০% যেন মিল থাকে।"
+> স্যাম্পল ছবি চ্যাটে দেয়া হয়েছে; `design/admin-dashboard-reference.png` নামে রাখা হবে (মালিক ফাইলটা design ফোল্ডারে দিলে)।
+> বাস্তবায়ন: Filament প্যানেলের কাস্টম থিম (CSS) + কাস্টম Dashboard পেজ ও উইজেট। ডাটা আসল (ডেমো/লাইভ DB থেকে), কিছুই হার্ডকোড নয়।
+
+### লেআউট (ডেস্কটপ ১৬৭০px চওড়া স্যাম্পল)
+| অংশ | স্যাম্পলে যা আছে |
+|---|---|
+| **সাইডবার** (২৫৭px) | গাঢ় মেরুন #7A0F3E → #5E0A2E গ্রেডিয়েন্ট; উপরে সাদা লোগো "NokshiRong / Admin Panel"; সক্রিয় আইটেম গোলাপি-লাল পিল (#C2185B-ধাঁচ) সাদা লেখা; আইটেম সাদা আইকন + লেখা, গ্রুপে ডান পাশে ⌄; Orders-এ লাল গোল ব্যাজ (সংখ্যা); নিচে আউটলাইন বাটন "Visit Website ↗" |
+| **মেনুর ক্রম** | Dashboard · Orders (ব্যাজ) · Products · Categories · Landing Pages · Customers · Inventory ⌄ · Couriers ⌄ · Payments ⌄ · Marketing ⌄ · Notifications ⌄ · Reports ⌄ · Purchase & Suppliers · Expenses ⌄ · Staff & Roles ⌄ · Settings |
+| **টপবার** (সাদা, ৬৬px) | বামে গ্রিড আইকন + "Dashboard" (২২px bold); মাঝে গোলাকার সার্চ বক্স "Search order, customer, product…"; ডানে বেল (লাল ডট), ? আইকন, মেরুন গোল অবতার + "Admin / Super Admin" + ⌄ |
+| **শুভেচ্ছা ব্যানার** | হালকা গোলাপি (#FBE4EC) গোলাকার কার্ড, ফুলের ডালের হালকা ছবি; "Good Evening, Admin 👋" (সময় অনুযায়ী Morning/Afternoon/Evening) + "Here's what's happening with your store today."; ডানে সাদা ড্রপডাউন পিল 📅 তারিখের রেঞ্জ ⌄ |
+| **৫টা স্ট্যাট কার্ড** (এক সারি) | হালকা রঙিন কার্ড, বামে গোল-কোণ আইকন বক্স: ১ Today's Orders (গোলাপি #FDECEF, কার্ট) · ২ Today's Sales (সবুজ #E6F6EC, ওয়ালেট) · ৩ To Ship (হলুদ #FFF5DF, ট্রাক) · ৪ Delivered (বেগুনি #EFEBFB, টিক) · ৫ Total Customers (নীল #E7F1FC, মানুষ)। নিচে ↑ সবুজ / ↓ লাল % "vs yesterday" (Customers: "this month") |
+| **Sales Overview** (বাম, বড়) | শিরোনাম + ডানে "This Month ⌄" সিলেক্ট; বড় টাকার অঙ্ক "৳ 4,85,200" (বাংলাদেশি কমা) + সবুজ পিল "↑ +22.4%"; "Total Sales (This Month)"; নিচে মেরুন/গোলাপি লাইন চার্ট, নিচে গোলাপি গ্রেডিয়েন্ট ফিল, বিন্দু মার্কার |
+| **Orders by Source** (মাঝে) | ডোনাট চার্ট, মাঝে "256 / Total Orders"; ডানে লিজেন্ড: রঙের বর্গ + সোর্স + "34% (87)" |
+| **Quick Actions** (ডান উপরে) | গোলাপি হেডার স্ট্রিপ; ৪টা রঙিন টাইল: Add Product (গোলাপি), Create LP (বেগুনি), New Order (সবুজ), Bulk Courier (নীল) |
+| **To Do List** (ডান মাঝে) | চেকবক্স + লেখা + সংখ্যা + › : Pending Orders, Ready to Ship, Low Stock Products, Return Requests |
+| **Recent Orders** (নিচে বাম, চওড়া) | "View All →"; কলাম: Order ID, Customer (বাংলা নাম + ফোন), Source (রঙিন পিল), Amount, Payment (COD / bKash লোগো-লেখা), Status (রঙিন পিল), Courier (লোগো + নাম), Date (তারিখ + সময়), 👁 |
+| **Low Stock Products** (নিচে ডান) | "View All"; প্রোডাক্টের ছবি (গোল কোণ) + বাংলা নাম + লাল পিল "Stock: 5" + › |
+| **সাধারণ** | পেজ ব্যাকগ্রাউন্ড #F7F3F5; কার্ড সাদা, radius ১৬px, হালকা বর্ডার #F1E4EA; ফন্ট Inter/Hind Siliguri (বাংলা নাম) |
+
+### মালিকের সিদ্ধান্ত (2026-12-02)
+- **Purchase & Suppliers, Expenses:** ফিচারসহ বানানো হবে — সাপ্লায়ার, পারচেজ (রিসিভ করলে স্টক বাড়ে, cost আপডেট), খরচ ও খরচের ক্যাটাগরি; রিপোর্টে খরচ আর লাভ।
+- **Orders by Source-এ "Admin":** নতুন সোর্স `admin` (ম্যানুয়াল অর্ডার ফর্মে "Admin (direct)")। চার্টে ৬টা সোর্স।
+- **To Do → Return Requests:** রিটার্ন হওয়া অর্ডার (গত ৩০ দিন) — ক্লিক করলে Returned তালিকা।
+- **মালিকের বাড়তি অনুরোধ:** **Abandoned Carts** (চেকআউটে নম্বর দিয়ে ছেড়ে যাওয়া — আগের Incomplete orders, নতুন নাম) আর **Visitors** (সাইটের ভিজিটর: আজ/৭/৩০ দিন, ইউনিক, পেজ ভিউ, টপ পেজ, সোর্স, ডিভাইস, এখন অনলাইন)। দুটোই Marketing গ্রুপে; ড্যাশবোর্ড স্যাম্পলের মতোই থাকবে।
+
+### সাইডবার ম্যাপিং (স্যাম্পলের ক্রম → আমাদের পেজ)
+| মেনু | ভেতরে |
+|---|---|
+| Dashboard · Orders (পেন্ডিং ব্যাজ) · Products · Categories · Landing Pages · Customers | একক আইটেম |
+| Inventory ⌄ | Stock levels, Low stock, Brands |
+| Couriers ⌄ | Shipments, COD reconciliation |
+| Payments ⌄ | bKash payments, COD collection |
+| Marketing ⌄ | Coupons, Abandoned Carts, Visitors, Banners, Reviews, Newsletter |
+| Notifications ⌄ | Message templates, Message log |
+| Reports ⌄ | Sales reports |
+| Purchase & Suppliers | একক (পারচেজ তালিকা; ভেতরে Suppliers বাটন) |
+| Expenses ⌄ | Expenses, Expense categories |
+| Staff & Roles ⌄ | Staff, Roles |
+| Settings | একক — সেটিংস হাব (General, Payment & messaging, Delivery charges, Pages, Blocklist) |
+
+### বাস্তবায়ন নোট
+- থিম: Filament-এর ওপর আলাদা CSS (`resources/css/admin-theme.css`, `filament:assets` দিয়ে প্রকাশ) — Tailwind বিল্ড লাগে না।
+- চার্ট (Sales Overview লাইন, Orders by Source ডোনাট) সার্ভারে SVG — বাড়তি JS নেই, ঠিক স্যাম্পলের মতো রং।
+- টপবার: পেজের নাম + আইকন (বামে), গ্লোবাল সার্চ (অর্ডার/কাস্টমার/প্রোডাক্ট), নোটিফিকেশন বেল, সাহায্য (?), নাম + রোলসহ ইউজার মেনু।
+
 ## ৪. স্ক্রিন স্ট্যাটাস
 
 | স্ক্রিন | ডিজাইন | ক্যানভাস artboard | কোড |
@@ -158,7 +206,7 @@
 | অর্ডার সফল (thank-you) | ⏳ | — | ⏳ |
 | লগইন / রেজিস্টার / OTP | ⏳ | — | ⏳ |
 | কাস্টমার ড্যাশবোর্ড | ⏳ | — | ⏳ |
-| অ্যাডমিন ড্যাশবোর্ড | Filament ডিফল্ট + ব্র্যান্ড রং | — | ✅ স্ট্যাট (রিটার্ন রেটসহ), ৩০ দিনের সেলস চার্ট, সোর্স ডোনাট, লো-স্টক টেবিল |
+| অ্যাডমিন ড্যাশবোর্ড | ✅ মালিকের স্যাম্পল (v3, §৩.ক) | — | ⏳ v3 বানানো হচ্ছে (আগের: স্ট্যাট, সেলস চার্ট, সোর্স ডোনাট, লো-স্টক) |
 | অ্যাডমিন Reports | Filament ডিফল্ট | — | ✅ তারিখ বাছাই, দৈনিক বার চার্ট, সোর্স/ল্যান্ডিং/প্রোডাক্ট/কুরিয়ার/স্টাফ টেবিল, CSV |
 | অ্যাডমিন অর্ডার ডিটেইল (ফ্রড প্যানেলসহ) | ⏳ | — | ⏳ |
 | অ্যাডমিন ম্যানুয়াল অর্ডার ফর্ম | ⏳ | — | ⏳ |

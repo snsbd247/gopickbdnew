@@ -20,7 +20,7 @@ class SendPurchaseEvent implements ShouldQueue
     public function handle(ConversionsApi $capi): void
     {
         $order = Order::find($this->orderId);
-        if (! $order || $order->capi_sent_at || ! $capi->enabled() || ! ConversionsApi::tracksSource($order->source)) {
+        if (! $order || $order->capi_sent_at || ! $capi->enabled() || ! ConversionsApi::tracksSource($order->source) || $order->isDemo()) {
             return;
         }
         if (in_array($order->status, [Order::CANCELLED, Order::RETURNED], true)) {

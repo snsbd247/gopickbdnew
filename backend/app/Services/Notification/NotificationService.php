@@ -38,7 +38,7 @@ class NotificationService
     /** কিউতে পাঠানো (DB commit-এর পরে) */
     public function notify(Order $order, string $event): void
     {
-        if ($this->enabledFor($event)) {
+        if ($this->enabledFor($event) && ! $order->isDemo()) {
             SendOrderNotification::dispatch($order->id, $event)->afterCommit();
         }
     }
@@ -46,6 +46,9 @@ class NotificationService
     /** কিউ জব থেকে ডাকা হয় */
     public function send(Order $order, string $event): void
     {
+        if ($order->isDemo()) {
+            return; // ডেমো কাস্টমারের নম্বর আসল কারো হতে পারে — কখনো মেসেজ নয়
+        }
         $order->loadMissing('customer');
         $locale = in_array($order->locale, ['en', 'bn'], true) ? $order->locale : 'bn';
         $vars = $this->variables($order);

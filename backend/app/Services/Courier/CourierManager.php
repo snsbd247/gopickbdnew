@@ -39,6 +39,9 @@ class CourierManager
     /** কুরিয়ারে পার্সেল এন্ট্রি → শিপমেন্ট → অর্ডার "shipped" → কাস্টমারকে ট্র্যাকিং মেসেজ */
     public function send(Order $order, string $courier, array $opts = [], ?User $by = null): Shipment
     {
+        if ($courier !== 'manual' && $order->isDemo()) {
+            throw new RuntimeException("Order {$order->order_no} is demo data — not sent to a real courier.");
+        }
         if (! in_array($order->status, self::SENDABLE, true)) {
             throw new RuntimeException("Order {$order->order_no} must be confirmed before sending to courier.");
         }
@@ -133,6 +136,7 @@ class CourierManager
     {
         $n = 0;
         Shipment::where('is_final', false)->whereIn('courier', ['pathao', 'steadfast'])
+            ->whereNotIn('order_id', \App\Models\DemoRecord::idsOf(Order::class) ?: [0]) // ডেমো শিপমেন্ট আসল কুরিয়ারে চেক হয় না
             ->where(fn ($q) => $q->whereNull('last_synced_at')->orWhere('last_synced_at', '<', now()->subMinutes($staleMinutes)))
             ->limit(100)->get()
             ->each(function (Shipment $s) use (&$n) {
