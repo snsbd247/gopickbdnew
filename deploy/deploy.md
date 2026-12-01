@@ -17,6 +17,13 @@
 | টার্মিনাল | **Terminal** বা SSH | কমান্ড চালাতে লাগবে (না থাকলে §৯ দেখুন) |
 | SSL | **SSL/TLS Status** | nokshirong.com আর www-এ AutoSSL ✅ |
 
+> **CloudLinux সার্ভার হলে** (nokshirong.com-এর সার্ভার এমনই): cPanel-এর ea-php-তে `intl` না থাকলে Terminal-এ
+> ```bash
+> selectorctl --set-user-current=8.3
+> selectorctl --enable-user-extensions=intl --version=8.3
+> ```
+> তখন PHP CLI-র পাথ `/opt/alt/php83/usr/bin/php` (নিচের `$PHP` আর cron-এ এটাই দিন)।
+
 > 🔐 আগে চ্যাটে যে cPanel পাসওয়ার্ড শেয়ার করা হয়েছিল সেটা **বদলে নিন**, আর cPanel-এ **Two-Factor Authentication** চালু করুন।
 
 ---

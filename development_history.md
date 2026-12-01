@@ -9,11 +9,11 @@
 
 | বিষয় | অবস্থা |
 |---|---|
-| বর্তমান ফেজ | **ফেজ ৮ চলছে** — লোকাল অংশ সম্পন্ন (2026-12-01)। বাকি শুধু লাইভ ডেপ্লয় (মালিকের cPanel তথ্য/অ্যাক্সেস লাগবে)। |
+| বর্তমান ফেজ | **ফেজ ৮ সম্পন্ন — সাইট লাইভ** https://nokshirong.com (2026-12-01)। বাকি মালিকের কাজ: ডেলিভারি চার্জ, প্রোডাক্ট/ক্যাটাগরি, ইন্টিগ্রেশনের key। |
 | কোড | `backend/` (Laravel 12.74 + Filament 3.3), `frontend/` (React 19 + Vite 8 + Tailwind 4) |
 | টেস্ট | ব্যাকএন্ড: ১১১টা টেস্ট পাস (560 assertions)। ফ্রন্টএন্ড lint: ০ সতর্কবার্তা। রেসপন্সিভ: ৫ সাইজ × ১০ পেজে overflow নেই। ফ্রন্টএন্ড: `tsc` ঠিক আছে, build সফল, ব্রাউজারে পুরো অর্ডার প্রক্রিয়া (e2e) চালিয়ে দেখা হয়েছে। |
-| পরবর্তী ধাপ | **লাইভ ডেপ্লয়** [deploy/deploy.md](deploy/deploy.md) অনুযায়ী: cPanel-এ PHP 8.2+ আর extension যাচাই → release zip আপলোড → `.env` → মাইগ্রেশন/সিড → cron → SSL → `app:live-check` → প্রতিটা ইন্টিগ্রেশন sandbox থেকে live। |
-| ব্লকার | লাইভের জন্য মালিকের কাছ থেকে লাগবে: cPanel-এর PHP ভার্শন/`intl`/Terminal অ্যাক্সেস, আর বিকাশ/SMS/WhatsApp/Pathao/Steadfast/Facebook-এর credential। |
+| পরবর্তী ধাপ | মালিক অ্যাডমিনে: পাসওয়ার্ড বদল → ডেলিভারি জোন চালু (চার্জসহ) → ক্যাটাগরি/প্রোডাক্ট/ব্যানার → ইন্টিগ্রেশন key (sandbox → live, deploy.md §১০)। তারপর `app:live-check`-এ FAIL শূন্য। |
+| ব্লকার | কোডে নেই। লাইভ `app:live-check`: ১ FAIL (ডেলিভারি জোন — মালিকের সিদ্ধান্ত), ৭ WARN (SMTP, ব্যাকআপ ইমেইল, বিকাশ/SMS/WhatsApp/কুরিয়ার/Pixel key)। |
 
 ### লোকালে চালানো
 - **Backend:** `cd backend && php artisan serve` → http://127.0.0.1:8000। অ্যাডমিন `/admin`, লগইন তথ্য `backend/.env`-এর `ADMIN_EMAIL`/`ADMIN_PASSWORD`-এ (gitignored)।
@@ -28,11 +28,19 @@
 - [x] ৫. পেমেন্ট (বিকাশ PGW) ও নোটিফিকেশন (WhatsApp/SMS) (2026-12-01)
 - [x] ৬. কুরিয়ার ও ফ্রড চেক (2026-12-01)
 - [x] ৭. মার্কেটিং, রিপোর্ট ও SEO (2026-12-01)
-- [ ] ৮. টেস্টিং, সিকিউরিটি ও লাইভ ডেপ্লয়
+- [x] ৮. টেস্টিং, সিকিউরিটি ও লাইভ ডেপ্লয় (2026-12-01)
 
 ---
 
 ## লগ
+
+### 2026-12-01 — ফেজ ৮ সম্পন্ন: nokshirong.com লাইভ
+- **সার্ভার:** CloudLinux + LiteSpeed। ea-php-তে `intl` না থাকায় মালিকের অনুমতিতে CloudLinux selector দিয়ে অ্যাকাউন্টে PHP 8.3.36 + intl চালু।
+- **ডেপ্লয়:** cPanel UAPI দিয়ে DB + ইউজার (পাসওয়ার্ড সার্ভারে তৈরি, শুধু `.env`-এ); release zip আপলোড → `~/nokshirong/backend`; `.env` (production, APP_DEBUG=false, secure cookie, encrypted session); key:generate, migrate, db:seed (রোল, Super Admin, সেটিংস, জোন বন্ধ, টেমপ্লেট), storage:link, optimize, filament:optimize; `public_html` → symlink (পুরনোটা `public_html.bak`); cron প্রতি মিনিটে।
+- **HTTPS:** AutoSSL সার্টিফিকেট আগেই ছিল। `.htaccess`-এ http→https আর www→apex 301 যোগ (শুধু লাইভ ডোমেইনে, `.well-known` বাদ)। HSTS চালু।
+- **যাচাই:** `app:live-check` — PHP/extension/APP_DEBUG/HTTPS/DB/মাইগ্রেশন/অ্যাডমিন/build/storage/cron/mysqldump সব OK। বাইরে থেকে: পেজ ০.৩–০.৫ সেকেন্ড, `.env`/`.htaccess`/storage → 403। ব্রাউজারে ডেস্কটপ + মোবাইল, EN + BN, অ্যাডমিন লগইন + Reports — কনসোলে এরর নেই। লাইভে কোনো টেস্ট অর্ডার দেয়া হয়নি।
+- **পরিষ্কার:** সার্ভার থেকে release zip আর অস্থায়ী পাসওয়ার্ড ফাইল মোছা, `.env` থেকে ADMIN_PASSWORD সরানো। স্থায়ী SSH key বসানো হয়নি।
+- **মালিকের করণীয়:** SSH/cPanel পাসওয়ার্ড বদল (চ্যাটে শেয়ার হয়েছে) + 2FA; অ্যাডমিন পাসওয়ার্ড বদল; ডেলিভারি চার্জ; ক্যাটালগ; ইন্টিগ্রেশন key; SMTP আর `BACKUP_MAIL_TO`।
 
 ### 2026-12-01 — ফেজ ৮ (লোকাল অংশ): সিকিউরিটি, পারফরম্যান্স, ব্যাকআপ, ডেপ্লয় প্রস্তুতি
 **সিকিউরিটি**
