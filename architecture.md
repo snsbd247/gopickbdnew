@@ -18,7 +18,7 @@
 | Queue | `database` driver |
 | Cache | `file` বা `database` |
 | ছবি | Intervention Image (WebP + থাম্বনেইল), Filament FileUpload |
-| PDF | barryvdh/laravel-dompdf (বাংলা ফন্ট embed) |
+| ইনভয়েস | Blade HTML + ব্রাউজার প্রিন্ট (`/admin/invoices?ids=`) — dompdf বাংলা যুক্তাক্ষর ভাঙে, তাই PDF লাইব্রেরি নেই |
 | Activity log | spatie/laravel-activitylog |
 | Backup | spatie/laravel-backup |
 | Test | PHPUnit (Laravel ডিফল্ট) + Livewire টেস্ট হেল্পার, টেস্ট DB `nokshirong_test`; ফ্রন্টএন্ডে `tsc` + oxlint |
@@ -139,8 +139,11 @@ GET  /api/home
 GET  /api/categories            GET /api/categories/{slug}/products
 GET  /api/products              GET /api/products/{slug}        GET /api/search?q=
 GET  /api/landing/{slug}        POST /api/landing/{slug}/visit  POST /api/landing/{slug}/order
-POST /api/checkout              POST /api/incomplete-order      POST /api/coupon/apply
-GET  /api/delivery-charges      GET /api/pathao/locations?type=&parent=
+GET  /api/checkout/config       (ডেলিভারি জোন + পেমেন্ট মেথড)
+POST /api/cart/quote            (সার্ভারে দাম/স্টক/কুপন/ডেলিভারি হিসাব)
+POST /api/checkout              (throttle: মিনিটে ৫, ঘণ্টায় ২০ প্রতি IP; honeypot)
+GET  /api/orders/{no}/summary?t=  (থ্যাংক-ইউ পেজ; HMAC টোকেন)
+POST /api/incomplete-order      (ফেজ ৩)      GET /api/pathao/locations?type=&parent= (ফেজ ৬)
 POST /api/track
 POST /api/payments/bkash/create GET /api/payments/bkash/callback
 POST /api/auth/register  /login  /logout  /otp/send  /otp/verify  /password/forgot  /password/reset

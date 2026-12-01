@@ -9,6 +9,9 @@ import NotFoundPage from './pages/NotFoundPage'
 const ListingPage = lazy(() => import('./pages/ListingPage'))
 const ProductPage = lazy(() => import('./pages/ProductPage'))
 const StaticPage = lazy(() => import('./pages/StaticPage'))
+const CartPage = lazy(() => import('./pages/CartPage'))
+const CheckoutPage = lazy(() => import('./pages/CheckoutPage'))
+const ThankYouPage = lazy(() => import('./pages/ThankYouPage'))
 
 const wrap = (el: React.ReactNode) => <Suspense fallback={<Loading className="py-40" />}>{el}</Suspense>
 
@@ -21,6 +24,9 @@ function storeRoutes(prefix: string) {
       <Route path="products" element={wrap(<ListingPage />)} />
       <Route path="product/:slug" element={wrap(<ProductPage />)} />
       <Route path="page/:slug" element={wrap(<StaticPage />)} />
+      <Route path="cart" element={wrap(<CartPage />)} />
+      <Route path="checkout" element={wrap(<CheckoutPage />)} />
+      <Route path="order/:orderNo/thank-you" element={wrap(<ThankYouPage />)} />
       <Route path="*" element={<NotFoundPage />} />
     </Route>
   )

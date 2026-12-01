@@ -106,6 +106,60 @@ export interface Paginated<T> {
   meta: { current_page: number; last_page: number; per_page: number; total: number }
 }
 
+export interface DeliveryZone {
+  id: number
+  name: string
+  area_type: string
+  charge: number
+  free_above: number | null
+}
+
+export interface CheckoutConfig {
+  zones: DeliveryZone[]
+  payment_methods: { code: 'cod' | 'bkash'; enabled: boolean }[]
+}
+
+export interface QuoteLine {
+  product_id: number
+  variant_id: number | null
+  name?: string
+  slug?: string
+  variant_label?: string | null
+  image?: string | null
+  unit_price?: number
+  qty: number
+  line_total?: number
+  stock?: number
+  available: boolean
+}
+
+export interface Quote {
+  lines: QuoteLine[]
+  subtotal: number
+  delivery_charge: number
+  discount: number
+  total: number
+  coupon: { code: string } | null
+  coupon_message: string | null
+  require_advance: boolean
+  errors: Record<string, string>
+}
+
+export interface OrderSummary {
+  order_no: string
+  status: string
+  name: string
+  phone: string
+  address: string
+  payment_method: string
+  subtotal: number
+  delivery_charge: number
+  discount: number
+  total: number
+  items: { name: string; variant: string | null; qty: number; unit_price: number; line_total: number }[]
+  created_at: string
+}
+
 export interface ProductPageData {
   data: ProductDetail
   related: ProductCard[]

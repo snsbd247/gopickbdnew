@@ -106,13 +106,13 @@ export default function Header() {
             <IconHeart size={24} strokeWidth={1.6} />
             {t('header.wishlist')}
           </span>
-          <span className="relative flex h-11 w-11 flex-col items-center justify-center text-[13px] text-ink sm:h-auto sm:w-auto" aria-label={`${t('header.cart')}: ${count}`}>
+          <Link to={lp('/cart')} className="relative flex h-11 w-11 flex-col items-center justify-center text-[13px] text-ink no-underline hover:text-brand sm:h-auto sm:w-auto" aria-label={`${t('header.cart')}: ${count}`}>
             <IconCart size={26} strokeWidth={1.6} />
             <span className="hidden sm:inline">{t('header.cart')}</span>
             <span className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold text-white sm:-right-2">
               {formatNumber(count, lang)}
             </span>
-          </span>
+          </Link>
         </nav>
       </div>
 

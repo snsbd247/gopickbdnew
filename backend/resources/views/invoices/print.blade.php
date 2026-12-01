@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Invoice {{ $orders->count() === 1 ? $orders->first()->order_no : '('.$orders->count().')' }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: 'Hind Siliguri', sans-serif; color: #2A1A22; font-size: 13px; background: #f3f3f3; }
+        .sheet { width: 190mm; min-height: 130mm; margin: 10mm auto; padding: 10mm 12mm; background: #fff; page-break-after: always; }
+        .sheet:last-child { page-break-after: auto; }
+        .top { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #8F2252; padding-bottom: 8px; }
+        .top img { height: 56px; }
+        .muted { color: #6E5A64; }
+        h1 { margin: 0; font-size: 22px; color: #8F2252; letter-spacing: 1px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 12px 0; }
+        .box { border: 1px solid #EFE2E8; border-radius: 8px; padding: 8px 10px; }
+        .box b { display: block; margin-bottom: 2px; color: #8F2252; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+        th { background: #FCEEF3; text-align: left; padding: 6px 8px; font-size: 12px; }
+        td { border-bottom: 1px solid #EFE2E8; padding: 6px 8px; vertical-align: top; }
+        .r { text-align: right; }
+        .totals { width: 60mm; margin-left: auto; margin-top: 8px; }
+        .totals td { border: 0; padding: 3px 8px; }
+        .grand td { font-size: 16px; font-weight: 700; color: #8F2252; border-top: 2px solid #8F2252; }
+        .cod { margin-top: 10px; padding: 8px 10px; background: #FCEEF3; border-radius: 8px; font-size: 15px; font-weight: 700; text-align: center; }
+        .foot { margin-top: 14px; text-align: center; font-size: 11px; }
+        .no-print { text-align: center; margin: 12px; }
+        .no-print button { background: #8F2252; color: #fff; border: 0; border-radius: 999px; padding: 10px 24px; font: inherit; font-weight: 600; cursor: pointer; }
+        @media print { body { background: #fff; } .sheet { margin: 0; box-shadow: none; } .no-print { display: none; } @page { size: A5 landscape; margin: 6mm; } }
+    </style>
+</head>
+<body>
+<div class="no-print"><button type="button" onclick="window.print()">Print</button></div>
+
+@foreach ($orders as $o)
+    <section class="sheet">
+        <div class="top">
+            <div>
+                <img src="{{ asset('images/logo-wordmark.png') }}" alt="{{ $site['name'] }}">
+                <div class="muted">{{ $site['address'] }}</div>
+                <div class="muted">{{ $site['phone'] }} @if($site['email']) · {{ $site['email'] }} @endif</div>
+            </div>
+            <div style="text-align:right">
+                <h1>INVOICE</h1>
+                <div><strong>{{ $o->order_no }}</strong></div>
+                <div class="muted">{{ $o->created_at->format('d M Y, h:i A') }}</div>
+            </div>
+        </div>
+
+        <div class="grid">
+            <div class="box">
+                <b>Deliver to</b>
+                <strong>{{ $o->name }}</strong> · {{ $o->phone }}<br>
+                {{ $o->address }}<br>
+                <span class="muted">{{ $o->deliveryZone?->getTranslation('name', 'en') }}</span>
+            </div>
+            <div class="box">
+                <b>Order</b>
+                Payment: <strong>{{ strtoupper($o->payment_method) }}</strong> ({{ $o->payment_status }})<br>
+                Status: {{ \App\Models\Order::STATUSES[$o->status] ?? $o->status }}<br>
+                @if($o->customer_note)<span class="muted">Note: {{ $o->customer_note }}</span>@endif
+            </div>
+        </div>
+
+        <table>
+            <thead><tr><th>#</th><th>Product</th><th class="r">Price</th><th class="r">Qty</th><th class="r">Total</th></tr></thead>
+            <tbody>
+            @foreach ($o->items as $i => $item)
+                <tr>
+                    <td>{{ $i + 1 }}</td>
+                    <td>{{ $item->product_name }}@if($item->variant_label) <span class="muted">({{ $item->variant_label }})</span>@endif
+                        @if($item->sku)<div class="muted" style="font-size:11px">SKU: {{ $item->sku }}</div>@endif</td>
+                    <td class="r">৳{{ number_format((float) $item->unit_price) }}</td>
+                    <td class="r">{{ $item->qty }}</td>
+                    <td class="r">৳{{ number_format((float) $item->line_total) }}</td>
+                </tr>
+            @endforeach
+            </tbody>
+        </table>
+
+        <table class="totals">
+            <tr><td>Subtotal</td><td class="r">৳{{ number_format((float) $o->subtotal) }}</td></tr>
+            @if((float) $o->discount > 0)<tr><td>Discount @if($o->coupon_code)({{ $o->coupon_code }})@endif</td><td class="r">−৳{{ number_format((float) $o->discount) }}</td></tr>@endif
+            <tr><td>Delivery</td><td class="r">৳{{ number_format((float) $o->delivery_charge) }}</td></tr>
+            @if((float) $o->advance_paid > 0)<tr><td>Paid in advance</td><td class="r">−৳{{ number_format((float) $o->advance_paid) }}</td></tr>@endif
+            <tr class="grand"><td>Total</td><td class="r">৳{{ number_format((float) $o->total) }}</td></tr>
+        </table>
+
+        <div class="cod">Collect on delivery: ৳{{ number_format((float) $o->cod_amount) }}</div>
+        <div class="foot muted">{{ $site['tagline'] }} — Thank you for shopping with {{ $site['name'] }}!</div>
+    </section>
+@endforeach
+
+@if(request()->boolean('autoprint', true))
+<script>window.addEventListener('load', () => setTimeout(() => window.print(), 400));</script>
+@endif
+</body>
+</html>

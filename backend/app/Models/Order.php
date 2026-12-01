@@ -1,0 +1,130 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class Order extends Model
+{
+    use SoftDeletes;
+
+    // সোর্স — অ্যাডমিনে ব্যাজ হিসেবে দেখায়
+    public const SOURCE_WEBSITE = 'website';
+    public const SOURCE_LANDING = 'landing_page';
+    public const SOURCE_WHATSAPP = 'whatsapp';
+    public const SOURCE_FACEBOOK = 'facebook';
+    public const SOURCE_PHONE = 'phone';
+
+    public const SOURCES = [
+        self::SOURCE_WEBSITE => 'Website',
+        self::SOURCE_LANDING => 'Landing page',
+        self::SOURCE_WHATSAPP => 'WhatsApp',
+        self::SOURCE_FACEBOOK => 'Facebook',
+        self::SOURCE_PHONE => 'Phone call',
+    ];
+
+    // স্ট্যাটাস
+    public const PENDING = 'pending';
+    public const ON_HOLD = 'on_hold';
+    public const CONFIRMED = 'confirmed';
+    public const PROCESSING = 'processing';
+    public const SHIPPED = 'shipped';
+    public const DELIVERED = 'delivered';
+    public const PARTIAL_DELIVERED = 'partial_delivered';
+    public const RETURNED = 'returned';
+    public const CANCELLED = 'cancelled';
+
+    public const STATUSES = [
+        self::PENDING => 'Pending',
+        self::ON_HOLD => 'On hold',
+        self::CONFIRMED => 'Confirmed',
+        self::PROCESSING => 'Processing',
+        self::SHIPPED => 'Shipped',
+        self::DELIVERED => 'Delivered',
+        self::PARTIAL_DELIVERED => 'Partially delivered',
+        self::RETURNED => 'Returned',
+        self::CANCELLED => 'Cancelled',
+    ];
+
+    /** কোন স্ট্যাটাস থেকে কোথায় যাওয়া যায় (plan.md §৫.২) */
+    public const TRANSITIONS = [
+        self::PENDING => [self::CONFIRMED, self::ON_HOLD, self::CANCELLED],
+        self::ON_HOLD => [self::CONFIRMED, self::PENDING, self::CANCELLED],
+        self::CONFIRMED => [self::PROCESSING, self::SHIPPED, self::ON_HOLD, self::CANCELLED],
+        self::PROCESSING => [self::SHIPPED, self::ON_HOLD, self::CANCELLED],
+        self::SHIPPED => [self::DELIVERED, self::PARTIAL_DELIVERED, self::RETURNED],
+        self::DELIVERED => [self::RETURNED],
+        self::PARTIAL_DELIVERED => [self::RETURNED],
+        self::RETURNED => [],
+        self::CANCELLED => [],
+    ];
+
+    /** স্টক ফেরত দেয়া হয় এই স্ট্যাটাসে গেলে */
+    public const STOCK_RELEASING = [self::CANCELLED, self::RETURNED];
+
+    protected $guarded = ['id'];
+
+    protected $casts = [
+        'subtotal' => 'decimal:2',
+        'delivery_charge' => 'decimal:2',
+        'discount' => 'decimal:2',
+        'total' => 'decimal:2',
+        'advance_paid' => 'decimal:2',
+        'cod_amount' => 'decimal:2',
+        'is_duplicate_suspect' => 'boolean',
+        'stock_released' => 'boolean',
+        'confirmed_at' => 'datetime',
+        'shipped_at' => 'datetime',
+        'delivered_at' => 'datetime',
+        'cancelled_at' => 'datetime',
+    ];
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
+    public function histories(): HasMany
+    {
+        return $this->hasMany(OrderStatusHistory::class)->latest('id');
+    }
+
+    public function deliveryZone(): BelongsTo
+    {
+        return $this->belongsTo(DeliveryZone::class);
+    }
+
+    public function coupon(): BelongsTo
+    {
+        return $this->belongsTo(Coupon::class);
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function allowedNextStatuses(): array
+    {
+        return self::TRANSITIONS[$this->status] ?? [];
+    }
+
+    public function canTransitionTo(string $to): bool
+    {
+        return in_array($to, $this->allowedNextStatuses(), true);
+    }
+
+    /** থ্যাংক-ইউ পেজের জন্য সই করা টোকেন (অর্ডার নম্বর অনুমান করে অন্যের অর্ডার দেখা যাবে না) */
+    public function publicToken(): string
+    {
+        return substr(hash_hmac('sha256', $this->order_no.'|'.$this->phone, (string) config('app.key')), 0, 32);
+    }
+}

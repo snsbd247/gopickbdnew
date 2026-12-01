@@ -147,6 +147,8 @@ class DemoCatalogSeeder extends Seeder
             ]);
         }
 
+        $this->demoDeliveryZones();
+
         foreach ([
             ['about-us', 'About Us', 'আমাদের সম্পর্কে'],
             ['contact', 'Contact', 'যোগাযোগ'],
@@ -160,6 +162,15 @@ class DemoCatalogSeeder extends Seeder
                 'is_active' => true,
             ]);
         }
+    }
+
+    /** লোকাল ডেমোর জন্য নমুনা চার্জ (লাইভে মালিক নিজে দেবেন) */
+    private function demoDeliveryZones(): void
+    {
+        foreach ([\App\Models\DeliveryZone::INSIDE_DHAKA => 70, \App\Models\DeliveryZone::OUTSIDE_DHAKA => 130] as $type => $charge) {
+            \App\Models\DeliveryZone::where('area_type', $type)->update(['charge' => $charge, 'free_above' => 3000, 'is_active' => true]);
+        }
+        \App\Models\Coupon::updateOrCreate(['code' => 'WELCOME10'], ['type' => 'percent', 'value' => 10, 'max_discount' => 300, 'min_order' => 1000, 'is_active' => true]);
     }
 
     private function copyImage(string $file, string $dir): string

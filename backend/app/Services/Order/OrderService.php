@@ -1,0 +1,145 @@
+<?php
+
+namespace App\Services\Order;
+
+use App\Models\BlockedEntry;
+use App\Models\Customer;
+use App\Models\Order;
+use App\Models\Product;
+use App\Models\ProductVariant;
+use App\Models\User;
+use App\Support\Phone;
+
+/**
+ * সব সোর্সের অর্ডার এখান দিয়েই তৈরি হয় (website, landing_page, whatsapp, facebook, phone)।
+ * স্টক অর্ডার নেয়ার সময়ই কমে (oversell ঠেকাতে); ক্যানসেল/রিটার্নে ফেরত যায় (OrderStatusService)।
+ */
+class OrderService
+{
+    /** একই নম্বর থেকে এত ঘণ্টার মধ্যে আরেকটা অর্ডার = সন্দেহজনক ডুপ্লিকেট */
+    public const DUPLICATE_WINDOW_HOURS = 6;
+
+    public function __construct(
+        private PriceCalculator $calculator,
+        private OrderNumberGenerator $numbers,
+    ) {}
+
+    /**
+     * @param  array{name:string, phone:string, email?:?string, address:string, delivery_zone_id:int,
+     *               items:array, coupon?:?string, note?:?string, payment_method?:string}  $data
+     * @param  array{ip?:?string, user_agent?:?string, locale?:string, user_id?:?int, created_by?:?int,
+     *               landing_page_id?:?int, utm_source?:?string, utm_medium?:?string, utm_campaign?:?string, fbclid?:?string}  $meta
+     */
+    public function place(array $data, string $source, array $meta = []): Order
+    {
+        $phone = Phone::normalize($data['phone']);
+        if (! $phone) {
+            throw new CheckoutException('phone', __('checkout.invalid_phone'));
+        }
+
+        if (BlockedEntry::isBlocked($phone, $meta['ip'] ?? null) || Customer::where('phone', $phone)->where('is_blocked', true)->exists()) {
+            throw new CheckoutException('phone', __('checkout.blocked'));
+        }
+
+        return OrderNumberGenerator::retryOnDuplicate(function () use ($data, $source, $meta, $phone) {
+            $quote = $this->calculator->quote($data['items'], $data['delivery_zone_id'] ?? null, $data['coupon'] ?? null, $phone, lock: true);
+
+            if (! $quote['zone']) {
+                throw new CheckoutException('delivery_zone_id', __('checkout.choose_zone'));
+            }
+            if ($quote['errors']) {
+                $field = array_key_first($quote['errors']);
+                throw new CheckoutException($field, $quote['errors'][$field]);
+            }
+            if (! $quote['lines']) {
+                throw new CheckoutException('items', __('checkout.empty_cart'));
+            }
+
+            $customer = Customer::firstOrNew(['phone' => $phone]);
+            $customer->fill([
+                'name' => $data['name'],
+                'email' => $data['email'] ?? $customer->email,
+                'preferred_locale' => $meta['locale'] ?? $customer->preferred_locale,
+                'user_id' => $customer->user_id ?? ($meta['user_id'] ?? null),
+            ])->save();
+
+            $isDuplicate = Order::where('phone', $phone)
+                ->where('created_at', '>=', now()->subHours(self::DUPLICATE_WINDOW_HOURS))
+                ->whereNotIn('status', [Order::CANCELLED])
+                ->exists();
+
+            $order = Order::create([
+                'order_no' => $this->numbers->next(),
+                'customer_id' => $customer->id,
+                'user_id' => $meta['user_id'] ?? null,
+                'source' => $source,
+                'landing_page_id' => $meta['landing_page_id'] ?? null,
+                'created_by' => $meta['created_by'] ?? null,
+                'name' => $data['name'],
+                'phone' => $phone,
+                'email' => $data['email'] ?? null,
+                'address' => $data['address'],
+                'delivery_zone_id' => $quote['zone']->id,
+                'area_type' => $quote['zone']->area_type,
+                'subtotal' => $quote['subtotal'],
+                'delivery_charge' => $quote['delivery_charge'],
+                'discount' => $quote['discount'],
+                'total' => $quote['total'],
+                'advance_paid' => 0,
+                'cod_amount' => $quote['total'],
+                'payment_method' => $data['payment_method'] ?? 'cod',
+                'payment_status' => 'unpaid',
+                'status' => Order::PENDING,
+                'coupon_id' => $quote['coupon']?->id,
+                'coupon_code' => $quote['coupon']?->code,
+                'customer_note' => $data['note'] ?? null,
+                'is_duplicate_suspect' => $isDuplicate,
+                'locale' => $meta['locale'] ?? app()->getLocale(),
+                'ip' => $meta['ip'] ?? null,
+                'user_agent' => isset($meta['user_agent']) ? mb_substr($meta['user_agent'], 0, 255) : null,
+                'utm_source' => $meta['utm_source'] ?? null,
+                'utm_medium' => $meta['utm_medium'] ?? null,
+                'utm_campaign' => $meta['utm_campaign'] ?? null,
+                'fbclid' => $meta['fbclid'] ?? null,
+            ]);
+
+            foreach ($quote['lines'] as $line) {
+                $order->items()->create([
+                    'product_id' => $line['product_id'],
+                    'product_variant_id' => $line['variant_id'],
+                    'product_name' => $line['name'],
+                    'variant_label' => $line['variant_label'],
+                    'sku' => $line['sku'],
+                    'unit_price' => $line['unit_price'],
+                    'qty' => $line['qty'],
+                    'line_total' => $line['line_total'],
+                ]);
+
+                // স্টক কমানো (row আগেই lock করা আছে)
+                if ($line['variant_id']) {
+                    ProductVariant::whereKey($line['variant_id'])->decrement('stock', $line['qty']);
+                } else {
+                    Product::whereKey($line['product_id'])->decrement('stock', $line['qty']);
+                }
+            }
+
+            $quote['coupon']?->increment('used_count');
+            $customer->increment('total_orders');
+
+            $order->histories()->create([
+                'from_status' => null,
+                'to_status' => Order::PENDING,
+                'note' => 'Order placed via '.(Order::SOURCES[$source] ?? $source),
+                'changed_by' => $meta['created_by'] ?? null,
+                'source' => isset($meta['created_by']) ? 'admin' : 'customer',
+            ]);
+
+            return $order->load('items');
+        });
+    }
+
+    public static function creatorMeta(?User $user): array
+    {
+        return $user ? ['created_by' => $user->id] : [];
+    }
+}

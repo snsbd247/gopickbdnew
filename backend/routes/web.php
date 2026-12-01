@@ -1,7 +1,11 @@
 <?php
 
+use App\Http\Controllers\Admin\InvoiceController;
 use App\Http\Controllers\SpaController;
 use Illuminate\Support\Facades\Route;
+
+// অ্যাডমিন: প্রিন্টযোগ্য ইনভয়েস (?ids=1,2,3)
+Route::get('/admin/invoices', InvoiceController::class)->name('admin.invoices');
 
 /*
 | /admin → Filament (প্যানেল প্রোভাইডার নিজে রাউট রেজিস্টার করে)

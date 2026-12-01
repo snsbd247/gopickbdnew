@@ -12,6 +12,7 @@ class DatabaseSeeder extends Seeder
             RolesSeeder::class,
             AdminUserSeeder::class,
             SettingsSeeder::class,
+            DeliveryZoneSeeder::class,
         ]);
 
         // ডেমো ক্যাটালগ শুধু লোকালে স্বয়ংক্রিয়ভাবে চলে

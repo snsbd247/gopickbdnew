@@ -140,17 +140,18 @@
 
 ## ৪. অর্ডার
 
-### orders
+### orders ✅ (ফেজ ২-এ তৈরি)
 | কলাম | টাইপ | নোট |
 |---|---|---|
 | order_no | VARCHAR(20) UNIQUE | `NR-YYMMDD-XXXX` |
 | customer_id | FK | |
 | user_id | FK NULL | লগইন করা অবস্থায় অর্ডার করলে |
 | **source** | ENUM('website','landing_page','whatsapp','facebook','phone') INDEX | |
-| landing_page_id | FK NULL INDEX | source=landing_page হলে |
+| landing_page_id | BIGINT NULL INDEX | source=landing_page হলে (FK যোগ হবে ফেজ ৩-এ) |
 | created_by | FK users NULL | ম্যানুয়াল অর্ডারে স্টাফ |
 | assigned_to | FK users NULL | কনফার্মেশন কলের দায়িত্বে থাকা স্টাফ |
-| name, phone | | অর্ডারের সময়ের কপি (snapshot) |
+| name, phone, email | | অর্ডারের সময়ের কপি (snapshot); phone নরমালাইজড `01XXXXXXXXX` |
+| delivery_zone_id | FK delivery_zones NULL | |
 | address | TEXT | |
 | area_type | ENUM | |
 | pathao_city_id, pathao_zone_id, pathao_area_id | INT NULL | |
@@ -161,24 +162,27 @@
 | payment_status | ENUM('unpaid','partial','paid','refunded') | |
 | status | ENUM('pending','on_hold','confirmed','processing','shipped','delivered','partial_delivered','returned','cancelled') INDEX | |
 | coupon_id | FK NULL | |
+| coupon_code | VARCHAR(40) NULL | স্ন্যাপশট |
+| stock_released | BOOLEAN default 0 | ক্যানসেল/রিটার্নে স্টক একবারই ফেরত যায় |
 | customer_note, admin_note | TEXT NULL | |
 | **risk_score** | TINYINT UNSIGNED NULL | |
 | **risk_level** | ENUM('new','safe','caution','risky') NULL INDEX | |
-| **fraud_check_id** | FK fraud_checks NULL | |
+| **fraud_check_id** | BIGINT NULL | FK যোগ হবে ফেজ ৬-এ |
 | is_duplicate_suspect | BOOLEAN default 0 | |
 | ip | VARCHAR(45) | |
 | user_agent | VARCHAR(255) | |
 | utm_source, utm_medium, utm_campaign | VARCHAR(100) NULL | |
 | fbclid | VARCHAR(255) NULL | |
-| confirmed_at, shipped_at, delivered_at | TIMESTAMP NULL | |
+| locale | VARCHAR(5) | অর্ডারের সময়ের ভাষা (মেসেজের ভাষার জন্য) |
+| confirmed_at, shipped_at, delivered_at, cancelled_at | TIMESTAMP NULL | |
 | deleted_at | SoftDeletes | |
 
 **ইনডেক্স:** (phone), (status, created_at), (source, created_at), (risk_level)
 
-### order_items
-| order_id FK | product_id FK | variant_id FK NULL | product_name (snapshot) | variant_label (snapshot) | sku | unit_price | qty | line_total |
+### order_items ✅
+| order_id FK | product_id FK NULL | product_variant_id FK NULL | product_name (snapshot) | variant_label (snapshot) | sku | unit_price | qty | line_total |
 
-### order_status_histories
+### order_status_histories ✅
 | order_id FK | from_status NULL | to_status | note NULL | changed_by FK users NULL | source ENUM('admin','system','courier_webhook','customer') | created_at |
 
 ### order_calls (কনফার্মেশন কল কিউ)
@@ -187,10 +191,10 @@
 ### incomplete_orders
 | phone INDEX | name NULL | address NULL | cart JSON | source | landing_page_id NULL | ip | converted_order_id FK NULL | contacted_by NULL | status ENUM('new','contacted','converted','ignored') |
 
-### coupons
-| code UNIQUE | type ENUM('percent','fixed') | value | min_order | max_discount NULL | usage_limit NULL | per_customer_limit NULL | used_count | starts_at, ends_at NULL | status |
+### coupons ✅
+| code UNIQUE (বড় হাতের) | type ENUM('percent','fixed') | value | min_order | max_discount NULL | usage_limit NULL | per_customer_limit NULL | used_count | starts_at, ends_at NULL | is_active |
 
-### delivery_zones
+### delivery_zones ✅
 | name (T) | area_type | charge DECIMAL | free_above DECIMAL NULL | sort | is_active |
 
 > **মালিকের সিদ্ধান্ত:** ডেলিভারি চার্জ (ঢাকার ভিতরে/বাইরে) অ্যাডমিন Filament থেকে ইনপুট দেবে। seeder-এ শুধু দুটো খালি zone (`inside_dhaka`, `outside_dhaka`) থাকবে, কোনো নির্দিষ্ট পরিমাণ লেখা থাকবে না।
@@ -288,5 +292,7 @@ orders 1─* notification_logs   orders 1─* order_calls          products 1─
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-01 | **ফেজ ২ মাইগ্রেশন** (`create_order_tables`): customers, delivery_zones, coupons, orders, order_items, order_status_histories, blocked_entries। orders-এ যোগ: `stock_released`, `cancelled_at`, `coupon_code`, `email`, `delivery_zone_id`, `locale`। landing_page_id ও fraud_check_id আপাতত FK ছাড়া (টেবিল পরের ফেজে)। DeliveryZoneSeeder দুটো জোন **বন্ধ অবস্থায়, চার্জ ০** তৈরি করে — মালিক চার্জ দিয়ে চালু করবেন। |
+| 2026-12-01 | **ফেজ ১ মাইগ্রেশন**: users (phone/type/is_active), settings, categories (tile_color, show_on_home), brands, products, product_images, product_variants, reviews (show_on_home), banners, pages, newsletter_subscribers |
 | 2026-12-01 | প্রথম স্কিমা ডিজাইন। যোগ হয়েছে: `fraud_checks`, `order_calls`, `orders.risk_*`, `shipments.cod_settled*`, `customers` ফ্রড কাউন্টার |
 | 2026-12-01 | মালিকের সিদ্ধান্ত অনুযায়ী: প্রোডাক্ট/ক্যাটাগরি/ডেলিভারি জোনের টেক্সট কলাম translatable JSON (EN ডিফল্ট + BN); `landing_pages.locale`; `customers.preferred_locale`; `message_templates.locale`; `payments` শুধু বিকাশ PGW (ম্যানুয়াল কলাম বাদ, refund কলাম যোগ); `fraud_checks.breakdown` থেকে থার্ড-পার্টি বাদ; ডেলিভারি চার্জ seed-এ কোনো পরিমাণ নেই |

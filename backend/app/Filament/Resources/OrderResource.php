@@ -1,0 +1,210 @@
+<?php
+
+namespace App\Filament\Resources;
+
+use App\Filament\Resources\OrderResource\Pages;
+use App\Filament\Support\ChangeStatusAction;
+use App\Filament\Support\OrderBadges;
+use App\Models\Order;
+use Filament\Forms;
+use Filament\Forms\Form;
+use Filament\Infolists;
+use Filament\Infolists\Infolist;
+use Filament\Resources\Resource;
+use Filament\Tables;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+
+/**
+ * সব সোর্সের অর্ডার এক লিস্টে, সোর্স ব্যাজসহ। সব অ্যাডমিন রোল (order staff-ও) দেখতে পারে।
+ * ম্যানুয়াল অর্ডার তৈরি (WhatsApp/FB/ফোন) আসবে ফেজ ৪-এ।
+ */
+class OrderResource extends Resource
+{
+    protected static ?string $model = Order::class;
+    protected static ?string $navigationIcon = 'heroicon-o-shopping-cart';
+    protected static ?string $navigationGroup = 'Orders';
+    protected static ?int $navigationSort = 1;
+    protected static ?string $recordTitleAttribute = 'order_no';
+
+    /** কাস্টমার/ঠিকানা/চার্জ এডিট করা যায় যতক্ষণ কুরিয়ারে যায়নি */
+    public const EDITABLE_STATUSES = [Order::PENDING, Order::ON_HOLD, Order::CONFIRMED, Order::PROCESSING];
+
+    public static function canCreate(): bool
+    {
+        return false;
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        $n = Order::where('status', Order::PENDING)->count();
+
+        return $n ? (string) $n : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'warning';
+    }
+
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['order_no', 'phone', 'name'];
+    }
+
+    public static function form(Form $form): Form
+    {
+        return $form->schema([
+            Forms\Components\Section::make('Customer & delivery')->columns(2)->schema([
+                Forms\Components\TextInput::make('name')->required()->maxLength(120),
+                Forms\Components\TextInput::make('phone')->required()->tel()->regex('/^01[3-9]\d{8}$/'),
+                Forms\Components\TextInput::make('email')->email(),
+                Forms\Components\Select::make('delivery_zone_id')->label('Delivery area')
+                    ->relationship('deliveryZone', 'area_type')
+                    ->getOptionLabelFromRecordUsing(fn (\App\Models\DeliveryZone $record) => $record->name.' (৳'.number_format((float) $record->charge).')'),
+                Forms\Components\Textarea::make('address')->required()->rows(2)->columnSpanFull(),
+            ]),
+            Forms\Components\Section::make('Charges')->columns(3)
+                ->description('মোট টাকা নিজে থেকে আবার হিসাব হবে: subtotal − discount + delivery')
+                ->schema([
+                    Forms\Components\TextInput::make('delivery_charge')->numeric()->minValue(0)->prefix('৳')->required(),
+                    Forms\Components\TextInput::make('discount')->numeric()->minValue(0)->prefix('৳')->required(),
+                    Forms\Components\Placeholder::make('subtotal_view')->label('Subtotal')
+                        ->content(fn (?Order $record) => '৳'.number_format((float) $record?->subtotal, 2)),
+                ]),
+            Forms\Components\Section::make('Notes')->columns(2)->schema([
+                Forms\Components\Textarea::make('customer_note')->rows(2),
+                Forms\Components\Textarea::make('admin_note')->rows(2)->helperText('শুধু স্টাফ দেখবে'),
+            ]),
+        ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->defaultSort('created_at', 'desc')
+            ->modifyQueryUsing(fn (Builder $query) => $query->withCount('items'))
+            ->columns([
+                Tables\Columns\TextColumn::make('order_no')->label('Order')->searchable()->copyable()->weight('bold')
+                    ->description(fn (Order $r) => $r->created_at?->format('d M, h:i A')),
+                Tables\Columns\TextColumn::make('source')->badge()
+                    ->formatStateUsing(fn ($state) => OrderBadges::sourceLabel($state))
+                    ->color(fn ($state) => OrderBadges::sourceColor($state)),
+                Tables\Columns\TextColumn::make('name')->label('Customer')->searchable(['name', 'phone'])
+                    ->description(fn (Order $r) => $r->phone),
+                Tables\Columns\TextColumn::make('items_count')->label('Items')->alignCenter(),
+                Tables\Columns\TextColumn::make('total')->money('BDT')->sortable(),
+                Tables\Columns\TextColumn::make('payment_method')->label('Payment')->badge()->color('gray')
+                    ->formatStateUsing(fn ($state) => strtoupper($state)),
+                Tables\Columns\TextColumn::make('status')->badge()
+                    ->formatStateUsing(fn ($state) => OrderBadges::statusLabel($state))
+                    ->color(fn ($state) => OrderBadges::statusColor($state)),
+                Tables\Columns\IconColumn::make('is_duplicate_suspect')->label('Dup?')->boolean()
+                    ->trueIcon('heroicon-o-exclamation-triangle')->trueColor('danger')->falseIcon('')
+                    ->tooltip('একই নম্বর থেকে ৬ ঘণ্টার মধ্যে আগে অর্ডার আছে'),
+            ])
+            ->filters([
+                Tables\Filters\SelectFilter::make('source')->multiple()->options(Order::SOURCES),
+                Tables\Filters\SelectFilter::make('status')->multiple()->options(Order::STATUSES),
+                Tables\Filters\SelectFilter::make('payment_method')->options(['cod' => 'COD', 'bkash' => 'bKash']),
+                Tables\Filters\TernaryFilter::make('is_duplicate_suspect')->label('Duplicate suspect'),
+                Tables\Filters\Filter::make('created_at')->form([
+                    Forms\Components\DatePicker::make('from'),
+                    Forms\Components\DatePicker::make('until'),
+                ])->query(fn (Builder $query, array $data) => $query
+                    ->when($data['from'] ?? null, fn ($q, $d) => $q->whereDate('created_at', '>=', $d))
+                    ->when($data['until'] ?? null, fn ($q, $d) => $q->whereDate('created_at', '<=', $d))),
+            ])
+            ->actions([
+                Tables\Actions\ViewAction::make(),
+                ChangeStatusAction::table(),
+                Tables\Actions\Action::make('invoice')->icon('heroicon-o-printer')->color('gray')
+                    ->url(fn (Order $r) => route('admin.invoices', ['ids' => $r->id]))->openUrlInNewTab(),
+            ])
+            ->bulkActions([
+                ChangeStatusAction::bulk(),
+                Tables\Actions\BulkAction::make('printInvoices')->label('Print invoices')->icon('heroicon-o-printer')
+                    ->action(fn (Collection $records, $livewire) => $livewire->js(
+                        'window.open('.json_encode(route('admin.invoices', ['ids' => $records->pluck('id')->implode(',')])).', "_blank")'
+                    ))
+                    ->deselectRecordsAfterCompletion(),
+            ]);
+    }
+
+    public static function infolist(Infolist $infolist): Infolist
+    {
+        return $infolist->schema([
+            Infolists\Components\Grid::make(3)->schema([
+                Infolists\Components\Section::make('Order')->columnSpan(1)->schema([
+                    Infolists\Components\TextEntry::make('order_no')->weight('bold')->copyable(),
+                    Infolists\Components\TextEntry::make('status')->badge()
+                        ->formatStateUsing(fn ($state) => OrderBadges::statusLabel($state))
+                        ->color(fn ($state) => OrderBadges::statusColor($state)),
+                    Infolists\Components\TextEntry::make('source')->badge()
+                        ->formatStateUsing(fn ($state) => OrderBadges::sourceLabel($state))
+                        ->color(fn ($state) => OrderBadges::sourceColor($state)),
+                    Infolists\Components\TextEntry::make('payment_method')->formatStateUsing(fn ($state) => strtoupper($state))
+                        ->suffix(fn (Order $r) => ' · '.$r->payment_status),
+                    Infolists\Components\TextEntry::make('created_at')->dateTime('d M Y, h:i A'),
+                    Infolists\Components\IconEntry::make('is_duplicate_suspect')->label('Duplicate suspect')->boolean(),
+                    Infolists\Components\TextEntry::make('creator.name')->label('Entered by')->placeholder('Customer (online)'),
+                ]),
+                Infolists\Components\Section::make('Customer')->columnSpan(1)->schema([
+                    Infolists\Components\TextEntry::make('name'),
+                    Infolists\Components\TextEntry::make('phone')->copyable()
+                        ->url(fn (Order $r) => 'tel:'.$r->phone),
+                    Infolists\Components\TextEntry::make('email')->placeholder('—'),
+                    Infolists\Components\TextEntry::make('address'),
+                    Infolists\Components\TextEntry::make('deliveryZone.name')->label('Delivery area'),
+                    Infolists\Components\TextEntry::make('customer.total_orders')->label('Customer total orders'),
+                ]),
+                Infolists\Components\Section::make('Payment')->columnSpan(1)->schema([
+                    Infolists\Components\TextEntry::make('subtotal')->money('BDT'),
+                    Infolists\Components\TextEntry::make('discount')->money('BDT')
+                        ->suffix(fn (Order $r) => $r->coupon_code ? " ({$r->coupon_code})" : ''),
+                    Infolists\Components\TextEntry::make('delivery_charge')->money('BDT'),
+                    Infolists\Components\TextEntry::make('total')->money('BDT')->weight('bold')->size('lg'),
+                    Infolists\Components\TextEntry::make('advance_paid')->money('BDT'),
+                    Infolists\Components\TextEntry::make('cod_amount')->label('COD amount')->money('BDT')->weight('bold'),
+                ]),
+            ]),
+            Infolists\Components\Section::make('Items')->schema([
+                Infolists\Components\RepeatableEntry::make('items')->hiddenLabel()->columns(5)->schema([
+                    Infolists\Components\TextEntry::make('product_name')->label('Product')->columnSpan(2),
+                    Infolists\Components\TextEntry::make('variant_label')->label('Variant')->placeholder('—'),
+                    Infolists\Components\TextEntry::make('qty')->formatStateUsing(fn ($state, $record) => $state.' × ৳'.number_format((float) $record->unit_price)),
+                    Infolists\Components\TextEntry::make('line_total')->money('BDT'),
+                ]),
+            ]),
+            Infolists\Components\Section::make('Notes')->columns(2)->collapsible()->schema([
+                Infolists\Components\TextEntry::make('customer_note')->placeholder('—'),
+                Infolists\Components\TextEntry::make('admin_note')->placeholder('—'),
+            ]),
+            Infolists\Components\Section::make('Status history')->collapsible()->schema([
+                Infolists\Components\RepeatableEntry::make('histories')->hiddenLabel()->columns(4)->schema([
+                    Infolists\Components\TextEntry::make('created_at')->label('When')->dateTime('d M, h:i A'),
+                    Infolists\Components\TextEntry::make('to_status')->label('Status')->badge()
+                        ->formatStateUsing(fn ($state) => OrderBadges::statusLabel($state))
+                        ->color(fn ($state) => OrderBadges::statusColor($state)),
+                    Infolists\Components\TextEntry::make('user.name')->label('By')->placeholder('System / customer'),
+                    Infolists\Components\TextEntry::make('note')->placeholder('—'),
+                ]),
+            ]),
+            Infolists\Components\Section::make('Tracking info')->collapsed()->columns(3)->schema([
+                Infolists\Components\TextEntry::make('ip')->placeholder('—'),
+                Infolists\Components\TextEntry::make('utm_source')->placeholder('—'),
+                Infolists\Components\TextEntry::make('utm_campaign')->placeholder('—'),
+            ]),
+        ]);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => Pages\ListOrders::route('/'),
+            'view' => Pages\ViewOrder::route('/{record}'),
+            'edit' => Pages\EditOrder::route('/{record}/edit'),
+        ];
+    }
+}

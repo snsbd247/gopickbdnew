@@ -7,6 +7,9 @@ import { CartProvider } from './context/CartContext'
 import { WishlistProvider } from './context/WishlistContext'
 import './i18n'
 import './index.css'
+import { captureUtm } from './lib/api'
+
+captureUtm()
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 60_000, refetchOnWindowFocus: false } },

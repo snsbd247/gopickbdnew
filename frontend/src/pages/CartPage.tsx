@@ -1,0 +1,109 @@
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
+import { IconArrowRight, IconCart, IconClose } from '../components/Icons'
+import { useCart } from '../context/CartContext'
+import { useLang, useLp } from '../hooks/useLang'
+import { useQuote } from '../hooks/useQuote'
+import { formatNumber, formatPrice } from '../lib/format'
+
+export default function CartPage() {
+  const { t } = useTranslation()
+  const lang = useLang()
+  const lp = useLp()
+  const cart = useCart()
+  const quote = useQuote()
+
+  if (cart.items.length === 0) {
+    return (
+      <div className="container-x flex flex-col items-center gap-4 py-24 text-center">
+        <IconCart size={56} strokeWidth={1.2} className="text-brand" />
+        <h1 className="heading text-2xl">{t('cart.empty')}</h1>
+        <Link to={lp('/products')} className="btn-pill">
+          {t('cart.continue')}
+        </Link>
+      </div>
+    )
+  }
+
+  const lineFor = (productId: number, variantId: number | null) =>
+    quote.data?.lines.find((l) => l.product_id === productId && l.variant_id === variantId)
+  const lineError = (productId: number, variantId: number | null) => {
+    const idx = quote.data?.lines.findIndex((l) => l.product_id === productId && l.variant_id === variantId) ?? -1
+    return idx >= 0 ? quote.data?.errors[`items.${idx}`] : undefined
+  }
+  const hasErrors = Object.keys(quote.data?.errors ?? {}).length > 0
+
+  return (
+    <div className="container-x py-8">
+      <h1 className="heading mb-6 text-3xl">{t('cart.title')}</h1>
+      <div className="flex flex-wrap gap-6">
+        <ul className="flex min-w-0 flex-[999_1_520px] flex-col gap-3">
+          {cart.items.map((i) => {
+            const line = lineFor(i.productId, i.variantId)
+            const unit = line?.unit_price ?? i.price
+            const err = lineError(i.productId, i.variantId)
+            return (
+              <li key={`${i.productId}-${i.variantId}`} className="flex gap-3 rounded-xl border border-line p-3 sm:gap-4">
+                <Link to={lp(`/product/${i.slug}`)} className="shrink-0">
+                  {i.image && <img src={i.image} alt="" className="h-20 w-20 rounded-lg object-cover sm:h-24 sm:w-24" />}
+                </Link>
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <Link to={lp(`/product/${i.slug}`)} className="font-medium text-ink no-underline hover:text-brand">
+                      {line?.name ?? i.name}
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => cart.remove(i.productId, i.variantId)}
+                      aria-label={t('cart.remove')}
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted hover:bg-pink-50 hover:text-brand"
+                    >
+                      <IconClose size={18} />
+                    </button>
+                  </div>
+                  {i.variantLabel && <span className="text-sm text-muted">{i.variantLabel}</span>}
+                  {err && (
+                    <span role="alert" className="text-sm font-semibold text-hero">
+                      {err}
+                    </span>
+                  )}
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center rounded-full border border-line-strong" role="group" aria-label={t('product.quantity')}>
+                      <button type="button" aria-label={t('product.decrease')} onClick={() => cart.setQty(i.productId, i.variantId, i.qty - 1)} className="h-10 w-10 text-xl text-brand">
+                        −
+                      </button>
+                      <span className="w-8 text-center font-bold">{formatNumber(i.qty, lang)}</span>
+                      <button type="button" aria-label={t('product.increase')} onClick={() => cart.setQty(i.productId, i.variantId, i.qty + 1)} className="h-10 w-10 text-xl text-brand">
+                        +
+                      </button>
+                    </div>
+                    <span className="font-bold text-brand">{formatPrice(unit * i.qty, lang)}</span>
+                  </div>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+
+        <aside className="flex-[1_1_280px] self-start rounded-xl bg-pink-25 p-5 lg:sticky lg:top-40">
+          <div className="flex justify-between text-lg">
+            <span>{t('cart.subtotal')}</span>
+            <span className="font-bold">{formatPrice(quote.data?.subtotal ?? cart.items.reduce((s, i) => s + i.price * i.qty, 0), lang)}</span>
+          </div>
+          <p className="mt-1 text-xs text-muted">{t('cart.update_note')}</p>
+          <Link
+            to={lp('/checkout')}
+            aria-disabled={hasErrors}
+            onClick={(e) => hasErrors && e.preventDefault()}
+            className={`btn-pill mt-5 w-full ${hasErrors ? 'pointer-events-none opacity-50' : ''}`}
+          >
+            {t('cart.checkout')} <IconArrowRight size={16} />
+          </Link>
+          <Link to={lp('/products')} className="mt-3 block text-center text-sm">
+            {t('cart.continue')}
+          </Link>
+        </aside>
+      </div>
+    </div>
+  )
+}

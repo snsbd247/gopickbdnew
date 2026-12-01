@@ -44,7 +44,7 @@ class UserResource extends Resource
                     ->dehydrated(fn (?string $state) => filled($state))
                     ->helperText('এডিটের সময় খালি রাখলে পাসওয়ার্ড বদলাবে না'),
                 Forms\Components\Select::make('roles')->relationship('roles', 'name')->multiple()->preload()->required()
-                    ->getOptionLabelFromRecordUsing(fn ($r) => str($r->name)->replace('_', ' ')->title()),
+                    ->getOptionLabelFromRecordUsing(fn ($record) => str($record->name)->replace('_', ' ')->title()),
                 Forms\Components\Toggle::make('is_active')->default(true)->inline(false),
             ]),
         ]);

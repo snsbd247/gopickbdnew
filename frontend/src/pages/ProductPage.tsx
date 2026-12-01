@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { IconCard, IconHeart, IconMessenger, IconPhone, IconSwap, IconTruck, IconWhatsApp, Sprig } from '../components/Icons'
 import ProductCard from '../components/ProductCard'
 import { ErrorState, Loading } from '../components/States'
@@ -24,6 +24,7 @@ export default function ProductPage() {
   const site = useSite()
   const cart = useCart()
   const wish = useWishlist()
+  const navigate = useNavigate()
 
   const q = useQuery({
     queryKey: ['product', lang, slug],
@@ -205,7 +206,7 @@ export default function ProductPage() {
             <button type="button" onClick={add} disabled={!inStock} className="btn-pill-outline h-[52px] flex-[1_1_150px] disabled:opacity-40">
               {added ? t('product.added') : t('product.add_to_cart')}
             </button>
-            <button type="button" onClick={add} disabled={!inStock} className="btn-pill h-[52px] flex-[1_1_150px] disabled:opacity-40" title={t('common.coming_soon')}>
+            <button type="button" onClick={() => { add(); navigate(lp('/checkout')) }} disabled={!inStock} className="btn-pill h-[52px] flex-[1_1_150px] disabled:opacity-40">
               {t('product.buy_now')} →
             </button>
           </div>

@@ -44,6 +44,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->sidebarCollapsibleOnDesktop()
             ->navigationGroups([
+                NavigationGroup::make('Orders'),
                 NavigationGroup::make('Catalog'),
                 NavigationGroup::make('Content'),
                 NavigationGroup::make('Settings'),

@@ -1,0 +1,92 @@
+<?php
+
+namespace App\Services\Order;
+
+use App\Models\Order;
+use App\Models\Product;
+use App\Models\ProductVariant;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+
+/**
+ * অর্ডার স্ট্যাটাস বদলানোর একমাত্র জায়গা:
+ * নিয়ম যাচাই, হিস্ট্রি, টাইমস্ট্যাম্প, স্টক ফেরত, কাস্টমারের কাউন্টার।
+ */
+class OrderStatusService
+{
+    public function change(Order $order, string $to, ?string $note = null, ?User $by = null, string $source = 'admin'): Order
+    {
+        if (! array_key_exists($to, Order::STATUSES)) {
+            throw new InvalidArgumentException("Unknown status [$to]");
+        }
+        if (! $order->canTransitionTo($to)) {
+            throw new InvalidArgumentException(sprintf('Cannot change order %s from %s to %s', $order->order_no, $order->status, $to));
+        }
+
+        return DB::transaction(function () use ($order, $to, $note, $by, $source) {
+            /** @var Order $order */
+            $order = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            if (! $order->canTransitionTo($to)) { // অন্য কেউ এর মধ্যে বদলে ফেললে
+                throw new InvalidArgumentException('Order status changed by someone else, please reload.');
+            }
+
+            $from = $order->status;
+            $order->status = $to;
+
+            match ($to) {
+                Order::CONFIRMED => $order->confirmed_at ??= now(),
+                Order::SHIPPED => $order->shipped_at ??= now(),
+                Order::DELIVERED, Order::PARTIAL_DELIVERED => $order->delivered_at = now(),
+                Order::CANCELLED => $order->cancelled_at = now(),
+                default => null,
+            };
+
+            if (in_array($to, Order::STOCK_RELEASING, true) && ! $order->stock_released) {
+                $this->releaseStock($order);
+                $order->stock_released = true;
+            }
+
+            $order->save();
+
+            $customer = $order->customer;
+            match ($to) {
+                Order::DELIVERED => $customer->forceFill([
+                    'delivered_orders' => $customer->delivered_orders + 1,
+                    'total_spent' => (float) $customer->total_spent + (float) $order->total,
+                ])->save(),
+                Order::RETURNED => $customer->increment('returned_orders'),
+                Order::CANCELLED => $customer->increment('cancelled_orders'),
+                default => null,
+            };
+            // ডেলিভারির পর রিটার্ন হলে খরচের হিসাব থেকে বাদ
+            if ($to === Order::RETURNED && in_array($from, [Order::DELIVERED, Order::PARTIAL_DELIVERED], true)) {
+                $customer->forceFill([
+                    'delivered_orders' => max(0, $customer->delivered_orders - 1),
+                    'total_spent' => max(0, (float) $customer->total_spent - (float) $order->total),
+                ])->save();
+            }
+
+            $order->histories()->create([
+                'from_status' => $from,
+                'to_status' => $to,
+                'note' => $note,
+                'changed_by' => $by?->id,
+                'source' => $source,
+            ]);
+
+            return $order;
+        });
+    }
+
+    private function releaseStock(Order $order): void
+    {
+        foreach ($order->items as $item) {
+            if ($item->product_variant_id && ProductVariant::whereKey($item->product_variant_id)->exists()) {
+                ProductVariant::whereKey($item->product_variant_id)->increment('stock', $item->qty);
+            } elseif ($item->product_id) {
+                Product::withTrashed()->whereKey($item->product_id)->increment('stock', $item->qty);
+            }
+        }
+    }
+}

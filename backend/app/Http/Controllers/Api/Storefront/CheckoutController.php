@@ -1,0 +1,137 @@
+<?php
+
+namespace App\Http\Controllers\Api\Storefront;
+
+use App\Http\Controllers\Controller;
+use App\Models\DeliveryZone;
+use App\Models\Order;
+use App\Services\Order\CheckoutException;
+use App\Services\Order\OrderService;
+use App\Services\Order\PriceCalculator;
+use App\Support\Phone;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+
+class CheckoutController extends Controller
+{
+    public function config(): JsonResponse
+    {
+        return response()->json([
+            'zones' => DeliveryZone::active()->get()->map(fn (DeliveryZone $z) => [
+                'id' => $z->id,
+                'name' => $z->name,
+                'area_type' => $z->area_type,
+                'charge' => (float) $z->charge,
+                'free_above' => $z->free_above !== null ? (float) $z->free_above : null,
+            ]),
+            // বিকাশ PGW যোগ হবে ফেজ ৫-এ
+            'payment_methods' => [['code' => 'cod', 'enabled' => true], ['code' => 'bkash', 'enabled' => false]],
+        ]);
+    }
+
+    public function quote(Request $request, PriceCalculator $calc): JsonResponse
+    {
+        $data = $request->validate($this->itemRules() + [
+            'delivery_zone_id' => ['nullable', 'integer'],
+            'coupon' => ['nullable', 'string', 'max:40'],
+            'phone' => ['nullable', 'string', 'max:20'],
+        ]);
+
+        $q = $calc->quote($data['items'], $data['delivery_zone_id'] ?? null, $data['coupon'] ?? null, Phone::normalize($data['phone'] ?? null));
+
+        return response()->json($this->present($q));
+    }
+
+    public function store(Request $request, OrderService $orders): JsonResponse
+    {
+        $data = $request->validate($this->itemRules() + [
+            'name' => ['required', 'string', 'min:2', 'max:120'],
+            'phone' => ['required', 'string', 'max:20'],
+            'email' => ['nullable', 'email:rfc', 'max:191'],
+            'address' => ['required', 'string', 'min:8', 'max:500'],
+            'delivery_zone_id' => ['required', 'integer'],
+            'coupon' => ['nullable', 'string', 'max:40'],
+            'note' => ['nullable', 'string', 'max:500'],
+            'payment_method' => ['required', 'in:cod'],
+            'website' => ['nullable', 'max:0'], // honeypot
+            'utm_source' => ['nullable', 'string', 'max:100'],
+            'utm_medium' => ['nullable', 'string', 'max:100'],
+            'utm_campaign' => ['nullable', 'string', 'max:100'],
+            'fbclid' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        try {
+            $order = $orders->place($data, Order::SOURCE_WEBSITE, [
+                'ip' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'locale' => app()->getLocale(),
+                'user_id' => $request->user('sanctum')?->id,
+            ] + array_intersect_key($data, array_flip(['utm_source', 'utm_medium', 'utm_campaign', 'fbclid'])));
+        } catch (CheckoutException $e) {
+            throw ValidationException::withMessages([$e->field => $e->getMessage()]);
+        }
+
+        return response()->json([
+            'order_no' => $order->order_no,
+            'token' => $order->publicToken(),
+            'total' => (float) $order->total,
+        ], 201);
+    }
+
+    /** থ্যাংক-ইউ পেজ: অর্ডার নম্বর + সই করা টোকেন লাগবে */
+    public function summary(Request $request, string $orderNo): JsonResponse
+    {
+        $order = Order::where('order_no', $orderNo)->with('items')->first();
+
+        if (! $order || ! hash_equals($order->publicToken(), (string) $request->query('t'))) {
+            abort(404);
+        }
+
+        return response()->json(['data' => [
+            'order_no' => $order->order_no,
+            'status' => $order->status,
+            'name' => $order->name,
+            'phone' => $order->phone,
+            'address' => $order->address,
+            'payment_method' => $order->payment_method,
+            'subtotal' => (float) $order->subtotal,
+            'delivery_charge' => (float) $order->delivery_charge,
+            'discount' => (float) $order->discount,
+            'total' => (float) $order->total,
+            'items' => $order->items->map(fn ($i) => [
+                'name' => $i->product_name,
+                'variant' => $i->variant_label,
+                'qty' => $i->qty,
+                'unit_price' => (float) $i->unit_price,
+                'line_total' => (float) $i->line_total,
+            ]),
+            'created_at' => $order->created_at?->toIso8601String(),
+        ]]);
+    }
+
+    private function itemRules(): array
+    {
+        return [
+            'items' => ['required', 'array', 'min:1', 'max:30'],
+            'items.*.product_id' => ['required', 'integer'],
+            'items.*.variant_id' => ['nullable', 'integer'],
+            'items.*.qty' => ['required', 'integer', 'min:1', 'max:'.PriceCalculator::MAX_QTY_PER_LINE],
+        ];
+    }
+
+    private function present(array $q): array
+    {
+        return [
+            'lines' => $q['lines'],
+            'subtotal' => $q['subtotal'],
+            'delivery_charge' => $q['delivery_charge'],
+            'discount' => $q['discount'],
+            'total' => $q['total'],
+            'coupon' => $q['coupon'] ? ['code' => $q['coupon']->code] : null,
+            'coupon_message' => $q['coupon_message'],
+            'require_advance' => $q['require_advance'],
+            'errors' => (object) $q['errors'],
+        ];
+    }
+}

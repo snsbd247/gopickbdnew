@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\Storefront\CatalogController;
+use App\Http\Controllers\Api\Storefront\CheckoutController;
 use App\Http\Controllers\Api\Storefront\NewsletterController;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
@@ -18,4 +19,10 @@ Route::middleware([SetLocale::class, 'throttle:api'])->group(function () {
     Route::get('pages/{slug}', [CatalogController::class, 'page']);
 
     Route::post('newsletter', [NewsletterController::class, 'subscribe'])->middleware('throttle:newsletter');
+
+    // কার্ট ও চেকআউট (ফেজ ২)
+    Route::get('checkout/config', [CheckoutController::class, 'config']);
+    Route::post('cart/quote', [CheckoutController::class, 'quote'])->middleware('throttle:quote');
+    Route::post('checkout', [CheckoutController::class, 'store'])->middleware('throttle:checkout');
+    Route::get('orders/{orderNo}/summary', [CheckoutController::class, 'summary']);
 });
