@@ -84,6 +84,10 @@ export interface SiteSettings {
   youtube_url: string | null
   tiktok_url: string | null
   default_locale: string | null
+  pixel_id: string | null
+  gtm_id: string | null
+  ga4_id: string | null
+  purchase_on: 'placed' | 'confirmed' | null
 }
 
 export interface Bootstrap {
@@ -160,7 +164,7 @@ export interface OrderSummary {
   delivery_charge: number
   discount: number
   total: number
-  items: { name: string; variant: string | null; qty: number; unit_price: number; line_total: number }[]
+  items: { product_id: number | null; name: string; variant: string | null; qty: number; unit_price: number; line_total: number }[]
   created_at: string
 }
 

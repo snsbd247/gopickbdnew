@@ -1,6 +1,6 @@
 # architecture.md — টেকনিক্যাল আর্কিটেকচার
 
-> **শেষ আপডেট:** 2026-12-01 (v2.1: ফেজ ৬-এর কুরিয়ার/ফ্রড সার্ভিস আসল নাম অনুযায়ী)
+> **শেষ আপডেট:** 2026-12-01 (v2.2: ফেজ ৭ — CAPI, রিপোর্ট, SEO রাউট, marketing সেটিংস)
 > কী বানানো হবে তা [plan.md](plan.md)-এ। এখানে আছে **কিভাবে** বানানো হবে।
 
 ## ১. টেক স্ট্যাক
@@ -154,6 +154,12 @@ POST /api/auth/register  /login  /logout  /otp/send  /otp/verify  /password/forg
 
 **Admin:** আলাদা REST API **লাগবে না**। Filament সরাসরি Services আর Models ব্যবহার করবে। ম্যানুয়াল অর্ডার ফর্মে ফোন লিখলে লাইভ ফ্রড চেক হবে Livewire দিয়ে।
 
+**SEO ও ফিড (web রাউট, SPA catch-all-এর আগে):** `GET /robots.txt` (ডায়নামিক), `GET /sitemap.xml` (EN+BN, ১ ঘণ্টা ক্যাশ), `GET /feeds/facebook.csv` (Meta ক্যাটালগ, throttle ৩০/মিনিট)। প্রোডাক্ট পেজে Product JSON-LD, হোমে OnlineStore JSON-LD — `MetaInjector` সার্ভারেই বসায়।
+
+**মার্কেটিং:** `Services/Marketing/ConversionsApi` + `Jobs/SendPurchaseEvent` — Purchase (event_id = order_no, হ্যাশ করা user_data, `_fbp`/`_fbc` কুকি)। `marketing.purchase_on` = placed হলে অর্ডারের পরে (ফ্রড চেকের পরে queue-তে), confirmed হলে স্টাফ কনফার্ম করলে। ফ্রন্টএন্ডে `lib/analytics.ts` (Pixel + GTM dataLayer + GA4)।
+
+**রিপোর্ট:** `Services/Report/ReportService` (Filament **Reports** পেজ + ড্যাশবোর্ড উইজেট), `Services/Report/OrderCsvExporter` (অর্ডার CSV, ফর্মুলা ইনজেকশন সুরক্ষা)। শুধু ম্যানেজার/সুপার অ্যাডমিন।
+
 **Webhooks:** `/api/webhooks/steadfast` (Bearer `courier.steadfast.webhook_token`), `/api/webhooks/whatsapp` (verify token + signature)। Pathao-র স্ট্যাটাস আপাতত polling (`couriers:sync`, ৩০ মিনিট)।
 
 ## ৬. Queue ও Cron (শেয়ার্ড হোস্টিং)
@@ -228,7 +234,7 @@ APP_URL, APP_LOCALE=en, APP_FALLBACK_LOCALE=en, DB_*, MAIL_*, QUEUE_CONNECTION=d
 | whatsapp | phone_number_id, access_token, verify_token, app_secret |
 | fraud | enabled, threshold (50), action_hold (true), action_require_advance (true), cache_hours (24) |
 | delivery | দাম থাকবে `delivery_zones` টেবিলে (ঢাকার ভিতরে/বাইরে), Filament রিসোর্স দিয়ে বদলানো যাবে |
-| tracking | fb_pixel_id, fb_capi_token, ga4_id, gtm_id |
+| marketing | pixel_id, capi_token (encrypted), capi_test_code, purchase_on (placed/confirmed), exclude_risky (true), gtm_id, ga4_id — pixel_id/gtm_id/ga4_id/purchase_on public (`/api/bootstrap`) |
 | general | site_name, phone (01315556633), address, whatsapp_number, social links, default_locale (en) |
 
 কোনো secret কোডে hardcode করা যাবে না।

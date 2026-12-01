@@ -16,6 +16,11 @@ class ListOrders extends ListRecords
     {
         return [
             \Filament\Actions\CreateAction::make()->label('New manual order (WhatsApp / FB / Phone)')->icon('heroicon-o-plus'),
+            // বর্তমান ট্যাব, ফিল্টার আর সার্চ অনুযায়ী সব অর্ডার (শুধু ম্যানেজার/সুপার অ্যাডমিন — কাস্টমারের ফোন নম্বর থাকে)
+            \Filament\Actions\Action::make('exportCsv')->label('Export CSV')->icon('heroicon-o-arrow-down-tray')->color('gray')
+                ->visible(fn () => (bool) auth()->user()?->canManageCatalog())
+                ->action(fn () => app(\App\Services\Report\OrderCsvExporter::class)
+                    ->download($this->getFilteredTableQuery(), 'orders-'.now()->format('Ymd-His').'.csv')),
         ];
     }
 

@@ -6,7 +6,8 @@ import PaymentStatus from '../components/PaymentStatus'
 import { ErrorState, Loading } from '../components/States'
 import { api } from '../lib/api'
 import { formatNumber, formatPrice } from '../lib/format'
-import { initPixel, track } from '../lib/pixel'
+import { initAnalytics, purchase } from '../lib/analytics'
+import { useSite } from '../hooks/useSite'
 import { LandingShell } from './LandingPage'
 
 export default function LandingThankYou() {
@@ -16,6 +17,7 @@ export default function LandingThankYou() {
   const token = params.get('t') ?? ''
   const { t, i18n } = useTranslation()
   const fired = useRef(false)
+  const site = useSite()
 
   const page = useQuery({ queryKey: ['landing', slug, null], queryFn: () => api.landing(slug) })
   const lang = page.data?.data.locale ?? 'bn'
@@ -32,14 +34,11 @@ export default function LandingThankYou() {
   // Purchase ইভেন্ট একবারই (রিফ্রেশে আবার না)
   useEffect(() => {
     const o = order.data?.data
-    if (!o || fired.current || !page.data) return
+    if (!o || fired.current || !page.data || site.isLoading) return
     fired.current = true
-    const key = `nr_purchase_${o.order_no}`
-    if (sessionStorage.getItem(key)) return
-    sessionStorage.setItem(key, '1')
-    initPixel(page.data.data.pixel_id)
-    track('Purchase', { currency: 'BDT', value: o.total, content_ids: [String(page.data.data.product.id)], content_type: 'product' }, o.order_no)
-  }, [order.data, page.data])
+    initAnalytics(site.data?.settings ?? {}, page.data.data.pixel_id)
+    purchase(o.order_no, o.total, o.items.map((i) => ({ id: i.product_id ?? page.data.data.product.id, name: i.name, price: i.unit_price, qty: i.qty, variant: i.variant })))
+  }, [order.data, page.data, site.isLoading, site.data])
 
   if (page.isLoading || order.isLoading) return <LandingShell><Loading className="py-40" /></LandingShell>
   if (page.isError || order.isError || !order.data) return <LandingShell page={page.data?.data}><ErrorState /></LandingShell>

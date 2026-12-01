@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { viewItem } from '../lib/analytics'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -46,6 +47,11 @@ export default function ProductPage() {
     setQty(1)
     setTab('desc')
     setVariant(p?.variants.find((v) => v.in_stock) ?? p?.variants[0] ?? null)
+  }, [p?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ViewContent / view_item (প্রোডাক্ট বদলালে একবার)
+  useEffect(() => {
+    if (p) viewItem({ id: p.id, name: p.name, price: p.final_price })
   }, [p?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const optionKeys = useMemo(() => {

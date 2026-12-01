@@ -89,6 +89,11 @@ class OrderStatusService
         if ($event) {
             app(\App\Services\Notification\NotificationService::class)->notify($updated, $event);
         }
+        // "কনফার্মের পরে Purchase" মোডে Facebook CAPI
+        if ($to === Order::CONFIRMED
+            && app(\App\Services\Marketing\ConversionsApi::class)->purchaseOn() === \App\Services\Marketing\ConversionsApi::ON_CONFIRMED) {
+            \App\Jobs\SendPurchaseEvent::dispatch($updated->id);
+        }
 
         return $updated;
     }

@@ -14,6 +14,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // React SPA একই ডোমেইনে: Sanctum cookie-ভিত্তিক লগইন (CSRF সুরক্ষাসহ)
         $middleware->statefulApi();
+        // Facebook Pixel-এর কুকি (Laravel-এর encrypted কুকি নয়) — CAPI-র জন্য যেমন আছে তেমন পড়তে হবে
+        $middleware->encryptCookies(except: ['_fbp', '_fbc']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

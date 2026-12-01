@@ -69,6 +69,8 @@ class CheckoutController extends Controller
                 'locale' => app()->getLocale(),
                 'user_id' => $request->user('sanctum')?->id,
                 'bkash_enabled' => $placement->bkashEnabled(),
+                'fbp' => $request->cookie('_fbp'),
+                'fbc' => $request->cookie('_fbc'),
             ] + array_intersect_key($data, array_flip(['utm_source', 'utm_medium', 'utm_campaign', 'fbclid'])));
         } catch (CheckoutException $e) {
             throw ValidationException::withMessages([$e->field => $e->getMessage()]);
@@ -106,6 +108,7 @@ class CheckoutController extends Controller
             'discount' => (float) $order->discount,
             'total' => (float) $order->total,
             'items' => $order->items->map(fn ($i) => [
+                'product_id' => $i->product_id,
                 'name' => $i->product_name,
                 'variant' => $i->variant_label,
                 'qty' => $i->qty,

@@ -1,6 +1,6 @@
 # database_schema.md — ডাটাবেজ স্কিমা
 
-> **শেষ আপডেট:** 2026-12-01 · **স্ট্যাটাস:** ফেজ ১–৬-এর মাইগ্রেশন লেখা হয়েছে
+> **শেষ আপডেট:** 2026-12-01 · **স্ট্যাটাস:** ফেজ ১–৭-এর মাইগ্রেশন লেখা হয়েছে
 > **নিয়ম:**
 > - কোনো মাইগ্রেশন যোগ বা পরিবর্তন করলে এই ফাইল আপডেট করতে হবে।
 > - নিচের "পরিবর্তনের লগ"-এ এন্ট্রি দিতে হবে।
@@ -173,6 +173,8 @@
 | user_agent | VARCHAR(255) | |
 | utm_source, utm_medium, utm_campaign | VARCHAR(100) NULL | |
 | fbclid | VARCHAR(255) NULL | |
+| fbp, fbc | VARCHAR(255) NULL | Facebook Pixel কুকি (`_fbp`, `_fbc`) — CAPI ম্যাচিংয়ের জন্য (ফেজ ৭) |
+| capi_sent_at | DATETIME NULL | Conversions API-তে Purchase পাঠানোর সময় (একবারই যায়) |
 | locale | VARCHAR(5) | অর্ডারের সময়ের ভাষা (মেসেজের ভাষার জন্য) |
 | confirmed_at, shipped_at, delivered_at, cancelled_at | TIMESTAMP NULL | |
 | deleted_at | SoftDeletes | |
@@ -292,6 +294,7 @@ orders 1─* notification_logs   orders 1─* order_calls          products 1─
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-01 | **ফেজ ৭** (`add_marketing_to_orders`): orders.fbp, orders.fbc (VARCHAR 255 NULL), orders.capi_sent_at (DATETIME NULL)। |
 | 2026-12-01 | **ফেজ ৬** (`create_courier_fraud_tables`): shipments (order_id, courier pathao/steadfast/manual, courier_name, consignment_id, tracking_code, tracking_url, cod_amount, delivery_fee, courier_status, **is_final**, sent_by, sent_at, last_synced_at, cod_settled, cod_settled_at, settlement_ref), courier_logs (shipment_id, order_id, courier, action, request, response, http_status, created_at), pathao_locations (type, pathao_id, parent_pathao_id, name; unique type+pathao_id), fraud_checks (phone, total_parcels, delivered, returned, success_ratio, breakdown, sources_ok, risk_score, risk_level, checked_by, expires_at); orders.fraud_check_id → FK (nullOnDelete)। *ডিজাইনের থেকে পার্থক্য:* fraud_checks.raw বাদ (API লগ courier_logs-এ), সময়ের কলাম DATETIME। breakdown-এ এখন শুধু `pathao` আর `internal` (Steadfast-এর অফিসিয়াল ফ্রড API নেই)। |
 | 2026-12-01 | **ফেজ ৫** (`create_payment_notification_tables`, `add_requires_advance_to_orders`): payments (order_id, method bkash_pgw/cod, purpose full/advance/delivery_charge, amount, gateway_payment_id unique, trx_id unique, payer_reference, status initiated/completed/failed/cancelled/refunded, refund_trx_id, refunded_by, raw JSON), notification_logs (order_id, customer_id, phone, channel whatsapp/sms/email, provider, template_key, message, status queued/sent/delivered/read/failed, provider_message_id, error, fallback_of → self), message_templates (key, channel, locale, whatsapp_template_name, body, is_active; unique key+channel+locale); orders.requires_advance BOOLEAN। |
 | 2026-12-01 | **ফেজ ৪** (`create_account_tables`): addresses (user_id, label, name, phone, address, delivery_zone_id, is_default), otp_codes (phone, purpose register/login/reset, code_hash, **expires_at DATETIME**, attempts, used_at, ip), order_calls (order_id, staff_id, result, note, callback_at), wishlists (user_id+product_id unique); reviews.customer_id → FK। ⚠️ MariaDB-তে NOT NULL TIMESTAMP-এর বদলে DATETIME ব্যবহার করতে হবে (নিজে থেকে ON UPDATE হয়ে যাওয়া এড়াতে)। |

@@ -10,7 +10,7 @@ import { ErrorState, Loading } from '../components/States'
 import { useSite } from '../hooks/useSite'
 import { api, ApiError } from '../lib/api'
 import { waLink } from '../lib/format'
-import { initPixel, track } from '../lib/pixel'
+import { initAnalytics, pageView, viewItem } from '../lib/analytics'
 import type { LandingData } from '../lib/types'
 
 /** ল্যান্ডিং পেজের রং (থিম) — Tailwind-এর CSS ভেরিয়েবল বদলে পুরো পেজে */
@@ -58,6 +58,7 @@ export default function LandingPage() {
   const { slug = '' } = useParams()
   const [params] = useSearchParams()
   const preview = params.get('preview')
+  const site = useSite()
   const { t, i18n } = useTranslation()
 
   const q = useQuery({
@@ -73,12 +74,16 @@ export default function LandingPage() {
     if (page) document.documentElement.lang = page.locale
   }, [page, i18n])
 
-  // ভিজিট গণনা (সেশনে একবার) + পিক্সেল
+  // পিক্সেল: পেজের নিজের Pixel ID, না থাকলে সাইটের (সাইটের সেটিংস আসার পরে চালু)
+  useEffect(() => {
+    if (page && !site.isLoading) initAnalytics(site.data?.settings ?? {}, page.pixel_id)
+  }, [page, site.isLoading, site.data])
+
+  // ভিজিট গণনা (সেশনে একবার) + PageView/ViewContent
   useEffect(() => {
     if (!page) return
-    initPixel(page.pixel_id)
-    track('PageView')
-    track('ViewContent', { content_ids: [String(page.product.id)], content_type: 'product', currency: 'BDT', value: page.product.unit_price })
+    pageView(window.location.pathname)
+    viewItem({ id: page.product.id, name: page.product.name, price: page.product.unit_price })
     const key = `nr_lp_visit_${page.slug}`
     if (!preview && !sessionStorage.getItem(key)) {
       sessionStorage.setItem(key, '1')

@@ -24,6 +24,8 @@ class SettingsRepository
         'general.address_en', 'general.address_bn',
         'general.facebook_url', 'general.messenger_url', 'general.instagram_url',
         'general.youtube_url', 'general.tiktok_url', 'general.default_locale',
+        // মার্কেটিং (ব্রাউজারে লোড হয়; টোকেন নয়)
+        'marketing.pixel_id', 'marketing.gtm_id', 'marketing.ga4_id', 'marketing.purchase_on',
     ];
 
     private ?array $values = null;
@@ -63,7 +65,7 @@ class SettingsRepository
     public function publicSettings(): array
     {
         return collect(self::PUBLIC_KEYS)
-            ->mapWithKeys(fn (string $k) => [str_replace('general.', '', $k) => $this->get($k)])
+            ->mapWithKeys(fn (string $k) => [\Illuminate\Support\Str::after($k, '.') => $this->get($k)])
             ->all();
     }
 

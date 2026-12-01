@@ -38,16 +38,19 @@ class MetaInjector
                 : 'Nakshi kantha, bed sheets, cosmetics, kids and women\'s dresses — cash on delivery all over Bangladesh.',
             'image' => asset('images/logo-round.png'),
             'type' => 'website',
+            'jsonld' => [],
         ];
 
         if (preg_match('#^/product/([A-Za-z0-9\-_]+)$#', $path, $m)) {
-            $p = Product::visible()->where('slug', $m[1])->with('mainImage')->first();
+            $p = Product::visible()->where('slug', $m[1])->with(['mainImage', 'images', 'brand:id,name', 'variants:id,product_id,stock'])
+                ->withAvg('approvedReviews', 'rating')->withCount('approvedReviews')->first();
             if ($p) {
                 $meta['title'] = ($p->seo_title ?: $p->name).' | '.$site;
                 $meta['description'] = $p->seo_description ?: Str::limit(strip_tags((string) ($p->short_description ?: $p->description)), 180);
                 $img = $p->og_image ?: $p->mainImage?->path;
                 $meta['image'] = $img ? Storage::disk('public')->url($img) : $meta['image'];
                 $meta['type'] = 'product';
+                $meta['jsonld'][] = $this->productSchema($p, $lang, $site);
             }
         } elseif (preg_match('#^/category/([A-Za-z0-9\-_]+)$#', $path, $m)) {
             $c = Category::active()->where('slug', $m[1])->first();
@@ -81,7 +84,67 @@ class MetaInjector
         $meta['url'] = $base.($lang === 'bn' ? '/bn'.$enPath : ($enPath ?: '/'));
         $meta['alternates'] = ['en' => $base.($enPath ?: '/'), 'bn' => $base.'/bn'.$enPath];
 
+        if ($path === '/') {
+            $meta['jsonld'][] = $this->organizationSchema($site, $base);
+        }
+        foreach ($meta['jsonld'] as $i => $ld) {
+            if (($ld['@type'] ?? null) === 'Product') {
+                $meta['jsonld'][$i]['offers']['url'] = $meta['url'];
+            }
+        }
+
         return $meta;
+    }
+
+    /** Google-এর Product rich result (দাম, স্টক, রেটিং) */
+    private function productSchema(Product $p, string $lang, string $site): array
+    {
+        $imgs = $p->images->pluck('path')->map(fn ($x) => Storage::disk('public')->url($x))->values()->all();
+        $ld = [
+            '@context' => 'https://schema.org',
+            '@type' => 'Product',
+            'name' => (string) $p->name,
+            'description' => Str::limit(trim(strip_tags((string) ($p->short_description ?: $p->description))), 500),
+            'image' => $imgs ?: [asset('images/logo-round.png')],
+            'sku' => $p->sku ?: (string) $p->id,
+            'brand' => ['@type' => 'Brand', 'name' => $p->brand?->name ?: $site],
+            'offers' => [
+                '@type' => 'Offer',
+                'priceCurrency' => 'BDT',
+                'price' => number_format($p->effectivePrice(), 2, '.', ''),
+                'availability' => $p->totalStock() > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+                'itemCondition' => 'https://schema.org/NewCondition',
+                'seller' => ['@type' => 'Organization', 'name' => $site],
+            ],
+        ];
+        if ($p->approved_reviews_count > 0) {
+            $ld['aggregateRating'] = [
+                '@type' => 'AggregateRating',
+                'ratingValue' => round((float) $p->approved_reviews_avg_rating, 1),
+                'reviewCount' => (int) $p->approved_reviews_count,
+            ];
+        }
+
+        return $ld;
+    }
+
+    private function organizationSchema(string $site, string $base): array
+    {
+        $s = $this->settings;
+
+        return array_filter([
+            '@context' => 'https://schema.org',
+            '@type' => 'OnlineStore',
+            'name' => $site,
+            'url' => $base.'/',
+            'logo' => asset('images/logo-round.png'),
+            'telephone' => $s->get('general.phone'),
+            'email' => $s->get('general.email'),
+            'address' => $s->get('general.address_en') ? ['@type' => 'PostalAddress', 'streetAddress' => $s->get('general.address_en'), 'addressCountry' => 'BD'] : null,
+            'sameAs' => array_values(array_filter([
+                $s->get('general.facebook_url'), $s->get('general.instagram_url'), $s->get('general.youtube_url'), $s->get('general.tiktok_url'),
+            ])) ?: null,
+        ]);
     }
 
     public function inject(string $html, array $meta): string
@@ -103,6 +166,11 @@ class MetaInjector
             $meta['image'] ? '<meta property="og:image" content="'.$e($meta['image']).'">' : null,
             '<meta property="og:locale" content="'.($meta['lang'] === 'bn' ? 'bn_BD' : 'en_US').'">',
             '<meta name="twitter:card" content="summary_large_image">',
+            ...array_map(
+                // JSON_HEX_TAG: কনটেন্টে "</script>" থাকলেও ট্যাগ ভাঙবে না
+                fn (array $ld) => '<script type="application/ld+json">'.json_encode($ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP).'</script>',
+                $meta['jsonld'] ?? [],
+            ),
         ]));
 
         $html = preg_replace('#<title>.*?</title>#s', '', $html, 1);

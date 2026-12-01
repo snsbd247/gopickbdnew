@@ -9,6 +9,7 @@ import { useCart } from '../context/CartContext'
 import { useLang, useLp } from '../hooks/useLang'
 import { useQuote } from '../hooks/useQuote'
 import { useSite } from '../hooks/useSite'
+import { beginCheckout } from '../lib/analytics'
 import { accountApi, api, ApiError, getUtm, normalizePhone } from '../lib/api'
 import { formatNumber, formatPrice, waLink } from '../lib/format'
 
@@ -67,6 +68,14 @@ export default function CheckoutPage() {
 
   const phoneNorm = normalizePhone(info.phone) ?? undefined
   const quote = useQuote(zoneId, coupon, phoneNorm)
+
+  // InitiateCheckout / begin_checkout (একবার)
+  const checkoutTracked = useRef(false)
+  useEffect(() => {
+    if (checkoutTracked.current || cart.items.length === 0) return
+    checkoutTracked.current = true
+    beginCheckout(cart.items.map((i) => ({ id: i.productId, name: i.name, price: i.price, qty: i.qty, variant: i.variantLabel })))
+  }, [cart.items])
 
   // একটাই এলাকা থাকলে নিজে থেকে বাছাই
   useEffect(() => {

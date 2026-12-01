@@ -110,6 +110,8 @@ class OrderService
                 'utm_medium' => $meta['utm_medium'] ?? null,
                 'utm_campaign' => $meta['utm_campaign'] ?? null,
                 'fbclid' => $meta['fbclid'] ?? null,
+                'fbp' => isset($meta['fbp']) ? mb_substr((string) $meta['fbp'], 0, 255) : null,
+                'fbc' => isset($meta['fbc']) ? mb_substr((string) $meta['fbc'], 0, 255) : null,
             ]);
 
             foreach ($quote['lines'] as $line) {
@@ -145,6 +147,11 @@ class OrderService
 
             IncompleteOrder::markConverted($order);
             \App\Jobs\RunFraudCheck::dispatch($order->id)->afterCommit();
+            // Facebook CAPI Purchase — ফ্রড চেকের পরে চলবে (একই queue, পরে dispatch)
+            if (\App\Services\Marketing\ConversionsApi::tracksSource($source)
+                && app(\App\Services\Marketing\ConversionsApi::class)->purchaseOn() === \App\Services\Marketing\ConversionsApi::ON_PLACED) {
+                \App\Jobs\SendPurchaseEvent::dispatch($order->id)->afterCommit();
+            }
 
             return $order->load('items');
         });

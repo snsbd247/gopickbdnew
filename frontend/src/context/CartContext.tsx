@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { addToCart as trackAddToCart } from '../lib/analytics'
 
 /**
  * গেস্ট কার্ট — localStorage-এ থাকে।
@@ -49,6 +50,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     a.productId === productId && a.variantId === variantId
 
   const add = useCallback((item: Omit<CartItem, 'qty'>, qty = 1) => {
+    trackAddToCart({ id: item.productId, name: item.name, price: item.price, qty, variant: item.variantLabel })
     setItems((prev) => {
       const found = prev.find((i) => same(i, item.productId, item.variantId))
       if (found) {

@@ -26,6 +26,15 @@ class OrderStats extends BaseWidget
                 ->description('Excluding cancelled/returned')->color('success'),
             Stat::make('This month', '৳'.number_format((float) $notCancelled(clone $month)->sum('total')))
                 ->description((clone $month)->count().' orders'),
+            Stat::make('Return rate (30 days)', $this->returnRate())
+                ->description('Returned ÷ (delivered + returned)')->color('danger'),
         ];
+    }
+
+    private function returnRate(): string
+    {
+        $s = (new \App\Services\Report\ReportService(now()->subDays(29)->toDateString(), now()->toDateString()))->summary();
+
+        return $s['return_rate'] === null ? '—' : $s['return_rate'].'%';
     }
 }

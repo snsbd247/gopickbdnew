@@ -97,6 +97,8 @@ class LandingController extends Controller
                 'locale' => $page->locale,
                 'require_advance' => $page->require_advance,
                 'bkash_enabled' => $placement->bkashEnabled(),
+                'fbp' => $request->cookie('_fbp'),
+                'fbc' => $request->cookie('_fbc'),
             ] + array_intersect_key($data, array_flip(['utm_source', 'utm_medium', 'utm_campaign', 'fbclid'])));
         } catch (CheckoutException $e) {
             throw ValidationException::withMessages([$e->field => $e->getMessage()]);

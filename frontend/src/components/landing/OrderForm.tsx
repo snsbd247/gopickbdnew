@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { api, ApiError, getUtm, normalizePhone } from '../../lib/api'
 import { formatNumber, formatPrice } from '../../lib/format'
-import { track } from '../../lib/pixel'
+import { beginCheckout } from '../../lib/analytics'
 import type { LandingData } from '../../lib/types'
 
 /** ল্যান্ডিং পেজের ভেতরের অর্ডার ফর্ম — কার্ট ছাড়া সরাসরি অর্ডার */
@@ -88,7 +88,7 @@ export default function LandingOrderForm({ page, title, buttonText }: { page: La
   const onFocusForm = () => {
     if (!startedCheckout.current) {
       startedCheckout.current = true
-      track('InitiateCheckout', { content_ids: [String(page.product.id)], currency: 'BDT', value: quote.data?.total })
+      beginCheckout([{ id: page.product.id, name: page.product.name, price: page.product.unit_price }], quote.data?.total)
     }
   }
 

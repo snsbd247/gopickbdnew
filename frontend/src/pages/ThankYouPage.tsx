@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import PaymentStatus from '../components/PaymentStatus'
 import { ErrorState, Loading } from '../components/States'
 import { useLang, useLp } from '../hooks/useLang'
+import { purchase } from '../lib/analytics'
 import { api, ApiError } from '../lib/api'
 import { formatNumber, formatPrice } from '../lib/format'
 
@@ -20,6 +22,12 @@ export default function ThankYouPage() {
     queryFn: () => api.orderSummary(lang, orderNo, token),
     retry: (n, e) => !(e instanceof ApiError && e.status === 404) && n < 2,
   })
+
+  // Purchase (event_id = অর্ডার নম্বর; সার্ভারের CAPI-র সাথে মিলিয়ে ডুপ্লিকেট বাদ)
+  useEffect(() => {
+    const o = q.data?.data
+    if (o) purchase(o.order_no, o.total, o.items.map((i) => ({ id: i.product_id ?? i.name, name: i.name, price: i.unit_price, qty: i.qty, variant: i.variant })))
+  }, [q.data])
 
   if (q.isLoading) return <Loading className="py-40" />
   if (q.error instanceof ApiError && q.error.status === 404) {

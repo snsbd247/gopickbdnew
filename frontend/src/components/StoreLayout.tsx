@@ -1,8 +1,9 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useLang } from '../hooks/useLang'
 import { useSite } from '../hooks/useSite'
+import { initAnalytics, pageView } from '../lib/analytics'
 import { waLink } from '../lib/format'
 import Footer from './Footer'
 import Header from './Header'
@@ -25,6 +26,17 @@ export default function StoreLayout() {
 
   useEffect(() => {
     window.scrollTo(0, 0)
+  }, [pathname])
+
+  // Pixel / GTM / GA4 — সেটিংস এলে চালু, প্রতিটা পেজ বদলে একবার PageView
+  useEffect(() => {
+    initAnalytics(data?.settings)
+  }, [data?.settings])
+  const lastPath = useRef('')
+  useEffect(() => {
+    if (lastPath.current === pathname) return
+    lastPath.current = pathname
+    pageView(pathname)
   }, [pathname])
 
   return (

@@ -35,6 +35,7 @@ class IntegrationSettings extends Page implements HasForms
         'whatsapp.access_token', 'whatsapp.verify_token', 'whatsapp.app_secret',
         'courier.pathao.client_id', 'courier.pathao.client_secret', 'courier.pathao.username', 'courier.pathao.password',
         'courier.steadfast.api_key', 'courier.steadfast.secret_key', 'courier.steadfast.webhook_token',
+        'marketing.capi_token',
     ];
 
     private const PLAIN = [
@@ -43,6 +44,7 @@ class IntegrationSettings extends Page implements HasForms
         'whatsapp.enabled', 'whatsapp.phone_number_id', 'whatsapp.language.bn', 'whatsapp.language.en',
         'courier.default', 'courier.pathao.mode', 'courier.pathao.store_id',
         'fraud.enabled', 'fraud.threshold', 'fraud.min_parcels', 'fraud.action_hold', 'fraud.action_advance',
+        'marketing.pixel_id', 'marketing.capi_test_code', 'marketing.purchase_on', 'marketing.exclude_risky', 'marketing.gtm_id', 'marketing.ga4_id',
         'notify.order_placed', 'notify.order_confirmed', 'notify.order_shipped', 'notify.order_delivered', 'notify.order_cancelled',
     ];
 
@@ -72,7 +74,8 @@ class IntegrationSettings extends Page implements HasForms
         $fill[self::field('courier.pathao.mode')] ??= 'sandbox';
         $fill[self::field('fraud.threshold')] ??= 50;
         $fill[self::field('fraud.min_parcels')] ??= 3;
-        foreach (['fraud.enabled', 'fraud.action_hold', 'fraud.action_advance'] as $k) {
+        $fill[self::field('marketing.purchase_on')] ??= 'placed';
+        foreach (['fraud.enabled', 'fraud.action_hold', 'fraud.action_advance', 'marketing.exclude_risky'] as $k) {
             $fill[self::field($k)] = $s->get($k) === null ? true : (bool) $s->get($k);
         }
         $this->form->fill($fill);
@@ -147,6 +150,20 @@ class IntegrationSettings extends Page implements HasForms
                     Forms\Components\TextInput::make($f('fraud.min_parcels'))->label('Minimum past parcels to judge')->numeric()->minValue(1),
                     Forms\Components\Toggle::make($f('fraud.action_hold'))->label('Risky → put order On hold'),
                     Forms\Components\Toggle::make($f('fraud.action_advance'))->label('Risky → delivery charge advance (bKash)'),
+                ]),
+            Forms\Components\Section::make('Marketing & tracking')
+                ->description('Facebook Pixel (ব্রাউজার) + Conversions API (সার্ভার), একই event_id দিয়ে ডুপ্লিকেট বাদ। GTM বা GA4 ID দিলে সাইটে লোড হবে। ল্যান্ডিং পেজে নিজের Pixel ID না দিলে এটাই চলবে।')
+                ->columns(2)->schema([
+                    Forms\Components\TextInput::make($f('marketing.pixel_id'))->label('Facebook Pixel ID')->regex('/^\d{5,20}$/'),
+                    $this->secret('marketing.capi_token', 'Conversions API access token'),
+                    Forms\Components\Select::make($f('marketing.purchase_on'))->label('Send "Purchase" when')
+                        ->options(['placed' => 'Order is placed (standard)', 'confirmed' => 'Staff confirms the order (only real orders)']),
+                    Forms\Components\Toggle::make($f('marketing.exclude_risky'))->label('Skip Purchase for risky (fraud) orders')->inline(false),
+                    Forms\Components\TextInput::make($f('marketing.capi_test_code'))->label('CAPI test event code (testing only)')->placeholder('TEST12345'),
+                    Forms\Components\Placeholder::make('feed')->label('Facebook catalog feed URL')->content(url('/feeds/facebook.csv')),
+                    Forms\Components\TextInput::make($f('marketing.gtm_id'))->label('Google Tag Manager ID')->placeholder('GTM-XXXXXXX')->regex('/^GTM-[A-Z0-9]{4,12}$/'),
+                    Forms\Components\TextInput::make($f('marketing.ga4_id'))->label('Google Analytics 4 ID')->placeholder('G-XXXXXXXXXX')->regex('/^G-[A-Z0-9]{4,14}$/')
+                        ->helperText('GTM থাকলে GA4 সাধারণত GTM-এর ভেতরেই সেট করুন; তখন এটা ফাঁকা রাখুন।'),
                 ]),
             Forms\Components\Section::make('Send customer messages when…')->columns(3)->schema(
                 collect(MessageTemplate::EVENTS)->map(fn ($label, $e) => Forms\Components\Toggle::make($f('notify.'.$e))->label($label))->values()->all()
