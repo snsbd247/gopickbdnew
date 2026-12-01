@@ -116,7 +116,7 @@ class AdminNavigation
             }
         }
         // Order Details স্যাম্পল: টপবারে শিরোনামের বদলে ☰
-        if (array_intersect([Resources\OrderResource\Pages\ViewOrder::class, Resources\OrderResource\Pages\ListOrders::class, Resources\ProductResource\Pages\ListProducts::class], $scopes)) {
+        if (array_intersect([Resources\OrderResource\Pages\ViewOrder::class, Resources\OrderResource\Pages\ListOrders::class, Resources\ProductResource\Pages\ListProducts::class, Resources\CustomerResource\Pages\ListCustomers::class], $scopes)) {
             return [null, 'heroicon-o-bars-3'];
         }
         foreach ($scopes as $scope) {

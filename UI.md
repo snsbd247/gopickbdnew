@@ -244,6 +244,21 @@
 
 **নিয়ম:** স্টক কম = সক্রিয় প্রোডাক্ট, স্টক ১–৫ (Inventory-র মতো); স্টকের পিল: ০–৫ লাল, ৬–১৯ হলুদ, ২০+ সবুজ। মুছলে soft delete (Status: Archived ফিল্টারে আর্কাইভ)।
 
+## ৩.ঙ অ্যাডমিন Customers তালিকা (2026-12-02)
+
+> মালিক: "customer list page-এর design ঠিক করো" — আলাদা স্যাম্পল দেননি, তাই **Orders/Products স্যাম্পলের একই ডিজাইন ভাষায়** (§৩.গ, §৩.ঘ)। মালিক স্যাম্পল দিলে সেটা অনুযায়ী বদলানো হবে।
+
+| অংশ | বাস্তবায়ন |
+|---|---|
+| **হেডার** | মেরুন "users" আইকন + "Customers" + "Manage customers, order history and delivery success"; ডানে **Blocklist** (সাদা), **Export** (সাদা, ফিল্টার অনুযায়ী CSV), মেরুন **+ New Order** (ম্যানুয়াল অর্ডার) |
+| **৬টা কার্ড** | Total Customers (নীল), New (৩০ দিন, সবুজ), Returning (২+ অর্ডার, বেগুনি), Registered (অ্যাকাউন্ট আছে, গোলাপি), Risky (লাল), Blocked (ধূসর-লাল) — ক্লিকে ফিল্টার |
+| **ট্যাব** | All Customers (n), New, Returning, Risky, Blocked — আইকন + সংখ্যা |
+| **ফিল্টার সারি** | Joined (তারিখ), Orders (১টা / ২–৪ / ৫+), Success (Safe ≥৮০% / Caution / Risky / New), Account (Registered / Guest), Sort By (Latest, Top spender, Most orders, Last order); সার্চ "Search by name, phone, email..."; **Filter** |
+| **টেবিল** | ☐, Customer (রঙিন অক্ষর-অবতার + নাম + ইমেইল), Phone (+ WhatsApp), Orders, Delivered / Returned, Success (রঙিন বার + %), Total Spent (৳), Last Order (তারিখ), Risk পিল (Safe/Caution/Risky/New), Status (Active/Blocked), Actions (👁 দেখুন, 🧾 অর্ডারগুলো, 🚫 Block/Unblock) |
+| **ফুটার** | "Showing 1 – 10 of n customers" + মেরুন পেজিনেশন |
+
+**সব তালিকা পেজের নিয়ম (মালিকের অভিযোগের পর):** শুধু স্যাম্পলের মাপ (১৬৭২px) নয়, **১৩৬৬px ল্যাপটপেও** ভাঙবে না — কার্ড/ট্যাব/ফিল্টার এক লাইনে এঁটে যাবে, টেবিল আড়াআড়ি স্ক্রল হবে না (ছোট স্ক্রিনে Orders-এর "Items" কলাম লুকানো)। টপবারে ☰-এর পাশে সার্চ।
+
 ## ৪. স্ক্রিন স্ট্যাটাস
 
 | স্ক্রিন | ডিজাইন | ক্যানভাস artboard | কোড |
@@ -265,6 +280,7 @@
 | অ্যাডমিন অর্ডার ডিটেইল (ফ্রড প্যানেলসহ) | ✅ মালিকের স্যাম্পল (§৩.খ) | `design/Order Details Page UI.png` | ✅ ১৫৩৬px-এ স্যাম্পলের সাথে মিলিয়ে দেখা; নিচে Fraud/কল/বিকাশ কার্ড |
 | অ্যাডমিন ম্যানুয়াল অর্ডার ফর্ম | ⏳ | — | ⏳ |
 | অ্যাডমিন ল্যান্ডিং পেজ বিল্ডার | ⏳ | — | ⏳ |
+| অ্যাডমিন কাস্টমার তালিকা | Orders/Products-এর ভাষায় (§৩.ঙ) | — | ✅ ১৩৬৬ ও ১৬৭২px-এ যাচাই |
 | অ্যাডমিন প্রোডাক্ট তালিকা | ✅ মালিকের স্যাম্পল (§৩.ঘ) | `design/Products List.png` | ✅ ১৬৭২px-এ মিলিয়ে দেখা; গ্রিড ভিউসহ |
 | অ্যাডমিন প্রোডাক্ট ফর্ম | ⏳ | — | ⏳ |
 | অ্যাডমিন সেটিংস (API, ফ্রড থ্রেশহোল্ড) | ⏳ | — | ⏳ |

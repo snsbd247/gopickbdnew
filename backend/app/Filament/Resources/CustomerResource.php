@@ -14,6 +14,8 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Support\HtmlString;
+use Illuminate\Database\Eloquent\Builder;
 
 class CustomerResource extends Resource
 {
@@ -49,26 +51,89 @@ class CustomerResource extends Resource
         ]);
     }
 
+    public static function baseQuery(Builder $query): Builder
+    {
+        return $query->select('customers.*')
+            ->selectSub(fn ($q) => $q->from('orders')->whereColumn('orders.customer_id', 'customers.id')->selectRaw('max(created_at)'), 'last_order_at');
+    }
+
+    public static function successRatio(Customer $c): ?int
+    {
+        $decided = (int) $c->delivered_orders + (int) $c->returned_orders;
+
+        return $decided ? (int) round($c->delivered_orders / $decided * 100) : null;
+    }
+
+    public static function customerCell(Customer $c): HtmlString
+    {
+        $palette = ['#8F2252', '#2D7FE0', '#1E9E57', '#6B45D8', '#E08A00', '#D5265B', '#0E8C8C'];
+        $color = $palette[$c->id % count($palette)];
+        $initial = mb_strtoupper(mb_substr(trim((string) $c->name) ?: '?', 0, 1));
+
+        return new HtmlString('<span class="nr-cust"><i style="background:'.$color.'">'.e($initial).'</i><span><b class="nr-bn">'.e($c->name).'</b>'
+            .($c->email ? '<small>'.e($c->email).'</small>' : '<small class="muted">'.($c->user_id ? 'Registered' : 'Guest').'</small>').'</span></span>');
+    }
+
+    public static function successCell(Customer $c): HtmlString
+    {
+        $r = static::successRatio($c);
+        if ($r === null) {
+            return new HtmlString('<span class="nr-dash-empty">—</span>');
+        }
+        $tone = $r >= 80 ? 'green' : ($r >= 50 ? 'amber' : 'red');
+
+        return new HtmlString('<span class="nr-success t-'.$tone.'"><span class="bar"><span style="width:'.$r.'%"></span></span><b>'.$r.'%</b></span>');
+    }
+
+    public static function riskPill(Customer $c): HtmlString
+    {
+        if ($c->is_blocked) {
+            return new HtmlString('<span class="nr-pill st-cancelled" title="'.e($c->block_reason).'">Blocked</span>');
+        }
+        [$label, $class] = match ($c->last_risk_level) {
+            'safe' => ['Safe', 'st-delivered'],
+            'caution' => ['Caution', 'st-pending'],
+            'risky' => ['Risky', 'st-cancelled'],
+            default => ['New', 'st-on_hold'],
+        };
+
+        return new HtmlString('<span class="nr-pill '.$class.'">'.$label.'</span>');
+    }
+
     public static function table(Table $table): Table
     {
         return $table
             ->defaultSort('created_at', 'desc')
+            ->modifyQueryUsing(fn (Builder $query) => static::baseQuery($query))
+            ->paginated([10, 25, 50, 100])->defaultPaginationPageOption(10)
             ->columns([
-                Tables\Columns\TextColumn::make('name')->searchable(['name', 'phone'])->description(fn (Customer $r) => $r->phone),
-                Tables\Columns\TextColumn::make('total_orders')->label('Orders')->sortable()->alignCenter(),
-                Tables\Columns\TextColumn::make('delivered_orders')->label('Delivered')->alignCenter()->color('success'),
-                Tables\Columns\TextColumn::make('returned_orders')->label('Returned')->alignCenter()
-                    ->color(fn ($state) => $state > 0 ? 'danger' : null),
-                Tables\Columns\TextColumn::make('cancelled_orders')->label('Cancelled')->alignCenter(),
-                Tables\Columns\TextColumn::make('total_spent')->money('BDT')->sortable(),
-                Tables\Columns\IconColumn::make('is_blocked')->boolean()->trueColor('danger')->falseIcon(''),
-            ])
-            ->filters([
-                Tables\Filters\TernaryFilter::make('is_blocked'),
+                Tables\Columns\TextColumn::make('name')->label('Customer')->html()
+                    ->formatStateUsing(fn ($state, Customer $r) => static::customerCell($r))
+                    ->searchable(['name', 'phone', 'email']),
+                Tables\Columns\TextColumn::make('phone')->label('Phone')->extraAttributes(['class' => 'nr-col-phone']),
+                Tables\Columns\TextColumn::make('total_orders')->label('Orders')->alignCenter()->sortable()->extraAttributes(['class' => 'nr-col-amt']),
+                Tables\Columns\TextColumn::make('delivered_orders')->label('Del. / Ret.')->tooltip('Delivered / Returned')->alignCenter()->html()
+                    ->formatStateUsing(fn ($state, Customer $r) => new HtmlString('<span class="nr-dr"><b>'.(int) $r->delivered_orders.'</b> / <em>'.(int) $r->returned_orders.'</em></span>')),
+                Tables\Columns\TextColumn::make('success')->label('Success')->html()
+                    ->state(fn (Customer $r) => static::successCell($r)),
+                Tables\Columns\TextColumn::make('total_spent')->label('Total Spent')->sortable()
+                    ->formatStateUsing(fn ($state) => '৳ '.\App\Services\Report\DashboardData::bdt((float) $state))->extraAttributes(['class' => 'nr-col-amt']),
+                Tables\Columns\TextColumn::make('last_order_at')->label('Last Order')->html()->sortable()
+                    ->formatStateUsing(fn ($state) => $state ? new HtmlString(e(\Carbon\Carbon::parse($state)->format('M j, Y')).'<span class="nr-sub-line muted">'.e(\Carbon\Carbon::parse($state)->diffForHumans()).'</span>') : '—'),
+                Tables\Columns\TextColumn::make('last_risk_level')->label('Risk / Status')->html()->alignCenter()
+                    ->state(fn (Customer $r) => static::riskPill($r)),
             ])
             ->actions([
-                Tables\Actions\ViewAction::make(),
-                self::blockAction(),
+                Tables\Actions\ViewAction::make()->iconButton()->icon('heroicon-o-eye')->color('gray')->tooltip('View'),
+                Tables\Actions\Action::make('orders')->iconButton()->icon('heroicon-o-shopping-cart')->color('gray')->tooltip('Orders')
+                    ->url(fn (Customer $r) => OrderResource::getUrl().'?q='.$r->phone),
+                Tables\Actions\Action::make('whatsapp')->iconButton()->icon('heroicon-o-chat-bubble-oval-left-ellipsis')->color('success')->tooltip('WhatsApp')
+                    ->url(fn (Customer $r) => 'https://wa.me/88'.$r->phone)->openUrlInNewTab(),
+                self::blockAction()->iconButton()->tooltip(fn (Customer $r) => $r->is_blocked ? 'Unblock' : 'Block'),
+            ], position: Tables\Enums\ActionsPosition::AfterColumns)
+            ->bulkActions([
+                Tables\Actions\BulkAction::make('exportCsv')->label('Export CSV')->icon('heroicon-o-arrow-down-tray')
+                    ->action(fn (\Illuminate\Database\Eloquent\Collection $records) => \App\Filament\Resources\CustomerResource\Pages\ListCustomers::csv(Customer::query()->whereKey($records->modelKeys()))),
             ]);
     }
 

@@ -139,7 +139,7 @@ class OrderResource extends Resource
                     ->description(fn (Order $r) => $r->phone)->extraAttributes(['class' => 'nr-col-cust']),
                 Tables\Columns\TextColumn::make('source')->html()->alignCenter()
                     ->formatStateUsing(fn ($state) => static::sourcePill((string) $state)),
-                Tables\Columns\TextColumn::make('items_count')->label('Items')
+                Tables\Columns\TextColumn::make('items_count')->label('Items')->visibleFrom('2xl')
                     ->formatStateUsing(fn ($state) => $state.' '.((int) $state === 1 ? 'Item' : 'Items')),
                 Tables\Columns\TextColumn::make('total')->label('Amount')->sortable()
                     ->formatStateUsing(fn ($state) => '৳ '.\App\Services\Report\DashboardData::bdt((float) $state))->extraAttributes(['class' => 'nr-col-amt']),
@@ -159,6 +159,10 @@ class OrderResource extends Resource
                 Tables\Actions\Action::make('invoice')->iconButton()->icon('heroicon-o-printer')->color('gray')->tooltip('Print invoice')
                     ->url(fn (Order $r) => route('admin.invoices', ['ids' => $r->id]))->openUrlInNewTab(),
                 Tables\Actions\ActionGroup::make([
+                    Tables\Actions\Action::make('details')->label('Order details')->icon('heroicon-o-document-text')
+                        ->url(fn (Order $r) => static::getUrl('view', ['record' => $r])),
+                    Tables\Actions\Action::make('packingSlip')->label('Print packing slip')->icon('heroicon-o-cube')
+                        ->url(fn (Order $r) => route('admin.invoices', ['ids' => $r->id, 'slip' => 1]))->openUrlInNewTab(),
                     LogCallAction::table(),
                     CourierActions::sendTable(),
                     ChangeStatusAction::table(),
