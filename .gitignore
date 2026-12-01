@@ -1,0 +1,33 @@
+# প্রাইভেট তথ্য — পাবলিক রিপোতে কখনো যাবে না
+.env
+.env.*
+!.env.example
+*.local.md
+deploy/*.local.*
+auth.json
+
+# Laravel
+/backend/vendor/
+/backend/storage/*.key
+/backend/storage/logs/
+/backend/storage/framework/cache/
+/backend/storage/framework/sessions/
+/backend/storage/framework/views/
+/backend/public/storage
+/backend/public/build/
+/backend/public/hot
+/backend/.phpunit.result.cache
+
+# React
+node_modules/
+/frontend/dist/
+
+# OS/IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
+
+# Claude Code লোকাল সেটিংস
+.claude/settings.local.json

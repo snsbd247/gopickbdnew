@@ -1,0 +1,255 @@
+# architecture.md — টেকনিক্যাল আর্কিটেকচার
+
+> **শেষ আপডেট:** 2026-12-01 (v2: মালিকের সিদ্ধান্ত অনুযায়ী Filament অ্যাডমিন, EN ডিফল্ট, বিকাশ PGW, BulkSMSBD/GreenWeb)
+> কী বানানো হবে তা [plan.md](plan.md)-এ। এখানে আছে **কিভাবে** বানানো হবে।
+
+## ১. টেক স্ট্যাক
+
+| অংশ | টেকনোলজি |
+|---|---|
+| Storefront + Landing | React 18 + Vite, React Router, TanStack Query, Tailwind CSS, React Hook Form + Zod, **react-i18next (EN ডিফল্ট, BN)** |
+| **Admin Panel** | **Laravel Filament v3** (Livewire), কাস্টম থিম (primary #8F2252) |
+| Backend | **Laravel 12** (PHP 8.2+; Laravel 11 সিকিউরিটি আপডেট পায় না), REST JSON API (শুধু স্টোরফ্রন্টের জন্য) |
+| Auth (কাস্টমার) | Laravel Sanctum (SPA cookie auth, একই ডোমেইন) |
+| Auth (অ্যাডমিন) | Filament-এর নিজস্ব লগইন (`web` guard, `users.type = admin`) |
+| রোল/পারমিশন | spatie/laravel-permission — রোল: super_admin, manager, order_staff; রিসোর্সে `canAccess()` দিয়ে চেক |
+| বহুভাষা কনটেন্ট | spatie/laravel-translatable; Filament ফর্মে EN/BN ঘর পাশাপাশি (`App\Filament\Support\Bilingual`) (প্রোডাক্ট/ক্যাটাগরি/ল্যান্ডিং পেজের JSON কলামে `en`, `bn`) |
+| Database | MySQL 8 / MariaDB 10.6+ |
+| Queue | `database` driver |
+| Cache | `file` বা `database` |
+| ছবি | Intervention Image (WebP + থাম্বনেইল), Filament FileUpload |
+| PDF | barryvdh/laravel-dompdf (বাংলা ফন্ট embed) |
+| Activity log | spatie/laravel-activitylog |
+| Backup | spatie/laravel-backup |
+| Test | PHPUnit (Laravel ডিফল্ট) + Livewire টেস্ট হেল্পার, টেস্ট DB `nokshirong_test`; ফ্রন্টএন্ডে `tsc` + oxlint |
+
+## ২. রিপো স্ট্রাকচার (মনোরিপো)
+
+```
+nokshirong/
+  plan.md  architecture.md  database_schema.md  UI.md  chat_history.md  development_history.md  CLAUDE.md
+  design/                  ← রেফারেন্স ডিজাইন, লোগো
+  backend/                 ← Laravel + Filament
+    app/
+      Filament/
+        Resources/   OrderResource, ProductResource, CategoryResource, LandingPageResource, CustomerResource,
+                     CouponResource, DeliveryZoneResource, ReviewResource, BannerResource, PageResource, IncompleteOrderResource
+        Pages/       Dashboard, Settings/{General, Payment(bKash), Courier, Sms, WhatsApp, Fraud, Tracking}, CallQueue, CodReconciliation
+        Widgets/     StatsOverview, OrdersBySourceChart, LowStock, TopLandingPages
+        Actions/     SendToCourierAction (Pathao/Steadfast, bulk), RunFraudCheckAction, PrintInvoiceAction
+      Http/Controllers/Api/{Public,Customer,Webhook}/
+      Http/Requests/  Models/  Policies/  Jobs/  Events/  Listeners/
+      Services/
+        Courier/      CourierInterface, PathaoCourier, SteadfastCourier, CourierManager
+        Fraud/        FraudCheckService, Drivers/{SteadfastFraud, PathaoFraud, InternalHistory}, RiskScorer
+        Notification/ NotificationService, WhatsAppCloudChannel, Sms/{SmsInterface, BulkSmsBdSms, GreenWebSms, SmsManager(primary→backup)}
+        Payment/      BkashTokenized
+        Order/        OrderService, OrderNumberGenerator, PriceCalculator
+        Settings/     SettingsRepository (encrypted values, cache)
+        Seo/          MetaInjector
+    database/migrations/  seeders/
+    routes/api.php  routes/web.php (SPA catch-all, /admin বাদে)
+    tests/
+  frontend/                ← React (Vite): শুধু স্টোর, ল্যান্ডিং আর কাস্টমার অ্যাকাউন্ট
+    src/
+      apps/store/  apps/landing/  apps/account/
+      components/  hooks/  lib/api.ts  lib/pixel.ts
+      i18n/en.json  i18n/bn.json
+    vite.config.ts  → build output: ../backend/public/build
+  deploy/  deploy.md
+```
+
+## ৩. রিকোয়েস্ট ফ্লো
+
+```
+Browser ──► nokshirong.com/*  ──► Laravel (public_html/index.php)
+              │
+              ├─ /admin/*          → Filament (Livewire, সার্ভার-রেন্ডার্ড) → Services → MySQL
+              ├─ /api/*            → API Controllers → Services → MySQL
+              ├─ /api/webhooks/*   → Webhook Controllers (signature যাচাই) → Jobs
+              ├─ /build/*, /css/filament, /js/filament → static assets
+              └─ বাকি সব (/, /product/x, /lp/x, /bn/...) 
+                     → SpaController: index.html + MetaInjector (title/OG, ভাষা অনুযায়ী) → React Router
+```
+
+- **একই ডোমেইন:** CORS লাগবে না। Sanctum cookie দিয়ে কাস্টমার auth হবে। অ্যাডমিনের session আলাদা guard-এ থাকবে।
+- **ভাষা:**
+  - ডিফল্ট ইংরেজি, URL প্রিফিক্স ছাড়া (`/product/x`)। বাংলা `/bn/product/x`-এ।
+  - কাস্টমার যে ভাষা বাছাই করবে, তা cookie-তে মনে থাকবে।
+  - API কোন ভাষায় উত্তর দেবে, তা ঠিক হবে `Accept-Language` হেডার বা `?lang=` দিয়ে। বাংলা লেখা না থাকলে ইংরেজিতে ফিরে যাবে।
+- **SEO meta:** MetaInjector প্রোডাক্ট/ল্যান্ডিং/ক্যাটাগরির meta আর OG tag বসাবে। `hreflang` (en/bn) আর canonical-ও যোগ করবে।
+- **ল্যান্ডিং পেজের ভাষা:** প্রতিটা পেজের নিজস্ব ভাষা সেটিং থাকবে, কারণ অ্যাড ক্যাম্পেইন বাংলায় হতে পারে।
+- **Code splitting:** ল্যান্ডিং পেজের bundle আলাদা আর হালকা থাকবে। অ্যাডমিন যেহেতু Filament-এ, React bundle-এ অ্যাডমিনের কোনো কোড নেই।
+
+## ৪. সার্ভিস লেয়ার: মূল নীতি
+
+- **একই লজিক সব জায়গায়:** Controller আর Filament Resource/Action দুটোই পাতলা থাকবে। ব্যবসার লজিক থাকবে Services-এ। ফলে React API আর Filament একই লজিক ব্যবহার করবে।
+- **দাম:** সবসময় সার্ভারে হিসাব হবে (`PriceCalculator`)। ডেলিভারি চার্জ আসবে `delivery_zones` টেবিল থেকে, যা অ্যাডমিন সেট করবে।
+- **বাইরের API:** সব কল queue job-এ যাবে।
+- **প্রোভাইডার বদলানো সহজ:** প্রতিটা বাইরের সার্ভিস interface + driver আকারে থাকবে। টেস্টে `Http::fake()` ব্যবহার হবে।
+- **Credential:** বিকাশ, কুরিয়ার, SMS আর WhatsApp-এর credential থাকবে `settings` টেবিলে encrypted অবস্থায়। এগুলো Filament সেটিংস পেজ থেকে দেয়া যাবে, আর `SettingsRepository` দিয়ে পড়া হবে। `.env` শুধু fallback।
+- **লগ:** সব বাইরের API রিকোয়েস্ট আর রেসপন্স লগ হবে।
+
+### অর্ডার তৈরির ফ্লো
+```
+POST /api/checkout বা /api/landing/{slug}/order বা Filament "ম্যানুয়াল অর্ডার"
+  → validation (BD ফোন, রেট লিমিট, honeypot)
+  → OrderService::create()  [DB transaction]
+  → payment_method = bkash হলে → BkashTokenized::create() → কাস্টমারকে বিকাশে redirect → callback → execute → verify
+  → event OrderPlaced
+       ├─ Job RunFraudCheck         → <৫০% হলে: on_hold + ডেলিভারি চার্জ অগ্রিম বাধ্যতামূলক (সেটিংস অনুযায়ী)
+       ├─ Job SendOrderNotification → WhatsApp → (ব্যর্থ) → SMS (প্রধান গেটওয়ে → ব্যাকআপ)
+       └─ Job SendCapiEvent
+```
+
+### কুরিয়ারে পাঠানো (শুধু ম্যানুয়াল)
+```
+Filament OrderResource → "Send to Pathao" (ডিফল্ট) / "Send to Steadfast" Action (single বা bulk)
+  → ঝুঁকিপূর্ণ অর্ডার হলে কনফার্মেশন মডাল
+  → Job CreateShipment → CourierManager->driver(x)->createOrder()
+  → shipments + courier_logs → orders.status = shipped → কাস্টমারকে ট্র্যাকিং মেসেজ
+```
+কোনো অটো-পোস্টিং নেই (মালিকের সিদ্ধান্ত)।
+
+### ফ্রড চেক ফ্লো
+```
+RunFraudCheck(phone)
+  → fraud_checks-এ ২৪ ঘণ্টার ক্যাশ আছে? → থাকলে সেটা ব্যবহার
+  → না থাকলে: SteadfastFraud + PathaoFraud (শুধু অফিসিয়াল API) + InternalHistory
+       একটা driver ব্যর্থ হলেও বাকিগুলো দিয়ে ফলাফল (partial result)
+  → RiskScorer → risk_score + level
+  → সেটিংস অনুযায়ী অ্যাকশন (ডিফল্ট: <৫০% → on_hold + অগ্রিম)
+```
+
+### নোটিফিকেশন fallback
+```
+SendOrderNotification
+  → whatsapp_status == 'no' → SMS
+  → না হলে WhatsApp template পাঠানো
+       → Meta error → whatsapp_status='no' → SMS
+       → ১০ মিনিটে 'delivered' আসেনি → SMS
+SMS: SmsManager → প্রধান (BulkSMSBD বা GreenWeb, সেটিংস অনুযায়ী) → ব্যর্থ হলে ব্যাকআপ
+```
+
+## ৫. API এন্ডপয়েন্ট (React স্টোরফ্রন্টের জন্য)
+
+**Public**
+```
+GET  /api/home
+GET  /api/categories            GET /api/categories/{slug}/products
+GET  /api/products              GET /api/products/{slug}        GET /api/search?q=
+GET  /api/landing/{slug}        POST /api/landing/{slug}/visit  POST /api/landing/{slug}/order
+POST /api/checkout              POST /api/incomplete-order      POST /api/coupon/apply
+GET  /api/delivery-charges      GET /api/pathao/locations?type=&parent=
+POST /api/track
+POST /api/payments/bkash/create GET /api/payments/bkash/callback
+POST /api/auth/register  /login  /logout  /otp/send  /otp/verify  /password/forgot  /password/reset
+```
+(সব public রেসপন্স ভাষা অনুযায়ী আসবে, `?lang=en|bn`)
+
+**Customer (auth:sanctum):** `/api/me`, `/api/me/orders`, `/api/me/orders/{no}`, `/api/me/addresses`, `/api/me/wishlist`
+
+**Admin:** আলাদা REST API **লাগবে না**। Filament সরাসরি Services আর Models ব্যবহার করবে। ম্যানুয়াল অর্ডার ফর্মে ফোন লিখলে লাইভ ফ্রড চেক হবে Livewire দিয়ে।
+
+**Webhooks:** `/api/webhooks/steadfast`, `/api/webhooks/pathao`, `/api/webhooks/whatsapp` (token/signature যাচাই)
+
+## ৬. Queue ও Cron (শেয়ার্ড হোস্টিং)
+
+cPanel Cron (প্রতি মিনিটে):
+```
+* * * * * cd /home/nokshirong/nokshirong && /usr/local/bin/php artisan schedule:run >> /dev/null 2>&1
+```
+Scheduler-এর কাজ:
+| কাজ | কতক্ষণ পরপর |
+|---|---|
+| `queue:work --stop-when-empty --max-time=50` (withoutOverlapping) | প্রতি মিনিট |
+| কুরিয়ার স্ট্যাটাস polling (যেখানে webhook নেই) | প্রতি ৩০ মিনিট |
+| Pathao লোকেশন সিঙ্ক | সাপ্তাহিক |
+| SMS ব্যালেন্স চেক (BulkSMSBD/GreenWeb) | দৈনিক |
+| DB ব্যাকআপ | দৈনিক |
+| পুরনো লগ ও মেয়াদোত্তীর্ণ OTP মুছে ফেলা | দৈনিক |
+
+## ৭. cPanel ডেপ্লয়মেন্ট
+
+### হোস্টিং অ্যাকাউন্ট
+- **হোস্টিং:** cPanel (Jupiter), 5GB প্যাকেজ।
+- **প্রাইভেট তথ্য:** সার্ভার IP, ইউজারনেম আর নেমসার্ভার আছে `deploy/hosting.local.md`-এ। এই ফাইল **git-এ যায় না**, কারণ রিপো পাবলিক।
+- **ডিরেক্টরি:** নিচের পাথে `/home/nokshirong/` ব্যবহার করা হয়েছে।
+
+> 🔒 **পাসওয়ার্ড, API key বা সার্ভারের তথ্য এই রিপোতে রাখা যাবে না।** রিপো পাবলিক: https://github.com/snsbd247/nokshirong
+>
+> **এখনো যাচাই বাকি (cPanel-এ লগইন করে দেখতে হবে):**
+> - **PHP ভার্শন:** MultiPHP Manager বা Select PHP Version-এ দেখতে হবে, ৮.২ বা তার বেশি লাগবে।
+> - **`intl`, `fileinfo`, `gd`/`imagick` extension**
+> - **SSH/Terminal অ্যাক্সেস**
+> - **Composer**
+> - **document root বদলানো যায় কিনা**
+> - **Cron Jobs মেনু**
+> - **MySQL ভার্শন**
+>
+> **৫GB কোটা:**
+> - প্রোডাক্টের ছবি WebP-তে কমপ্রেস করে রাখতে হবে।
+> - পুরনো লগ নিয়মিত মুছতে হবে।
+> - ব্যাকআপ সার্ভারের বাইরে রাখতে হবে (Google Drive ইত্যাদি), যাতে কোটা না ভরে।
+
+```
+/home/nokshirong/nokshirong/      ← backend/ এর কনটেন্ট (app, vendor, .env) — public_html-এর বাইরে
+/home/nokshirong/public_html/     ← backend/public/ এর কনটেন্ট (index.php, build/, css/filament, js/filament, .htaccess)
+```
+- **লোকালে:**
+  - `npm run build` চালাতে হবে।
+  - `composer install --no-dev -o` চালাতে হবে। SSH না থাকলে vendor ফোল্ডারসহ আপলোড করতে হবে।
+- **সার্ভারে চালাতে হবে:**
+  - `php artisan migrate --force`
+  - `filament:assets` আর `icons:cache`
+  - `config:cache`, `route:cache`, `view:cache`
+  - `storage:link`
+- **PHP extensions:** Filament v3-এর জন্য PHP ≥ 8.1 আর `intl` extension লাগবে। cPanel-এ চালু আছে কিনা দেখে নিতে হবে।
+- **সিকিউরিটি:** `.env`-এ `APP_DEBUG=false` রাখতে হবে। AutoSSL চালু করে HTTPS-এ redirect করতে হবে।
+- বিস্তারিত ধাপগুলো `deploy/deploy.md`-এ থাকবে (ফেজ ৮)।
+
+## ৮. কনফিগারেশন
+
+**`.env` (শুধু সিস্টেম/fallback):**
+```
+APP_URL, APP_LOCALE=en, APP_FALLBACK_LOCALE=en, DB_*, MAIL_*, QUEUE_CONNECTION=database
+```
+
+**অ্যাডমিন সেটিংস (`settings` টেবিল, encrypted, Filament থেকে ইনপুট):**
+
+| গ্রুপ | কী |
+|---|---|
+| payment.bkash | mode (sandbox/live), app_key, app_secret, username, password |
+| courier | default (pathao), pathao.{client_id, client_secret, username, password, store_id, sandbox}, steadfast.{api_key, secret_key, webhook_token} |
+| sms | primary (bulksmsbd/greenweb), backup, bulksmsbd.{api_key, sender_id}, greenweb.{token} |
+| whatsapp | phone_number_id, access_token, verify_token, app_secret |
+| fraud | enabled, threshold (50), action_hold (true), action_require_advance (true), cache_hours (24) |
+| delivery | দাম থাকবে `delivery_zones` টেবিলে (ঢাকার ভিতরে/বাইরে), Filament রিসোর্স দিয়ে বদলানো যাবে |
+| tracking | fb_pixel_id, fb_capi_token, ga4_id, gtm_id |
+| general | site_name, phone (01315556633), address, whatsapp_number, social links, default_locale (en) |
+
+কোনো secret কোডে hardcode করা যাবে না।
+
+## ৯. সিকিউরিটি ও পারফরম্যান্স
+
+- **ইনপুট আর অ্যাক্সেস কন্ট্রোল:**
+  - সব ইনপুট FormRequest বা Filament validation দিয়ে যাচাই হবে।
+  - CSRF সুরক্ষা থাকবে।
+  - Filament অ্যাক্সেস: `canAccessPanel()` শুধু admin টাইপ ইউজারের জন্য খোলা। রিসোর্সভিত্তিক অ্যাক্সেস `canAccess()` দিয়ে (Order Staff ক্যাটালগ/সেটিংস দেখে না)।
+- **রেট লিমিট:**
+
+  | কী | সীমা |
+  |---|---|
+  | অর্ডার | প্রতি IP-তে মিনিটে ৫ |
+  | OTP | প্রতি ফোনে ঘণ্টায় ৫ |
+  | লগইন | throttle |
+
+- **অর্ডার ফর্মে স্প্যাম ঠেকানো:** Honeypot + (ঐচ্ছিক) reCAPTCHA v3
+- **Webhook আর পেমেন্ট:**
+  - Webhook-এর token বা signature যাচাই হবে।
+  - বিকাশ পেমেন্ট সার্ভার থেকে execute আর query না করে paid মার্ক করা যাবে না।
+- **ফ্রড ডাটা:** শুধু অ্যাডমিন বা স্টাফ দেখতে পাবে। কাস্টমারের API রেসপন্সে কখনো যাবে না।
+- **পারফরম্যান্স:**
+  - DB ইনডেক্সের তালিকা [database_schema.md](database_schema.md)-এ।
+  - API রেসপন্স ক্যাশ হবে।
+  - ছবি WebP ফরম্যাটে থাকবে আর lazy load হবে।

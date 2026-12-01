@@ -1,0 +1,292 @@
+# database_schema.md — ডাটাবেজ স্কিমা
+
+> **শেষ আপডেট:** 2026-12-01 · **স্ট্যাটাস:** ডিজাইন পর্যায়ে, মাইগ্রেশন এখনো লেখা হয়নি
+> **নিয়ম:**
+> - কোনো মাইগ্রেশন যোগ বা পরিবর্তন করলে এই ফাইল আপডেট করতে হবে।
+> - নিচের "পরিবর্তনের লগ"-এ এন্ট্রি দিতে হবে।
+>
+> **কনভেনশন:**
+> - সব টেবিলে `id` BIGINT UNSIGNED PK আর `created_at`/`updated_at` থাকবে (আলাদা করে না বললে)।
+> - টাকা: `DECIMAL(10,2)`।
+> - charset: `utf8mb4`।
+> - **বহুভাষা:** `(T)` চিহ্নিত কলাম = JSON, spatie/laravel-translatable দিয়ে `{"en": "...", "bn": "..."}`। ইংরেজি বাধ্যতামূলক, বাংলা ঐচ্ছিক (না থাকলে ইংরেজি দেখাবে)।
+
+## ১. ইউজার ও কাস্টমার
+
+### users
+| কলাম | টাইপ | নোট |
+|---|---|---|
+| name | VARCHAR(120) | |
+| email | VARCHAR(191) NULL UNIQUE | ইমেইল বা ফোন, অন্তত একটা লাগবে |
+| phone | VARCHAR(15) NULL UNIQUE | `01XXXXXXXXX` ফরম্যাটে নরমালাইজ করা |
+| password | VARCHAR(255) NULL | শুধু OTP-লগইন ইউজারের NULL |
+| email_verified_at, phone_verified_at | TIMESTAMP NULL | |
+| type | ENUM('admin','customer') | স্টাফরাও `admin` টাইপ, রোল spatie দিয়ে |
+| is_active | BOOLEAN default 1 | |
+| remember_token | | |
+
+**roles, permissions, model_has_roles …:** spatie/laravel-permission-এর ডিফল্ট টেবিল।
+
+### customers
+একজন ফোন নম্বর = একজন কাস্টমার। গেস্ট অর্ডারেও কাস্টমার রেকর্ড তৈরি হবে।
+| কলাম | টাইপ | নোট |
+|---|---|---|
+| user_id | FK users NULL | অ্যাকাউন্ট খুললে লিংক হবে |
+| name | VARCHAR(120) | |
+| phone | VARCHAR(15) UNIQUE | |
+| email | VARCHAR(191) NULL | |
+| whatsapp_status | ENUM('unknown','yes','no') default 'unknown' | নোটিফিকেশনের চ্যানেল ঠিক করতে |
+| preferred_locale | ENUM('en','bn') NULL | মেসেজ আর ইমেইলের ভাষা (NULL = সেটিংসের ডিফল্ট) |
+| whatsapp_checked_at | TIMESTAMP NULL | |
+| is_blocked | BOOLEAN default 0 | |
+| block_reason | VARCHAR(255) NULL | |
+| last_risk_score | TINYINT UNSIGNED NULL | শেষ ফ্রড চেকের স্কোর |
+| last_risk_level | ENUM('new','safe','caution','risky') NULL | |
+| total_orders, delivered_orders, returned_orders, cancelled_orders | INT default 0 | নিজস্ব হিস্ট্রি (কাউন্টার) |
+| total_spent | DECIMAL(12,2) default 0 | |
+| notes | TEXT NULL | স্টাফ নোট |
+
+### addresses
+| কলাম | টাইপ | নোট |
+|---|---|---|
+| customer_id | FK | |
+| label | VARCHAR(50) NULL | বাসা, অফিস |
+| name, phone | | |
+| address | TEXT | |
+| district, thana | VARCHAR(100) NULL | |
+| area_type | ENUM('inside_dhaka','outside_dhaka','sub_dhaka') | ডেলিভারি চার্জ হিসাবের জন্য |
+| pathao_city_id, pathao_zone_id, pathao_area_id | INT NULL | |
+| is_default | BOOLEAN | |
+
+### otp_codes
+| phone | VARCHAR(15) INDEX | purpose ENUM('register','login','reset') | code_hash | expires_at | attempts TINYINT | used_at NULL |
+
+### blocked_entries
+| type ENUM('phone','ip') | value VARCHAR(64) INDEX | reason | blocked_by FK users |
+
+## ২. ক্যাটালগ
+
+### categories
+| parent_id FK NULL | name (T) | slug UNIQUE | image NULL | sort INT | status BOOLEAN | seo_title (T), seo_description (T) NULL |
+
+### brands
+| name | slug UNIQUE | logo NULL | status |
+
+### products
+| কলাম | টাইপ | নোট |
+|---|---|---|
+| category_id | FK | |
+| brand_id | FK NULL | মূলত কসমেটিক্সের জন্য |
+| name | JSON (T) | |
+| slug | VARCHAR(255) UNIQUE | ইংরেজি নাম থেকে |
+| sku | VARCHAR(64) UNIQUE NULL | |
+| short_description | JSON (T) NULL | |
+| description | JSON (T) NULL | |
+| price | DECIMAL(10,2) | |
+| sale_price | DECIMAL(10,2) NULL | |
+| cost_price | DECIMAL(10,2) NULL | লাভ হিসাবের জন্য (অ্যাডমিনে দেখাবে) |
+| stock | INT default 0 | ভ্যারিয়েন্ট না থাকলে এটা ব্যবহার হবে |
+| has_variants | BOOLEAN | |
+| weight_grams | INT NULL | কুরিয়ারের জন্য |
+| is_featured | BOOLEAN | |
+| require_advance | BOOLEAN default 0 | ডেলিভারি চার্জ অগ্রিম লাগবে কিনা |
+| status | ENUM('draft','active','archived') | |
+| seo_title (T), seo_description (T), og_image | NULL | |
+| deleted_at | SoftDeletes | |
+
+### product_images
+| product_id FK | path | alt NULL | sort |
+
+> আলাদা attributes টেবিল নেই — ভ্যারিয়েন্টের অপশন `product_variants.options` JSON-এ (`{"size":"XL","color":"Red"}`)।
+
+### product_variants
+| কলাম | টাইপ | নোট |
+|---|---|---|
+| product_id | FK | |
+| sku | VARCHAR(64) UNIQUE NULL | |
+| options | JSON | `{"size":"XL","color":"লাল"}` |
+| price | DECIMAL NULL | NULL হলে প্রোডাক্টের দাম |
+| sale_price | DECIMAL NULL | |
+| stock | INT | |
+| image_id | FK product_images NULL | |
+
+### reviews
+| product_id | customer_id NULL | name | rating TINYINT | comment | images JSON NULL | status ENUM('pending','approved','rejected') |
+
+## ৩. ল্যান্ডিং পেজ (প্রোডাক্ট থেকে আলাদা)
+
+### landing_pages
+| কলাম | টাইপ | নোট |
+|---|---|---|
+| product_id | FK | কোন প্রোডাক্টের পেজ |
+| title | VARCHAR(255) | অ্যাডমিনের জন্য নাম |
+| slug | VARCHAR(255) UNIQUE | `/lp/{slug}` |
+| locale | ENUM('en','bn') default 'bn' | পেজটা কোন ভাষায় (অ্যাড ক্যাম্পেইন সাধারণত বাংলায়) |
+| sections | JSON | সেকশনের ক্রম আর কনটেন্ট `[{"type":"hero","data":{...}}, ...]`, `locale`-এর ভাষায় লেখা |
+| theme | JSON | রং, ফন্ট |
+| packages | JSON NULL | `[{"label":"২টি","qty":2,"price":...,"free_delivery":true}]` |
+| offer_price | DECIMAL NULL | |
+| free_delivery | BOOLEAN | |
+| require_advance | BOOLEAN | |
+| countdown_ends_at | TIMESTAMP NULL | |
+| pixel_id | VARCHAR(32) NULL | |
+| seo_title, seo_description, og_image | NULL | |
+| status | ENUM('draft','published') | |
+| published_at | TIMESTAMP NULL | |
+| deleted_at | SoftDeletes | |
+
+### landing_page_visits
+| landing_page_id FK | date DATE | visits INT | unique_visitors INT | UNIQUE(landing_page_id, date) |
+
+## ৪. অর্ডার
+
+### orders
+| কলাম | টাইপ | নোট |
+|---|---|---|
+| order_no | VARCHAR(20) UNIQUE | `NR-YYMMDD-XXXX` |
+| customer_id | FK | |
+| user_id | FK NULL | লগইন করা অবস্থায় অর্ডার করলে |
+| **source** | ENUM('website','landing_page','whatsapp','facebook','phone') INDEX | |
+| landing_page_id | FK NULL INDEX | source=landing_page হলে |
+| created_by | FK users NULL | ম্যানুয়াল অর্ডারে স্টাফ |
+| assigned_to | FK users NULL | কনফার্মেশন কলের দায়িত্বে থাকা স্টাফ |
+| name, phone | | অর্ডারের সময়ের কপি (snapshot) |
+| address | TEXT | |
+| area_type | ENUM | |
+| pathao_city_id, pathao_zone_id, pathao_area_id | INT NULL | |
+| subtotal, delivery_charge, discount, total | DECIMAL | |
+| advance_paid | DECIMAL default 0 | |
+| cod_amount | DECIMAL | total − advance_paid |
+| payment_method | ENUM('cod','bkash') | |
+| payment_status | ENUM('unpaid','partial','paid','refunded') | |
+| status | ENUM('pending','on_hold','confirmed','processing','shipped','delivered','partial_delivered','returned','cancelled') INDEX | |
+| coupon_id | FK NULL | |
+| customer_note, admin_note | TEXT NULL | |
+| **risk_score** | TINYINT UNSIGNED NULL | |
+| **risk_level** | ENUM('new','safe','caution','risky') NULL INDEX | |
+| **fraud_check_id** | FK fraud_checks NULL | |
+| is_duplicate_suspect | BOOLEAN default 0 | |
+| ip | VARCHAR(45) | |
+| user_agent | VARCHAR(255) | |
+| utm_source, utm_medium, utm_campaign | VARCHAR(100) NULL | |
+| fbclid | VARCHAR(255) NULL | |
+| confirmed_at, shipped_at, delivered_at | TIMESTAMP NULL | |
+| deleted_at | SoftDeletes | |
+
+**ইনডেক্স:** (phone), (status, created_at), (source, created_at), (risk_level)
+
+### order_items
+| order_id FK | product_id FK | variant_id FK NULL | product_name (snapshot) | variant_label (snapshot) | sku | unit_price | qty | line_total |
+
+### order_status_histories
+| order_id FK | from_status NULL | to_status | note NULL | changed_by FK users NULL | source ENUM('admin','system','courier_webhook','customer') | created_at |
+
+### order_calls (কনফার্মেশন কল কিউ)
+| order_id FK | staff_id FK | result ENUM('confirmed','no_answer','busy','cancelled','wrong_number','callback') | note | callback_at NULL | created_at |
+
+### incomplete_orders
+| phone INDEX | name NULL | address NULL | cart JSON | source | landing_page_id NULL | ip | converted_order_id FK NULL | contacted_by NULL | status ENUM('new','contacted','converted','ignored') |
+
+### coupons
+| code UNIQUE | type ENUM('percent','fixed') | value | min_order | max_discount NULL | usage_limit NULL | per_customer_limit NULL | used_count | starts_at, ends_at NULL | status |
+
+### delivery_zones
+| name (T) | area_type | charge DECIMAL | free_above DECIMAL NULL | sort | is_active |
+
+> **মালিকের সিদ্ধান্ত:** ডেলিভারি চার্জ (ঢাকার ভিতরে/বাইরে) অ্যাডমিন Filament থেকে ইনপুট দেবে। seeder-এ শুধু দুটো খালি zone (`inside_dhaka`, `outside_dhaka`) থাকবে, কোনো নির্দিষ্ট পরিমাণ লেখা থাকবে না।
+
+## ৫. পেমেন্ট
+
+### payments
+| কলাম | টাইপ | নোট |
+|---|---|---|
+| order_id | FK | |
+| method | ENUM('bkash_pgw','cod') | ম্যানুয়াল বিকাশ নেই (মালিকের সিদ্ধান্ত) |
+| purpose | ENUM('full','advance','delivery_charge') | |
+| amount | DECIMAL | |
+| gateway_payment_id | VARCHAR(100) NULL UNIQUE | বিকাশের paymentID |
+| trx_id | VARCHAR(64) NULL UNIQUE | বিকাশের trxID (execute-এর পর) |
+| payer_reference | VARCHAR(20) NULL | |
+| status | ENUM('initiated','completed','failed','cancelled','refunded') | |
+| refund_trx_id | VARCHAR(64) NULL | |
+| refunded_by | FK users NULL | |
+| raw | JSON NULL | create/execute/query রেসপন্স |
+
+## ৬. কুরিয়ার ও ফ্রড চেক
+
+### shipments
+| কলাম | টাইপ | নোট |
+|---|---|---|
+| order_id | FK | |
+| courier | ENUM('pathao','steadfast','manual') | |
+| courier_name | VARCHAR(50) NULL | manual হলে কুরিয়ারের নাম |
+| consignment_id | VARCHAR(64) NULL INDEX | |
+| tracking_code | VARCHAR(64) NULL INDEX | |
+| tracking_url | VARCHAR(255) NULL | |
+| cod_amount | DECIMAL | |
+| delivery_fee | DECIMAL NULL | কুরিয়ার যে চার্জ কাটবে |
+| courier_status | VARCHAR(50) | কুরিয়ারের দেয়া raw স্ট্যাটাস |
+| sent_by | FK users NULL | |
+| sent_at | TIMESTAMP | |
+| last_synced_at | TIMESTAMP NULL | |
+| cod_settled | BOOLEAN default 0 | COD রিকনসিলিয়েশন |
+| cod_settled_at | TIMESTAMP NULL | |
+| settlement_ref | VARCHAR(100) NULL | |
+
+### courier_logs
+| shipment_id FK NULL | order_id FK NULL | courier | action (create/status/webhook) | request JSON | response JSON | http_status | created_at |
+
+### pathao_locations
+| type ENUM('city','zone','area') | pathao_id INT | parent_pathao_id INT NULL | name | UNIQUE(type, pathao_id) |
+
+### fraud_checks *(v2-এ নতুন)*
+| কলাম | টাইপ | নোট |
+|---|---|---|
+| phone | VARCHAR(15) INDEX | |
+| total_parcels | INT | সব সোর্স মিলিয়ে |
+| delivered | INT | |
+| returned | INT | cancelled + returned |
+| success_ratio | DECIMAL(5,2) NULL | ডাটা না থাকলে NULL |
+| breakdown | JSON | `{"steadfast":{"total":..,"delivered":..,"returned":..},"pathao":{...},"internal":{...}}` (শুধু অফিসিয়াল সোর্স, থার্ড-পার্টি নেই) |
+| sources_ok | JSON | কোন driver সফল হয়েছে, কোনটা ব্যর্থ |
+| risk_score | TINYINT UNSIGNED | ০–১০০ |
+| risk_level | ENUM('new','safe','caution','risky') | |
+| checked_by | FK users NULL | NULL হলে অটো চেক |
+| expires_at | TIMESTAMP INDEX | ২৪ ঘণ্টার ক্যাশ |
+| raw | JSON NULL | |
+
+## ৭. নোটিফিকেশন
+
+### notification_logs
+| order_id FK NULL | customer_id NULL | phone | channel ENUM('whatsapp','sms','email') | template_key | message TEXT | status ENUM('queued','sent','delivered','read','failed') | provider_message_id NULL INDEX | error NULL | fallback_of FK notification_logs NULL | cost DECIMAL NULL |
+
+### message_templates
+| key (order_placed, order_confirmed, order_shipped, order_delivered, otp …) | channel | locale ENUM('en','bn') | whatsapp_template_name NULL | body TEXT | is_active | UNIQUE(key, channel, locale) |
+
+## ৮. কনটেন্ট ও সেটিংস
+
+| টেবিল | কলাম |
+|---|---|
+| banners | title, image, link, position, sort, status |
+| pages | title, slug UNIQUE, content LONGTEXT, status |
+| settings | key UNIQUE, value TEXT, is_encrypted BOOLEAN, group |
+| carts | customer_id/user_id, items JSON |
+| wishlists | user_id, product_id, UNIQUE |
+| activity_log | spatie/laravel-activitylog |
+| jobs, failed_jobs, job_batches, cache, sessions | Laravel ডিফল্ট |
+
+## ৯. সম্পর্ক (সংক্ষেপে)
+
+```
+users 1─0..1 customers 1─* orders *─1 landing_pages *─1 products
+orders 1─* order_items      orders 1─* order_status_histories   orders 1─* payments
+orders 1─* shipments 1─* courier_logs                         orders *─0..1 fraud_checks
+orders 1─* notification_logs   orders 1─* order_calls          products 1─* product_variants
+```
+
+## ১০. পরিবর্তনের লগ
+
+| তারিখ | পরিবর্তন |
+|---|---|
+| 2026-12-01 | প্রথম স্কিমা ডিজাইন। যোগ হয়েছে: `fraud_checks`, `order_calls`, `orders.risk_*`, `shipments.cod_settled*`, `customers` ফ্রড কাউন্টার |
+| 2026-12-01 | মালিকের সিদ্ধান্ত অনুযায়ী: প্রোডাক্ট/ক্যাটাগরি/ডেলিভারি জোনের টেক্সট কলাম translatable JSON (EN ডিফল্ট + BN); `landing_pages.locale`; `customers.preferred_locale`; `message_templates.locale`; `payments` শুধু বিকাশ PGW (ম্যানুয়াল কলাম বাদ, refund কলাম যোগ); `fraud_checks.breakdown` থেকে থার্ড-পার্টি বাদ; ডেলিভারি চার্জ seed-এ কোনো পরিমাণ নেই |

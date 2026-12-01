@@ -1,0 +1,233 @@
+import { useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
+import { useLp } from '../../hooks/useLang'
+import type { Banner, Category, ProductCard as PC, Review } from '../../lib/types'
+import { IconArrowRight, IconBadge, IconCard, IconChevronLeft, IconChevronRight, IconSwap, IconTruck, Sprig } from '../Icons'
+import ProductCard from '../ProductCard'
+
+export function SectionHeading({ children, center, action }: { children: ReactNode; center?: boolean; action?: ReactNode }) {
+  if (center) {
+    return (
+      <div className="mb-6 flex items-center justify-center gap-3.5">
+        <Sprig />
+        <h2 className="heading text-center text-2xl md:text-[32px]">{children}</h2>
+        <Sprig flip />
+      </div>
+    )
+  }
+  return (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <h2 className="heading text-2xl md:text-[28px]">{children}</h2>
+      {action}
+    </div>
+  )
+}
+
+export function TrustStrip() {
+  const { t } = useTranslation()
+  const items = [
+    { Icon: IconTruck, title: t('trust.delivery_title'), sub: t('trust.delivery_sub') },
+    { Icon: IconBadge, title: t('trust.quality_title'), sub: t('trust.quality_sub') },
+    { Icon: IconSwap, title: t('trust.return_title'), sub: t('trust.return_sub') },
+    { Icon: IconCard, title: t('trust.payment_title'), sub: t('trust.payment_sub') },
+  ]
+  return (
+    <section className="bg-pink-25">
+      <ul className="container-x grid grid-cols-2 gap-y-5 py-5 lg:grid-cols-4">
+        {items.map(({ Icon, title, sub }, k) => (
+          <li key={title} className={`flex items-center gap-3 px-2 sm:justify-center sm:gap-4 lg:px-4 ${k < 3 ? 'lg:border-r lg:border-[#E8D5DE]' : ''}`}>
+            <Icon size={40} strokeWidth={1.3} className="shrink-0 text-brand" />
+            <div className="flex flex-col">
+              <span className="font-heading text-[15px] leading-tight font-bold sm:text-lg">{title}</span>
+              <span className="text-xs text-muted sm:text-sm">{sub}</span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+export function CategoryTiles({ categories }: { categories: Category[] }) {
+  const { t } = useTranslation()
+  const lp = useLp()
+  if (categories.length === 0) return null
+  return (
+    <section className="container-x pt-9 pb-3">
+      <SectionHeading center>{t('home.popular_categories')}</SectionHeading>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
+        {categories.map((c) => (
+          <Link
+            key={c.id}
+            to={lp(`/category/${c.slug}`)}
+            className="group block overflow-hidden rounded-xl no-underline"
+            style={{ background: c.tile_color ?? '#FCE6EE' }}
+          >
+            <div className="h-32 overflow-hidden sm:h-[150px]">
+              {c.image && <img src={c.image} alt="" loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />}
+            </div>
+            <span className="flex items-center justify-center gap-2 px-2 pt-3 pb-3.5 text-[15px] font-semibold text-ink sm:text-base">
+              {c.name}
+              <IconArrowRight size={16} />
+            </span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+export function PopularProducts({ products, categories }: { products: PC[]; categories: Category[] }) {
+  const { t } = useTranslation()
+  const [tab, setTab] = useState<string>('all')
+  if (products.length === 0) return null
+  const tabs = [{ slug: 'all', name: t('home.all_products') }, ...categories.filter((c) => products.some((p) => p.category?.slug === c.slug))]
+  const shown = tab === 'all' ? products : products.filter((p) => p.category?.slug === tab)
+
+  return (
+    <section className="container-x pt-8 pb-3">
+      <SectionHeading
+        action={
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label={t('home.popular_products')}>
+            {tabs.map((c) => (
+              <button
+                key={c.slug}
+                type="button"
+                role="tab"
+                aria-selected={tab === c.slug}
+                onClick={() => setTab(c.slug)}
+                className={`h-9 rounded-full px-4 text-sm ${tab === c.slug ? 'bg-brand font-semibold text-white' : 'border border-line-strong bg-white text-ink hover:border-brand'}`}
+              >
+                {c.name}
+              </button>
+            ))}
+          </div>
+        }
+      >
+        {t('home.popular_products')}
+      </SectionHeading>
+      <div className="grid grid-cols-2 gap-3 sm:gap-[18px] lg:grid-cols-4">
+        {shown.map((p) => (
+          <ProductCard key={p.id} product={p} />
+        ))}
+      </div>
+    </section>
+  )
+}
+
+export function PromoBanners({ promos }: { promos: Banner[] }) {
+  const lp = useLp()
+  if (promos.length === 0) return null
+  return (
+    <section className="container-x grid grid-cols-1 gap-[18px] py-6 md:grid-cols-2">
+      {promos.map((b) => {
+        const lines = b.title.split('\n')
+        return (
+          <div key={b.id} className="relative flex min-h-40 items-center overflow-hidden rounded-[14px]" style={{ background: b.bg_color ?? '#FCEBEA' }}>
+            <img src={b.image} alt="" loading="lazy" className="h-40 w-[44%] shrink-0 object-cover" />
+            <div className={`flex flex-1 flex-col gap-0.5 py-4 pl-4 sm:pl-6 ${b.badge_text ? 'pt-24 pr-4 sm:pt-4 sm:pr-24' : 'pr-4 sm:pr-6'}`}>
+              {b.kicker && <span className="font-heading text-lg font-bold text-ink-soft sm:text-[22px]">{b.kicker}</span>}
+              <span className="font-heading text-2xl leading-tight font-extrabold text-brand sm:text-[30px]">
+                {lines.map((l, k) => (
+                  <span key={k} className="block">
+                    {l}
+                  </span>
+                ))}
+              </span>
+              {b.button_text && (
+                <Link to={b.link ? lp(b.link) : lp('/products')} className="btn-pill mt-3 self-start px-5 py-2 text-[15px]">
+                  {b.button_text} <IconArrowRight size={15} />
+                </Link>
+              )}
+            </div>
+            {b.badge_text && (
+              <div className="absolute top-3 right-3.5 flex h-[82px] w-[82px] flex-col items-center justify-center rounded-full bg-hero text-center leading-tight text-white">
+                {b.badge_text.split('\n').map((l, k) => (
+                  <span key={k} className={k === 0 ? 'text-[13px] font-semibold' : 'text-2xl font-extrabold'}>
+                    {l}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        )
+      })}
+    </section>
+  )
+}
+
+export function NewArrivals({ products }: { products: PC[] }) {
+  const { t } = useTranslation()
+  const lp = useLp()
+  if (products.length === 0) return null
+  return (
+    <section className="container-x py-4">
+      <SectionHeading
+        action={
+          <Link to={lp('/products?sort=newest')} className="flex items-center gap-1.5 font-semibold no-underline">
+            {t('home.view_all')} <IconArrowRight size={16} />
+          </Link>
+        }
+      >
+        {t('home.new_arrivals')}
+      </SectionHeading>
+      <div className="flex snap-x gap-3.5 overflow-x-auto pb-2 lg:grid lg:grid-cols-5 lg:overflow-visible">
+        {products.slice(0, 5).map((p) => (
+          <Link key={p.id} to={lp(`/product/${p.slug}`)} className="group block w-40 shrink-0 snap-start overflow-hidden rounded-[10px] sm:w-48 lg:w-auto">
+            {p.image && <img src={p.image} alt={p.name} loading="lazy" className="h-[170px] w-full object-cover transition duration-300 group-hover:scale-105" />}
+          </Link>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+export function Reviews({ reviews }: { reviews: Review[] }) {
+  const { t } = useTranslation()
+  const [start, setStart] = useState(0)
+  if (reviews.length === 0) return null
+  const visible = [0, 1, 2].map((k) => reviews[(start + k) % reviews.length]).slice(0, Math.min(3, reviews.length))
+
+  return (
+    <section className="container-x pt-6 pb-10">
+      <SectionHeading
+        action={
+          reviews.length > 3 ? (
+            <div className="flex gap-2">
+              <button type="button" aria-label={t('home.prev')} onClick={() => setStart((v) => (v - 1 + reviews.length) % reviews.length)} className="flex h-9 w-9 items-center justify-center rounded-full border border-line-strong bg-white">
+                <IconChevronLeft size={14} />
+              </button>
+              <button type="button" aria-label={t('home.next')} onClick={() => setStart((v) => (v + 1) % reviews.length)} className="flex h-9 w-9 items-center justify-center rounded-full border border-line-strong bg-white">
+                <IconChevronRight size={14} />
+              </button>
+            </div>
+          ) : undefined
+        }
+      >
+        {t('home.reviews')}
+      </SectionHeading>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        {visible.map((r) => (
+          <figure key={r.id} className="relative flex gap-4 rounded-xl border border-line bg-white p-5">
+            {r.avatar ? (
+              <img src={r.avatar} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-full object-cover" />
+            ) : (
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-pink-50 font-bold text-brand">{r.name.charAt(0)}</span>
+            )}
+            <div className="flex flex-col gap-1">
+              <figcaption className="font-bold">{r.name}</figcaption>
+              <span role="img" aria-label={`${r.rating} / 5`} className="tracking-[2px] text-star">
+                {'★'.repeat(r.rating)}
+              </span>
+              <blockquote className="text-[15px] leading-relaxed text-[#4A3A42]">{r.comment}</blockquote>
+            </div>
+            <span aria-hidden className="absolute top-1.5 right-4 font-serif text-5xl leading-none text-[#F2B6CB]">
+              “
+            </span>
+          </figure>
+        ))}
+      </div>
+    </section>
+  )
+}

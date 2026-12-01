@@ -1,0 +1,101 @@
+<?php
+
+namespace App\Services\Seo;
+
+use App\Models\Category;
+use App\Models\Page;
+use App\Models\Product;
+use App\Services\Settings\SettingsRepository;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+/**
+ * SPA-র index.html-এ পেজ অনুযায়ী <title>, description, Open Graph, canonical, hreflang বসায়।
+ * Facebook/Messenger লিংক প্রিভিউ JavaScript চালায় না — তাই এটা সার্ভারেই করতে হয়।
+ */
+class MetaInjector
+{
+    public function __construct(private SettingsRepository $settings) {}
+
+    /** @return array{lang:string,title:string,description:string,image:?string,url:string,type:string,alternates:array} */
+    public function resolve(string $path): array
+    {
+        $path = '/'.ltrim($path, '/');
+        $lang = 'en';
+        if ($path === '/bn' || str_starts_with($path, '/bn/')) {
+            $lang = 'bn';
+            $path = substr($path, 3) ?: '/';
+        }
+        app()->setLocale($lang);
+
+        $site = (string) $this->settings->get('general.site_name', 'NokshiRong');
+        $tagline = (string) $this->settings->get('general.tagline_'.$lang, '');
+        $meta = [
+            'lang' => $lang,
+            'title' => $tagline ? "{$site} — {$tagline}" : $site,
+            'description' => $lang === 'bn'
+                ? 'নকশী কাঁথা, বিছানার চাদর, কসমেটিক্স, বাচ্চা ও মেয়েদের ড্রেস — সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।'
+                : 'Nakshi kantha, bed sheets, cosmetics, kids and women\'s dresses — cash on delivery all over Bangladesh.',
+            'image' => asset('images/logo-round.png'),
+            'type' => 'website',
+        ];
+
+        if (preg_match('#^/product/([A-Za-z0-9\-_]+)$#', $path, $m)) {
+            $p = Product::visible()->where('slug', $m[1])->with('mainImage')->first();
+            if ($p) {
+                $meta['title'] = ($p->seo_title ?: $p->name).' | '.$site;
+                $meta['description'] = $p->seo_description ?: Str::limit(strip_tags((string) ($p->short_description ?: $p->description)), 180);
+                $img = $p->og_image ?: $p->mainImage?->path;
+                $meta['image'] = $img ? Storage::disk('public')->url($img) : $meta['image'];
+                $meta['type'] = 'product';
+            }
+        } elseif (preg_match('#^/category/([A-Za-z0-9\-_]+)$#', $path, $m)) {
+            $c = Category::active()->where('slug', $m[1])->first();
+            if ($c) {
+                $meta['title'] = ($c->seo_title ?: $c->name).' | '.$site;
+                $meta['description'] = $c->seo_description ?: $meta['description'];
+                $meta['image'] = $c->image ? Storage::disk('public')->url($c->image) : $meta['image'];
+            }
+        } elseif (preg_match('#^/page/([A-Za-z0-9\-_]+)$#', $path, $m)) {
+            $pg = Page::where('slug', $m[1])->where('is_active', true)->first();
+            if ($pg) {
+                $meta['title'] = $pg->title.' | '.$site;
+                $meta['description'] = Str::limit(strip_tags((string) $pg->content), 180) ?: $meta['description'];
+            }
+        }
+
+        $base = rtrim(config('app.url'), '/');
+        $enPath = $path === '/' ? '' : $path;
+        $meta['url'] = $base.($lang === 'bn' ? '/bn'.$enPath : ($enPath ?: '/'));
+        $meta['alternates'] = ['en' => $base.($enPath ?: '/'), 'bn' => $base.'/bn'.$enPath];
+
+        return $meta;
+    }
+
+    public function inject(string $html, array $meta): string
+    {
+        $e = fn (?string $v) => htmlspecialchars((string) $v, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        $tags = implode("\n    ", array_filter([
+            '<title>'.$e($meta['title']).'</title>',
+            '<meta name="description" content="'.$e($meta['description']).'">',
+            '<link rel="canonical" href="'.$e($meta['url']).'">',
+            '<link rel="alternate" hreflang="en" href="'.$e($meta['alternates']['en']).'">',
+            '<link rel="alternate" hreflang="bn" href="'.$e($meta['alternates']['bn']).'">',
+            '<link rel="alternate" hreflang="x-default" href="'.$e($meta['alternates']['en']).'">',
+            '<meta property="og:type" content="'.$e($meta['type']).'">',
+            '<meta property="og:site_name" content="'.$e($this->settings->get('general.site_name', 'NokshiRong')).'">',
+            '<meta property="og:title" content="'.$e($meta['title']).'">',
+            '<meta property="og:description" content="'.$e($meta['description']).'">',
+            '<meta property="og:url" content="'.$e($meta['url']).'">',
+            $meta['image'] ? '<meta property="og:image" content="'.$e($meta['image']).'">' : null,
+            '<meta property="og:locale" content="'.($meta['lang'] === 'bn' ? 'bn_BD' : 'en_US').'">',
+            '<meta name="twitter:card" content="summary_large_image">',
+        ]));
+
+        $html = preg_replace('#<title>.*?</title>#s', '', $html, 1);
+        $html = str_replace('<!--app-meta-->', $tags, $html);
+
+        return preg_replace('#<html([^>]*)\slang="[^"]*"#', '<html$1 lang="'.$meta['lang'].'"', $html, 1);
+    }
+}

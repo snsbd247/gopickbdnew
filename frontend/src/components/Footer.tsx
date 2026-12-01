@@ -1,0 +1,109 @@
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
+import { useLang, useLp } from '../hooks/useLang'
+import { useSite } from '../hooks/useSite'
+import { waLink } from '../lib/format'
+import { IconMail, IconPhone, IconPin, IconWhatsApp } from './Icons'
+
+export default function Footer() {
+  const { t } = useTranslation()
+  const lang = useLang()
+  const lp = useLp()
+  const { data } = useSite()
+  const s = data?.settings
+  const address = lang === 'bn' ? s?.address_bn || s?.address_en : s?.address_en
+  const wa = waLink(s?.whatsapp_number, '')
+  const linkCls = 'text-[#F3DCE6] no-underline hover:text-white'
+
+  const socials = [
+    { href: s?.facebook_url, label: 'Facebook', bg: '#1877F2', text: 'f' },
+    { href: s?.instagram_url, label: 'Instagram', bg: '#D62976', text: 'IG' },
+    { href: s?.youtube_url, label: 'YouTube', bg: '#FF0000', text: '▶' },
+    { href: s?.tiktok_url, label: 'TikTok', bg: '#111111', text: '♪' },
+  ].filter((x) => x.href)
+
+  return (
+    <footer className="bg-brand-dark text-[15px] text-[#F3DCE6]">
+      <div className="container-x grid grid-cols-1 gap-8 py-10 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="flex flex-col gap-3">
+          <img src="/images/logo-round.png" alt="NokshiRong — নকশীরঙ" className="h-28 w-28 rounded-full" width={112} height={112} loading="lazy" />
+          <p className="leading-relaxed">{t('footer.about')}</p>
+          {socials.length > 0 && (
+            <div className="flex gap-2.5">
+              {socials.map((x) => (
+                <a
+                  key={x.label}
+                  href={x.href!}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={x.label}
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold text-white no-underline hover:text-white"
+                  style={{ background: x.bg }}
+                >
+                  {x.text}
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <h2 className="mb-1 font-heading text-lg font-bold text-white">{t('footer.links')}</h2>
+          <Link to={lp('/page/about-us')} className={linkCls}>{t('footer.about_us')}</Link>
+          <Link to={lp('/page/contact')} className={linkCls}>{t('footer.contact')}</Link>
+          <Link to={lp('/page/return-policy')} className={linkCls}>{t('footer.return_policy')}</Link>
+          <Link to={lp('/page/privacy-policy')} className={linkCls}>{t('footer.privacy')}</Link>
+          <Link to={lp('/page/terms')} className={linkCls}>{t('footer.terms')}</Link>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <h2 className="mb-1 font-heading text-lg font-bold text-white">{t('footer.service')}</h2>
+          <span title={t('common.coming_soon')}>{t('footer.track')}</span>
+          <Link to={lp('/page/return-policy')} className={linkCls}>{t('footer.faq')}</Link>
+          <Link to={lp('/page/contact')} className={linkCls}>{t('footer.support')}</Link>
+          {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className={linkCls}>{t('footer.wa_order')}</a>}
+          {s?.phone && <a href={`tel:${s.phone}`} className={linkCls}>{t('footer.call_order')}</a>}
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <h2 className="mb-1 font-heading text-lg font-bold text-white">{t('footer.categories')}</h2>
+          {(data?.categories ?? []).map((c) => (
+            <Link key={c.id} to={lp(`/category/${c.slug}`)} className={linkCls}>
+              {c.name}
+            </Link>
+          ))}
+        </div>
+
+        <div className="flex flex-col gap-2.5">
+          <h2 className="mb-1 font-heading text-lg font-bold text-white">{t('footer.contact_us')}</h2>
+          {s?.phone && (
+            <a href={`tel:${s.phone}`} className={`flex items-center gap-2.5 ${linkCls}`}>
+              <IconPhone size={16} /> {s.phone}
+            </a>
+          )}
+          {wa && (
+            <a href={wa} target="_blank" rel="noopener noreferrer" className={`flex items-center gap-2.5 ${linkCls}`}>
+              <span className="flex h-[18px] w-[18px] items-center justify-center rounded-full bg-whatsapp text-white">
+                <IconWhatsApp size={11} strokeWidth={2.6} />
+              </span>
+              {t('topbar.whatsapp')}
+            </a>
+          )}
+          {s?.email && (
+            <a href={`mailto:${s.email}`} className={`flex items-center gap-2.5 ${linkCls}`}>
+              <IconMail size={16} /> {s.email}
+            </a>
+          )}
+          {address && (
+            <span className="flex items-start gap-2.5">
+              <IconPin size={16} className="mt-1 shrink-0" /> {address}
+            </span>
+          )}
+        </div>
+      </div>
+      <div className="border-t border-white/10 py-4 text-center text-sm text-[#E7BFD0]">
+        © {new Date().getFullYear()} NokshiRong. {t('footer.rights')}
+      </div>
+    </footer>
+  )
+}

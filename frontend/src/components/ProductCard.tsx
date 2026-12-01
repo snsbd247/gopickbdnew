@@ -1,0 +1,104 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, useNavigate } from 'react-router-dom'
+import { useCart } from '../context/CartContext'
+import { useWishlist } from '../context/WishlistContext'
+import { useLang, useLp } from '../hooks/useLang'
+import { formatNumber, formatPrice, toLocaleDigits } from '../lib/format'
+import type { ProductCard as P } from '../lib/types'
+import { IconCart, IconHeart, IconStar } from './Icons'
+
+export default function ProductCard({ product }: { product: P }) {
+  const { t } = useTranslation()
+  const lang = useLang()
+  const lp = useLp()
+  const navigate = useNavigate()
+  const cart = useCart()
+  const wish = useWishlist()
+  const [added, setAdded] = useState(false)
+  const href = lp(`/product/${product.slug}`)
+  const liked = wish.has(product.id)
+
+  const addToCart = () => {
+    // ভ্যারিয়েন্ট থাকলে সাইজ বাছাই করতে ডিটেইল পেজে পাঠাই
+    if (product.has_variants) {
+      navigate(href)
+      return
+    }
+    cart.add({
+      productId: product.id,
+      variantId: null,
+      slug: product.slug,
+      name: product.name,
+      image: product.image,
+      variantLabel: null,
+      price: product.final_price,
+    })
+    setAdded(true)
+    window.setTimeout(() => setAdded(false), 1500)
+  }
+
+  return (
+    <article className="group flex flex-col overflow-hidden rounded-xl border border-line bg-white shadow-[0_2px_8px_rgba(143,34,82,.06)]">
+      <div className="relative">
+        <Link to={href} className="block aspect-[5/4] overflow-hidden bg-pink-25">
+          {product.image && (
+            <img
+              src={product.image}
+              alt={product.name}
+              loading="lazy"
+              className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+            />
+          )}
+        </Link>
+        {product.discount_percent > 0 && (
+          <span className="absolute top-2.5 left-2.5 rounded-full bg-sale px-2.5 py-0.5 text-[13px] font-bold text-white">
+            -{formatNumber(product.discount_percent, lang)}%
+          </span>
+        )}
+        <button
+          type="button"
+          onClick={() => wish.toggle(product.id)}
+          aria-pressed={liked}
+          aria-label={liked ? t('product.wishlist_remove') : t('product.wishlist_add')}
+          className="absolute top-2 right-2 flex h-9 w-9 items-center justify-center rounded-full bg-white text-brand shadow-sm"
+        >
+          <IconHeart size={18} filled={liked} />
+        </button>
+      </div>
+      <div className="flex flex-1 flex-col gap-1.5 p-3 sm:px-3.5 sm:pt-3 sm:pb-3.5">
+        <h3 className="line-clamp-2 min-h-[2.9em] text-[15px] leading-snug font-medium sm:text-base">
+          <Link to={href} className="text-ink no-underline hover:text-brand">
+            {product.name}
+          </Link>
+        </h3>
+        <div className="mt-auto flex items-end justify-between gap-2">
+          <div className="flex min-w-0 flex-col gap-1">
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <span className="text-lg font-bold text-brand sm:text-[19px]">{formatPrice(product.final_price, lang)}</span>
+              {product.discount_percent > 0 && (
+                <span className="text-sm text-muted-2 line-through">{formatPrice(product.price, lang)}</span>
+              )}
+            </div>
+            {product.rating !== null && product.reviews_count > 0 && (
+              <span className="flex items-center gap-1 text-sm text-muted">
+                <IconStar className="text-star" />
+                {toLocaleDigits(product.rating.toFixed(1), lang)} ({formatNumber(product.reviews_count, lang)})
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={addToCart}
+            disabled={!product.in_stock}
+            aria-label={added ? t('product.added') : t('product.add_to_cart')}
+            title={product.in_stock ? t('product.add_to_cart') : t('product.out_of_stock')}
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-white transition disabled:cursor-not-allowed disabled:opacity-40 ${added ? 'bg-whatsapp' : 'bg-brand-deep hover:bg-brand-dark'}`}
+          >
+            <IconCart size={22} />
+          </button>
+        </div>
+      </div>
+    </article>
+  )
+}

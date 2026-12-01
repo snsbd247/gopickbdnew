@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+/* ডিজাইন টোকেন — UI.md v2 (মালিকের রেফারেন্স ডিজাইন থেকে মাপা) */
+@theme {
+  --color-brand: #8f2252;
+  --color-brand-deep: #86053c;
+  --color-brand-dark: #62052b;
+  --color-hero: #c50f52;
+  --color-sale: #e8175d;
+  --color-pink-50: #fceef3;
+  --color-pink-25: #fbf4f7;
+  --color-line: #efe2e8;
+  --color-line-strong: #e3d3da;
+  --color-ink: #2a1a22;
+  --color-ink-soft: #3a1e2b;
+  --color-muted: #5e4a54;
+  --color-muted-2: #8a7480;
+  --color-star: #fca10c;
+  --color-gold: #c99a4e;
+  --color-whatsapp: #25a35a;
+
+  --font-sans: "Hind Siliguri", system-ui, sans-serif;
+  --font-heading: "Baloo Da 2", "Hind Siliguri", system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-white font-sans text-ink antialiased;
+  }
+  a {
+    @apply text-brand;
+  }
+  a:hover {
+    @apply text-brand-dark;
+  }
+  /* iOS-এ ইনপুটে ফোকাস করলে zoom এড়াতে কমপক্ষে 16px */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+@layer components {
+  .container-x {
+    @apply mx-auto w-full max-w-[1200px] px-4 sm:px-6;
+  }
+  .btn-pill {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-brand px-6 py-3 font-semibold text-white no-underline transition hover:bg-brand-dark hover:text-white;
+  }
+  .btn-pill-outline {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border-[1.5px] border-brand bg-white px-6 py-3 font-semibold text-brand no-underline transition hover:bg-pink-50;
+  }
+  .heading {
+    @apply font-heading font-extrabold text-ink;
+  }
+  .prose-rich ul {
+    @apply list-disc space-y-1 pl-5;
+  }
+  .prose-rich ol {
+    @apply list-decimal space-y-1 pl-5;
+  }
+  .prose-rich h2 {
+    @apply mt-4 mb-2 font-heading text-xl font-bold;
+  }
+  .prose-rich h3 {
+    @apply mt-3 mb-1 font-heading text-lg font-bold;
+  }
+  .prose-rich p {
+    @apply mb-3;
+  }
+}
+
+.sr-only-focusable:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}

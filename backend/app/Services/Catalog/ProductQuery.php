@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Services\Catalog;
+
+use App\Models\Category;
+use App\Models\Product;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * স্টোরফ্রন্টের প্রোডাক্ট লিস্ট: ক্যাটাগরি, সার্চ, দাম, স্টক, সর্টিং।
+ * কার্যকর দাম = sale_price (যদি price-এর চেয়ে কম) নইলে price — SQL-এ একই নিয়ম।
+ */
+class ProductQuery
+{
+    public const SORTS = ['newest', 'price_asc', 'price_desc', 'popular'];
+
+    public static function base(): Builder
+    {
+        return Product::query()
+            ->visible()
+            ->with(['mainImage', 'category', 'variants'])
+            ->withAvg('approvedReviews', 'rating')
+            ->withCount('approvedReviews');
+    }
+
+    public static function effectivePriceSql(): string
+    {
+        return 'CASE WHEN products.sale_price IS NOT NULL AND products.sale_price > 0 AND products.sale_price < products.price THEN products.sale_price ELSE products.price END';
+    }
+
+    public static function apply(Builder $q, array $f): Builder
+    {
+        if (! empty($f['category'])) {
+            $cat = Category::active()->where('slug', $f['category'])->first();
+            $q->whereIn('category_id', $cat ? $cat->selfAndChildIds() : [0]);
+        }
+
+        if (! empty($f['q'])) {
+            $term = '%'.addcslashes(trim((string) $f['q']), '%_\\').'%';
+            $q->where(fn (Builder $s) => $s
+                ->where('name->en', 'like', $term)
+                ->orWhere('name->bn', 'like', $term)
+                ->orWhere('sku', 'like', $term));
+        }
+
+        $price = self::effectivePriceSql();
+        if (isset($f['min_price']) && is_numeric($f['min_price'])) {
+            $q->whereRaw("({$price}) >= ?", [(float) $f['min_price']]);
+        }
+        if (isset($f['max_price']) && is_numeric($f['max_price'])) {
+            $q->whereRaw("({$price}) <= ?", [(float) $f['max_price']]);
+        }
+
+        if (! empty($f['in_stock'])) {
+            $q->where(fn (Builder $s) => $s
+                ->where(fn ($a) => $a->where('has_variants', false)->where('stock', '>', 0))
+                ->orWhere(fn ($b) => $b->where('has_variants', true)
+                    ->whereHas('variants', fn ($v) => $v->where('stock', '>', 0))));
+        }
+
+        if (! empty($f['featured'])) {
+            $q->where('is_featured', true);
+        }
+
+        match ($f['sort'] ?? 'newest') {
+            'price_asc' => $q->orderByRaw("({$price}) asc"),
+            'price_desc' => $q->orderByRaw("({$price}) desc"),
+            'popular' => $q->orderByDesc('is_featured')->orderByDesc(
+                DB::raw('(select count(*) from reviews where reviews.product_id = products.id and reviews.status = \'approved\')')
+            )->orderBy('sort'),
+            default => $q->latest('products.created_at')->orderByDesc('products.id'),
+        };
+
+        return $q;
+    }
+}

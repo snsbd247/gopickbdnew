@@ -1,0 +1,13 @@
+<?php
+
+use App\Http\Controllers\SpaController;
+use Illuminate\Support\Facades\Route;
+
+/*
+| /admin → Filament (প্যানেল প্রোভাইডার নিজে রাউট রেজিস্টার করে)
+| /api   → routes/api.php
+| বাকি সব পাথ → React স্টোরফ্রন্ট (SPA) + সার্ভার-সাইড meta tag
+*/
+Route::get('/{path?}', SpaController::class)
+    ->where('path', '^(?!api|admin|livewire|filament|storage|app/|build/|css/|js/|fonts/|images/|up$).*$')
+    ->name('spa');
