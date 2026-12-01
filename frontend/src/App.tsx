@@ -12,6 +12,20 @@ const StaticPage = lazy(() => import('./pages/StaticPage'))
 const CartPage = lazy(() => import('./pages/CartPage'))
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage'))
 const ThankYouPage = lazy(() => import('./pages/ThankYouPage'))
+const TrackPage = lazy(() => import('./pages/TrackPage'))
+const named = <K extends string>(loader: () => Promise<Record<K, React.ComponentType>>, k: K) => lazy(() => loader().then((m) => ({ default: m[k] })))
+const auth = () => import('./pages/AuthPages')
+const acct = () => import('./pages/AccountPages')
+const LoginPage = named(auth, 'LoginPage')
+const RegisterPage = named(auth, 'RegisterPage')
+const ForgotPasswordPage = named(auth, 'ForgotPasswordPage')
+const ResetPasswordPage = named(auth, 'ResetPasswordPage')
+const AccountLayout = named(acct, 'AccountLayout')
+const AccountOrders = named(acct, 'AccountOrders')
+const AccountOrderDetail = named(acct, 'AccountOrderDetail')
+const AccountWishlist = named(acct, 'AccountWishlist')
+const AccountAddresses = named(acct, 'AccountAddresses')
+const AccountProfile = named(acct, 'AccountProfile')
 // ল্যান্ডিং পেজ — স্টোর layout-এর বাইরে, সম্পূর্ণ আলাদা
 const LandingPage = lazy(() => import('./pages/LandingPage'))
 const LandingThankYou = lazy(() => import('./pages/LandingThankYou'))
@@ -30,6 +44,20 @@ function storeRoutes(prefix: string) {
       <Route path="cart" element={wrap(<CartPage />)} />
       <Route path="checkout" element={wrap(<CheckoutPage />)} />
       <Route path="order/:orderNo/thank-you" element={wrap(<ThankYouPage />)} />
+      <Route path="track-order" element={wrap(<TrackPage />)} />
+      <Route path="track/:orderNo" element={wrap(<TrackPage />)} />
+      <Route path="login" element={wrap(<LoginPage />)} />
+      <Route path="register" element={wrap(<RegisterPage />)} />
+      <Route path="forgot-password" element={wrap(<ForgotPasswordPage />)} />
+      <Route path="reset-password" element={wrap(<ResetPasswordPage />)} />
+      <Route path="wishlist" element={wrap(<div className="container-x py-8"><AccountWishlist /></div>)} />
+      <Route path="account" element={wrap(<AccountLayout />)}>
+        <Route index element={wrap(<AccountOrders />)} />
+        <Route path="orders/:orderNo" element={wrap(<AccountOrderDetail />)} />
+        <Route path="wishlist" element={wrap(<AccountWishlist />)} />
+        <Route path="addresses" element={wrap(<AccountAddresses />)} />
+        <Route path="profile" element={wrap(<AccountProfile />)} />
+      </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Route>
   )

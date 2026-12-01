@@ -63,6 +63,7 @@ class CatalogController extends Controller
             'featured' => ['nullable', 'boolean'],
             'sort' => ['nullable', Rule::in(ProductQuery::SORTS)],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:48'],
+            'ids' => ['nullable', 'string', 'max:800'],
         ]);
 
         $page = ProductQuery::apply(ProductQuery::base(), $f)->paginate((int) ($f['per_page'] ?? 24))->withQueryString();

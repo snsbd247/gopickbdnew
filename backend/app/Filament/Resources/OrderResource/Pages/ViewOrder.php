@@ -15,6 +15,7 @@ class ViewOrder extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            \App\Filament\Support\LogCallAction::page(),
             ChangeStatusAction::page(),
             Actions\Action::make('invoice')->icon('heroicon-o-printer')->color('gray')
                 ->url(fn (Order $record) => route('admin.invoices', ['ids' => $record->id]))->openUrlInNewTab(),

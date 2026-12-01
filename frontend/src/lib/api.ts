@@ -24,12 +24,44 @@ export class ApiError extends Error {
   }
 }
 
+function readCookie(name: string): string | null {
+  const m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'))
+  return m ? decodeURIComponent(m[1]) : null
+}
+
+let csrfReady: Promise<void> | null = null
+/** Sanctum SPA: POST/PUT/DELETE-এর আগে CSRF কুকি নিশ্চিত করা */
+async function ensureCsrf(): Promise<void> {
+  if (readCookie('XSRF-TOKEN')) return
+  csrfReady ??= fetch('/sanctum/csrf-cookie', { credentials: 'same-origin' }).then(() => undefined)
+  await csrfReady
+  csrfReady = null
+}
+
 async function request<T>(path: string, lang: Lang, init?: RequestInit): Promise<T> {
   const sep = path.includes('?') ? '&' : '?'
-  const res = await fetch(`/api/${path}${sep}lang=${lang}`, {
+  const method = (init?.method ?? 'GET').toUpperCase()
+  const headers: Record<string, string> = { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+  if (method !== 'GET') {
+    await ensureCsrf()
+    const xsrf = readCookie('XSRF-TOKEN')
+    if (xsrf) headers['X-XSRF-TOKEN'] = xsrf
+  }
+  let res = await fetch(`/api/${path}${sep}lang=${lang}`, {
     ...init,
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+    credentials: 'same-origin',
+    headers: { ...headers, ...((init?.headers as Record<string, string>) ?? {}) },
   })
+  // CSRF মেয়াদ শেষ (419) → নতুন কুকি নিয়ে একবার আবার চেষ্টা
+  if (res.status === 419 && method !== 'GET') {
+    await fetch('/sanctum/csrf-cookie', { credentials: 'same-origin' })
+    const xsrf = readCookie('XSRF-TOKEN')
+    res = await fetch(`/api/${path}${sep}lang=${lang}`, {
+      ...init,
+      credentials: 'same-origin',
+      headers: { ...headers, ...(xsrf ? { 'X-XSRF-TOKEN': xsrf } : {}), ...((init?.headers as Record<string, string>) ?? {}) },
+    })
+  }
   if (!res.ok) {
     let body: { message?: string; errors?: Record<string, string[]> } = {}
     try {
@@ -50,6 +82,7 @@ export interface ProductFilters {
   max_price?: string
   in_stock?: string
   page?: string
+  ids?: string
 }
 
 export interface CartLineInput {
@@ -76,6 +109,76 @@ export interface CheckoutInput {
 }
 
 const post = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) })
+const put = (body: unknown): RequestInit => ({ method: 'PUT', body: JSON.stringify(body) })
+
+export interface User {
+  id: number
+  name: string
+  email: string | null
+  phone: string | null
+  phone_verified: boolean
+}
+
+export interface Address {
+  id: number
+  label: string | null
+  name: string
+  phone: string
+  address: string
+  delivery_zone_id: number | null
+  is_default: boolean
+}
+
+export interface TrackStep {
+  status: string
+  done: boolean
+  current: boolean
+  at: string | null
+}
+
+export interface Tracking {
+  order_no: string
+  status: string
+  is_closed: boolean
+  created_at: string
+  steps: TrackStep[]
+  closed_at: string | null
+  name: string
+  phone: string
+  address: string
+  payment_method: string
+  payment_status: string
+  subtotal: number
+  delivery_charge: number
+  discount: number
+  total: number
+  items: { name: string; variant: string | null; qty: number; unit_price: number; line_total: number }[]
+  courier: { name: string; tracking_code: string; tracking_url: string | null; status: string | null } | null
+  track_token: string
+}
+
+/** কাস্টমার অ্যাকাউন্ট আর ট্র্যাকিং API */
+export const accountApi = {
+  me: () => request<{ user: User }>('me', 'en'),
+  updateProfile: (b: { name: string; email: string | null }) => request<{ user: User }>('me', 'en', put(b)),
+  sendOtp: (phone: string, purpose: 'register' | 'login' | 'reset', lang: Lang) =>
+    request<{ sent: boolean; debug_code?: string }>('auth/otp', lang, post({ phone, purpose })),
+  register: (b: Record<string, unknown>, lang: Lang) => request<{ user: User }>('auth/register', lang, post(b)),
+  login: (login: string, password: string, lang: Lang) => request<{ user: User }>('auth/login', lang, post({ login, password })),
+  otpLogin: (phone: string, otp: string, lang: Lang) => request<{ user: User }>('auth/otp-login', lang, post({ phone, otp })),
+  logout: () => request<{ ok: boolean }>('auth/logout', 'en', post({})),
+  otpReset: (b: { phone: string; otp: string; password: string }, lang: Lang) => request<{ message: string }>('auth/password/otp-reset', lang, post(b)),
+  forgotEmail: (email: string, lang: Lang) => request<{ message: string }>('auth/password/forgot', lang, post({ email })),
+  resetEmail: (b: { email: string; token: string; password: string }, lang: Lang) => request<{ message: string }>('auth/password/reset', lang, post(b)),
+  orders: (page = 1) => request<{ data: { order_no: string; status: string; total: number; items_count: number; created_at: string }[]; meta: { current_page: number; last_page: number; total: number } }>(`me/orders?page=${page}`, 'en'),
+  order: (no: string) => request<{ data: Tracking }>(`me/orders/${encodeURIComponent(no)}`, 'en'),
+  addresses: () => request<{ data: Address[] }>('me/addresses', 'en'),
+  saveAddress: (b: Partial<Address>, id?: number) => request<{ data: Address }>(id ? `me/addresses/${id}` : 'me/addresses', 'en', id ? put(b) : post(b)),
+  deleteAddress: (id: number) => request<{ ok: boolean }>(`me/addresses/${id}`, 'en', { method: 'DELETE' }),
+  syncWishlist: (add: number[], remove: number[] = []) => request<{ ids: number[] }>('me/wishlist/sync', 'en', post({ add, remove })),
+  track: (orderNo: string, phone: string, lang: Lang) => request<{ data: Tracking }>('track', lang, post({ order_no: orderNo, phone })),
+  trackSigned: (orderNo: string, token: string, lang: Lang) => request<{ data: Tracking }>(`track/${encodeURIComponent(orderNo)}?t=${encodeURIComponent(token)}`, lang),
+}
 
 export const api = {
   bootstrap: (lang: Lang) => request<Bootstrap>('bootstrap', lang),

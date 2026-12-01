@@ -4,6 +4,8 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\OrderResource\Pages;
 use App\Filament\Support\ChangeStatusAction;
+use App\Filament\Support\LogCallAction;
+use App\Models\OrderCall;
 use App\Filament\Support\OrderBadges;
 use App\Models\Order;
 use Filament\Forms;
@@ -31,10 +33,6 @@ class OrderResource extends Resource
     /** কাস্টমার/ঠিকানা/চার্জ এডিট করা যায় যতক্ষণ কুরিয়ারে যায়নি */
     public const EDITABLE_STATUSES = [Order::PENDING, Order::ON_HOLD, Order::CONFIRMED, Order::PROCESSING];
 
-    public static function canCreate(): bool
-    {
-        return false;
-    }
 
     public static function getNavigationBadge(): ?string
     {
@@ -84,7 +82,7 @@ class OrderResource extends Resource
     {
         return $table
             ->defaultSort('created_at', 'desc')
-            ->modifyQueryUsing(fn (Builder $query) => $query->withCount('items')->with('landingPage:id,slug'))
+            ->modifyQueryUsing(fn (Builder $query) => $query->withCount('items')->with(['landingPage:id,slug', 'lastCall', 'assignee:id,name']))
             ->columns([
                 Tables\Columns\TextColumn::make('order_no')->label('Order')->searchable()->copyable()->weight('bold')
                     ->description(fn (Order $r) => $r->created_at?->format('d M, h:i A')),
@@ -101,6 +99,11 @@ class OrderResource extends Resource
                 Tables\Columns\TextColumn::make('status')->badge()
                     ->formatStateUsing(fn ($state) => OrderBadges::statusLabel($state))
                     ->color(fn ($state) => OrderBadges::statusColor($state)),
+                Tables\Columns\TextColumn::make('lastCall.result')->label('Last call')->badge()->placeholder('—')
+                    ->formatStateUsing(fn ($state) => OrderCall::RESULTS[$state] ?? $state)
+                    ->color(fn ($state) => match ($state) { 'confirmed' => 'success', 'cancelled', 'wrong_number' => 'danger', null => 'gray', default => 'warning' })
+                    ->description(fn (Order $r) => $r->assignee?->name)
+                    ->toggleable(),
                 Tables\Columns\IconColumn::make('is_duplicate_suspect')->label('Dup?')->boolean()
                     ->trueIcon('heroicon-o-exclamation-triangle')->trueColor('danger')->falseIcon('')
                     ->tooltip('একই নম্বর থেকে ৬ ঘণ্টার মধ্যে আগে অর্ডার আছে'),
@@ -112,6 +115,8 @@ class OrderResource extends Resource
                     ->relationship('landingPage', 'slug')->searchable()->preload(),
                 Tables\Filters\SelectFilter::make('payment_method')->options(['cod' => 'COD', 'bkash' => 'bKash']),
                 Tables\Filters\TernaryFilter::make('is_duplicate_suspect')->label('Duplicate suspect'),
+                Tables\Filters\Filter::make('mine')->label('Assigned to me')
+                    ->query(fn (Builder $query) => $query->where('assigned_to', auth()->id())),
                 Tables\Filters\Filter::make('created_at')->form([
                     Forms\Components\DatePicker::make('from'),
                     Forms\Components\DatePicker::make('until'),
@@ -121,12 +126,16 @@ class OrderResource extends Resource
             ])
             ->actions([
                 Tables\Actions\ViewAction::make(),
+                LogCallAction::table(),
                 ChangeStatusAction::table(),
                 Tables\Actions\Action::make('invoice')->icon('heroicon-o-printer')->color('gray')
                     ->url(fn (Order $r) => route('admin.invoices', ['ids' => $r->id]))->openUrlInNewTab(),
             ])
             ->bulkActions([
                 ChangeStatusAction::bulk(),
+                Tables\Actions\BulkAction::make('assignMe')->label('Assign to me')->icon('heroicon-o-user')
+                    ->action(fn (Collection $records) => Order::whereIn('id', $records->pluck('id'))->update(['assigned_to' => auth()->id()]))
+                    ->deselectRecordsAfterCompletion(),
                 Tables\Actions\BulkAction::make('printInvoices')->label('Print invoices')->icon('heroicon-o-printer')
                     ->action(fn (Collection $records, $livewire) => $livewire->js(
                         'window.open('.json_encode(route('admin.invoices', ['ids' => $records->pluck('id')->implode(',')])).', "_blank")'
@@ -187,6 +196,17 @@ class OrderResource extends Resource
                 Infolists\Components\TextEntry::make('customer_note')->placeholder('—'),
                 Infolists\Components\TextEntry::make('admin_note')->placeholder('—'),
             ]),
+            Infolists\Components\Section::make('Call log')->collapsible()
+                ->visible(fn (Order $r) => $r->calls()->exists())
+                ->schema([
+                    Infolists\Components\RepeatableEntry::make('calls')->hiddenLabel()->columns(4)->schema([
+                        Infolists\Components\TextEntry::make('created_at')->label('When')->dateTime('d M, h:i A'),
+                        Infolists\Components\TextEntry::make('result')->badge()->formatStateUsing(fn ($state) => OrderCall::RESULTS[$state] ?? $state),
+                        Infolists\Components\TextEntry::make('staff.name')->label('By'),
+                        Infolists\Components\TextEntry::make('note')->placeholder('—')
+                            ->suffix(fn ($record) => $record->callback_at ? ' · call back '.$record->callback_at->format('d M h:i A') : ''),
+                    ]),
+                ]),
             Infolists\Components\Section::make('Status history')->collapsible()->schema([
                 Infolists\Components\RepeatableEntry::make('histories')->hiddenLabel()->columns(4)->schema([
                     Infolists\Components\TextEntry::make('created_at')->label('When')->dateTime('d M, h:i A'),
@@ -209,6 +229,7 @@ class OrderResource extends Resource
     {
         return [
             'index' => Pages\ListOrders::route('/'),
+            'create' => Pages\CreateOrder::route('/create'),
             'view' => Pages\ViewOrder::route('/{record}'),
             'edit' => Pages\EditOrder::route('/{record}/edit'),
         ];

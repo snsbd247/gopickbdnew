@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Services\Auth;
+
+use App\Services\Sms\SmsSender;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * ফোন OTP: ৬ সংখ্যা, ৫ মিনিট মেয়াদ, সর্বোচ্চ ৫ বার ভুল চেষ্টা, প্রতি নম্বরে ঘণ্টায় ৫টা।
+ * কোড DB-তে hash করে রাখা হয়।
+ */
+class OtpService
+{
+    public const TTL_MINUTES = 5;
+    public const MAX_ATTEMPTS = 5;
+    public const MAX_PER_HOUR = 5;
+
+    public function __construct(private SmsSender $sms) {}
+
+    /** @return string কোড (শুধু লোকাল ডিবাগে ক্লায়েন্টে দেখানো হয়) */
+    public function send(string $phone, string $purpose, ?string $ip = null): string
+    {
+        $recent = DB::table('otp_codes')->where('phone', $phone)->where('created_at', '>=', now()->subHour())->count();
+        if ($recent >= self::MAX_PER_HOUR) {
+            throw ValidationException::withMessages(['phone' => __('account.otp_too_many')]);
+        }
+
+        $code = (string) random_int(100000, 999999);
+        DB::table('otp_codes')->insert([
+            'phone' => $phone,
+            'purpose' => $purpose,
+            'code_hash' => Hash::make($code),
+            'expires_at' => now()->addMinutes(self::TTL_MINUTES),
+            'ip' => $ip,
+            'created_at' => now(),
+        ]);
+
+        $this->sms->send($phone, __('account.otp_sms', ['code' => $code, 'minutes' => self::TTL_MINUTES]));
+
+        return $code;
+    }
+
+    /** সঠিক হলে কোড ব্যবহৃত হিসেবে চিহ্নিত করে true */
+    public function verify(string $phone, string $purpose, string $code): bool
+    {
+        $row = DB::table('otp_codes')
+            ->where('phone', $phone)->where('purpose', $purpose)
+            ->whereNull('used_at')->where('expires_at', '>', now())
+            ->orderByDesc('id')->first();
+
+        if (! $row || $row->attempts >= self::MAX_ATTEMPTS) {
+            return false;
+        }
+
+        if (! Hash::check($code, $row->code_hash)) {
+            DB::table('otp_codes')->where('id', $row->id)->increment('attempts');
+
+            return false;
+        }
+
+        DB::table('otp_codes')->where('id', $row->id)->update(['used_at' => now()]);
+
+        return true;
+    }
+}

@@ -1,0 +1,48 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react'
+import { accountApi, ApiError, type User } from '../lib/api'
+
+interface AuthState {
+  user: User | null
+  loading: boolean
+  setUser: (u: User | null) => void
+  logout: () => Promise<void>
+}
+
+const Ctx = createContext<AuthState | null>(null)
+
+/** লগইন করা কাস্টমার (Sanctum session cookie) */
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const qc = useQueryClient()
+  const me = useQuery({
+    queryKey: ['me'],
+    queryFn: async () => {
+      try {
+        return (await accountApi.me()).user
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 401) return null
+        throw e
+      }
+    },
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  })
+
+  const setUser = useCallback((u: User | null) => qc.setQueryData(['me'], u), [qc])
+  const logout = useCallback(async () => {
+    await accountApi.logout().catch(() => undefined)
+    qc.setQueryData(['me'], null)
+    qc.removeQueries({ queryKey: ['account'] })
+  }, [qc])
+
+  const value = useMemo(() => ({ user: me.data ?? null, loading: me.isLoading, setUser, logout }), [me.data, me.isLoading, setUser, logout])
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function useAuth(): AuthState {
+  const ctx = useContext(Ctx)
+  if (!ctx) throw new Error('useAuth must be used inside AuthProvider')
+  return ctx
+}

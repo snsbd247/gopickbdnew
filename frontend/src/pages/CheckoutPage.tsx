@@ -4,11 +4,12 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { IconPhone, IconShield, IconWhatsApp } from '../components/Icons'
 import { ErrorState, Loading } from '../components/States'
+import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import { useLang, useLp } from '../hooks/useLang'
 import { useQuote } from '../hooks/useQuote'
 import { useSite } from '../hooks/useSite'
-import { api, ApiError, getUtm, normalizePhone } from '../lib/api'
+import { accountApi, api, ApiError, getUtm, normalizePhone } from '../lib/api'
 import { formatNumber, formatPrice, waLink } from '../lib/format'
 
 const SAVED = 'nr_checkout_info_v1'
@@ -45,6 +46,23 @@ export default function CheckoutPage() {
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   const config = useQuery({ queryKey: ['checkout-config', lang], queryFn: () => api.checkoutConfig(lang) })
+  const { user } = useAuth()
+  const addresses = useQuery({ queryKey: ['account', 'addresses'], queryFn: () => accountApi.addresses(), enabled: !!user })
+
+  // লগইন কাস্টমার: ফাঁকা ঘর অ্যাকাউন্ট/ডিফল্ট ঠিকানা থেকে পূরণ
+  useEffect(() => {
+    if (!user) return
+    const def = addresses.data?.data.find((a) => a.is_default) ?? addresses.data?.data[0]
+    setInfo((v) => ({
+      ...v,
+      name: v.name || def?.name || user.name,
+      phone: v.phone || def?.phone || user.phone || '',
+      email: v.email || user.email || '',
+      address: v.address || def?.address || '',
+    }))
+    if (def?.delivery_zone_id) setZoneId((z) => z ?? def.delivery_zone_id)
+  }, [user, addresses.data])
+
   const phoneNorm = normalizePhone(info.phone) ?? undefined
   const quote = useQuote(zoneId, coupon, phoneNorm)
 
@@ -201,6 +219,27 @@ export default function CheckoutPage() {
                 <p id="phone-hint" className="mt-1 text-xs text-muted">{t('checkout.phone_hint')}</p>
                 {err('phone')}
               </div>
+              {(addresses.data?.data.length ?? 0) > 1 && (
+                <div className="sm:col-span-2">
+                  <label htmlFor="co-saved" className="mb-1.5 block font-semibold">{t('account.use_saved')}</label>
+                  <select
+                    id="co-saved"
+                    className={input}
+                    defaultValue=""
+                    onChange={(e) => {
+                      const a = addresses.data?.data.find((x) => x.id === Number(e.target.value))
+                      if (!a) return
+                      setInfo((v) => ({ ...v, name: a.name, phone: a.phone, address: a.address }))
+                      if (a.delivery_zone_id) setZoneId(a.delivery_zone_id)
+                    }}
+                  >
+                    <option value="" disabled>—</option>
+                    {addresses.data!.data.map((a) => (
+                      <option key={a.id} value={a.id}>{`${a.label || a.name} — ${a.address.slice(0, 40)}`}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <div className="sm:col-span-2">
                 <label htmlFor="co-address" className="mb-1.5 block font-semibold">{t('checkout.address')} *</label>
                 <textarea

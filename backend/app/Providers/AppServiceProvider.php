@@ -13,6 +13,8 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(SettingsRepository::class);
+        // SMS: ফেজ ৫-এ BulkSMSBD/GreenWeb; এখন লগে লেখে
+        $this->app->bind(\App\Services\Sms\SmsSender::class, \App\Services\Sms\LogSmsSender::class);
     }
 
     public function boot(): void
@@ -26,6 +28,13 @@ class AppServiceProvider extends ServiceProvider
         ]);
         RateLimiter::for('quote', fn (Request $r) => Limit::perMinute(60)->by($r->ip()));
         RateLimiter::for('visit', fn (Request $r) => Limit::perMinute(10)->by($r->ip()));
+        RateLimiter::for('auth', fn (Request $r) => Limit::perMinute(10)->by('auth:'.$r->ip()));
+        RateLimiter::for('otp', fn (Request $r) => Limit::perMinute(3)->by('otp:'.$r->ip()));
+        RateLimiter::for('track', fn (Request $r) => Limit::perMinute(10)->by('track:'.$r->ip()));
+        // ইমেইলের রিসেট লিংক React-এর পেজে যাবে
+        \Illuminate\Auth\Notifications\ResetPassword::createUrlUsing(
+            fn ($user, string $token) => url('/reset-password?token='.$token.'&email='.urlencode($user->email))
+        );
         RateLimiter::for('incomplete', fn (Request $r) => Limit::perMinute(10)->by($r->ip()));
     }
 }

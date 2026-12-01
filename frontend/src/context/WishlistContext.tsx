@@ -1,6 +1,11 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { accountApi } from '../lib/api'
+import { useAuth } from './AuthContext'
 
-/** ইচ্ছের তালিকা — আপাতত localStorage-এ (ফেজ ৪-এ অ্যাকাউন্টের সাথে সিঙ্ক হবে) */
+/**
+ * ইচ্ছের তালিকা: গেস্ট হলে localStorage, লগইন থাকলে সার্ভারে।
+ * লগইনের পর লোকাল তালিকা সার্ভারে মিলিয়ে দেয়া হয়।
+ */
 interface WishlistState {
   ids: number[]
   has: (id: number) => boolean
@@ -10,23 +15,47 @@ interface WishlistState {
 const KEY = 'nr_wishlist_v1'
 const Ctx = createContext<WishlistState | null>(null)
 
+function loadLocal(): number[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) ?? '[]')
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'number') : []
+  } catch {
+    return []
+  }
+}
+
 export function WishlistProvider({ children }: { children: ReactNode }) {
-  const [ids, setIds] = useState<number[]>(() => {
-    try {
-      const v = JSON.parse(localStorage.getItem(KEY) ?? '[]')
-      return Array.isArray(v) ? v.filter((x) => typeof x === 'number') : []
-    } catch {
-      return []
-    }
-  })
+  const { user } = useAuth()
+  const [ids, setIds] = useState<number[]>(loadLocal)
+  const syncedFor = useRef<number | null>(null)
+
+  // লগইনের পর একবার: লোকাল → সার্ভার মিলানো
+  useEffect(() => {
+    if (!user || syncedFor.current === user.id) return
+    syncedFor.current = user.id
+    accountApi
+      .syncWishlist(loadLocal())
+      .then((r) => {
+        setIds(r.ids)
+        localStorage.removeItem(KEY)
+      })
+      .catch(() => undefined)
+  }, [user])
 
   useEffect(() => {
-    localStorage.setItem(KEY, JSON.stringify(ids))
-  }, [ids])
+    if (!user) localStorage.setItem(KEY, JSON.stringify(ids))
+  }, [ids, user])
 
-  const toggle = useCallback((id: number) => {
-    setIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
-  }, [])
+  const toggle = useCallback(
+    (id: number) => {
+      setIds((prev) => {
+        const removing = prev.includes(id)
+        if (user) void accountApi.syncWishlist(removing ? [] : [id], removing ? [id] : []).catch(() => undefined)
+        return removing ? prev.filter((x) => x !== id) : [...prev, id]
+      })
+    },
+    [user],
+  )
 
   const value = useMemo(() => ({ ids, has: (id: number) => ids.includes(id), toggle }), [ids, toggle])
 

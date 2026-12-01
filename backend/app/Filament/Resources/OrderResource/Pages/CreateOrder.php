@@ -1,0 +1,207 @@
+<?php
+
+namespace App\Filament\Resources\OrderResource\Pages;
+
+use App\Filament\Resources\OrderResource;
+use App\Models\Customer;
+use App\Models\DeliveryZone;
+use App\Models\IncompleteOrder;
+use App\Models\Order;
+use App\Models\Product;
+use App\Models\ProductVariant;
+use App\Services\Order\CheckoutException;
+use App\Services\Order\OrderService;
+use App\Services\Order\PriceCalculator;
+use App\Support\Phone;
+use Filament\Forms;
+use Filament\Forms\Form;
+use Filament\Forms\Get;
+use Filament\Forms\Set;
+use Filament\Notifications\Notification;
+use Filament\Resources\Pages\CreateRecord;
+use Filament\Support\Exceptions\Halt;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\HtmlString;
+
+/**
+ * ম্যানুয়াল অর্ডার: WhatsApp / Facebook / ফোন কলের অর্ডার স্টাফ এখান থেকে এন্ট্রি দেয়।
+ * দাম, স্টক, ডেলিভারি চার্জ — সব OrderService/PriceCalculator দিয়ে (ওয়েবসাইটের মতোই)।
+ */
+class CreateOrder extends CreateRecord
+{
+    protected static string $resource = OrderResource::class;
+    protected static ?string $title = 'New manual order';
+
+    public ?int $incompleteId = null;
+
+    public function mount(): void
+    {
+        parent::mount();
+
+        // ইনকমপ্লিট অর্ডার থেকে এলে আগে থেকে পূরণ
+        $inc = request()->integer('incomplete') ? IncompleteOrder::find(request()->integer('incomplete')) : null;
+        if ($inc) {
+            $this->incompleteId = $inc->id;
+            $this->form->fill([
+                'source' => Order::SOURCE_PHONE,
+                'phone' => $inc->phone,
+                'name' => $inc->name,
+                'address' => $inc->address,
+                'items' => collect($inc->cart ?? [])->map(fn ($i) => [
+                    'product_id' => $i['product_id'], 'variant_id' => $i['variant_id'] ?? null, 'qty' => $i['qty'] ?? 1,
+                ])->values()->all() ?: [['qty' => 1]],
+            ]);
+        }
+    }
+
+    public function form(Form $form): Form
+    {
+        return $form->columns(3)->schema([
+            Forms\Components\Group::make()->columnSpan(2)->schema([
+                Forms\Components\Section::make('Order came from')->schema([
+                    Forms\Components\ToggleButtons::make('source')->hiddenLabel()->inline()->required()
+                        ->default(Order::SOURCE_PHONE)
+                        ->options([
+                            Order::SOURCE_PHONE => 'Phone call',
+                            Order::SOURCE_WHATSAPP => 'WhatsApp',
+                            Order::SOURCE_FACEBOOK => 'Facebook',
+                        ])
+                        ->icons([
+                            Order::SOURCE_PHONE => 'heroicon-o-phone',
+                            Order::SOURCE_WHATSAPP => 'heroicon-o-chat-bubble-oval-left',
+                            Order::SOURCE_FACEBOOK => 'heroicon-o-hand-thumb-up',
+                        ]),
+                ]),
+                Forms\Components\Section::make('Customer')->columns(2)->schema([
+                    Forms\Components\TextInput::make('phone')->label('Mobile number')->required()->tel()
+                        ->live(onBlur: true)
+                        ->afterStateUpdated(function (?string $state, Set $set, Get $get) {
+                            $phone = Phone::normalize($state);
+                            if (! $phone) {
+                                return;
+                            }
+                            $set('phone', $phone);
+                            $c = Customer::where('phone', $phone)->first();
+                            $last = Order::where('phone', $phone)->latest('id')->first();
+                            if ($c && ! $get('name')) {
+                                $set('name', $c->name);
+                            }
+                            if ($last && ! $get('address')) {
+                                $set('address', $last->address);
+                                $set('delivery_zone_id', $last->delivery_zone_id);
+                            }
+                        })
+                        ->helperText(fn (Get $get) => $this->customerHint($get('phone'))),
+                    Forms\Components\TextInput::make('name')->required()->maxLength(120),
+                    Forms\Components\Textarea::make('address')->required()->rows(2)->minLength(8)->columnSpanFull(),
+                    Forms\Components\Select::make('delivery_zone_id')->label('Delivery area')->required()->live()
+                        ->options(fn () => DeliveryZone::active()->get()->mapWithKeys(fn ($z) => [$z->id => $z->name.' — ৳'.number_format((float) $z->charge)])),
+                ]),
+                Forms\Components\Section::make('Products')->schema([
+                    Forms\Components\Repeater::make('items')->hiddenLabel()->columns(6)->minItems(1)->defaultItems(1)
+                        ->addActionLabel('Add product')->live()
+                        ->schema([
+                            Forms\Components\Select::make('product_id')->label('Product')->required()->columnSpan(3)
+                                ->searchable()->live()
+                                ->getSearchResultsUsing(fn (string $search) => Product::visible()
+                                    ->where(fn ($q) => $q->where('name->en', 'like', "%{$search}%")->orWhere('name->bn', 'like', "%{$search}%")->orWhere('sku', 'like', "%{$search}%"))
+                                    ->limit(20)->get()->mapWithKeys(fn (Product $p) => [$p->id => $p->name.' — ৳'.number_format($p->effectivePrice())]))
+                                ->getOptionLabelUsing(fn ($value) => ($p = Product::find($value)) ? $p->name.' — ৳'.number_format($p->effectivePrice()) : null)
+                                ->afterStateUpdated(fn (Set $set) => $set('variant_id', null)),
+                            Forms\Components\Select::make('variant_id')->label('Size / option')->columnSpan(2)->live()
+                                ->options(fn (Get $get) => ProductVariant::where('product_id', $get('product_id'))->get()
+                                    ->mapWithKeys(fn ($v) => [$v->id => collect($v->options)->filter()->implode(' / ').' (stock '.$v->stock.')']))
+                                ->visible(fn (Get $get) => (bool) Product::whereKey($get('product_id'))->value('has_variants'))
+                                ->required(fn (Get $get) => (bool) Product::whereKey($get('product_id'))->value('has_variants')),
+                            Forms\Components\TextInput::make('qty')->numeric()->required()->minValue(1)->maxValue(PriceCalculator::MAX_QTY_PER_LINE)->default(1)->live(onBlur: true),
+                        ]),
+                ]),
+                Forms\Components\Section::make('Notes')->columns(2)->collapsed()->schema([
+                    Forms\Components\TextInput::make('coupon')->maxLength(40),
+                    Forms\Components\Textarea::make('note')->label('Customer note')->rows(2),
+                    Forms\Components\Textarea::make('admin_note')->label('Admin note')->rows(2)->columnSpanFull(),
+                ]),
+            ]),
+            Forms\Components\Section::make('Summary')->columnSpan(1)->schema([
+                Forms\Components\Placeholder::make('summary')->hiddenLabel()
+                    ->content(fn (Get $get) => $this->summaryHtml($get)),
+            ]),
+        ]);
+    }
+
+    private function customerHint(?string $phone): ?HtmlString
+    {
+        $phone = Phone::normalize($phone);
+        $c = $phone ? Customer::where('phone', $phone)->first() : null;
+        if (! $c) {
+            return $phone ? new HtmlString('<span style="color:#14663A">New customer</span>') : null;
+        }
+
+        return new HtmlString(sprintf(
+            'Old customer · orders %d · delivered %d · <b style="color:%s">returned %d</b>%s',
+            $c->total_orders, $c->delivered_orders, $c->returned_orders > 0 ? '#B3261E' : 'inherit', $c->returned_orders,
+            $c->is_blocked ? ' · <b style="color:#B3261E">BLOCKED</b>' : '',
+        ));
+    }
+
+    private function summaryHtml(Get $get): HtmlString
+    {
+        $items = collect($get('items') ?? [])->filter(fn ($i) => ! empty($i['product_id']))
+            ->map(fn ($i) => ['product_id' => (int) $i['product_id'], 'variant_id' => ! empty($i['variant_id']) ? (int) $i['variant_id'] : null, 'qty' => max(1, (int) ($i['qty'] ?? 1))])
+            ->values()->all();
+        if (! $items) {
+            return new HtmlString('<span style="color:#888">Add products to see the total.</span>');
+        }
+
+        $q = app(PriceCalculator::class)->quote($items, $get('delivery_zone_id') ? (int) $get('delivery_zone_id') : null, $get('coupon') ?: null);
+        $row = fn ($l, $v, $b = false) => sprintf('<div style="display:flex;justify-content:space-between;%s"><span>%s</span><span>৳%s</span></div>', $b ? 'font-weight:700;font-size:1.1em;border-top:1px solid #ddd;padding-top:6px;margin-top:4px' : '', e($l), number_format($v, 0));
+        $lines = collect($q['lines'])->map(fn ($l) => isset($l['line_total']) ? $row(($l['name'] ?? '').($l['variant_label'] ? ' ('.$l['variant_label'].')' : '').' × '.$l['qty'], $l['line_total']) : '')->implode('');
+        $errors = collect($q['errors'])->map(fn ($e) => '<div style="color:#B3261E;font-size:.9em">'.e($e).'</div>')->implode('');
+
+        return new HtmlString('<div style="display:flex;flex-direction:column;gap:4px">'.$lines
+            .$row('Subtotal', $q['subtotal']).($q['discount'] > 0 ? $row('Discount', -$q['discount']) : '')
+            .$row('Delivery', $q['delivery_charge']).$row('Total (COD)', $q['total'], true).$errors.'</div>');
+    }
+
+    protected function handleRecordCreation(array $data): Model
+    {
+        try {
+            $order = app(OrderService::class)->place([
+                'name' => $data['name'],
+                'phone' => $data['phone'],
+                'address' => $data['address'],
+                'delivery_zone_id' => (int) $data['delivery_zone_id'],
+                'coupon' => $data['coupon'] ?? null,
+                'note' => $data['note'] ?? null,
+                'payment_method' => 'cod',
+                'items' => collect($data['items'])->map(fn ($i) => [
+                    'product_id' => (int) $i['product_id'],
+                    'variant_id' => ! empty($i['variant_id']) ? (int) $i['variant_id'] : null,
+                    'qty' => (int) $i['qty'],
+                ])->all(),
+            ], $data['source'], ['created_by' => auth()->id(), 'locale' => 'bn']);
+        } catch (CheckoutException $e) {
+            Notification::make()->title($e->getMessage())->danger()->persistent()->send();
+            throw new Halt;
+        }
+
+        if (! empty($data['admin_note'])) {
+            $order->update(['admin_note' => $data['admin_note']]);
+        }
+        if ($this->incompleteId) {
+            IncompleteOrder::whereKey($this->incompleteId)->update(['status' => IncompleteOrder::CONVERTED, 'converted_order_id' => $order->id, 'contacted_by' => auth()->id()]);
+        }
+
+        return $order;
+    }
+
+    protected function getRedirectUrl(): string
+    {
+        return OrderResource::getUrl('view', ['record' => $this->getRecord()]);
+    }
+
+    protected function getCreatedNotificationTitle(): ?string
+    {
+        return 'Order '.$this->getRecord()->order_no.' created';
+    }
+}

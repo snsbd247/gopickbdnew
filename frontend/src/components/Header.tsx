@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import { useLang, useLp, switchLangPath } from '../hooks/useLang'
 import { useSite } from '../hooks/useSite'
@@ -56,6 +57,7 @@ export default function Header() {
   const location = useLocation()
   const { data } = useSite()
   const { count } = useCart()
+  const { user } = useAuth()
   const [open, setOpen] = useState(false)
   const [catsOpen, setCatsOpen] = useState(false)
   const categories = data?.categories ?? []
@@ -98,14 +100,14 @@ export default function Header() {
           >
             {t('common.language')}
           </a>
-          <span className="hidden items-center gap-2 text-[15px] text-ink xl:flex" title={t('common.coming_soon')}>
+          <Link to={lp(user ? '/account' : '/login')} aria-label={user ? user.name : t('header.login')} className="flex h-11 items-center gap-2 text-[15px] text-ink no-underline hover:text-brand">
             <IconUser size={26} strokeWidth={1.6} />
-            {t('header.login')}
-          </span>
-          <span className="hidden flex-col items-center text-[13px] text-ink sm:flex" title={t('common.coming_soon')}>
+            <span className="hidden max-w-36 truncate xl:inline">{user ? user.name : t('header.login')}</span>
+          </Link>
+          <Link to={lp(user ? '/account/wishlist' : '/wishlist')} className="hidden flex-col items-center text-[13px] text-ink no-underline hover:text-brand sm:flex">
             <IconHeart size={24} strokeWidth={1.6} />
             {t('header.wishlist')}
-          </span>
+          </Link>
           <Link to={lp('/cart')} className="relative flex h-11 w-11 flex-col items-center justify-center text-[13px] text-ink no-underline hover:text-brand sm:h-auto sm:w-auto" aria-label={`${t('header.cart')}: ${count}`}>
             <IconCart size={26} strokeWidth={1.6} />
             <span className="hidden sm:inline">{t('header.cart')}</span>

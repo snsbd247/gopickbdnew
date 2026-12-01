@@ -12,6 +12,13 @@ class ListOrders extends ListRecords
 {
     protected static string $resource = OrderResource::class;
 
+    protected function getHeaderActions(): array
+    {
+        return [
+            \Filament\Actions\CreateAction::make()->label('New manual order (WhatsApp / FB / Phone)')->icon('heroicon-o-plus'),
+        ];
+    }
+
     /** স্ট্যাটাস অনুযায়ী ট্যাব (গণনাসহ) */
     public function getTabs(): array
     {
@@ -22,6 +29,7 @@ class ListOrders extends ListRecords
 
         return [
             'all' => Tab::make('All'),
+            'to_call' => $tab('To call', [Order::PENDING, Order::ON_HOLD])->icon('heroicon-o-phone'),
             'pending' => $tab('Pending', [Order::PENDING]),
             'on_hold' => $tab('On hold', [Order::ON_HOLD]),
             'confirmed' => $tab('Confirmed', [Order::CONFIRMED, Order::PROCESSING]),

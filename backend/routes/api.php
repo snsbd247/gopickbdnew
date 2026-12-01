@@ -1,6 +1,9 @@
 <?php
 
+use App\Http\Controllers\Api\Account\AccountController;
+use App\Http\Controllers\Api\Account\AuthController;
 use App\Http\Controllers\Api\Storefront\CatalogController;
+use App\Http\Controllers\Api\Storefront\TrackController;
 use App\Http\Controllers\Api\Storefront\CheckoutController;
 use App\Http\Controllers\Api\Storefront\LandingController;
 use App\Http\Controllers\Api\Storefront\NewsletterController;
@@ -33,4 +36,33 @@ Route::middleware([SetLocale::class, 'throttle:api'])->group(function () {
     Route::post('landing/{slug}/quote', [LandingController::class, 'quote'])->middleware('throttle:quote');
     Route::post('landing/{slug}/order', [LandingController::class, 'order'])->middleware('throttle:checkout');
     Route::post('incomplete-order', [LandingController::class, 'incomplete'])->middleware('throttle:incomplete');
+
+    // অর্ডার ট্র্যাকিং (ফেজ ৪)
+    Route::post('track', [TrackController::class, 'lookup'])->middleware('throttle:track');
+    Route::get('track/{orderNo}', [TrackController::class, 'show']);
+
+    // কাস্টমার অ্যাকাউন্ট (ফেজ ৪) — ইমেইল বা ফোন+OTP, Sanctum SPA cookie
+    Route::prefix('auth')->middleware('throttle:auth')->group(function () {
+        Route::post('otp', [AuthController::class, 'sendOtp'])->middleware('throttle:otp');
+        Route::post('register', [AuthController::class, 'register']);
+        Route::post('login', [AuthController::class, 'login']);
+        Route::post('otp-login', [AuthController::class, 'otpLogin']);
+        Route::post('logout', [AuthController::class, 'logout']);
+        Route::post('password/otp-reset', [AuthController::class, 'resetWithOtp']);
+        Route::post('password/forgot', [AuthController::class, 'forgotEmail']);
+        Route::post('password/reset', [AuthController::class, 'resetWithEmail']);
+    });
+
+    Route::middleware('auth:sanctum')->prefix('me')->group(function () {
+        Route::get('/', [AccountController::class, 'me']);
+        Route::put('/', [AccountController::class, 'updateProfile']);
+        Route::get('orders', [AccountController::class, 'orders']);
+        Route::get('orders/{orderNo}', [AccountController::class, 'order']);
+        Route::get('addresses', [AccountController::class, 'addresses']);
+        Route::post('addresses', [AccountController::class, 'saveAddress']);
+        Route::put('addresses/{address}', [AccountController::class, 'saveAddress']);
+        Route::delete('addresses/{address}', [AccountController::class, 'deleteAddress']);
+        Route::get('wishlist', [AccountController::class, 'wishlist']);
+        Route::post('wishlist/sync', [AccountController::class, 'syncWishlist']);
+    });
 });

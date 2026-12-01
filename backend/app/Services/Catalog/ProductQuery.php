@@ -59,6 +59,11 @@ class ProductQuery
                     ->whereHas('variants', fn ($v) => $v->where('stock', '>', 0))));
         }
 
+        if (! empty($f['ids'])) {
+            $ids = array_slice(array_filter(array_map('intval', explode(',', (string) $f['ids']))), 0, 100);
+            $q->whereIn('products.id', $ids ?: [0]);
+        }
+
         if (! empty($f['featured'])) {
             $q->where('is_featured', true);
         }

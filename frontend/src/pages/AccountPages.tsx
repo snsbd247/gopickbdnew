@@ -1,0 +1,182 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, Navigate, NavLink, Outlet, useLocation, useParams } from 'react-router-dom'
+import ProductCard from '../components/ProductCard'
+import { ErrorState, Loading } from '../components/States'
+import TrackingView from '../components/TrackingView'
+import { useAuth } from '../context/AuthContext'
+import { useWishlist } from '../context/WishlistContext'
+import { useLang, useLp } from '../hooks/useLang'
+import { accountApi, api, ApiError, type Address } from '../lib/api'
+import { formatNumber, formatPrice, toLocaleDigits } from '../lib/format'
+
+const input = 'h-11 w-full rounded-xl border border-line-strong bg-white px-4 outline-none focus:border-brand'
+
+/** অ্যাকাউন্টের layout: লগইন না থাকলে লগইন পেজে */
+export function AccountLayout() {
+  const { t } = useTranslation()
+  const lp = useLp()
+  const { user, loading, logout } = useAuth()
+  const location = useLocation()
+
+  if (loading) return <Loading />
+  if (!user) return <Navigate to={lp(`/login?next=${encodeURIComponent(location.pathname)}`)} replace />
+
+  const link = ({ isActive }: { isActive: boolean }) =>
+    `block rounded-full px-4 py-2.5 text-[15px] no-underline ${isActive ? 'bg-brand font-semibold text-white hover:text-white' : 'text-ink hover:bg-pink-50'}`
+
+  return (
+    <div className="container-x py-8">
+      <h1 className="heading mb-1 text-3xl">{t('account.my_account')}</h1>
+      <p className="mb-6 text-muted">{t('account.welcome', { name: user.name })}</p>
+      <div className="flex flex-wrap gap-6">
+        <nav className="flex w-full flex-row flex-wrap gap-1 lg:w-56 lg:flex-col" aria-label={t('account.my_account')}>
+          <NavLink to={lp('/account')} end className={link}>{t('account.orders')}</NavLink>
+          <NavLink to={lp('/account/wishlist')} className={link}>{t('account.wishlist')}</NavLink>
+          <NavLink to={lp('/account/addresses')} className={link}>{t('account.addresses')}</NavLink>
+          <NavLink to={lp('/account/profile')} className={link}>{t('account.profile')}</NavLink>
+          <button type="button" onClick={() => void logout()} className="rounded-full px-4 py-2.5 text-left text-[15px] text-hero hover:bg-pink-50">{t('account.logout')}</button>
+        </nav>
+        <div className="min-w-0 flex-[999_1_480px]"><Outlet /></div>
+      </div>
+    </div>
+  )
+}
+
+export function AccountOrders() {
+  const { t } = useTranslation()
+  const lang = useLang()
+  const lp = useLp()
+  const q = useQuery({ queryKey: ['account', 'orders'], queryFn: () => accountApi.orders() })
+
+  if (q.isLoading) return <Loading />
+  if (q.isError) return <ErrorState onRetry={() => void q.refetch()} />
+  if (!q.data?.data.length) return <p className="rounded-xl bg-pink-25 p-8 text-center text-muted">{t('account.no_orders')}</p>
+
+  return (
+    <ul className="flex flex-col gap-3">
+      {q.data.data.map((o) => (
+        <li key={o.order_no}>
+          <Link to={lp(`/account/orders/${o.order_no}`)} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-4 text-ink no-underline hover:border-brand">
+            <span className="flex flex-col">
+              <span className="font-bold">{o.order_no}</span>
+              <span className="text-sm text-muted">{toLocaleDigits(new Date(o.created_at).toLocaleDateString('en-GB'), lang)} · {t('account.items_n', { n: formatNumber(o.items_count, lang) })}</span>
+            </span>
+            <span className="flex items-center gap-3">
+              <span className="rounded-full bg-pink-50 px-3 py-1 text-xs font-semibold text-brand">{t(`track.status_${['pending', 'confirmed', 'shipped', 'delivered'].includes(o.status) ? o.status : 'pending'}`)}</span>
+              <span className="font-bold text-brand">{formatPrice(o.total, lang)}</span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export function AccountOrderDetail() {
+  const { orderNo = '' } = useParams()
+  const q = useQuery({ queryKey: ['account', 'order', orderNo], queryFn: () => accountApi.order(orderNo) })
+  if (q.isLoading) return <Loading />
+  if (q.isError || !q.data) return <ErrorState />
+  return <TrackingView data={q.data.data} />
+}
+
+export function AccountWishlist() {
+  const { t } = useTranslation()
+  const lang = useLang()
+  const { ids } = useWishlist()
+  const q = useQuery({
+    queryKey: ['wishlist-products', lang, ids],
+    queryFn: () => api.products(lang, { ids: ids.join(','), page: '1' }),
+    enabled: ids.length > 0,
+  })
+  if (!ids.length) return <p className="rounded-xl bg-pink-25 p-8 text-center text-muted">{t('account.wishlist_empty')}</p>
+  if (q.isLoading) return <Loading />
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3">
+      {q.data?.data.map((p) => <ProductCard key={p.id} product={p} />)}
+    </div>
+  )
+}
+
+function AddressForm({ initial, onDone }: { initial?: Address; onDone: () => void }) {
+  const { t } = useTranslation()
+  const qc = useQueryClient()
+  const [f, setF] = useState({ label: initial?.label ?? '', name: initial?.name ?? '', phone: initial?.phone ?? '', address: initial?.address ?? '', is_default: initial?.is_default ?? false })
+  const m = useMutation({
+    mutationFn: () => accountApi.saveAddress(f, initial?.id),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['account', 'addresses'] }); onDone() },
+  })
+  const err = m.error instanceof ApiError ? Object.values(m.error.errors)[0]?.[0] : null
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((v) => ({ ...v, [k]: e.target.value }))
+
+  return (
+    <form onSubmit={(e: FormEvent) => { e.preventDefault(); m.mutate() }} className="grid grid-cols-1 gap-3 rounded-xl border border-line p-4 sm:grid-cols-2">
+      <input placeholder={t('account.label')} value={f.label} onChange={set('label')} className={input} aria-label={t('account.label')} />
+      <input required placeholder={t('checkout.name')} value={f.name} onChange={set('name')} className={input} aria-label={t('checkout.name')} />
+      <input required type="tel" placeholder="01XXXXXXXXX" value={f.phone} onChange={set('phone')} className={input} aria-label={t('checkout.phone')} />
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.is_default} onChange={(e) => setF((v) => ({ ...v, is_default: e.target.checked }))} className="h-5 w-5 accent-brand" />{t('account.make_default')}</label>
+      <textarea required rows={2} placeholder={t('checkout.address_ph')} value={f.address} onChange={set('address')} className="rounded-xl border border-line-strong px-4 py-2.5 sm:col-span-2" aria-label={t('checkout.address')} />
+      {err && <p role="alert" className="text-sm text-hero sm:col-span-2">{err}</p>}
+      <div className="flex gap-2 sm:col-span-2">
+        <button type="submit" disabled={m.isPending} className="btn-pill py-2.5">{t('account.save')}</button>
+        <button type="button" onClick={onDone} className="btn-pill-outline py-2.5">{t('account.cancel')}</button>
+      </div>
+    </form>
+  )
+}
+
+export function AccountAddresses() {
+  const { t } = useTranslation()
+  const qc = useQueryClient()
+  const q = useQuery({ queryKey: ['account', 'addresses'], queryFn: () => accountApi.addresses() })
+  const [editing, setEditing] = useState<number | 'new' | null>(null)
+  const del = useMutation({ mutationFn: (id: number) => accountApi.deleteAddress(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['account', 'addresses'] }) })
+
+  if (q.isLoading) return <Loading />
+  return (
+    <div className="flex flex-col gap-3">
+      {q.data?.data.map((a) =>
+        editing === a.id ? (
+          <AddressForm key={a.id} initial={a} onDone={() => setEditing(null)} />
+        ) : (
+          <div key={a.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-line p-4">
+            <div className="flex flex-col text-[15px]">
+              <span className="font-bold">{a.label || a.name} {a.is_default && <span className="ml-1 rounded-full bg-pink-50 px-2 py-0.5 text-xs text-brand">{t('account.default')}</span>}</span>
+              <span>{a.name} · {a.phone}</span>
+              <span className="text-muted">{a.address}</span>
+            </div>
+            <div className="flex gap-2 text-sm">
+              <button type="button" onClick={() => setEditing(a.id)} className="text-brand">{t('account.edit')}</button>
+              <button type="button" onClick={() => del.mutate(a.id)} className="text-hero">{t('account.delete')}</button>
+            </div>
+          </div>
+        ),
+      )}
+      {editing === 'new' ? <AddressForm onDone={() => setEditing(null)} /> : (
+        <button type="button" onClick={() => setEditing('new')} className="btn-pill-outline self-start">+ {t('account.add_address')}</button>
+      )}
+    </div>
+  )
+}
+
+export function AccountProfile() {
+  const { t } = useTranslation()
+  const { user, setUser } = useAuth()
+  const [name, setName] = useState(user?.name ?? '')
+  const [email, setEmail] = useState(user?.email ?? '')
+  const m = useMutation({ mutationFn: () => accountApi.updateProfile({ name, email: email || null }), onSuccess: (r) => setUser(r.user) })
+  const err = m.error instanceof ApiError ? Object.values(m.error.errors)[0]?.[0] : null
+
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); m.mutate() }} className="flex max-w-md flex-col gap-4">
+      <label className="flex flex-col gap-1.5 font-semibold">{t('checkout.name')}<input required value={name} onChange={(e) => setName(e.target.value)} className={`${input} font-normal`} /></label>
+      <label className="flex flex-col gap-1.5 font-semibold">{t('account.by_email')}<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={`${input} font-normal`} /></label>
+      <label className="flex flex-col gap-1.5 font-semibold">{t('account.by_phone')}<input disabled value={user?.phone ?? '—'} className={`${input} bg-pink-25 font-normal`} /></label>
+      {err && <p role="alert" className="text-sm text-hero">{err}</p>}
+      {m.isSuccess && <p role="status" className="text-sm text-[#14663A]">✓ {t('account.saved')}</p>}
+      <button type="submit" disabled={m.isPending} className="btn-pill self-start">{t('account.save')}</button>
+    </form>
+  )
+}

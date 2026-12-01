@@ -18,6 +18,7 @@ export default defineConfig(({ command }) => ({
     port: 5173,
     proxy: {
       '/api': backend,
+      '/sanctum': backend,
       '/storage': backend,
       '/images': backend,
       '/favicon.png': backend,

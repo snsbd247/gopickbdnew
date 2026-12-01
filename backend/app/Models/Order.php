@@ -97,6 +97,21 @@ class Order extends Model
         return $this->hasMany(OrderStatusHistory::class)->latest('id');
     }
 
+    public function calls(): HasMany
+    {
+        return $this->hasMany(OrderCall::class)->latest('id');
+    }
+
+    public function lastCall(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(OrderCall::class)->latestOfMany();
+    }
+
+    public function assignee(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_to');
+    }
+
     public function landingPage(): BelongsTo
     {
         return $this->belongsTo(LandingPage::class)->withTrashed();

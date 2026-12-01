@@ -62,6 +62,9 @@ class IncompleteOrderResource extends Resource
                 ])->default('new'),
             ])
             ->actions([
+                Tables\Actions\Action::make('createOrder')->label('Create order')->icon('heroicon-o-shopping-cart')->color('primary')
+                    ->visible(fn (IncompleteOrder $r) => in_array($r->status, [IncompleteOrder::NEW, IncompleteOrder::CONTACTED], true))
+                    ->url(fn (IncompleteOrder $r) => OrderResource::getUrl('create', ['incomplete' => $r->id])),
                 Tables\Actions\Action::make('whatsapp')->icon('heroicon-o-chat-bubble-oval-left')->color('success')
                     ->url(fn (IncompleteOrder $r) => 'https://wa.me/88'.$r->phone)->openUrlInNewTab(),
                 Tables\Actions\Action::make('contacted')->icon('heroicon-o-check')

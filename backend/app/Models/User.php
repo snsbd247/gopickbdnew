@@ -46,6 +46,26 @@ class User extends Authenticatable implements FilamentUser, HasName
         ];
     }
 
+    public function customer(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(Customer::class);
+    }
+
+    public function orders(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
+
+    public function addresses(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Address::class)->orderByDesc('is_default')->latest();
+    }
+
+    public function wishlistProducts(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Product::class, 'wishlists')->withPivot('created_at');
+    }
+
     public function isAdmin(): bool
     {
         return $this->type === self::TYPE_ADMIN;
