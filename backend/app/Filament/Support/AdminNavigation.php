@@ -1,0 +1,134 @@
+<?php
+
+namespace App\Filament\Support;
+
+use App\Filament\Pages;
+use App\Filament\Resources;
+use App\Models\Order;
+use Filament\Navigation\NavigationBuilder;
+use Filament\Navigation\NavigationGroup;
+use Filament\Navigation\NavigationItem;
+
+/**
+ * সাইডবার — মালিকের স্যাম্পলের ক্রম (UI.md §৩.ক):
+ * Dashboard · Orders · Products · Categories · Landing Pages · Customers ·
+ * Inventory⌄ · Couriers⌄ · Payments⌄ · Marketing⌄ · Notifications⌄ · Reports⌄ ·
+ * Purchase & Suppliers · Expenses⌄ · Staff & Roles⌄ · Settings
+ */
+class AdminNavigation
+{
+    /** @param class-string $resource */
+    private static function res(string $resource, string $label, ?string $icon = null, int $sort = 0, ?string $url = null, array $alsoActive = []): NavigationItem
+    {
+        $routes = array_map(fn ($r) => $r::getRouteBaseName().'.*', [$resource, ...$alsoActive]);
+
+        return NavigationItem::make($label)
+            ->icon($icon)
+            ->url($url ?? $resource::getUrl())
+            ->isActiveWhen(fn () => $url ? request()->fullUrlIs($url) : request()->routeIs(...$routes))
+            ->visible(fn () => $resource::canAccess())
+            ->sort($sort);
+    }
+
+    /** @param class-string $page */
+    private static function page(string $page, string $label, ?string $icon = null, int $sort = 0, ?string $url = null, array $alsoActive = []): NavigationItem
+    {
+        return NavigationItem::make($label)
+            ->icon($icon)
+            ->url($url ?? $page::getUrl())
+            ->isActiveWhen(fn () => $url ? request()->fullUrlIs($url) : (request()->routeIs($page::getRouteName()) || collect($alsoActive)->contains(fn ($r) => request()->routeIs($r))))
+            ->visible(fn () => $page::canAccess())
+            ->sort($sort);
+    }
+
+    public static function build(NavigationBuilder $b): NavigationBuilder
+    {
+        $settingsRoutes = [
+            Pages\GeneralSettings::getRouteName(), Pages\IntegrationSettings::getRouteName(),
+            Resources\DeliveryZoneResource::getRouteBaseName().'.*', Resources\PageResource::getRouteBaseName().'.*',
+            Resources\BlockedEntryResource::getRouteBaseName().'.*',
+        ];
+
+        return $b->groups([
+            NavigationGroup::make()->items([
+                self::page(Pages\Dashboard::class, 'Dashboard', 'heroicon-o-home', 1),
+                self::res(Resources\OrderResource::class, 'Orders', 'heroicon-o-shopping-cart', 2)
+                    ->badge(fn () => Order::whereIn('status', [Order::PENDING, Order::ON_HOLD])->count() ?: null),
+                self::res(Resources\ProductResource::class, 'Products', 'heroicon-o-cube', 3),
+                self::res(Resources\CategoryResource::class, 'Categories', 'heroicon-o-squares-2x2', 4),
+                self::res(Resources\LandingPageResource::class, 'Landing Pages', 'heroicon-o-document-text', 5),
+                self::res(Resources\CustomerResource::class, 'Customers', 'heroicon-o-user-group', 6),
+            ]),
+            NavigationGroup::make('Inventory')->icon('heroicon-o-archive-box')->collapsed()->items([
+                self::page(Pages\StockLevels::class, 'Stock levels'),
+                self::page(Pages\StockLevels::class, 'Low stock', url: Pages\StockLevels::getUrl().'?low=1'),
+                self::res(Resources\BrandResource::class, 'Brands'),
+            ]),
+            NavigationGroup::make('Couriers')->icon('heroicon-o-truck')->collapsed()->items([
+                self::res(Resources\ShipmentResource::class, 'Shipments'),
+                self::res(Resources\OrderResource::class, 'Ready to ship', url: Resources\OrderResource::getUrl().'?activeTab=confirmed'),
+            ]),
+            NavigationGroup::make('Payments')->icon('heroicon-o-credit-card')->collapsed()->items([
+                self::res(Resources\PaymentResource::class, 'bKash payments'),
+                self::res(Resources\ShipmentResource::class, 'COD collection',
+                    url: Resources\ShipmentResource::getUrl().'?tableFilters[delivered_unsettled][isActive]=true'),
+            ]),
+            NavigationGroup::make('Marketing')->icon('heroicon-o-megaphone')->collapsed()->items([
+                self::res(Resources\CouponResource::class, 'Coupons'),
+                self::res(Resources\IncompleteOrderResource::class, 'Abandoned Carts'),
+                self::res(Resources\BannerResource::class, 'Banners'),
+                self::res(Resources\ReviewResource::class, 'Reviews'),
+                self::res(Resources\NewsletterSubscriberResource::class, 'Newsletter'),
+            ]),
+            NavigationGroup::make('Notifications')->icon('heroicon-o-bell')->collapsed()->items([
+                self::res(Resources\MessageTemplateResource::class, 'Message templates'),
+                self::res(Resources\NotificationLogResource::class, 'Message log'),
+            ]),
+            NavigationGroup::make('Reports')->icon('heroicon-o-presentation-chart-line')->collapsed()->items([
+                self::page(Pages\Reports::class, 'Sales & profit'),
+                self::page(Pages\Visitors::class, 'Visitors'),
+            ]),
+            NavigationGroup::make()->items([
+                self::res(Resources\PurchaseResource::class, 'Purchase & Suppliers', 'heroicon-o-shopping-bag', 1, alsoActive: [Resources\SupplierResource::class]),
+            ]),
+            NavigationGroup::make('Expenses')->icon('heroicon-o-receipt-percent')->collapsed()->items([
+                self::res(Resources\ExpenseResource::class, 'Expenses'),
+                self::res(Resources\ExpenseCategoryResource::class, 'Expense categories'),
+            ]),
+            NavigationGroup::make('Staff & Roles')->icon('heroicon-o-identification')->collapsed()->items([
+                self::res(Resources\UserResource::class, 'Staff'),
+                self::page(Pages\Roles::class, 'Roles'),
+            ]),
+            NavigationGroup::make()->items([
+                self::page(Pages\SettingsHub::class, 'Settings', 'heroicon-o-cog-6-tooth', 1, alsoActive: $settingsRoutes),
+            ]),
+        ]);
+    }
+
+    /** টপবারের শিরোনাম + আইকন (বর্তমান পেজ/রিসোর্স থেকে) */
+    public static function title(array $scopes): array
+    {
+        // টপবারে scope আসে না — route-এর Livewire পেজ ক্লাস থেকে বের করা
+        if (! $scopes && ($class = request()->route()?->getControllerClass())) {
+            $scopes = [$class];
+            if (is_subclass_of($class, \Filament\Resources\Pages\Page::class)) {
+                $scopes[] = $class::getResource();
+            }
+        }
+        foreach ($scopes as $scope) {
+            if (is_subclass_of($scope, \Filament\Resources\Resource::class)) {
+                return [$scope::getNavigationLabel() ?: $scope::getPluralModelLabel(), $scope::getNavigationIcon() ?: 'heroicon-o-squares-2x2'];
+            }
+        }
+        foreach ($scopes as $scope) {
+            if ($scope === Pages\Dashboard::class) {
+                return ['Dashboard', 'heroicon-o-squares-2x2'];
+            }
+            if (is_subclass_of($scope, \Filament\Pages\Page::class) && ! is_subclass_of($scope, \Filament\Resources\Pages\Page::class)) {
+                return [$scope::getNavigationLabel(), $scope::getNavigationIcon() ?: 'heroicon-o-squares-2x2'];
+            }
+        }
+
+        return ['', 'heroicon-o-squares-2x2'];
+    }
+}

@@ -195,6 +195,52 @@ class ReportService
             ])->sortByDesc('confirmed')->values();
     }
 
+    /**
+     * লাভ-খরচ: ডেলিভারড বিক্রি − পণ্যের কেনা দাম (প্রোডাক্টের বর্তমান cost) − কুরিয়ার চার্জ − খরচ।
+     * পারচেজ আলাদা দেখানো হয় (স্টকে টাকা আটকানো, খরচ নয়)।
+     */
+    public function profit(): array
+    {
+        $delivered = DB::table('order_items')->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->leftJoin('products', 'products.id', '=', 'order_items.product_id')
+            ->whereBetween('orders.created_at', [$this->from, $this->to])
+            ->whereIn('orders.status', self::DELIVERED)
+            ->selectRaw('coalesce(sum(order_items.line_total), 0) as revenue, coalesce(sum(order_items.qty * coalesce(products.cost_price, 0)), 0) as cogs')
+            ->first();
+        $deliveryIncome = (float) Order::query()->whereBetween('created_at', [$this->from, $this->to])->whereIn('status', self::DELIVERED)
+            ->selectRaw('coalesce(sum(delivery_charge - discount), 0) as d')->value('d');
+        $courierFees = (float) DB::table('shipments')->join('orders', 'orders.id', '=', 'shipments.order_id')
+            ->whereBetween('orders.created_at', [$this->from, $this->to])
+            ->whereIn('orders.status', [...self::DELIVERED, Order::RETURNED])->sum('shipments.delivery_fee');
+        $expenses = (float) DB::table('expenses')->whereBetween('expense_date', [$this->from->toDateString(), $this->to->toDateString()])->sum('amount');
+        $purchases = (float) DB::table('purchases')->where('status', 'received')
+            ->whereBetween('purchase_date', [$this->from->toDateString(), $this->to->toDateString()])->sum('total');
+
+        $revenue = (float) $delivered->revenue + $deliveryIncome;
+        $gross = $revenue - (float) $delivered->cogs - $courierFees;
+
+        return [
+            'revenue' => $revenue,
+            'cogs' => (float) $delivered->cogs,
+            'courier_fees' => $courierFees,
+            'gross_profit' => $gross,
+            'expenses' => $expenses,
+            'net_profit' => $gross - $expenses,
+            'purchases' => $purchases,
+        ];
+    }
+
+    /** খরচ — ক্যাটাগরি অনুযায়ী */
+    public function expensesByCategory(): Collection
+    {
+        return DB::table('expenses')->join('expense_categories', 'expense_categories.id', '=', 'expenses.expense_category_id')
+            ->whereBetween('expense_date', [$this->from->toDateString(), $this->to->toDateString()])
+            ->groupBy('expense_categories.name')
+            ->selectRaw('expense_categories.name as category, count(*) as entries, sum(expenses.amount) as amount')
+            ->orderByDesc('amount')->get()
+            ->map(fn ($r) => ['category' => $r->category, 'entries' => (int) $r->entries, 'amount' => (float) $r->amount]);
+    }
+
     /** দিনভিত্তিক (চার্টের জন্য) */
     public function daily(): Collection
     {
@@ -217,6 +263,8 @@ class ReportService
         fputcsv($out, ['NokshiRong report', $this->from->toDateString().' to '.$this->to->toDateString()]);
         $sections = [
             'Summary' => collect([$this->summary()]),
+            'Profit & expenses' => collect([$this->profit()]),
+            'Expenses by category' => $this->expensesByCategory(),
             'By source' => $this->bySource(),
             'Landing pages' => $this->byLanding(),
             'Top products' => $this->byProduct(),

@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Filament\Pages;
+
+use App\Filament\Resources\BlockedEntryResource;
+use App\Filament\Resources\DeliveryZoneResource;
+use App\Filament\Resources\PageResource;
+use Filament\Pages\Page;
+
+/** Settings — সব সেটিংস এক জায়গায় (স্যাম্পলের একক "Settings" মেনু) */
+class SettingsHub extends Page
+{
+    protected static ?string $navigationIcon = 'heroicon-o-cog-6-tooth';
+    protected static ?string $title = 'Settings';
+    protected static ?string $slug = 'settings';
+    protected static string $view = 'filament.pages.settings-hub';
+
+    public static function canAccess(): bool
+    {
+        return (bool) auth()->user()?->canManageCatalog();
+    }
+
+    /** @return array<int, array{string, string, string, string, bool}> [শিরোনাম, বিবরণ, আইকন, URL, দেখা যাবে] */
+    public function cards(): array
+    {
+        $super = (bool) auth()->user()?->isSuperAdmin();
+
+        return array_values(array_filter([
+            ['General', 'Shop name, phone, WhatsApp, address, social links', 'heroicon-o-building-storefront', GeneralSettings::getUrl(), true],
+            ['Payment & messaging', 'bKash, SMS, WhatsApp, couriers, fraud check, Facebook Pixel', 'heroicon-o-key', IntegrationSettings::getUrl(), $super],
+            ['Delivery charges', 'Inside / outside Dhaka charges and free delivery limit', 'heroicon-o-truck', DeliveryZoneResource::getUrl(), true],
+            ['Pages', 'About, policies, terms, FAQ', 'heroicon-o-document-text', PageResource::getUrl(), true],
+            ['Blocklist', 'Blocked phone numbers and IPs', 'heroicon-o-no-symbol', BlockedEntryResource::getUrl(), true],
+        ], fn ($c) => $c[4]));
+    }
+}

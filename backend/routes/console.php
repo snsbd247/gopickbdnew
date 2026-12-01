@@ -30,6 +30,7 @@ Schedule::command('backup:run --with-uploads --no-mail')->weeklyOn(5, '03:30')->
 // পুরনো লগ পরিষ্কার (DB ছোট রাখতে)
 Schedule::call(function () {
     \Illuminate\Support\Facades\DB::table('courier_logs')->where('created_at', '<', now()->subDays(90))->delete();
+    \Illuminate\Support\Facades\DB::table('page_views')->where('created_at', '<', now()->subDays(180))->delete();
     \Illuminate\Support\Facades\DB::table('fraud_checks')->where('expires_at', '<', now()->subDays(90))
         ->whereNotIn('id', \Illuminate\Support\Facades\DB::table('orders')->whereNotNull('fraud_check_id')->select('fraud_check_id'))->delete();
 })->daily()->name('prune-logs');

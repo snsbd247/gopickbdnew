@@ -1,6 +1,6 @@
 # database_schema.md — ডাটাবেজ স্কিমা
 
-> **শেষ আপডেট:** 2026-12-01 · **স্ট্যাটাস:** ফেজ ১–৭-এর মাইগ্রেশন লেখা হয়েছে
+> **শেষ আপডেট:** 2026-12-02 · **স্ট্যাটাস:** সব মাইগ্রেশন লেখা হয়েছে (ফেজ ১–৮ + v3)
 > **নিয়ম:**
 > - কোনো মাইগ্রেশন যোগ বা পরিবর্তন করলে এই ফাইল আপডেট করতে হবে।
 > - নিচের "পরিবর্তনের লগ"-এ এন্ট্রি দিতে হবে।
@@ -294,6 +294,7 @@ orders 1─* notification_logs   orders 1─* order_calls          products 1─
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-02 | `create_demo_records_table`: demo_records (record_type, record_id; unique) — ডেমো ডাটার তালিকা। `create_notifications_table` (Filament database notifications)। `create_purchase_expense_visitor_tables`: orders.source-এ `admin`; suppliers (name, contact_person, phone, email, address, notes, is_active); purchases (purchase_no unique, supplier_id → restrict, purchase_date, status draft/ordered/received/cancelled, subtotal, other_cost, total, paid, note, received_at, received_by, created_by); purchase_items (purchase_id cascade, product_id, product_variant_id, description, qty, unit_cost, line_total); expense_categories (name unique, is_active; ৮টা ডিফল্ট); expenses (expense_category_id → restrict, expense_date, amount, method cash/bkash/bank/card/other, reference, note, created_by); page_views (visitor_id ও session_id = HMAC হ্যাশ, path, page_type, referrer_host, source, utm_campaign, device, locale, created_at; ১৮০ দিন পর মোছে)। |
 | 2026-12-01 | **ফেজ ৭** (`add_marketing_to_orders`): orders.fbp, orders.fbc (VARCHAR 255 NULL), orders.capi_sent_at (DATETIME NULL)। |
 | 2026-12-01 | **ফেজ ৬** (`create_courier_fraud_tables`): shipments (order_id, courier pathao/steadfast/manual, courier_name, consignment_id, tracking_code, tracking_url, cod_amount, delivery_fee, courier_status, **is_final**, sent_by, sent_at, last_synced_at, cod_settled, cod_settled_at, settlement_ref), courier_logs (shipment_id, order_id, courier, action, request, response, http_status, created_at), pathao_locations (type, pathao_id, parent_pathao_id, name; unique type+pathao_id), fraud_checks (phone, total_parcels, delivered, returned, success_ratio, breakdown, sources_ok, risk_score, risk_level, checked_by, expires_at); orders.fraud_check_id → FK (nullOnDelete)। *ডিজাইনের থেকে পার্থক্য:* fraud_checks.raw বাদ (API লগ courier_logs-এ), সময়ের কলাম DATETIME। breakdown-এ এখন শুধু `pathao` আর `internal` (Steadfast-এর অফিসিয়াল ফ্রড API নেই)। |
 | 2026-12-01 | **ফেজ ৫** (`create_payment_notification_tables`, `add_requires_advance_to_orders`): payments (order_id, method bkash_pgw/cod, purpose full/advance/delivery_charge, amount, gateway_payment_id unique, trx_id unique, payer_reference, status initiated/completed/failed/cancelled/refunded, refund_trx_id, refunded_by, raw JSON), notification_logs (order_id, customer_id, phone, channel whatsapp/sms/email, provider, template_key, message, status queued/sent/delivered/read/failed, provider_message_id, error, fallback_of → self), message_templates (key, channel, locale, whatsapp_template_name, body, is_active; unique key+channel+locale); orders.requires_advance BOOLEAN। |

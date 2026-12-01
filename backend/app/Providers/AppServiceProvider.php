@@ -28,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
         ]);
         RateLimiter::for('quote', fn (Request $r) => Limit::perMinute(60)->by($r->ip()));
         RateLimiter::for('visit', fn (Request $r) => Limit::perMinute(10)->by($r->ip()));
+        RateLimiter::for('pageviews', fn (Request $r) => Limit::perMinute(60)->by('pv:'.$r->ip()));
         RateLimiter::for('auth', fn (Request $r) => Limit::perMinute(10)->by('auth:'.$r->ip()));
         RateLimiter::for('otp', fn (Request $r) => Limit::perMinute(3)->by('otp:'.$r->ip()));
         RateLimiter::for('track', fn (Request $r) => Limit::perMinute(10)->by('track:'.$r->ip()));
@@ -36,6 +37,11 @@ class AppServiceProvider extends ServiceProvider
             fn ($user, string $token) => url('/reset-password?token='.$token.'&email='.urlencode($user->email))
         );
         RateLimiter::for('incomplete', fn (Request $r) => Limit::perMinute(10)->by($r->ip()));
+
+        // অ্যাডমিন থিম (UI.md §৩.ক) — `php artisan filament:assets` দিয়ে public/css-এ যায়
+        \Filament\Support\Facades\FilamentAsset::register([
+            \Filament\Support\Assets\Css::make('nokshirong-admin', resource_path('css/admin-theme.css')),
+        ]);
 
         // অ্যাডমিনে আপলোড করা JPG/PNG → WebP (১৬০০px পর্যন্ত); অন্য ফাইল আগের মতো
         \Filament\Forms\Components\FileUpload::configureUsing(fn (\Filament\Forms\Components\FileUpload $upload) => $upload

@@ -11,6 +11,7 @@ import { useSite } from '../hooks/useSite'
 import { api, ApiError } from '../lib/api'
 import { waLink } from '../lib/format'
 import { initAnalytics, pageView, viewItem } from '../lib/analytics'
+import { trackVisit } from '../lib/visit'
 import type { LandingData } from '../lib/types'
 import { themeStyle } from '../components/landing/theme'
 
@@ -76,6 +77,7 @@ export default function LandingPage() {
   useEffect(() => {
     if (!page) return
     pageView(window.location.pathname)
+    trackVisit(window.location.pathname, page.locale)
     viewItem({ id: page.product.id, name: page.product.name, price: page.product.unit_price })
     const key = `nr_lp_visit_${page.slug}`
     if (!preview && !sessionStorage.getItem(key)) {

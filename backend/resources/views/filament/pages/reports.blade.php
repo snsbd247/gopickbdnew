@@ -12,6 +12,9 @@
     ];
     $moneyCols = ['sales', 'cod_due', 'cod_received', 'fees', 'manual_sales'];
     $pctCols = ['return_rate', 'conversion'];
+    $profit = $r->profit();
+    $tables['Expenses by category'] = [$r->expensesByCategory(), ['category' => 'Category', 'entries' => 'Entries', 'amount' => 'Amount']];
+    $moneyCols[] = 'amount';
     $daily = $r->daily();
     $maxSales = max(1, $daily->max('sales'));
 @endphp
@@ -33,6 +36,26 @@
             </x-filament::section>
         @endforeach
     </div>
+
+    <x-filament::section heading="Profit & expenses (delivered orders)">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem">
+            @foreach ([
+                ['Revenue', $profit['revenue'], 'Delivered products + delivery charge'],
+                ['Product cost', -$profit['cogs'], 'Current cost price × qty'],
+                ['Courier fees', -$profit['courier_fees'], 'Delivered + returned parcels'],
+                ['Gross profit', $profit['gross_profit'], 'Before expenses'],
+                ['Expenses', -$profit['expenses'], 'From Expenses menu'],
+                ['Net profit', $profit['net_profit'], 'Gross profit − expenses'],
+                ['Stock purchased', $profit['purchases'], 'Received purchases (not an expense)'],
+            ] as [$label, $value, $hint])
+                <div>
+                    <div style="font-size:.85rem;opacity:.7">{{ $label }}</div>
+                    <div style="font-size:1.35rem;font-weight:600;color:{{ in_array($label, ['Gross profit', 'Net profit'], true) ? ($value >= 0 ? '#15803D' : '#B91C1C') : 'inherit' }}">{{ $value < 0 ? '−' : '' }}{{ $money(abs($value)) }}</div>
+                    <div style="font-size:.75rem;opacity:.6">{{ $hint }}</div>
+                </div>
+            @endforeach
+        </div>
+    </x-filament::section>
 
     <x-filament::section heading="Daily sales">
         @if ($daily->sum('orders') === 0)

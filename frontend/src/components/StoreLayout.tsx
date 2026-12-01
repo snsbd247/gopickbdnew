@@ -4,6 +4,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { useLang } from '../hooks/useLang'
 import { useSite } from '../hooks/useSite'
 import { initAnalytics, pageView } from '../lib/analytics'
+import { trackVisit } from '../lib/visit'
 import { waLink } from '../lib/format'
 import Footer from './Footer'
 import Header from './Header'
@@ -37,7 +38,8 @@ export default function StoreLayout() {
     if (lastPath.current === pathname) return
     lastPath.current = pathname
     pageView(pathname)
-  }, [pathname])
+    trackVisit(pathname, lang)
+  }, [pathname, lang])
 
   return (
     <div className="flex min-h-screen flex-col">

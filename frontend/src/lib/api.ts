@@ -210,6 +210,8 @@ export const api = {
     request<{ payment_url: string }>(`orders/${encodeURIComponent(orderNo)}/pay?t=${encodeURIComponent(token)}`, 'en', post({})),
   landing: (slug: string, preview?: string | null) =>
     request<{ data: LandingData }>(`landing/${encodeURIComponent(slug)}${preview ? `?preview=${encodeURIComponent(preview)}` : ''}`, 'bn'),
+  visit: (b: { vid: string; sid: string; path: string; referrer?: string; utm_source?: string; utm_campaign?: string; lang?: string }) =>
+    request<{ ok: boolean }>('visit', 'en', post(b)),
   landingVisit: (slug: string) => request<{ ok: boolean }>(`landing/${encodeURIComponent(slug)}/visit`, 'bn', post({})),
   landingQuote: (slug: string, body: { package?: number | null; qty?: number; variant_id?: number | null; delivery_zone_id?: number | null }) =>
     request<LandingQuote>(`landing/${encodeURIComponent(slug)}/quote`, 'bn', post(body)),

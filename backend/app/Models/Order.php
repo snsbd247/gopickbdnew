@@ -17,6 +17,7 @@ class Order extends Model
     public const SOURCE_WHATSAPP = 'whatsapp';
     public const SOURCE_FACEBOOK = 'facebook';
     public const SOURCE_PHONE = 'phone';
+    public const SOURCE_ADMIN = 'admin'; // অ্যাডমিন থেকে সরাসরি (দোকান/অন্যভাবে আসা)
 
     public const SOURCES = [
         self::SOURCE_WEBSITE => 'Website',
@@ -24,6 +25,7 @@ class Order extends Model
         self::SOURCE_WHATSAPP => 'WhatsApp',
         self::SOURCE_FACEBOOK => 'Facebook',
         self::SOURCE_PHONE => 'Phone call',
+        self::SOURCE_ADMIN => 'Admin',
     ];
 
     // স্ট্যাটাস

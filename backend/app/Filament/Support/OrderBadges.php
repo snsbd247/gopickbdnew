@@ -20,6 +20,7 @@ class OrderBadges
             Order::SOURCE_LANDING => Color::hex('#B45309'),
             Order::SOURCE_WHATSAPP => Color::hex('#14663A'),
             Order::SOURCE_FACEBOOK => Color::hex('#3B3FA8'),
+            Order::SOURCE_ADMIN => Color::hex('#6D28D9'),
             default => Color::Stone,
         };
     }

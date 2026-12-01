@@ -21,6 +21,17 @@ class ProductResource extends Resource
     use CatalogAccess;
 
     protected static ?string $model = Product::class;
+    protected static ?string $recordTitleAttribute = 'sku';
+
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['sku', 'name->en', 'name->bn'];
+    }
+
+    public static function getGlobalSearchResultTitle(\Illuminate\Database\Eloquent\Model $record): string
+    {
+        return (string) $record->name;
+    }
     protected static ?string $navigationIcon = 'heroicon-o-shopping-bag';
     protected static ?string $navigationGroup = 'Catalog';
     protected static ?int $navigationSort = 2;

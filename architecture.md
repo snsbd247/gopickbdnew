@@ -1,6 +1,6 @@
 # architecture.md — টেকনিক্যাল আর্কিটেকচার
 
-> **শেষ আপডেট:** 2026-12-01 (v2.3: ফেজ ৮ — ডেপ্লয় লেআউট, ব্যাকআপ, সিকিউরিটি হেডার, HTML sanitize)
+> **শেষ আপডেট:** 2026-12-02 (v2.4: অ্যাডমিন v3, পারচেজ/খরচ/ভিজিটর, ডেমো ডাটা)
 > কী বানানো হবে তা [plan.md](plan.md)-এ। এখানে আছে **কিভাবে** বানানো হবে।
 
 ## ১. টেক স্ট্যাক
@@ -159,6 +159,8 @@ POST /api/auth/register  /login  /logout  /otp/send  /otp/verify  /password/forg
 **মার্কেটিং:** `Services/Marketing/ConversionsApi` + `Jobs/SendPurchaseEvent` — Purchase (event_id = order_no, হ্যাশ করা user_data, `_fbp`/`_fbc` কুকি)। `marketing.purchase_on` = placed হলে অর্ডারের পরে (ফ্রড চেকের পরে queue-তে), confirmed হলে স্টাফ কনফার্ম করলে। ফ্রন্টএন্ডে `lib/analytics.ts` (Pixel + GTM dataLayer + GA4)।
 
 **রিপোর্ট:** `Services/Report/ReportService` (Filament **Reports** পেজ + ড্যাশবোর্ড উইজেট), `Services/Report/OrderCsvExporter` (অর্ডার CSV, ফর্মুলা ইনজেকশন সুরক্ষা)। শুধু ম্যানেজার/সুপার অ্যাডমিন।
+
+**অ্যাডমিন v3 (2026-12-02):** থিম `resources/css/admin-theme.css` (FilamentAsset → `php artisan filament:assets`), নেভিগেশন `App\Filament\Support\AdminNavigation`, ড্যাশবোর্ড `App\Filament\Pages\Dashboard` + `App\Services\Report\DashboardData` (SVG চার্ট)। নতুন: `Services/Inventory/PurchaseService` (receive → স্টক + cost), `ReportService::profit()`, `Services/Analytics/{VisitorTracker, VisitorStats}`, `POST /api/visit` (throttle ৬০/মিনিট)। ডেমো: `LiveDemoSeeder`, `demo:purge`, `Order::isDemo()` গার্ড (নোটিফিকেশন, কুরিয়ার, CAPI, সিঙ্ক)।
 
 **Webhooks:** `/api/webhooks/steadfast` (Bearer `courier.steadfast.webhook_token`), `/api/webhooks/whatsapp` (verify token + signature)। Pathao-র স্ট্যাটাস আপাতত polling (`couriers:sync`, ৩০ মিনিট)।
 

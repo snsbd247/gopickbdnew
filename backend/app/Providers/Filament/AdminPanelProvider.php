@@ -6,12 +6,10 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Navigation\NavigationGroup;
-use Filament\Pages;
+use Filament\Navigation\NavigationBuilder;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
-use Filament\Widgets;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
@@ -29,10 +27,16 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->brandName('NokshiRong')
-            ->brandLogo(asset('images/logo-wordmark.png'))
-            ->brandLogoHeight('3rem')
+            // মালিকের স্যাম্পল (design/Dashboard.png): মেরুন সাইডবারে সাদা লোগো
+            ->brandLogo(fn () => view('filament.brand'))
+            ->brandLogoHeight('3.6rem')
             ->favicon(asset('favicon.png'))
-            ->font('Hind Siliguri')
+            ->font('Inter')
+            ->darkMode(false)
+            ->maxContentWidth(\Filament\Support\Enums\MaxWidth::Full)
+            ->databaseNotifications()
+            ->databaseNotificationsPolling('60s')
+            ->globalSearchKeyBindings(['ctrl+k', 'command+k'])
             ->colors([
                 // UI.md v2 টোকেন: primary #8F2252
                 'primary' => Color::hex('#8F2252'),
@@ -43,21 +47,21 @@ class AdminPanelProvider extends PanelProvider
                 'gray' => Color::Stone,
             ])
             ->sidebarCollapsibleOnDesktop()
-            ->navigationGroups([
-                NavigationGroup::make('Orders'),
-                NavigationGroup::make('Catalog'),
-                NavigationGroup::make('Content'),
-                NavigationGroup::make('Settings'),
-            ])
+            ->navigation(fn (NavigationBuilder $builder) => \App\Filament\Support\AdminNavigation::build($builder))
+            ->renderHook(\Filament\View\PanelsRenderHook::TOPBAR_START, function (array $scopes) {
+                [$title, $icon] = \App\Filament\Support\AdminNavigation::title($scopes);
+
+                return view('filament.hooks.topbar-title', ['title' => $title, 'icon' => $icon]);
+            })
+            ->renderHook(\Filament\View\PanelsRenderHook::USER_MENU_BEFORE, fn () => view('filament.hooks.topbar-help').view('filament.hooks.user-meta'))
+            ->renderHook(\Filament\View\PanelsRenderHook::SIDEBAR_FOOTER, fn () => view('filament.hooks.visit-website'))
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([
-                Pages\Dashboard::class,
+                \App\Filament\Pages\Dashboard::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
-            ->widgets([
-                Widgets\AccountWidget::class,
-            ])
+            ->widgets([])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

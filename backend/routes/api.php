@@ -33,6 +33,7 @@ Route::middleware([SetLocale::class, 'throttle:api'])->group(function () {
 
     // ল্যান্ডিং পেজ (ফেজ ৩) — স্টোরের প্রোডাক্ট API থেকে আলাদা
     Route::get('landing/{slug}', [LandingController::class, 'show']);
+    Route::post('visit', \App\Http\Controllers\Api\Storefront\VisitController::class)->middleware('throttle:pageviews');
     Route::post('landing/{slug}/visit', [LandingController::class, 'visit'])->middleware('throttle:visit');
     Route::post('landing/{slug}/quote', [LandingController::class, 'quote'])->middleware('throttle:quote');
     Route::post('landing/{slug}/order', [LandingController::class, 'order'])->middleware('throttle:checkout');

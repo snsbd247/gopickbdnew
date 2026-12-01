@@ -1,0 +1,302 @@
+/*
+ * NokshiRong Admin — মালিকের স্যাম্পল (design/Dashboard.png) অনুযায়ী থিম। UI.md §৩.ক
+ * Filament-এর ক্লাসের ওপর বসানো; Tailwind বিল্ড লাগে না।
+ */
+@import url('https://fonts.bunny.net/css?family=hind-siliguri:400,500,600,700&display=swap');
+
+:root {
+    --nr-maroon: #7B0E3E;
+    --nr-maroon-2: #5E0A2F;
+    --nr-active: #C2185B;
+    --nr-primary: #8F2252;
+    --nr-pink-bg: #FBE6EE;
+    --nr-page: #F7F2F4;
+    --nr-card-border: #F0E3E9;
+    --nr-text: #1F1720;
+    --nr-muted: #6B5E66;
+    --nr-green: #1E9E57;
+    --nr-red: #E0353B;
+}
+
+/* ---------- সাধারণ ---------- */
+.fi-body { background: var(--nr-page) !important; color: var(--nr-text); }
+.fi-body, .fi-body input, .fi-body button { font-family: Inter, 'Hind Siliguri', ui-sans-serif, system-ui, sans-serif; }
+.nr-bn, .nr-cust-name { font-family: 'Hind Siliguri', Inter, sans-serif; }
+
+/* ---------- সাইডবার ---------- */
+.fi-sidebar {
+    background: linear-gradient(180deg, var(--nr-maroon) 0%, #6A0C35 55%, var(--nr-maroon-2) 100%) !important;
+    border: 0 !important;
+}
+@media (min-width: 1024px) { .fi-sidebar { width: 16rem !important; } .fi-main-ctn-sidebar-open { --sidebar-width: 16rem; } }
+.fi-sidebar-header {
+    background: transparent !important; box-shadow: none !important; border: 0 !important;
+    height: auto !important; padding: 1.1rem 1.25rem 1rem !important;
+}
+.fi-sidebar-header a, .fi-sidebar-header button { color: #fff !important; }
+.fi-sidebar-nav { padding: .5rem .875rem 1rem !important; gap: .2rem !important; }
+.fi-sidebar-nav-groups { gap: .1rem !important; margin: 0 !important; }
+.fi-sidebar-group-collapse-button, .fi-sidebar-group-collapse-button svg { color: #F6DCE6 !important; opacity: 1 !important; }
+.fi-sidebar-group-collapse-button { width: 1.6rem !important; height: 1.6rem !important; margin-right: -.35rem; }
+.fi-sidebar-group-collapse-button:hover { background: transparent !important; }
+.fi-sidebar-group { gap: 0 !important; }
+.fi-sidebar-group-items { gap: .1rem !important; }
+
+/* আইটেম আর গ্রুপের মাথা — একই চেহারা (স্যাম্পলে গ্রুপও মেনু আইটেমের মতো) */
+.fi-sidebar-item-button,
+.fi-sidebar-group-button {
+    border-radius: .55rem !important;
+    padding: .55rem 1rem !important;
+    min-height: 2.55rem;
+    gap: .9rem !important;
+}
+.fi-sidebar-item-label,
+.fi-sidebar-group-label {
+    color: #FFFFFF !important; font-size: 1rem !important; font-weight: 500 !important; letter-spacing: 0; white-space: nowrap; overflow: visible !important;
+}
+.fi-sidebar-item-icon,
+.fi-sidebar-group-icon { color: #F6DCE6 !important; width: 1.35rem !important; height: 1.35rem !important; flex: none !important; }
+.fi-sidebar-group-collapse-button svg { color: #F6DCE6 !important; }
+.fi-sidebar-item-button:hover,
+.fi-sidebar-group-button:hover { background: rgba(255, 255, 255, .08) !important; }
+
+.fi-sidebar-item-active > .fi-sidebar-item-button,
+.fi-sidebar-item.fi-active > .fi-sidebar-item-button {
+    background: var(--nr-active) !important;
+    box-shadow: 0 6px 14px rgba(120, 8, 50, .35);
+}
+.fi-sidebar-item-active .fi-sidebar-item-label,
+.fi-sidebar-item-active .fi-sidebar-item-icon { color: #fff !important; font-weight: 600 !important; }
+
+/* গ্রুপের ভেতরের আইটেম (খোলা হলে) */
+.fi-sidebar-group:has(.fi-sidebar-group-button) .fi-sidebar-group-items .fi-sidebar-item-button { padding-left: 3.3rem !important; min-height: 2.15rem; }
+.fi-sidebar-group:has(.fi-sidebar-group-button) .fi-sidebar-group-items .fi-sidebar-item-label { font-size: .9rem !important; color: #F8E3EB !important; }
+.fi-sidebar-group:has(.fi-sidebar-group-button) .fi-sidebar-group-items { padding: .1rem 0 .3rem; }
+.fi-sidebar-item-grouped-border { display: none !important; }
+
+/* অর্ডারের লাল ব্যাজ */
+.fi-sidebar .fi-badge {
+    background: #E53950 !important; color: #fff !important; border-radius: 999px !important;
+    min-width: 1.9rem; justify-content: center; font-weight: 600; box-shadow: none !important; --tw-ring-color: transparent !important;
+}
+.fi-sidebar .fi-badge * { color: #fff !important; }
+
+/* সাইডবারের ব্র্যান্ড */
+.nr-brand { display: flex; flex-direction: column; align-items: flex-start; line-height: 1; color: #fff; }
+.nr-brand-row { display: flex; align-items: center; gap: .45rem; }
+.nr-brand-row svg { width: 2.6rem; height: 2.6rem; flex: none; }
+.nr-brand-name { font-family: Georgia, 'Times New Roman', serif; font-size: 1.55rem; font-weight: 500; letter-spacing: .01em; color: #fff; }
+.nr-brand-sub { margin: .35rem 0 0 3.05rem; font-size: .85rem; color: #F6DCE6; font-weight: 500; }
+
+/* নিচের "Visit Website" বাটন */
+.nr-visit-wrap { padding: .75rem 1.1rem 1.4rem; }
+.nr-visit {
+    display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%;
+    border: 1.5px solid rgba(255, 255, 255, .75); border-radius: .6rem; padding: .7rem 1rem;
+    color: #fff; font-weight: 500; font-size: .98rem; transition: background .15s;
+}
+.nr-visit:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+.nr-visit svg { width: 1.05rem; height: 1.05rem; }
+
+/* ---------- টপবার ---------- */
+.fi-topbar > nav {
+    background: #fff !important; box-shadow: none !important; border-bottom: 1px solid #F1E7EC;
+    --tw-ring-color: transparent !important; height: 4.2rem !important;
+}
+.nr-topbar-title { display: flex; align-items: center; gap: .65rem; font-size: 1.4rem; font-weight: 700; color: var(--nr-text); white-space: nowrap; }
+.nr-topbar-title svg { width: 1.6rem; height: 1.6rem; color: var(--nr-primary); }
+.fi-topbar > nav > div.ms-auto { flex: 1 1 auto; justify-content: flex-end; }
+.fi-global-search { margin-right: auto; margin-left: auto; width: min(31rem, 38vw); }
+.fi-global-search > div, .fi-global-search-field { width: 100% !important; max-width: none !important; }
+.fi-global-search-field .fi-input-wrp {
+    border-radius: 999px !important; border: 1px solid #E5D7DE !important; box-shadow: none !important;
+    background: #fff !important; min-height: 2.65rem; padding-left: .35rem;
+}
+.fi-global-search-field input { font-size: .98rem !important; }
+.fi-topbar-database-notifications-btn svg,
+.nr-help svg { width: 1.6rem !important; height: 1.6rem !important; color: #3A2A33 !important; }
+.nr-help { display: inline-flex; padding: .25rem; border-radius: 999px; }
+.nr-user-meta { order: 11; display: flex; flex-direction: column; line-height: 1.15; text-align: left; margin-left: -.35rem; padding-right: 1.6rem; position: relative; }
+.nr-user-meta::after { content: ''; position: absolute; right: .1rem; top: 50%; width: .5rem; height: .5rem; border-right: 2px solid #2A2026; border-bottom: 2px solid #2A2026; transform: translateY(-75%) rotate(45deg); }
+.fi-user-menu { order: 10; }
+.nr-help { order: 5; }
+.fi-topbar-database-notifications-btn { order: 4; }
+.fi-topbar > nav > div.ms-auto { gap: 1.35rem !important; }
+.nr-user-meta strong { font-size: .98rem; font-weight: 600; color: var(--nr-text); }
+.nr-user-meta span { font-size: .85rem; color: var(--nr-muted); }
+.fi-user-menu .fi-avatar { width: 2.65rem !important; height: 2.65rem !important; }
+
+/* ---------- পেজ ---------- */
+.fi-main { padding: .75rem 1.4rem 1.5rem !important; }
+.fi-page > section { gap: 1rem !important; }
+.nr-dashboard-page > section { padding-top: 0 !important; }
+.nr-dash { display: flex; flex-direction: column; gap: 1.1rem; }
+.nr-dash .fi-header, .fi-page.nr-dashboard-page .fi-header { display: none; }
+
+/* শুভেচ্ছা ব্যানার */
+.nr-hero {
+    position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    background: linear-gradient(90deg, #FBE3EC 0%, #FAE6EE 60%, #F8DFE8 100%);
+    border-radius: .9rem; padding: 1.15rem 1.6rem; min-height: 5.1rem;
+}
+.nr-hero h2 { font-size: 1.6rem; font-weight: 700; color: #2A1A22; margin: 0; }
+.nr-hero p { margin: .25rem 0 0; color: #5B4A53; font-size: .98rem; }
+.nr-hero-art { position: absolute; right: 26%; top: -10px; height: 120%; opacity: .55; pointer-events: none; }
+.nr-range { position: relative; z-index: 1; }
+.nr-range select {
+    appearance: none; border: 1px solid #EBDCE3; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%231F1720'%3E%3Cpath d='M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4z'/%3E%3C/svg%3E") no-repeat right .9rem center / 1.15rem;
+    border-radius: .65rem; padding: .7rem 2.6rem .7rem 2.7rem; font-size: .92rem; font-weight: 500; color: var(--nr-text);
+    box-shadow: 0 2px 6px rgba(140, 40, 80, .06); cursor: pointer;
+}
+.nr-range svg { position: absolute; left: .95rem; top: 50%; transform: translateY(-50%); width: 1.15rem; height: 1.15rem; color: #3A2A33; pointer-events: none; }
+
+/* স্ট্যাট কার্ড */
+.nr-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; }
+.nr-stats-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1280px) { .nr-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .nr-stats, .nr-stats-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.nr-stat { display: flex; gap: 1rem; align-items: flex-start; border-radius: .9rem; padding: 1rem 1.1rem 1rem; min-height: 6.6rem; }
+.nr-stat-body { display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
+.nr-stat-label { font-size: .95rem; font-weight: 500; color: #2A2026; }
+.nr-stat-value { font-size: 1.7rem; font-weight: 700; color: #1A1318; line-height: 1.15; }
+.nr-stat-hint { font-size: .88rem; color: #4E4248; white-space: nowrap; }
+.nr-up { color: var(--nr-green); font-weight: 600; }
+.nr-down { color: var(--nr-red); font-weight: 600; }
+.nr-icon-box { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 3.15rem; height: 3.15rem; border-radius: .75rem; }
+.nr-icon-box .nr-icon, .nr-icon-box svg { width: 1.75rem; height: 1.75rem; }
+.nr-tone-pink { background: #FDECF0; } .nr-tone-pink .nr-icon-box { background: #FBD3DF; color: #D5265B; }
+.nr-tone-green { background: #E4F5EB; } .nr-tone-green .nr-icon-box { background: #C8EBD6; color: #1E9E57; }
+.nr-tone-yellow { background: #FFF4DD; } .nr-tone-yellow .nr-icon-box { background: #FFE3A8; color: #E08A00; }
+.nr-tone-purple { background: #EFEAFB; } .nr-tone-purple .nr-icon-box { background: #DCD2F7; color: #6B45D8; }
+.nr-tone-blue { background: #E6F1FC; } .nr-tone-blue .nr-icon-box { background: #CDE2F9; color: #2D7FE0; }
+.nr-icon-box.nr-tone-pink { background: #FBD3DF; color: #D5265B; }
+
+/* কার্ড */
+.nr-card { background: #fff; border: 1px solid var(--nr-card-border); border-radius: .9rem; padding: 1.05rem 1.1rem; box-shadow: 0 1px 2px rgba(70, 20, 40, .03); }
+.nr-card-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .75rem; }
+.nr-card-head h3 { font-size: 1.2rem; font-weight: 700; color: var(--nr-text); margin: 0; }
+.nr-card-head a.nr-more { color: var(--nr-primary); font-weight: 600; font-size: .92rem; display: inline-flex; gap: .35rem; align-items: center; }
+.nr-card-tinted .nr-card-head { background: #FCECF1; margin: -1.05rem -1.1rem .9rem; padding: .8rem 1.1rem; border-radius: .9rem .9rem 0 0; }
+.nr-empty { color: var(--nr-muted); font-size: .92rem; }
+.nr-select {
+    appearance: none; border: 1px solid #E3D6DC; border-radius: .55rem; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%231F1720'%3E%3Cpath d='M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4z'/%3E%3C/svg%3E") no-repeat right .65rem center / 1rem;
+    padding: .55rem 2.3rem .55rem .9rem; font-size: .9rem; font-weight: 500; min-width: 8.5rem;
+}
+
+/* ড্যাশবোর্ড গ্রিড */
+.nr-dash-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1.1fr) minmax(0, .95fr); gap: 1rem; align-items: stretch; }
+.nr-dash-grid > .nr-card { display: flex; flex-direction: column; }
+.nr-dash-grid > .nr-card .nr-donut-wrap { flex: 1; }
+.nr-dash-bottom { display: grid; grid-template-columns: minmax(0, 2.65fr) minmax(0, .95fr); gap: 1rem; align-items: start; }
+.nr-col { display: flex; flex-direction: column; gap: 1rem; }
+@media (max-width: 1280px) { .nr-dash-grid { grid-template-columns: 1fr 1fr; } .nr-dash-grid > .nr-col { grid-column: span 2; } .nr-dash-bottom { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .nr-dash-grid { grid-template-columns: 1fr; } .nr-dash-grid > * { grid-column: auto !important; } }
+
+/* Sales overview */
+.nr-big { display: flex; align-items: center; gap: .75rem; }
+.nr-big strong { font-size: 2rem; font-weight: 700; color: var(--nr-text); }
+.nr-delta { font-size: .85rem; font-weight: 600; border-radius: .45rem; padding: .2rem .55rem; }
+.nr-delta.up { background: #E2F6EA; color: var(--nr-green); }
+.nr-delta.down { background: #FDE6E7; color: var(--nr-red); }
+.nr-sub { color: var(--nr-muted); font-size: .92rem; margin: .1rem 0 .4rem; }
+.nr-chart { width: 100%; height: auto; display: block; }
+.nr-chart text { font-size: 12px; fill: #4A3E45; font-family: Inter, sans-serif; }
+
+/* Donut */
+.nr-donut-wrap { display: flex; align-items: center; gap: 1.4rem; }
+.nr-donut { width: 11rem; height: 11rem; flex: none; }
+.nr-donut text { font-family: Inter, sans-serif; }
+.nr-legend { flex: 1; display: flex; flex-direction: column; gap: .55rem; font-size: .92rem; }
+.nr-legend div { display: grid; grid-template-columns: 1rem 1fr auto; gap: .6rem; align-items: center; color: #2A2026; white-space: nowrap; }
+.nr-legend i { width: .9rem; height: .9rem; border-radius: .2rem; display: inline-block; }
+.nr-legend b { font-weight: 500; color: #2A2026; }
+
+/* Quick actions */
+.nr-qa { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .55rem; }
+.nr-qa a { display: flex; flex-direction: column; align-items: center; gap: .35rem; border-radius: .7rem; padding: .75rem .1rem .55rem; font-size: .72rem; font-weight: 600; color: #2A2026; text-align: center; white-space: nowrap; transition: transform .1s; }
+.nr-qa a:hover { transform: translateY(-1px); }
+.nr-qa svg { width: 1.9rem; height: 1.9rem; }
+.nr-qa .q1 { background: #FDE3EA; } .nr-qa .q1 svg { color: #D5265B; }
+.nr-qa .q2 { background: #ECE6FB; } .nr-qa .q2 svg { color: #5B3CC4; }
+.nr-qa .q3 { background: #E1F5E8; } .nr-qa .q3 svg { color: #1E9E57; }
+.nr-qa .q4 { background: #E3EFFC; } .nr-qa .q4 svg { color: #2D7FE0; }
+
+/* To do */
+.nr-todo a { display: flex; align-items: center; gap: .75rem; padding: .48rem 0; border-bottom: 1px solid #F3EAEE; color: #2A2026; font-size: .98rem; }
+.nr-todo a:last-child { border-bottom: 0; }
+.nr-todo .box { width: 1.3rem; height: 1.3rem; border: 1.5px solid #CDBEC6; border-radius: .3rem; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.nr-todo .box.on { background: var(--nr-primary); border-color: var(--nr-primary); }
+.nr-todo .box.on svg { color: #fff; width: .95rem; height: .95rem; }
+.nr-todo .grow { flex: 1; }
+.nr-todo .chev { width: 1.1rem; height: 1.1rem; color: #3A2A33; }
+
+/* টেবিল */
+.nr-table-wrap { overflow-x: auto; }
+.nr-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .93rem; }
+.nr-table thead th { background: #FCEFF3; color: #2A2026; font-weight: 600; font-size: .86rem; text-align: left; padding: .6rem .9rem; white-space: nowrap; }
+.nr-table thead th:first-child { border-radius: .55rem 0 0 .55rem; }
+.nr-table thead th:last-child { border-radius: 0 .55rem .55rem 0; }
+.nr-table td { padding: .62rem .9rem; border-bottom: 1px solid #F3EAEE; vertical-align: middle; color: #2A2026; white-space: nowrap; }
+.nr-table tr:last-child td { border-bottom: 0; }
+.nr-table .r { text-align: right; }
+.nr-table .strong { font-weight: 600; }
+.nr-table .sub { display: block; color: var(--nr-muted); font-size: .84rem; }
+.nr-table .eye svg { width: 1.3rem; height: 1.3rem; color: #3A2A33; }
+.nr-courier { display: inline-flex; align-items: center; gap: .4rem; font-weight: 500; }
+.nr-courier i { width: 1rem; height: 1rem; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: .6rem; font-weight: 800; color: #fff; }
+.nr-bkash { color: #E2136E; font-weight: 700; display: inline-flex; align-items: center; gap: .15rem; border-radius: .5rem; padding: .15rem .4rem; box-shadow: 0 1px 4px rgba(226, 19, 110, .2); }
+
+/* পিল/ব্যাজ */
+.nr-pill { display: inline-block; border-radius: .45rem; padding: .22rem .6rem; font-size: .84rem; font-weight: 500; white-space: nowrap; }
+.nr-pill-pink { background: #FCE0E9; color: #C2185B; }
+.nr-pill-gray { background: #F1ECEF; color: #5B4A53; }
+.src-website { background: #E3EFFB; color: #2066B8; }
+.src-landing_page { background: #FDE1EA; color: #C8215C; }
+.src-whatsapp { background: #DFF5E6; color: #1B8A49; }
+.src-facebook { background: #E2EDFC; color: #1D63D6; }
+.src-phone { background: #FFF1D6; color: #A86A00; }
+.src-admin { background: #EEE7FB; color: #6B45D8; }
+.st-pending { background: #FFF1D6; color: #A86A00; }
+.st-on_hold { background: #F1ECEF; color: #5B4A53; }
+.st-confirmed { background: #E0EEFB; color: #2468B5; }
+.st-processing { background: #FFF0DC; color: #C46A00; }
+.st-ready { background: #ECE6FB; color: #5B3CC4; }
+.st-shipped { background: #DFF5E6; color: #1B8A49; }
+.st-delivered { background: #D5F1E0; color: #13703A; }
+.st-partial_delivered { background: #D5F1E0; color: #13703A; }
+.st-returned { background: #FDE1E3; color: #C62832; }
+.st-cancelled { background: #FDE1E3; color: #C62832; }
+
+/* Low stock */
+.nr-low a { display: flex; align-items: center; gap: .85rem; padding: .55rem 0; border-bottom: 1px solid #F3EAEE; color: #2A2026; }
+.nr-low a:last-child { border-bottom: 0; }
+.nr-low img { width: 3.7rem; height: 3.7rem; border-radius: .6rem; object-fit: cover; flex: none; background: #FBEFF3; }
+.nr-low .grow { flex: 1; min-width: 0; }
+.nr-low .name { font-family: 'Hind Siliguri', Inter, sans-serif; font-weight: 600; font-size: .98rem; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nr-low .stock { display: inline-block; margin-top: .25rem; background: #FDE1E3; color: #D02B36; border-radius: .4rem; padding: .1rem .5rem; font-size: .84rem; font-weight: 600; }
+.nr-low .chev { width: 1.15rem; height: 1.15rem; color: #3A2A33; }
+
+/* অন্য পেজের সাধারণ জিনিস (Visitors, Roles, Settings) */
+.nr-toolbar { display: flex; gap: .5rem; flex-wrap: wrap; }
+.nr-chip { border: 1px solid #E3D6DC; background: #fff; border-radius: 999px; padding: .4rem .95rem; font-size: .88rem; font-weight: 500; color: #3A2A33; }
+.nr-chip.is-active { background: var(--nr-primary); border-color: var(--nr-primary); color: #fff; }
+.nr-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.nr-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+@media (max-width: 900px) { .nr-grid-2, .nr-grid-3 { grid-template-columns: 1fr; } }
+.nr-bars { display: flex; align-items: flex-end; gap: 3px; height: 170px; }
+.nr-bar { flex: 1; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, #E05A8E, #8F2252); min-height: 2px; }
+.nr-bars-axis { display: flex; justify-content: space-between; font-size: .8rem; color: var(--nr-muted); margin-top: .35rem; }
+.nr-meter { display: grid; grid-template-columns: .8rem 8rem 1fr 6.5rem; gap: .6rem; align-items: center; padding: .38rem 0; font-size: .92rem; }
+.nr-dot { width: .75rem; height: .75rem; border-radius: .2rem; }
+.nr-meter-track { height: .55rem; background: #F4EBEF; border-radius: 999px; overflow: hidden; }
+.nr-meter-track span { display: block; height: 100%; border-radius: 999px; }
+.nr-meter-num { text-align: right; color: var(--nr-muted); font-size: .86rem; }
+.nr-list { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: .4rem; font-size: .93rem; }
+.nr-list li { list-style: disc; }
+.nr-list li.is-no { color: var(--nr-muted); }
+.nr-link-card { display: flex; gap: .9rem; align-items: flex-start; transition: box-shadow .15s, transform .1s; }
+.nr-link-card:hover { box-shadow: 0 6px 18px rgba(140, 40, 80, .1); transform: translateY(-1px); }
+.nr-link-card strong { display: block; font-size: 1.05rem; color: var(--nr-text); }
+.nr-link-card small { display: block; color: var(--nr-muted); font-size: .88rem; margin-top: .15rem; }
+
+/* ডার্ক মোডে সাইডবার একই থাকে; কার্ড হালকা রাখতে অ্যাডমিন লাইট মোডে চলে */

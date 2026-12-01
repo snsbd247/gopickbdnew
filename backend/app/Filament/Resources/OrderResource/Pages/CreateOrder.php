@@ -65,11 +65,13 @@ class CreateOrder extends CreateRecord
                             Order::SOURCE_PHONE => 'Phone call',
                             Order::SOURCE_WHATSAPP => 'WhatsApp',
                             Order::SOURCE_FACEBOOK => 'Facebook',
+                            Order::SOURCE_ADMIN => 'Admin (direct)',
                         ])
                         ->icons([
                             Order::SOURCE_PHONE => 'heroicon-o-phone',
                             Order::SOURCE_WHATSAPP => 'heroicon-o-chat-bubble-oval-left',
                             Order::SOURCE_FACEBOOK => 'heroicon-o-hand-thumb-up',
+                            Order::SOURCE_ADMIN => 'heroicon-o-building-storefront',
                         ]),
                 ]),
                 Forms\Components\Section::make('Customer')->columns(2)->schema([

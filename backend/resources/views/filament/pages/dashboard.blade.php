@@ -1,0 +1,243 @@
+@php
+    use App\Filament\Resources\OrderResource;
+    use App\Filament\Resources\ProductResource;
+    use App\Filament\Resources\LandingPageResource;
+    use App\Filament\Pages\StockLevels;
+    use App\Services\Report\DashboardData;
+    use App\Models\Order;
+
+    $d = $this->data();
+    $cards = $d->cards($range);
+    $ov = $d->salesOverview($period);
+    $chart = DashboardData::lineChart($ov['points']);
+    $src = $d->sources($period);
+    $donut = DashboardData::donut($src['rows']);
+    $todo = $d->todo();
+    $recent = $d->recentOrders(4);
+    $low = $d->lowStock(3);
+    $user = auth()->user();
+    $first = \Illuminate\Support\Str::of($user?->name ?? 'Admin')->before(' ')->toString();
+    $first = in_array(strtolower($first), ['super', ''], true) ? 'Admin' : $first;
+    $statusLabel = fn (string $s) => match ($s) { Order::PROCESSING => 'Processing', Order::CONFIRMED => 'Confirmed', default => Order::STATUSES[$s] ?? $s };
+    $srcLabel = fn (string $s) => match ($s) { Order::SOURCE_LANDING => 'Landing Page', Order::SOURCE_PHONE => 'Phone', default => Order::SOURCES[$s] ?? $s };
+    $ordersUrl = OrderResource::getUrl();
+@endphp
+
+<x-filament-panels::page class="nr-dashboard-page">
+<div class="nr-dash">
+
+    {{-- শুভেচ্ছা --}}
+    <section class="nr-hero">
+        <div>
+            <h2>{{ $this->greeting() }}, {{ $first }} 👋</h2>
+            <p>Here's what's happening with your store today.</p>
+        </div>
+        <svg class="nr-hero-art" viewBox="0 0 220 110" aria-hidden="true">
+            <g fill="none" stroke="#E9A7BF" stroke-width="2" stroke-linecap="round">
+                <path d="M10 105 C60 70 110 55 210 10"/><path d="M70 78 C80 55 95 45 110 40"/><path d="M120 55 C135 35 150 28 170 26"/>
+            </g>
+            <g fill="#F2BCD0">
+                <ellipse cx="40" cy="88" rx="11" ry="5" transform="rotate(-35 40 88)"/><ellipse cx="62" cy="70" rx="12" ry="5" transform="rotate(-50 62 70)"/>
+                <ellipse cx="96" cy="60" rx="12" ry="5" transform="rotate(-20 96 60)"/><ellipse cx="112" cy="40" rx="10" ry="4.5" transform="rotate(-60 112 40)"/>
+                <ellipse cx="150" cy="36" rx="12" ry="5" transform="rotate(-15 150 36)"/><ellipse cx="172" cy="25" rx="10" ry="4.5" transform="rotate(-40 172 25)"/>
+                <ellipse cx="192" cy="16" rx="9" ry="4" transform="rotate(-25 192 16)"/>
+            </g>
+            <g fill="#E7C27A"><circle cx="84" cy="52" r="3"/><circle cx="132" cy="46" r="3"/><circle cx="182" cy="32" r="2.5"/></g>
+        </svg>
+        <label class="nr-range">
+            <x-filament::icon icon="heroicon-o-calendar-days" />
+            <select wire:model.live="range" aria-label="Date range">
+                @foreach (DashboardData::RANGES as $key => $name)
+                    <option value="{{ $key }}">{{ $this->rangeLabel($key) }}</option>
+                @endforeach
+            </select>
+        </label>
+    </section>
+
+    {{-- ৫টা স্ট্যাট কার্ড --}}
+    <section class="nr-stats">
+        @foreach ($cards as $c)
+            <div class="nr-stat nr-tone-{{ $c['tone'] }}">
+                <span class="nr-icon-box"><x-filament::icon :icon="$c['icon']" class="nr-icon" /></span>
+                <div class="nr-stat-body">
+                    <div class="nr-stat-label">{{ $c['label'] }}</div>
+                    <div class="nr-stat-value">{{ $c['value'] }}</div>
+                    <div class="nr-stat-hint">
+                        @if ($c['delta'] === null)
+                            <span>— {{ $c['vs'] }}</span>
+                        @elseif ($c['delta'] >= 0)
+                            <span class="nr-up">↑ +{{ rtrim(rtrim(number_format($c['delta'], 1), '0'), '.') }}%</span> {{ $c['vs'] }}
+                        @else
+                            <span class="nr-down">↓ {{ rtrim(rtrim(number_format($c['delta'], 1), '0'), '.') }}%</span> {{ $c['vs'] }}
+                        @endif
+                    </div>
+                </div>
+            </div>
+        @endforeach
+    </section>
+
+    <section class="nr-dash-grid">
+        {{-- Sales Overview --}}
+        <div class="nr-card">
+            <div class="nr-card-head">
+                <h3>Sales Overview</h3>
+                <select class="nr-select" wire:model.live="period" aria-label="Period">
+                    @foreach (DashboardData::PERIODS as $key => $name)
+                        <option value="{{ $key }}">{{ $name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="nr-big">
+                <strong>৳ {{ DashboardData::bdt($ov['total']) }}</strong>
+                @if ($ov['delta'] !== null)
+                    <span class="nr-delta {{ $ov['delta'] >= 0 ? 'up' : 'down' }}">{{ $ov['delta'] >= 0 ? '↑ +' : '↓ ' }}{{ rtrim(rtrim(number_format($ov['delta'], 1), '0'), '.') }}%</span>
+                @endif
+            </div>
+            <div class="nr-sub">Total Sales ({{ $ov['label'] }})</div>
+            <svg class="nr-chart" viewBox="0 0 {{ $chart['w'] }} {{ $chart['h'] }}" role="img" aria-label="Sales chart">
+                <defs>
+                    <linearGradient id="nrArea" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#E2457E" stop-opacity=".32"/>
+                        <stop offset="100%" stop-color="#E2457E" stop-opacity=".03"/>
+                    </linearGradient>
+                </defs>
+                @foreach ($chart['ticks'] as $tk)
+                    <text x="{{ $chart['padL'] - 10 }}" y="{{ $tk['y'] + 4 }}" text-anchor="end">{{ $tk['label'] }}</text>
+                @endforeach
+                <line x1="{{ $chart['padL'] }}" y1="{{ $chart['base'] }}" x2="{{ $chart['w'] - $chart['padR'] }}" y2="{{ $chart['base'] }}" stroke="#D9CCD3"/>
+                <path d="{{ $chart['area'] }}" fill="url(#nrArea)"/>
+                <path d="{{ $chart['path'] }}" fill="none" stroke="#D6326E" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+                @foreach ($chart['dots'] as [$x, $y])
+                    <circle cx="{{ $x }}" cy="{{ $y }}" r="3.6" fill="#D6326E" stroke="#fff" stroke-width="1.2"/>
+                @endforeach
+                @foreach ($chart['labels'] as $l)
+                    <line x1="{{ $l['x'] }}" y1="{{ $chart['base'] }}" x2="{{ $l['x'] }}" y2="{{ $chart['base'] + 4 }}" stroke="#D9CCD3"/>
+                    <text x="{{ $l['x'] }}" y="{{ $chart['h'] - 8 }}" text-anchor="middle">{{ $l['label'] }}</text>
+                @endforeach
+            </svg>
+        </div>
+
+        {{-- Orders by Source --}}
+        <div class="nr-card">
+            <div class="nr-card-head"><h3>Orders by Source</h3></div>
+            <div class="nr-donut-wrap">
+                <svg class="nr-donut" viewBox="0 0 160 160" role="img" aria-label="Orders by source">
+                    <circle cx="80" cy="80" r="{{ $donut['r'] }}" fill="none" stroke="#F3EAEE" stroke-width="34"/>
+                    <g transform="rotate(-90 80 80)">
+                        @foreach ($donut['segs'] as $sg)
+                            <circle cx="80" cy="80" r="{{ $donut['r'] }}" fill="none" stroke="{{ $sg['color'] }}" stroke-width="34"
+                                    stroke-dasharray="{{ $sg['dash'] }}" stroke-dashoffset="{{ $sg['offset'] }}"/>
+                        @endforeach
+                    </g>
+                    <circle cx="80" cy="80" r="43" fill="#fff"/>
+                    <text x="80" y="80" text-anchor="middle" font-size="21" font-weight="700" fill="#1F1720">{{ number_format($src['total']) }}</text>
+                    <text x="80" y="98" text-anchor="middle" font-size="11" fill="#2A2026">Total Orders</text>
+                </svg>
+                <div class="nr-legend">
+                    @foreach ($src['rows'] as $r)
+                        <div><i style="background: {{ $r['color'] }}"></i><b>{{ $r['label'] }}</b><span>{{ $r['pct'] }}% ({{ $r['count'] }})</span></div>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+
+        {{-- Quick Actions + To Do --}}
+        <div class="nr-col">
+            <div class="nr-card nr-card-tinted">
+                <div class="nr-card-head"><h3>Quick Actions</h3></div>
+                <div class="nr-qa">
+                    <a class="q1" href="{{ ProductResource::getUrl('create') }}"><x-filament::icon icon="heroicon-o-cube" />Add Product</a>
+                    <a class="q2" href="{{ LandingPageResource::getUrl('create') }}"><x-filament::icon icon="heroicon-o-square-3-stack-3d" />Create LP</a>
+                    <a class="q3" href="{{ OrderResource::getUrl('create') }}"><x-filament::icon icon="heroicon-o-shopping-cart" />New Order</a>
+                    <a class="q4" href="{{ $ordersUrl }}?activeTab=confirmed"><x-filament::icon icon="heroicon-o-truck" />Bulk Courier</a>
+                </div>
+            </div>
+            <div class="nr-card nr-card-tinted">
+                <div class="nr-card-head"><h3>To Do List</h3></div>
+                <div class="nr-todo">
+                    @foreach ([
+                        ['Pending Orders', $todo['pending'], $ordersUrl.'?activeTab=to_call'],
+                        ['Ready to Ship', $todo['ready'], $ordersUrl.'?activeTab=confirmed'],
+                        ['Low Stock Products', $todo['low'], StockLevels::getUrl().'?low=1'],
+                        ['Return Requests', $todo['returns'], $ordersUrl.'?activeTab=closed'],
+                    ] as $i => [$text, $count, $url])
+                        <a href="{{ $url }}">
+                            <span class="box {{ $i === 0 ? 'on' : '' }}">@if ($i === 0)<x-filament::icon icon="heroicon-m-check" />@endif</span>
+                            <span class="grow">{{ $text }} ({{ $count }})</span>
+                            <x-filament::icon icon="heroicon-m-chevron-right" class="chev" />
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="nr-dash-bottom">
+        {{-- Recent Orders --}}
+        <div class="nr-card">
+            <div class="nr-card-head">
+                <h3>Recent Orders</h3>
+                <a class="nr-more" href="{{ $ordersUrl }}">View All <x-filament::icon icon="heroicon-m-arrow-right" style="width:1rem;height:1rem" /></a>
+            </div>
+            <div class="nr-table-wrap">
+                <table class="nr-table">
+                    <thead><tr><th>Order ID</th><th>Customer</th><th>Source</th><th>Amount</th><th>Payment</th><th>Status</th><th>Courier</th><th>Date</th><th></th></tr></thead>
+                    <tbody>
+                        @forelse ($recent as $o)
+                            @php($s = $o->latestShipment)
+                            <tr>
+                                <td class="strong">#{{ $o->order_no }}</td>
+                                <td><span class="nr-cust-name strong">{{ $o->name }}</span><span class="sub">{{ $o->phone }}</span></td>
+                                <td><span class="nr-pill src-{{ $o->source }}">{{ $srcLabel($o->source) }}</span></td>
+                                <td class="strong">৳ {{ DashboardData::bdt((float) $o->total) }}</td>
+                                <td>
+                                    @if ($o->payment_method === 'bkash')
+                                        <span class="nr-bkash">bKash<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M1 1 L11 4 L6 6 L8 11 Z" fill="#E2136E"/></svg></span>
+                                    @else
+                                        COD
+                                    @endif
+                                </td>
+                                <td><span class="nr-pill st-{{ $o->status }}">{{ $statusLabel($o->status) }}</span></td>
+                                <td>
+                                    @if ($s)
+                                        @php($cname = $s->courier === 'manual' ? ($s->courier_name ?: 'Courier') : ucfirst($s->courier))
+                                        <span class="nr-courier"><i style="background: {{ str_contains(strtolower($cname), 'steadfast') ? '#1F6FEB' : '#E23B2E' }}">{{ strtoupper(substr($cname, 0, 1)) }}</i>{{ preg_replace('/\s*\(demo\)/i', '', $cname) }}</span>
+                                    @else
+                                        <span class="sub">—</span>
+                                    @endif
+                                </td>
+                                <td>{{ $o->created_at->format('M j, Y') }}<span class="sub">{{ $o->created_at->format('h:i A') }}</span></td>
+                                <td class="eye"><a href="{{ OrderResource::getUrl('view', ['record' => $o]) }}" aria-label="View {{ $o->order_no }}"><x-filament::icon icon="heroicon-o-eye" /></a></td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="9" class="nr-empty">No orders yet.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {{-- Low Stock --}}
+        <div class="nr-card">
+            <div class="nr-card-head">
+                <h3>Low Stock Products</h3>
+                <a class="nr-more" href="{{ StockLevels::getUrl() }}?low=1">View All</a>
+            </div>
+            <div class="nr-low">
+                @forelse ($low as $p)
+                    <a href="{{ ProductResource::getUrl('edit', ['record' => $p]) }}">
+                        <img src="{{ $p->mainImage ? \Illuminate\Support\Facades\Storage::disk('public')->url($p->mainImage->path) : asset('images/logo-round.png') }}" alt="" loading="lazy">
+                        <span class="grow">
+                            <span class="name">{{ $p->getTranslation('name', 'bn', false) ?: $p->name }}</span>
+                            <span class="stock">Stock: {{ $p->totalStock() }}</span>
+                        </span>
+                        <x-filament::icon icon="heroicon-m-chevron-right" class="chev" />
+                    </a>
+                @empty
+                    <p class="nr-empty">All products have enough stock.</p>
+                @endforelse
+            </div>
+        </div>
+    </section>
+</div>
+</x-filament-panels::page>
