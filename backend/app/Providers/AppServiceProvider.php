@@ -13,8 +13,8 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(SettingsRepository::class);
-        // SMS: ফেজ ৫-এ BulkSMSBD/GreenWeb; এখন লগে লেখে
-        $this->app->bind(\App\Services\Sms\SmsSender::class, \App\Services\Sms\LogSmsSender::class);
+        // SMS: অ্যাডমিন সেটিংসে BulkSMSBD/GreenWeb দিলে আসল SMS, না দিলে শুধু লগ
+        $this->app->bind(\App\Services\Sms\SmsSender::class, \App\Services\Sms\SmsManager::class);
     }
 
     public function boot(): void

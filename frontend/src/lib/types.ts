@@ -152,6 +152,10 @@ export interface OrderSummary {
   phone: string
   address: string
   payment_method: string
+  payment_status: 'unpaid' | 'partial' | 'paid' | 'refunded'
+  advance_paid: number
+  cod_amount: number
+  payment_due: { purpose: string; amount: number } | null
   subtotal: number
   delivery_charge: number
   discount: number
@@ -184,6 +188,7 @@ export interface LandingData {
   pixel_id: string | null
   free_delivery: boolean
   require_advance: boolean
+  bkash_enabled: boolean
   sections: LandingSection[]
   packages: LandingPackage[]
   product: {

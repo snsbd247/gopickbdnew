@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
             AdminUserSeeder::class,
             SettingsSeeder::class,
             DeliveryZoneSeeder::class,
+            MessageTemplateSeeder::class,
         ]);
 
         // ডেমো ক্যাটালগ শুধু লোকালে স্বয়ংক্রিয়ভাবে চলে

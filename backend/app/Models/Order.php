@@ -75,6 +75,7 @@ class Order extends Model
         'advance_paid' => 'decimal:2',
         'cod_amount' => 'decimal:2',
         'is_duplicate_suspect' => 'boolean',
+        'requires_advance' => 'boolean',
         'stock_released' => 'boolean',
         'confirmed_at' => 'datetime',
         'shipped_at' => 'datetime',
@@ -95,6 +96,11 @@ class Order extends Model
     public function histories(): HasMany
     {
         return $this->hasMany(OrderStatusHistory::class)->latest('id');
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class)->latest('id');
     }
 
     public function calls(): HasMany

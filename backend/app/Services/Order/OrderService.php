@@ -92,6 +92,11 @@ class OrderService
                 'advance_paid' => 0,
                 'cod_amount' => $quote['total'],
                 'payment_method' => $data['payment_method'] ?? 'cod',
+                // ডেলিভারি চার্জ অগ্রিম: শুধু COD-এ আর বিকাশ চালু থাকলে (নইলে কাস্টমার দিতে পারবে না)
+                'requires_advance' => ($data['payment_method'] ?? 'cod') === 'cod'
+                    && (($meta['require_advance'] ?? false) || $quote['require_advance'])
+                    && ($meta['bkash_enabled'] ?? false)
+                    && $quote['delivery_charge'] > 0,
                 'payment_status' => 'unpaid',
                 'status' => Order::PENDING,
                 'coupon_id' => $quote['coupon']?->id,

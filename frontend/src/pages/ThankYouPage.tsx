@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import PaymentStatus from '../components/PaymentStatus'
 import { ErrorState, Loading } from '../components/States'
 import { useLang, useLp } from '../hooks/useLang'
 import { api, ApiError } from '../lib/api'
@@ -40,6 +41,8 @@ export default function ThankYouPage() {
           {t('thanks.order_no')}: <strong className="text-brand">{o.order_no}</strong>
         </p>
       </div>
+
+      <PaymentStatus order={o} token={token} result={params.get('payment')} lang={lang} />
 
       <div className="mt-8 rounded-xl border border-line p-5">
         <h2 className="heading mb-3 text-lg">{t('thanks.items')}</h2>

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\DeliveryZone;
 use App\Models\Order;
 use App\Services\Order\CheckoutException;
+use App\Services\Order\OrderPlacement;
 use App\Services\Order\OrderService;
 use App\Services\Order\PriceCalculator;
 use App\Support\Phone;
@@ -15,7 +16,7 @@ use Illuminate\Validation\ValidationException;
 
 class CheckoutController extends Controller
 {
-    public function config(): JsonResponse
+    public function config(OrderPlacement $placement): JsonResponse
     {
         return response()->json([
             'zones' => DeliveryZone::active()->get()->map(fn (DeliveryZone $z) => [
@@ -26,7 +27,7 @@ class CheckoutController extends Controller
                 'free_above' => $z->free_above !== null ? (float) $z->free_above : null,
             ]),
             // বিকাশ PGW যোগ হবে ফেজ ৫-এ
-            'payment_methods' => [['code' => 'cod', 'enabled' => true], ['code' => 'bkash', 'enabled' => false]],
+            'payment_methods' => [['code' => 'cod', 'enabled' => true], ['code' => 'bkash', 'enabled' => $placement->bkashEnabled()]],
         ]);
     }
 
@@ -43,7 +44,7 @@ class CheckoutController extends Controller
         return response()->json($this->present($q));
     }
 
-    public function store(Request $request, OrderService $orders): JsonResponse
+    public function store(Request $request, OrderService $orders, OrderPlacement $placement): JsonResponse
     {
         $data = $request->validate($this->itemRules() + [
             'name' => ['required', 'string', 'min:2', 'max:120'],
@@ -53,7 +54,7 @@ class CheckoutController extends Controller
             'delivery_zone_id' => ['required', 'integer'],
             'coupon' => ['nullable', 'string', 'max:40'],
             'note' => ['nullable', 'string', 'max:500'],
-            'payment_method' => ['required', 'in:cod'],
+            'payment_method' => ['required', $placement->bkashEnabled() ? 'in:cod,bkash' : 'in:cod'],
             'website' => ['nullable', 'max:0'], // honeypot
             'utm_source' => ['nullable', 'string', 'max:100'],
             'utm_medium' => ['nullable', 'string', 'max:100'],
@@ -67,6 +68,7 @@ class CheckoutController extends Controller
                 'user_agent' => $request->userAgent(),
                 'locale' => app()->getLocale(),
                 'user_id' => $request->user('sanctum')?->id,
+                'bkash_enabled' => $placement->bkashEnabled(),
             ] + array_intersect_key($data, array_flip(['utm_source', 'utm_medium', 'utm_campaign', 'fbclid'])));
         } catch (CheckoutException $e) {
             throw ValidationException::withMessages([$e->field => $e->getMessage()]);
@@ -76,7 +78,7 @@ class CheckoutController extends Controller
             'order_no' => $order->order_no,
             'token' => $order->publicToken(),
             'total' => (float) $order->total,
-        ], 201);
+        ] + $placement->afterPlaced($order), 201);
     }
 
     /** থ্যাংক-ইউ পেজ: অর্ডার নম্বর + সই করা টোকেন লাগবে */
@@ -95,6 +97,10 @@ class CheckoutController extends Controller
             'phone' => $order->phone,
             'address' => $order->address,
             'payment_method' => $order->payment_method,
+            'payment_status' => $order->payment_status,
+            'advance_paid' => (float) $order->advance_paid,
+            'cod_amount' => (float) $order->cod_amount,
+            'payment_due' => app(\App\Services\Payment\BkashPaymentService::class)->dueFor($order),
             'subtotal' => (float) $order->subtotal,
             'delivery_charge' => (float) $order->delivery_charge,
             'discount' => (float) $order->discount,

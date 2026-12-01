@@ -22,6 +22,7 @@ export default function LandingOrderForm({ page, title, buttonText }: { page: La
   const [phone, setPhone] = useState('')
   const [address, setAddress] = useState('')
   const [website, setWebsite] = useState('')
+  const [payMethod, setPayMethod] = useState<'cod' | 'bkash'>('cod')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const savedDraft = useRef<string>('')
   const startedCheckout = useRef(false)
@@ -64,10 +65,15 @@ export default function LandingOrderForm({ page, title, buttonText }: { page: La
         package: pkg,
         qty,
         variant_id: variantId,
+        payment_method: payMethod,
         website,
         ...getUtm(),
       }),
     onSuccess: (res) => {
+      if (res.payment_url) {
+        window.location.assign(res.payment_url)
+        return
+      }
       navigate(`/lp/${page.slug}/thank-you?o=${encodeURIComponent(res.order_no)}&t=${res.token}`, { replace: true })
     },
     onError: (e) => {
@@ -195,8 +201,9 @@ export default function LandingOrderForm({ page, title, buttonText }: { page: La
         </fieldset>
 
         <div className="grid grid-cols-2 gap-2.5">
-          <button type="button" aria-pressed="true" className={pill(true)}>{t('checkout.cod')}</button>
-          <button type="button" disabled className={`${pill(false)} cursor-not-allowed opacity-50`} title={t('checkout.coming_soon')}>
+          <button type="button" aria-pressed={payMethod === 'cod'} onClick={() => setPayMethod('cod')} className={pill(payMethod === 'cod')}>{t('checkout.cod')}</button>
+          <button type="button" aria-pressed={payMethod === 'bkash'} disabled={!page.bkash_enabled} onClick={() => setPayMethod('bkash')}
+            className={`${pill(payMethod === 'bkash')} ${page.bkash_enabled ? '' : 'cursor-not-allowed opacity-50'}`} title={page.bkash_enabled ? undefined : t('checkout.coming_soon')}>
             {t('checkout.bkash')}
           </button>
         </div>
@@ -212,6 +219,9 @@ export default function LandingOrderForm({ page, title, buttonText }: { page: La
             <dd>{q ? formatPrice(q.total, lang) : '…'}</dd>
           </div>
         </dl>
+        {page.bkash_enabled && page.require_advance && payMethod === 'cod' && (q?.delivery_charge ?? 0) > 0 && (
+          <p role="note" className="rounded-xl bg-[#FDEAF3] p-3 text-sm text-[#8A1050]">{t('payment.advance_note', { amount: formatPrice(q!.delivery_charge, lang) })}</p>
+        )}
         {lineErr && <p role="alert" className="text-sm font-semibold text-hero">{lineErr}</p>}
         {errors.form && <p role="alert" className="text-sm text-hero">{errors.form}</p>}
 

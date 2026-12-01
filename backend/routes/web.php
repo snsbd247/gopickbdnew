@@ -4,6 +4,9 @@ use App\Http\Controllers\Admin\InvoiceController;
 use App\Http\Controllers\SpaController;
 use Illuminate\Support\Facades\Route;
 
+// বিকাশ পেমেন্ট শেষে ফেরা (ব্রাউজার রিডাইরেক্ট)
+Route::get('/payments/bkash/callback', [\App\Http\Controllers\PaymentController::class, 'bkashCallback'])->name('payments.bkash.callback');
+
 // অ্যাডমিন: প্রিন্টযোগ্য ইনভয়েস (?ids=1,2,3)
 Route::get('/admin/invoices', InvoiceController::class)->name('admin.invoices');
 
@@ -13,5 +16,5 @@ Route::get('/admin/invoices', InvoiceController::class)->name('admin.invoices');
 | বাকি সব পাথ → React স্টোরফ্রন্ট (SPA) + সার্ভার-সাইড meta tag
 */
 Route::get('/{path?}', SpaController::class)
-    ->where('path', '^(?!api|admin|livewire|filament|storage|app/|build/|css/|js/|fonts/|images/|up$).*$')
+    ->where('path', '^(?!api|admin|livewire|filament|storage|payments/|sanctum|app/|build/|css/|js/|fonts/|images/|up$).*$')
     ->name('spa');

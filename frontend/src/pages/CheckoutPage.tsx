@@ -43,6 +43,8 @@ export default function CheckoutPage() {
   const [couponInput, setCouponInput] = useState('')
   const [coupon, setCoupon] = useState<string | null>(null)
   const [website, setWebsite] = useState('') // honeypot
+  const [payMethod, setPayMethod] = useState<'cod' | 'bkash'>('cod')
+  const [redirecting, setRedirecting] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   const config = useQuery({ queryKey: ['checkout-config', lang], queryFn: () => api.checkoutConfig(lang) })
@@ -108,14 +110,20 @@ export default function CheckoutPage() {
         note: info.note.trim() || undefined,
         delivery_zone_id: zoneId!,
         coupon: coupon ?? undefined,
-        payment_method: 'cod',
+        payment_method: payMethod,
         items: cart.items.map((i) => ({ product_id: i.productId, variant_id: i.variantId, qty: i.qty })),
         website,
         ...getUtm(),
       }),
     onSuccess: (res) => {
       cart.clear()
-      navigate(lp(`/order/${res.order_no}/thank-you?t=${res.token}`), { replace: true })
+      if (res.payment_url) {
+        // বিকাশের পেমেন্ট পেজে — পেমেন্ট শেষে সার্ভার থ্যাংক-ইউ পেজে ফেরত পাঠাবে
+        setRedirecting(true)
+        window.location.assign(res.payment_url)
+        return
+      }
+      navigate(lp(`/order/${res.order_no}/thank-you?t=${res.token}${res.payment_error ? '&payment=failed' : ''}`), { replace: true })
     },
     onError: (e) => {
       if (e instanceof ApiError && e.status === 422) {
@@ -158,6 +166,9 @@ export default function CheckoutPage() {
   }
 
   const q = quote.data
+  const bkashOn = !!config.data?.payment_methods.find((m) => m.code === 'bkash')?.enabled
+  // COD অর্ডারে ডেলিভারি চার্জ অগ্রিম (প্রোডাক্টের নিয়ম; বিকাশ চালু থাকলে)
+  const advanceNeeded = bkashOn && payMethod === 'cod' && !!q?.require_advance && (q?.delivery_charge ?? 0) > 0
   const itemErrors = Object.entries({ ...(q?.errors ?? {}), ...errors }).filter(([k, v]) => k.startsWith('items') && v)
   const input = 'h-12 w-full rounded-xl border border-line-strong bg-white px-4 outline-none focus:border-brand'
   const err = (k: string) =>
@@ -295,21 +306,26 @@ export default function CheckoutPage() {
           <fieldset className="rounded-xl border border-line p-5">
             <legend className="heading px-1 text-xl">{t('checkout.payment')}</legend>
             <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label className="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-brand bg-pink-50 p-4">
-                <input type="radio" name="pay" checked readOnly className="h-5 w-5 accent-brand" />
+              <label className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 p-4 ${payMethod === 'cod' ? 'border-brand bg-pink-50' : 'border-line'}`}>
+                <input type="radio" name="pay" checked={payMethod === 'cod'} onChange={() => setPayMethod('cod')} className="h-5 w-5 accent-brand" />
                 <span className="flex flex-col">
                   <span className="font-semibold">{t('checkout.cod')}</span>
                   <span className="text-xs text-muted">{t('checkout.cod_hint')}</span>
                 </span>
               </label>
-              <label className="flex cursor-not-allowed items-center gap-3 rounded-xl border-2 border-line p-4 opacity-60">
-                <input type="radio" name="pay" disabled className="h-5 w-5" />
+              <label className={`flex items-center gap-3 rounded-xl border-2 p-4 ${!bkashOn ? 'cursor-not-allowed border-line opacity-60' : payMethod === 'bkash' ? 'cursor-pointer border-[#E2136E] bg-[#FDEAF3]' : 'cursor-pointer border-line'}`}>
+                <input type="radio" name="pay" disabled={!bkashOn} checked={payMethod === 'bkash'} onChange={() => setPayMethod('bkash')} className="h-5 w-5 accent-[#E2136E]" />
                 <span className="flex flex-col">
                   <span className="font-semibold">{t('checkout.bkash')}</span>
-                  <span className="text-xs text-muted">{t('checkout.coming_soon')}</span>
+                  <span className="text-xs text-muted">{bkashOn ? t('payment.bkash_hint') : t('checkout.coming_soon')}</span>
                 </span>
               </label>
             </div>
+            {advanceNeeded && (
+              <p role="note" className="mt-3 rounded-xl bg-[#FDEAF3] p-3 text-sm text-[#8A1050]">
+                {t('payment.advance_note', { amount: formatPrice(q?.delivery_charge ?? 0, lang) })}
+              </p>
+            )}
           </fieldset>
         </div>
 
@@ -369,7 +385,7 @@ export default function CheckoutPage() {
 
           {errors.form && <p role="alert" className="mt-3 text-sm text-hero">{errors.form}</p>}
           <button type="submit" disabled={place.isPending || quote.isFetching} className="btn-pill mt-5 h-14 w-full text-lg disabled:opacity-60">
-            {place.isPending ? t('checkout.placing') : t('checkout.place_order')}
+            {redirecting ? t('payment.redirecting') : place.isPending ? t('checkout.placing') : t('checkout.place_order')}
           </button>
           <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted">
             <IconShield size={14} /> {t('checkout.secure')}

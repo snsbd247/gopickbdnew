@@ -94,8 +94,10 @@ class OrderResource extends Resource
                     ->description(fn (Order $r) => $r->phone),
                 Tables\Columns\TextColumn::make('items_count')->label('Items')->alignCenter(),
                 Tables\Columns\TextColumn::make('total')->money('BDT')->sortable(),
-                Tables\Columns\TextColumn::make('payment_method')->label('Payment')->badge()->color('gray')
-                    ->formatStateUsing(fn ($state) => strtoupper($state)),
+                Tables\Columns\TextColumn::make('payment_method')->label('Payment')->badge()
+                    ->formatStateUsing(fn ($state) => strtoupper($state))
+                    ->color(fn (Order $r) => $r->payment_status === 'paid' ? 'success' : ($r->payment_status === 'partial' ? 'info' : 'gray'))
+                    ->description(fn (Order $r) => $r->payment_status !== 'unpaid' ? $r->payment_status : ($r->requires_advance ? 'advance due' : null)),
                 Tables\Columns\TextColumn::make('status')->badge()
                     ->formatStateUsing(fn ($state) => OrderBadges::statusLabel($state))
                     ->color(fn ($state) => OrderBadges::statusColor($state)),
@@ -184,6 +186,21 @@ class OrderResource extends Resource
                     Infolists\Components\TextEntry::make('cod_amount')->label('COD amount')->money('BDT')->weight('bold'),
                 ]),
             ]),
+            Infolists\Components\Section::make('bKash payments')->collapsible()
+                ->visible(fn (Order $r) => $r->payments()->exists() || $r->requires_advance || $r->payment_method === 'bkash')
+                ->description(fn (Order $r) => $r->requires_advance && (float) $r->advance_paid < (float) $r->delivery_charge
+                    ? '⚠ Delivery charge advance (bKash) is still due' : null)
+                ->schema([
+                    Infolists\Components\RepeatableEntry::make('payments')->hiddenLabel()->columns(5)->schema([
+                        Infolists\Components\TextEntry::make('created_at')->label('When')->dateTime('d M, h:i A'),
+                        Infolists\Components\TextEntry::make('purpose'),
+                        Infolists\Components\TextEntry::make('amount')->money('BDT'),
+                        Infolists\Components\TextEntry::make('status')->badge()->color(fn ($state) => match ($state) {
+                            'completed' => 'success', 'refunded' => 'warning', 'initiated' => 'gray', default => 'danger',
+                        }),
+                        Infolists\Components\TextEntry::make('trx_id')->label('TrxID')->copyable()->placeholder('—'),
+                    ]),
+                ]),
             Infolists\Components\Section::make('Items')->schema([
                 Infolists\Components\RepeatableEntry::make('items')->hiddenLabel()->columns(5)->schema([
                     Infolists\Components\TextEntry::make('product_name')->label('Product')->columnSpan(2),

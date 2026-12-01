@@ -269,5 +269,17 @@
     "items": "Items",
     "total": "Total",
     "problem": "Any problem? Let us know"
+  },
+  "payment": {
+    "bkash_hint": "Pay securely with bKash",
+    "advance_note": "For this order the delivery charge ({{amount}}) must be paid in advance with bKash. The rest is cash on delivery.",
+    "redirecting": "Redirecting to bKash...",
+    "success": "Payment received. Thank you!",
+    "failed": "Payment was not completed.",
+    "cancelled": "You cancelled the payment.",
+    "due": "Payment due: {{amount}}",
+    "pay_now": "Pay {{amount}} with bKash",
+    "paid": "Paid",
+    "cod_left": "Cash on delivery: {{amount}}"
   }
 }

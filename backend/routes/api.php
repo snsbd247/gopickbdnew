@@ -29,6 +29,7 @@ Route::middleware([SetLocale::class, 'throttle:api'])->group(function () {
     Route::post('cart/quote', [CheckoutController::class, 'quote'])->middleware('throttle:quote');
     Route::post('checkout', [CheckoutController::class, 'store'])->middleware('throttle:checkout');
     Route::get('orders/{orderNo}/summary', [CheckoutController::class, 'summary']);
+    Route::post('orders/{orderNo}/pay', [\App\Http\Controllers\PaymentController::class, 'retry'])->middleware('throttle:checkout');
 
     // ল্যান্ডিং পেজ (ফেজ ৩) — স্টোরের প্রোডাক্ট API থেকে আলাদা
     Route::get('landing/{slug}', [LandingController::class, 'show']);
@@ -66,3 +67,7 @@ Route::middleware([SetLocale::class, 'throttle:api'])->group(function () {
         Route::post('wishlist/sync', [AccountController::class, 'syncWishlist']);
     });
 });
+
+// WhatsApp webhook (Meta) — ফেজ ৫ (রেট লিমিট গ্রুপের বাইরে)
+Route::get('webhooks/whatsapp', [\App\Http\Controllers\Webhook\WhatsAppWebhookController::class, 'verify']);
+Route::post('webhooks/whatsapp', [\App\Http\Controllers\Webhook\WhatsAppWebhookController::class, 'handle']);

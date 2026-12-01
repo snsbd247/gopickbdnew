@@ -66,6 +66,13 @@ class AdminAccessTest extends TestCase
         $this->actingAs($u)->get('/admin/users')->assertForbidden();
     }
 
+    public function test_only_super_admin_sees_payment_and_messaging_secrets(): void
+    {
+        $this->actingAs($this->admin(User::ROLE_SUPER_ADMIN))->get('/admin/integration-settings')->assertOk()->assertSee('bKash');
+        $this->actingAs($this->admin(User::ROLE_MANAGER))->get('/admin/integration-settings')->assertForbidden();
+        $this->actingAs($this->admin(User::ROLE_MANAGER))->get('/admin/message-templates')->assertOk();
+    }
+
     public function test_order_staff_cannot_touch_catalog(): void
     {
         $u = $this->admin(User::ROLE_ORDER_STAFF);

@@ -24,7 +24,7 @@ class OrderStatusService
             throw new InvalidArgumentException(sprintf('Cannot change order %s from %s to %s', $order->order_no, $order->status, $to));
         }
 
-        return DB::transaction(function () use ($order, $to, $note, $by, $source) {
+        $updated = DB::transaction(function () use ($order, $to, $note, $by, $source) {
             /** @var Order $order */
             $order = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
             if (! $order->canTransitionTo($to)) { // অন্য কেউ এর মধ্যে বদলে ফেললে
@@ -77,6 +77,20 @@ class OrderStatusService
 
             return $order;
         });
+
+        // কাস্টমারকে মেসেজ (সেটিংসে চালু থাকলে)
+        $event = match ($to) {
+            Order::CONFIRMED => 'order_confirmed',
+            Order::SHIPPED => 'order_shipped',
+            Order::DELIVERED => 'order_delivered',
+            Order::CANCELLED => 'order_cancelled',
+            default => null,
+        };
+        if ($event) {
+            app(\App\Services\Notification\NotificationService::class)->notify($updated, $event);
+        }
+
+        return $updated;
     }
 
     private function releaseStock(Order $order): void

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import PaymentStatus from '../components/PaymentStatus'
 import { ErrorState, Loading } from '../components/States'
 import { api } from '../lib/api'
 import { formatNumber, formatPrice } from '../lib/format'
@@ -55,6 +56,7 @@ export default function LandingThankYou() {
           {t('thanks.order_no')}: <strong className="text-brand">{o.order_no}</strong>
         </p>
       </div>
+      <div className="mx-4"><PaymentStatus order={o} token={token} result={params.get('payment')} lang={lang} /></div>
       <div className="mx-4 mt-6 rounded-xl border border-line p-4">
         {o.items.map((i, k) => (
           <div key={k} className="flex justify-between gap-3 text-[15px]">

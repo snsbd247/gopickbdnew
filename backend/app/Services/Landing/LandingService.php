@@ -62,6 +62,7 @@ class LandingService
             'pixel_id' => $page->pixel_id,
             'free_delivery' => $page->free_delivery,
             'require_advance' => $page->require_advance || $product->require_advance,
+            'bkash_enabled' => app(\App\Services\Payment\BkashClient::class)->enabled(),
             'sections' => $sections,
             'packages' => $page->cleanPackages(),
             'product' => [

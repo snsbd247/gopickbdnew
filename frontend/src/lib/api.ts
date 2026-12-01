@@ -91,6 +91,14 @@ export interface CartLineInput {
   qty: number
 }
 
+export interface PlacedOrder {
+  order_no: string
+  token: string
+  total: number
+  payment_url: string | null
+  payment_error: string | null
+}
+
 export interface CheckoutInput {
   name: string
   phone: string
@@ -99,7 +107,7 @@ export interface CheckoutInput {
   delivery_zone_id: number
   note?: string
   coupon?: string
-  payment_method: 'cod'
+  payment_method: 'cod' | 'bkash'
   items: CartLineInput[]
   website: string
   utm_source?: string
@@ -197,14 +205,16 @@ export const api = {
   quote: (lang: Lang, items: CartLineInput[], zoneId?: number | null, coupon?: string | null, phone?: string) =>
     request<Quote>('cart/quote', lang, post({ items, delivery_zone_id: zoneId ?? null, coupon: coupon || null, phone: phone || null })),
   checkout: (lang: Lang, input: CheckoutInput) =>
-    request<{ order_no: string; token: string; total: number }>('checkout', lang, post(input)),
+    request<PlacedOrder>('checkout', lang, post(input)),
+  payRetry: (orderNo: string, token: string) =>
+    request<{ payment_url: string }>(`orders/${encodeURIComponent(orderNo)}/pay?t=${encodeURIComponent(token)}`, 'en', post({})),
   landing: (slug: string, preview?: string | null) =>
     request<{ data: LandingData }>(`landing/${encodeURIComponent(slug)}${preview ? `?preview=${encodeURIComponent(preview)}` : ''}`, 'bn'),
   landingVisit: (slug: string) => request<{ ok: boolean }>(`landing/${encodeURIComponent(slug)}/visit`, 'bn', post({})),
   landingQuote: (slug: string, body: { package?: number | null; qty?: number; variant_id?: number | null; delivery_zone_id?: number | null }) =>
     request<LandingQuote>(`landing/${encodeURIComponent(slug)}/quote`, 'bn', post(body)),
   landingOrder: (slug: string, body: Record<string, unknown>) =>
-    request<{ order_no: string; token: string; total: number }>(`landing/${encodeURIComponent(slug)}/order`, 'bn', post(body)),
+    request<PlacedOrder>(`landing/${encodeURIComponent(slug)}/order`, 'bn', post(body)),
   incomplete: (body: { phone: string; name?: string; address?: string; items?: { product_id: number; variant_id: number | null; qty: number; name?: string }[]; landing_slug?: string }) =>
     request<{ ok: boolean }>('incomplete-order', 'en', post({ ...body, website: '' })),
   orderSummary: (lang: Lang, orderNo: string, token: string) =>

@@ -71,7 +71,7 @@ class LandingController extends Controller
         ]);
     }
 
-    public function order(Request $request, string $slug, OrderService $orders): JsonResponse
+    public function order(Request $request, string $slug, OrderService $orders, \App\Services\Order\OrderPlacement $placement): JsonResponse
     {
         $page = $this->find($request, $slug);
         abort_unless($page->status === LandingPage::PUBLISHED, 404); // প্রিভিউ থেকে আসল অর্ডার নয়
@@ -86,7 +86,7 @@ class LandingController extends Controller
                 'address' => $data['address'],
                 'delivery_zone_id' => $data['delivery_zone_id'],
                 'note' => trim(($p['package'] ? 'Package: '.$p['package']['label'].'. ' : '').($data['note'] ?? '')) ?: null,
-                'payment_method' => 'cod',
+                'payment_method' => ($data['payment_method'] ?? 'cod') === 'bkash' && $placement->bkashEnabled() ? 'bkash' : 'cod',
                 'items' => $p['items'],
             ], Order::SOURCE_LANDING, [
                 'landing_page_id' => $page->id,
@@ -95,6 +95,8 @@ class LandingController extends Controller
                 'ip' => $request->ip(),
                 'user_agent' => $request->userAgent(),
                 'locale' => $page->locale,
+                'require_advance' => $page->require_advance,
+                'bkash_enabled' => $placement->bkashEnabled(),
             ] + array_intersect_key($data, array_flip(['utm_source', 'utm_medium', 'utm_campaign', 'fbclid'])));
         } catch (CheckoutException $e) {
             throw ValidationException::withMessages([$e->field => $e->getMessage()]);
@@ -104,7 +106,7 @@ class LandingController extends Controller
             'order_no' => $order->order_no,
             'token' => $order->publicToken(),
             'total' => (float) $order->total,
-        ], 201);
+        ] + $placement->afterPlaced($order), 201);
     }
 
     private function orderRules(bool $full): array
@@ -122,6 +124,7 @@ class LandingController extends Controller
                 'phone' => ['required', 'string', 'max:20'],
                 'address' => ['required', 'string', 'min:8', 'max:500'],
                 'note' => ['nullable', 'string', 'max:300'],
+                'payment_method' => ['nullable', 'in:cod,bkash'],
                 'website' => ['nullable', 'max:0'],
                 'utm_source' => ['nullable', 'string', 'max:100'],
                 'utm_medium' => ['nullable', 'string', 'max:100'],

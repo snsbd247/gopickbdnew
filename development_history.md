@@ -9,10 +9,10 @@
 
 | বিষয় | অবস্থা |
 |---|---|
-| বর্তমান ফেজ | **ফেজ ৪ সম্পন্ন** (2026-12-01)। পরের কাজ ফেজ ৫ (বিকাশ PGW + WhatsApp/SMS)। |
+| বর্তমান ফেজ | **ফেজ ৫ সম্পন্ন** (2026-12-01)। পরের কাজ ফেজ ৬ (কুরিয়ার ও ফ্রড চেক)। |
 | কোড | `backend/` (Laravel 12.74 + Filament 3.3), `frontend/` (React 19 + Vite 8 + Tailwind 4) |
-| টেস্ট | ব্যাকএন্ড: ৭৩টা টেস্ট পাস (328 assertions)। ফ্রন্টএন্ড: `tsc` ঠিক আছে, build সফল, ব্রাউজারে পুরো অর্ডার প্রক্রিয়া (e2e) চালিয়ে দেখা হয়েছে। |
-| পরবর্তী ধাপ | **ফেজ ৫:** বিকাশ Tokenized PGW (credential অ্যাডমিন থেকে), WhatsApp Cloud API + BulkSMSBD/GreenWeb (প্রধান→ব্যাকআপ), মেসেজ টেমপ্লেট, notification_logs, queue+cron |
+| টেস্ট | ব্যাকএন্ড: ৮৫টা টেস্ট পাস (395 assertions)। ফ্রন্টএন্ড: `tsc` ঠিক আছে, build সফল, ব্রাউজারে পুরো অর্ডার প্রক্রিয়া (e2e) চালিয়ে দেখা হয়েছে। |
+| পরবর্তী ধাপ | **ফেজ ৬:** Pathao (ডিফল্ট, লোকেশন সিঙ্ক) + Steadfast, বাটনে চাপলে পোস্ট (single/bulk), স্ট্যাটাস সিঙ্ক, ট্র্যাকিং মেসেজ, FraudCheckService (অফিসিয়াল API + নিজস্ব হিস্ট্রি), <৫০% → on_hold + অগ্রিম, COD রিকনসিলিয়েশন |
 | ব্লকার | নেই। ডেপ্লয়ের আগে (ফেজ ৮) cPanel-এর PHP 8.2+, `intl`, SSH আর Composer যাচাই করতে হবে। |
 
 ### লোকালে চালানো
@@ -25,7 +25,7 @@
 - [x] ২. কার্ট, চেকআউট ও অর্ডার ম্যানেজমেন্ট (2026-12-01)
 - [x] ৩. ল্যান্ডিং পেজ সিস্টেম (2026-12-01)
 - [x] ৪. কাস্টমার অ্যাকাউন্ট, ম্যানুয়াল অর্ডার ও ট্র্যাকিং (2026-12-01)
-- [ ] ৫. পেমেন্ট (বিকাশ PGW) ও নোটিফিকেশন (WhatsApp/SMS)
+- [x] ৫. পেমেন্ট (বিকাশ PGW) ও নোটিফিকেশন (WhatsApp/SMS) (2026-12-01)
 - [ ] ৬. কুরিয়ার ও ফ্রড চেক
 - [ ] ৭. মার্কেটিং, রিপোর্ট ও SEO
 - [ ] ৮. টেস্টিং, সিকিউরিটি ও লাইভ ডেপ্লয়
@@ -33,6 +33,66 @@
 ---
 
 ## লগ
+
+### 2026-12-01 — ফেজ ৫ সম্পন্ন: বিকাশ পেমেন্ট ও WhatsApp/SMS মেসেজ
+**গুরুত্বপূর্ণ সিদ্ধান্ত**
+- **Credential:** বিকাশ, SMS আর WhatsApp-এর সব credential অ্যাডমিনের **Settings → Payment & messaging** পেজ থেকে দেয়া যায় (শুধু Super Admin)। এগুলো encrypted থাকে আর ফর্মে আবার দেখায় না।
+- **⚠️ আসল সার্ভিসে টেস্ট হয়নি:** মালিকের API key এখনো পাওয়া যায়নি, তাই বিকাশ, BulkSMSBD, GreenWeb বা Meta-র আসল সার্ভারে কিছু পাঠানো হয়নি। সব পথ `Http::fake` দিয়ে টেস্ট করা হয়েছে। লাইভে যাওয়ার আগে **বিকাশ sandbox আর প্রতিটা প্রোভাইডারের লেটেস্ট ডকুমেন্টেশন দেখে এন্ডপয়েন্ট আর রেসপন্স যাচাই করতে হবে** (ফেজ ৮-এর চেকলিস্ট)।
+- **SMS key না থাকলে:** কোনো SMS গেটওয়ে সেট না থাকলে SMS শুধু লগে লেখা হয় (provider=`log`), ফলে ভুল করে আসল SMS যায় না।
+- **"Paid" হওয়ার শর্ত:** বিকাশে সার্ভার থেকে execute করা, আর না হলে query করা, তারপর **পরিমাণ মেলানো** আর trxID থাকা। একই callback দুবার এলে টাকা আবার যোগ হয় না।
+- **কনফার্মেশন মেসেজের সময়:** বিকাশ অর্ডারে পেমেন্ট সফল হওয়ার **পরে** যায়। COD-এ সাথে সাথে।
+- **ডেলিভারি চার্জ অগ্রিম:** প্রোডাক্ট বা ল্যান্ডিং পেজে `require_advance` চালু থাকলে আর বিকাশ চালু থাকলে, COD অর্ডারে ডেলিভারি চার্জ বিকাশে নেয়া হয় (`payments.purpose=delivery_charge`)। `cod_amount` থেকে সেটা বাদ যায়। বিকাশ বন্ধ থাকলে এই নিয়ম প্রযোজ্য হয় না।
+- **টাকা না দেয়া অর্ডার:** পুরো বিকাশ পেমেন্টের অর্ডারে ২ ঘণ্টায় টাকা না এলে নিজে থেকে বাতিল হয় (`orders:cancel-unpaid`), আর স্টক ফেরত যায়। COD-এ অগ্রিম বাকি থাকলে বাতিল হয় না, স্টাফ কল করে সিদ্ধান্ত নেবে।
+- **মেসেজের ভাষা:** অর্ডারের ভাষা (`orders.locale`) অনুযায়ী। ওয়েবসাইটে ইংরেজিতে অর্ডার করলে ইংরেজি মেসেজ, ল্যান্ডিং পেজ বা ম্যানুয়াল অর্ডারে বাংলা। টেমপ্লেট অ্যাডমিন থেকে বদলানো যায়।
+- **শেয়ার্ড হোস্টিংয়ের queue:** `routes/console.php`-এ scheduler প্রতি মিনিটে `queue:work --stop-when-empty` চালায়। cPanel-এ একটাই cron লাগবে।
+
+**ব্যাকএন্ড**
+- **মাইগ্রেশন:** payments, notification_logs, message_templates; orders.requires_advance
+- **সার্ভিস:**
+  - `BkashClient` (grant, create, execute, query, refund; টোকেন ৫০ মিনিট ক্যাশ)
+  - `BkashPaymentService` (dueFor, start, handleCallback, refund)
+  - `OrderPlacement`: অর্ডারের পর পেমেন্ট শুরু করে, অথবা মেসেজ পাঠায়।
+  - `SmsManager`: BulkSMSBD → GreenWeb, অথবা শুধু লগ।
+  - `WhatsAppClient`: Cloud API template। error code 131026 মানে নম্বরে WhatsApp নেই।
+  - `NotificationService`:
+    - WhatsApp-এ পাঠানো যায়নি → SMS
+    - "sent"-এর পর ১০ মিনিটে "delivered" আসেনি → SMS (`CheckWhatsAppDelivery` job)
+    - নম্বরে WhatsApp আছে কিনা মনে রাখা হয়
+- **Jobs:** `SendOrderNotification` (৩ বার চেষ্টা, afterCommit), `CheckWhatsAppDelivery`।
+- **রাউট:**
+  - `GET /payments/bkash/callback` (web): ভাষা বা ল্যান্ডিং অনুযায়ী সঠিক থ্যাংক-ইউ পেজে পাঠায়।
+  - `POST /api/orders/{no}/pay?t=`: আবার পেমেন্ট।
+  - `GET|POST /api/webhooks/whatsapp`: verify token আর X-Hub-Signature-256 যাচাই।
+- **মেসেজ পাঠানোর ঘটনা:** order_placed, confirmed, shipped, delivered, cancelled। কোনটায় যাবে তা সেটিংস থেকে চালু বা বন্ধ করা যায় (cancelled ডিফল্টে বন্ধ)।
+- **Filament:**
+  - Payment & messaging সেটিংস
+  - Message templates (SMS লেখা আর WhatsApp টেমপ্লেটের নাম ও প্যারামিটারের ক্রম)
+  - Message log
+  - অর্ডার লিস্টে পেমেন্টের অবস্থা আর "advance due"
+  - অর্ডারের পাতায় বিকাশ পেমেন্টের সেকশন আর Refund (শুধু Super Admin)
+- **Seeder:** MessageTemplateSeeder (৫টা ঘটনা × SMS/WhatsApp × bn/en)
+- **টেস্ট (মোট ৮৫টা পাস):**
+  - PaymentAndNotificationTest (১১টা)
+  - সেটিংস পেজের অ্যাক্সেস টেস্ট
+
+**ফ্রন্টএন্ড**
+- **চেকআউট আর ল্যান্ডিং ফর্ম:**
+  - বিকাশ অপশন অ্যাডমিন চালু করলেই সক্রিয় হয়।
+  - অগ্রিম চার্জ লাগলে নোট দেখায়।
+  - `payment_url` এলে কাস্টমার বিকাশের পেজে চলে যায়।
+- **`PaymentStatus` কম্পোনেন্ট:** দুটো থ্যাংক-ইউ পেজেই সফল, ব্যর্থ বা বাতিল ব্যানার, কত টাকা দেয়া হয়েছে আর COD-এ কত বাকি, আর "বিকাশে ৳x পেমেন্ট করুন" বাটন।
+
+**যাচাই**
+- **ব্রাউজার:** COD চেকআউট আগের মতোই চলছে। queue চালানোর পর order_placed মেসেজ (provider log) তৈরি হয়েছে, ট্র্যাকিং লিংকসহ।
+- **অ্যাডমিন:** "Payment & messaging" পেজ ঠিকমতো দেখা গেছে।
+
+**মালিকের করণীয় (লাইভের আগে)**
+1. **বিকাশ:** sandbox credential দিয়ে "Payment & messaging" পেজে key বসিয়ে sandbox-এ টেস্ট পেমেন্ট, তারপর live।
+2. **SMS:** BulkSMSBD বা GreenWeb-এর API key দিয়ে প্রধান আর ব্যাকআপ বাছাই।
+3. **WhatsApp:**
+   - Meta Business-এ ৫টা টেমপ্লেট অনুমোদন করানো (নাম: order_placed, order_confirmed, order_shipped, order_delivered, order_cancelled)।
+   - Phone number ID আর token বসানো।
+   - Webhook URL Meta-তে সেট করা।
 
 ### 2026-12-01 — ফেজ ৪ সম্পন্ন: কাস্টমার অ্যাকাউন্ট, ম্যানুয়াল অর্ডার ও ট্র্যাকিং
 **গুরুত্বপূর্ণ সিদ্ধান্ত / পাওয়া বাগ**
