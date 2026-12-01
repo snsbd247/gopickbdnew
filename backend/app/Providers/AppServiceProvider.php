@@ -25,5 +25,7 @@ class AppServiceProvider extends ServiceProvider
             Limit::perHour(20)->by('co-h:'.$r->ip()),
         ]);
         RateLimiter::for('quote', fn (Request $r) => Limit::perMinute(60)->by($r->ip()));
+        RateLimiter::for('visit', fn (Request $r) => Limit::perMinute(10)->by($r->ip()));
+        RateLimiter::for('incomplete', fn (Request $r) => Limit::perMinute(10)->by($r->ip()));
     }
 }

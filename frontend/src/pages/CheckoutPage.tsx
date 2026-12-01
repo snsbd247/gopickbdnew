@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { IconPhone, IconShield, IconWhatsApp } from '../components/Icons'
@@ -53,6 +53,26 @@ export default function CheckoutPage() {
     const zones = config.data?.zones ?? []
     if (zoneId === null && zones.length === 1) setZoneId(zones[0].id)
   }, [config.data, zoneId])
+
+  // নম্বর লিখে চলে গেলে ইনকমপ্লিট অর্ডার (স্টাফ ফোন করবে)
+  const draftKey = useRef('')
+  useEffect(() => {
+    if (!phoneNorm || cart.items.length === 0) return
+    const key = [phoneNorm, info.name, info.address, cart.count].join('|')
+    if (key === draftKey.current) return
+    const id = window.setTimeout(() => {
+      draftKey.current = key
+      void api
+        .incomplete({
+          phone: phoneNorm,
+          name: info.name || undefined,
+          address: info.address || undefined,
+          items: cart.items.map((i) => ({ product_id: i.productId, variant_id: i.variantId, qty: i.qty, name: i.name })),
+        })
+        .catch(() => undefined)
+    }, 2000)
+    return () => window.clearTimeout(id)
+  }, [phoneNorm, info.name, info.address, cart.items, cart.count])
 
   // তথ্য মনে রাখা (পরের অর্ডারে আবার লিখতে হবে না)
   useEffect(() => {

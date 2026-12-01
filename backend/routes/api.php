@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\Storefront\CatalogController;
 use App\Http\Controllers\Api\Storefront\CheckoutController;
+use App\Http\Controllers\Api\Storefront\LandingController;
 use App\Http\Controllers\Api\Storefront\NewsletterController;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
@@ -25,4 +26,11 @@ Route::middleware([SetLocale::class, 'throttle:api'])->group(function () {
     Route::post('cart/quote', [CheckoutController::class, 'quote'])->middleware('throttle:quote');
     Route::post('checkout', [CheckoutController::class, 'store'])->middleware('throttle:checkout');
     Route::get('orders/{orderNo}/summary', [CheckoutController::class, 'summary']);
+
+    // ল্যান্ডিং পেজ (ফেজ ৩) — স্টোরের প্রোডাক্ট API থেকে আলাদা
+    Route::get('landing/{slug}', [LandingController::class, 'show']);
+    Route::post('landing/{slug}/visit', [LandingController::class, 'visit'])->middleware('throttle:visit');
+    Route::post('landing/{slug}/quote', [LandingController::class, 'quote'])->middleware('throttle:quote');
+    Route::post('landing/{slug}/order', [LandingController::class, 'order'])->middleware('throttle:checkout');
+    Route::post('incomplete-order', [LandingController::class, 'incomplete'])->middleware('throttle:incomplete');
 });

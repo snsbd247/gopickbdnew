@@ -148,6 +148,7 @@ class DemoCatalogSeeder extends Seeder
         }
 
         $this->demoDeliveryZones();
+        $this->demoLandingPage($img);
 
         foreach ([
             ['about-us', 'About Us', 'আমাদের সম্পর্কে'],
@@ -171,6 +172,45 @@ class DemoCatalogSeeder extends Seeder
             \App\Models\DeliveryZone::where('area_type', $type)->update(['charge' => $charge, 'free_above' => 3000, 'is_active' => true]);
         }
         \App\Models\Coupon::updateOrCreate(['code' => 'WELCOME10'], ['type' => 'percent', 'value' => 10, 'max_discount' => 300, 'min_order' => 1000, 'is_active' => true]);
+    }
+
+    /** নকশী কাঁথার বাংলা ল্যান্ডিং পেজ (ডেমো) */
+    private function demoLandingPage(callable $img): void
+    {
+        $product = Product::where('slug', 'hand-stitched-nakshi-kantha')->firstOrFail();
+
+        \App\Models\LandingPage::updateOrCreate(['slug' => 'nokshi-katha-offer'], [
+            'product_id' => $product->id,
+            'title' => 'Nakshi kantha winter offer',
+            'locale' => 'bn',
+            'status' => \App\Models\LandingPage::PUBLISHED,
+            'theme' => ['primary' => '#8F2252', 'accent' => '#C50F52'],
+            'countdown_ends_at' => now()->addDays(3),
+            'packages' => [
+                ['label' => '১টি নকশী কাঁথা', 'note' => 'সিঙ্গেল', 'qty' => 1, 'price' => 2950, 'free_delivery' => false],
+                ['label' => '২টি নকশী কাঁথা (কম্বো)', 'note' => 'ফ্রি ডেলিভারি · সবচেয়ে জনপ্রিয়', 'qty' => 2, 'price' => 5600, 'free_delivery' => true],
+            ],
+            'seo_title' => 'হাতে সেলাই করা খাঁটি নকশী কাঁথা — বিশেষ অফার',
+            'seo_description' => 'গ্রামের কারিগরদের হাতে সেলাই করা খাঁটি নকশী কাঁথা। ক্যাশ অন ডেলিভারিতে সারা দেশে।',
+            'sections' => [
+                ['type' => 'hero', 'data' => [
+                    'badge' => 'সীমিত সময়ের অফার', 'kicker' => 'হাতের সেলাইয়ে',
+                    'heading' => 'খাঁটি নকশী কাঁথা',
+                    'subheading' => 'শীতের আরাম আর দেশীয় ঐতিহ্য — একসাথে। পণ্য হাতে পেয়ে টাকা দিন।',
+                    'image' => $img('n5.jpg', 'landing'), 'button_text' => 'অর্ডার করতে চাই',
+                ]],
+                ['type' => 'features', 'data' => ['title' => 'কেন আমাদের কাঁথা?', 'items' => [
+                    '১০০% হাতে সেলাই, খাঁটি সুতি কাপড়', 'ধোয়ার পরও রং নষ্ট হয় না', 'প্রতিটি কাঁথার নকশা ইউনিক', 'পণ্য হাতে পেয়ে টাকা দিন',
+                ]]],
+                ['type' => 'gallery', 'data' => ['title' => 'কাছ থেকে দেখুন', 'images' => [$img('cat3.jpg', 'landing'), $img('promo1.jpg', 'landing')]]],
+                ['type' => 'countdown', 'data' => ['title' => 'অফার শেষ হতে বাকি', 'ends_at' => now()->addDays(3)->toDateTimeString()]],
+                ['type' => 'order_form', 'data' => ['title' => 'অর্ডার করতে নিচের ফর্মটি পূরণ করুন', 'button_text' => 'অর্ডার কনফার্ম করুন']],
+                ['type' => 'faq', 'data' => ['title' => 'সাধারণ প্রশ্ন', 'items' => [
+                    ['q' => 'ডেলিভারি পেতে কত দিন লাগবে?', 'a' => 'ঢাকার ভিতরে ১–২ দিন, ঢাকার বাইরে ২–৪ দিন।'],
+                    ['q' => 'প্রোডাক্ট পছন্দ না হলে কী করব?', 'a' => 'ডেলিভারির সময় চেক করে নিন। সমস্যা থাকলে সাথে সাথে এক্সচেঞ্জ।'],
+                ]]],
+            ],
+        ]);
     }
 
     private function copyImage(string $file, string $dir): string

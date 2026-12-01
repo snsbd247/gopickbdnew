@@ -4,6 +4,7 @@ namespace App\Services\Order;
 
 use App\Models\BlockedEntry;
 use App\Models\Customer;
+use App\Models\IncompleteOrder;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariant;
@@ -42,7 +43,10 @@ class OrderService
         }
 
         return OrderNumberGenerator::retryOnDuplicate(function () use ($data, $source, $meta, $phone) {
-            $quote = $this->calculator->quote($data['items'], $data['delivery_zone_id'] ?? null, $data['coupon'] ?? null, $phone, lock: true);
+            $quote = $this->calculator->quote(
+                $data['items'], $data['delivery_zone_id'] ?? null, $data['coupon'] ?? null, $phone, lock: true,
+                overrides: $meta['price_overrides'] ?? [], freeDelivery: (bool) ($meta['free_delivery'] ?? false),
+            );
 
             if (! $quote['zone']) {
                 throw new CheckoutException('delivery_zone_id', __('checkout.choose_zone'));
@@ -133,6 +137,8 @@ class OrderService
                 'changed_by' => $meta['created_by'] ?? null,
                 'source' => isset($meta['created_by']) ? 'admin' : 'customer',
             ]);
+
+            IncompleteOrder::markConverted($order);
 
             return $order->load('items');
         });

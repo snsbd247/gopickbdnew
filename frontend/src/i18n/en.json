@@ -174,5 +174,31 @@
     "total": "Total payable (Cash on Delivery)",
     "shop_more": "Continue Shopping",
     "not_found": "Order not found."
+  },
+  "landing": {
+    "offer_ends": "Offer ends in",
+    "days": "d",
+    "hours": "h",
+    "minutes": "m",
+    "seconds": "s",
+    "order_now": "Order Now",
+    "choose_package": "Choose a package",
+    "choose_option": "Choose option",
+    "quantity": "Quantity",
+    "order_title": "Fill in the form to order",
+    "confirm": "Confirm Order",
+    "after_order": "You will get a confirmation on WhatsApp or SMS after ordering.",
+    "product": "Product",
+    "delivery": "Delivery charge",
+    "free": "Free",
+    "total": "Total",
+    "call_us": "Have a question? Call us",
+    "thanks_title": "Thank you! Your order is confirmed.",
+    "thanks_msg": "We will call you shortly to confirm the delivery.",
+    "back": "Back to offer",
+    "not_found": "This offer is no longer available.",
+    "visit_shop": "Visit our shop",
+    "per_piece": "per piece",
+    "out_of_stock": "Sorry, this product is out of stock now."
   }
 }

@@ -160,6 +160,55 @@ export interface OrderSummary {
   created_at: string
 }
 
+export interface LandingSection {
+  type: 'hero' | 'gallery' | 'video' | 'features' | 'reviews' | 'countdown' | 'faq' | 'rich_text' | 'order_form' | 'cta'
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  data: Record<string, any>
+}
+
+export interface LandingPackage {
+  label: string
+  note: string | null
+  qty: number
+  price: number
+  free_delivery: boolean
+}
+
+export interface LandingData {
+  id: number
+  slug: string
+  locale: Lang
+  title: string
+  theme: { primary: string; accent: string }
+  countdown_ends_at: string | null
+  pixel_id: string | null
+  free_delivery: boolean
+  require_advance: boolean
+  sections: LandingSection[]
+  packages: LandingPackage[]
+  product: {
+    id: number
+    name: string
+    image: string | null
+    images: string[]
+    regular_price: number
+    unit_price: number
+    in_stock: boolean
+    has_variants: boolean
+    variants: { id: number; label: string; in_stock: boolean }[]
+  }
+  zones: { id: number; name: string; charge: number; free_above: number | null }[]
+}
+
+export interface LandingQuote {
+  qty: number
+  subtotal: number
+  delivery_charge: number
+  total: number
+  free_delivery: boolean
+  errors: Record<string, string>
+}
+
 export interface ProductPageData {
   data: ProductDetail
   related: ProductCard[]

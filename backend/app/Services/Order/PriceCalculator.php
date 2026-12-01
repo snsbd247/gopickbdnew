@@ -20,8 +20,12 @@ class PriceCalculator
     /**
      * @param  array<int, array{product_id:int, variant_id?:int|null, qty:int}>  $items
      * @param  bool  $lock  চেকআউটের transaction-এর ভেতরে true (স্টক row lock)
+     * @param  array<string, array{unit_price:float, line_total?:float}>  $overrides
+     *         সার্ভার-সাইড দাম (ল্যান্ডিং পেজের অফার/প্যাকেজ), key "{product_id}-{variant_id|0}"।
+     *         কখনো ক্লায়েন্টের ইনপুট থেকে আসবে না।
+     * @param  bool  $freeDelivery  ল্যান্ডিং পেজের ফ্রি ডেলিভারি অফার
      */
-    public function quote(array $items, ?int $zoneId, ?string $couponCode = null, ?string $phone = null, bool $lock = false): array
+    public function quote(array $items, ?int $zoneId, ?string $couponCode = null, ?string $phone = null, bool $lock = false, array $overrides = [], bool $freeDelivery = false): array
     {
         $items = $this->mergeDuplicates($items);
         $productIds = array_unique(array_column($items, 'product_id'));
@@ -70,6 +74,11 @@ class PriceCalculator
             $stock = $variant ? (int) $variant->stock : (int) $product->stock;
             $unit = $variant ? $variant->effectivePrice() : $product->effectivePrice();
             $lineTotal = round($unit * $qty, 2);
+            $ov = $overrides[$product->id.'-'.($variant?->id ?? 0)] ?? null;
+            if ($ov) {
+                $unit = (float) $ov['unit_price'];
+                $lineTotal = round((float) ($ov['line_total'] ?? $unit * $qty), 2);
+            }
 
             if ($stock < $qty) {
                 $errors["items.$k"] = $stock > 0
@@ -98,7 +107,7 @@ class PriceCalculator
         $subtotal = round($subtotal, 2);
 
         $zone = $zoneId ? DeliveryZone::active()->find($zoneId) : null;
-        $delivery = $zone ? $zone->chargeFor($subtotal) : 0.0;
+        $delivery = $zone && ! $freeDelivery ? $zone->chargeFor($subtotal) : 0.0;
 
         [$coupon, $discount, $couponMessage] = $this->applyCoupon($couponCode, $subtotal, $phone);
         if ($couponCode && ! $coupon) {

@@ -84,13 +84,14 @@ class OrderResource extends Resource
     {
         return $table
             ->defaultSort('created_at', 'desc')
-            ->modifyQueryUsing(fn (Builder $query) => $query->withCount('items'))
+            ->modifyQueryUsing(fn (Builder $query) => $query->withCount('items')->with('landingPage:id,slug'))
             ->columns([
                 Tables\Columns\TextColumn::make('order_no')->label('Order')->searchable()->copyable()->weight('bold')
                     ->description(fn (Order $r) => $r->created_at?->format('d M, h:i A')),
                 Tables\Columns\TextColumn::make('source')->badge()
                     ->formatStateUsing(fn ($state) => OrderBadges::sourceLabel($state))
-                    ->color(fn ($state) => OrderBadges::sourceColor($state)),
+                    ->color(fn ($state) => OrderBadges::sourceColor($state))
+                    ->description(fn (Order $r) => $r->landingPage ? '/lp/'.$r->landingPage->slug : null),
                 Tables\Columns\TextColumn::make('name')->label('Customer')->searchable(['name', 'phone'])
                     ->description(fn (Order $r) => $r->phone),
                 Tables\Columns\TextColumn::make('items_count')->label('Items')->alignCenter(),
@@ -107,6 +108,8 @@ class OrderResource extends Resource
             ->filters([
                 Tables\Filters\SelectFilter::make('source')->multiple()->options(Order::SOURCES),
                 Tables\Filters\SelectFilter::make('status')->multiple()->options(Order::STATUSES),
+                Tables\Filters\SelectFilter::make('landing_page_id')->label('Landing page')
+                    ->relationship('landingPage', 'slug')->searchable()->preload(),
                 Tables\Filters\SelectFilter::make('payment_method')->options(['cod' => 'COD', 'bkash' => 'bKash']),
                 Tables\Filters\TernaryFilter::make('is_duplicate_suspect')->label('Duplicate suspect'),
                 Tables\Filters\Filter::make('created_at')->form([
@@ -144,6 +147,9 @@ class OrderResource extends Resource
                     Infolists\Components\TextEntry::make('source')->badge()
                         ->formatStateUsing(fn ($state) => OrderBadges::sourceLabel($state))
                         ->color(fn ($state) => OrderBadges::sourceColor($state)),
+                    Infolists\Components\TextEntry::make('landingPage.slug')->label('Landing page')
+                        ->prefix('/lp/')->visible(fn (Order $r) => $r->landing_page_id !== null)
+                        ->url(fn (Order $r) => $r->landingPage ? url('/lp/'.$r->landingPage->slug) : null, true),
                     Infolists\Components\TextEntry::make('payment_method')->formatStateUsing(fn ($state) => strtoupper($state))
                         ->suffix(fn (Order $r) => ' · '.$r->payment_status),
                     Infolists\Components\TextEntry::make('created_at')->dateTime('d M Y, h:i A'),

@@ -3,6 +3,8 @@ import type {
   Category,
   CheckoutConfig,
   HomeData,
+  LandingData,
+  LandingQuote,
   Lang,
   OrderSummary,
   Paginated,
@@ -93,6 +95,15 @@ export const api = {
     request<Quote>('cart/quote', lang, post({ items, delivery_zone_id: zoneId ?? null, coupon: coupon || null, phone: phone || null })),
   checkout: (lang: Lang, input: CheckoutInput) =>
     request<{ order_no: string; token: string; total: number }>('checkout', lang, post(input)),
+  landing: (slug: string, preview?: string | null) =>
+    request<{ data: LandingData }>(`landing/${encodeURIComponent(slug)}${preview ? `?preview=${encodeURIComponent(preview)}` : ''}`, 'bn'),
+  landingVisit: (slug: string) => request<{ ok: boolean }>(`landing/${encodeURIComponent(slug)}/visit`, 'bn', post({})),
+  landingQuote: (slug: string, body: { package?: number | null; qty?: number; variant_id?: number | null; delivery_zone_id?: number | null }) =>
+    request<LandingQuote>(`landing/${encodeURIComponent(slug)}/quote`, 'bn', post(body)),
+  landingOrder: (slug: string, body: Record<string, unknown>) =>
+    request<{ order_no: string; token: string; total: number }>(`landing/${encodeURIComponent(slug)}/order`, 'bn', post(body)),
+  incomplete: (body: { phone: string; name?: string; address?: string; items?: { product_id: number; variant_id: number | null; qty: number; name?: string }[]; landing_slug?: string }) =>
+    request<{ ok: boolean }>('incomplete-order', 'en', post({ ...body, website: '' })),
   orderSummary: (lang: Lang, orderNo: string, token: string) =>
     request<{ data: OrderSummary }>(`orders/${encodeURIComponent(orderNo)}/summary?t=${encodeURIComponent(token)}`, lang),
 }

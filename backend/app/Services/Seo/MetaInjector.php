@@ -56,6 +56,18 @@ class MetaInjector
                 $meta['description'] = $c->seo_description ?: $meta['description'];
                 $meta['image'] = $c->image ? Storage::disk('public')->url($c->image) : $meta['image'];
             }
+        } elseif (preg_match('#^/lp/([A-Za-z0-9\-_]+)(?:/thank-you)?$#', $path, $m)) {
+            // ল্যান্ডিং পেজ: নিজের ভাষা, নিজের শেয়ার ছবি/শিরোনাম
+            $lp = \App\Models\LandingPage::where('slug', $m[1])->with('product.mainImage')->first();
+            if ($lp && $lp->status === \App\Models\LandingPage::PUBLISHED) {
+                $meta['lang'] = $lp->locale;
+                app()->setLocale($lp->locale);
+                $meta['title'] = $lp->seo_title ?: ($lp->product?->name ?: $lp->title);
+                $meta['description'] = $lp->seo_description ?: $meta['description'];
+                $img = $lp->og_image ?: $lp->product?->mainImage?->path;
+                $meta['image'] = $img ? Storage::disk('public')->url($img) : $meta['image'];
+                $meta['type'] = 'product';
+            }
         } elseif (preg_match('#^/page/([A-Za-z0-9\-_]+)$#', $path, $m)) {
             $pg = Page::where('slug', $m[1])->where('is_active', true)->first();
             if ($pg) {

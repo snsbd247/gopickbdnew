@@ -97,6 +97,11 @@ class Order extends Model
         return $this->hasMany(OrderStatusHistory::class)->latest('id');
     }
 
+    public function landingPage(): BelongsTo
+    {
+        return $this->belongsTo(LandingPage::class)->withTrashed();
+    }
+
     public function deliveryZone(): BelongsTo
     {
         return $this->belongsTo(DeliveryZone::class);

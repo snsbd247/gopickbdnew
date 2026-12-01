@@ -12,6 +12,9 @@ const StaticPage = lazy(() => import('./pages/StaticPage'))
 const CartPage = lazy(() => import('./pages/CartPage'))
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage'))
 const ThankYouPage = lazy(() => import('./pages/ThankYouPage'))
+// ল্যান্ডিং পেজ — স্টোর layout-এর বাইরে, সম্পূর্ণ আলাদা
+const LandingPage = lazy(() => import('./pages/LandingPage'))
+const LandingThankYou = lazy(() => import('./pages/LandingThankYou'))
 
 const wrap = (el: React.ReactNode) => <Suspense fallback={<Loading className="py-40" />}>{el}</Suspense>
 
@@ -33,5 +36,12 @@ function storeRoutes(prefix: string) {
 }
 
 export default function App() {
-  return <Routes>{[storeRoutes('/bn'), storeRoutes('')]}</Routes>
+  return (
+    <Routes>
+      <Route path="/lp/:slug" element={wrap(<LandingPage />)} />
+      <Route path="/lp/:slug/thank-you" element={wrap(<LandingThankYou />)} />
+      {storeRoutes('/bn')}
+      {storeRoutes('')}
+    </Routes>
+  )
 }
