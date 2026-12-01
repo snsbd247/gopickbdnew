@@ -300,3 +300,148 @@
 .nr-link-card small { display: block; color: var(--nr-muted); font-size: .88rem; margin-top: .15rem; }
 
 /* ডার্ক মোডে সাইডবার একই থাকে; কার্ড হালকা রাখতে অ্যাডমিন লাইট মোডে চলে */
+
+
+/* =================== Order Details (UI.md §৩.খ, design/Order Details Page UI.png) =================== */
+.nr-od .fi-header { align-items: flex-end; }
+.fi-page.nr-od > section { padding-top: 0 !important; padding-bottom: 1.25rem !important; gap: 1.1rem !important; }
+.nr-od .nr-card-head { flex-wrap: nowrap; }
+.nr-od .nr-card-head .nr-od-h { white-space: nowrap; }
+.nr-od .nr-card-head .nr-pill { font-size: .8rem; white-space: nowrap; }
+.nr-od .fi-header-heading { font-size: 1.6rem !important; font-weight: 700 !important; color: var(--nr-text); }
+.nr-od .fi-breadcrumbs { font-size: .92rem; }
+.nr-od .fi-header .fi-btn { border-radius: .55rem !important; min-height: 2.6rem; padding-inline: 1rem !important; font-weight: 500 !important; }
+.nr-od .fi-header .fi-btn.fi-color-gray { background: #fff !important; box-shadow: 0 0 0 1px #E6D9DF !important; color: #2A2026 !important; }
+.nr-od .fi-header .fi-btn:not(.fi-color-gray) { background: #8C1747 !important; }
+
+.nr-od-grid { display: grid; grid-template-columns: minmax(0, 2.05fr) minmax(0, 1fr); gap: 1.4rem; align-items: start; }
+@media (max-width: 1100px) { .nr-od-grid { grid-template-columns: 1fr; } }
+.nr-od-main, .nr-od-side { display: flex; flex-direction: column; gap: 1.1rem; min-width: 0; }
+.nr-od-two { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; }
+@media (max-width: 760px) { .nr-od-two { grid-template-columns: 1fr; } }
+.nr-od-h { display: flex; align-items: center; gap: .55rem; font-size: 1.12rem !important; font-weight: 700 !important; color: var(--nr-text); margin: 0; }
+.nr-od-h svg { width: 1.45rem; height: 1.45rem; color: var(--nr-primary); }
+.nr-od .nr-card { padding: 1rem 1.15rem; }
+
+/* অর্ডার কার্ড */
+.nr-od-head { display: flex; align-items: center; gap: 1.4rem; background: #FDEFF3; border: 1px solid #F8DCE6; border-radius: .9rem; padding: 1rem 1.3rem; flex-wrap: wrap; }
+.nr-od-headicon { width: 4rem; height: 4rem; border-radius: .9rem; background: #FBD8E3; color: #C2185B; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.nr-od-headicon svg { width: 2.2rem; height: 2.2rem; }
+.nr-od-id { display: flex; flex-direction: column; gap: .2rem; align-items: flex-start; }
+.nr-od-cap { font-size: .9rem; color: #2A2026; font-weight: 500; }
+.nr-od-no { display: inline-flex; align-items: center; gap: .45rem; font-size: 1.4rem; font-weight: 700; color: #1A1318; }
+.nr-od-no button svg { width: 1.2rem; height: 1.2rem; color: #2A2026; }
+.nr-pill-violet { background: #ECE7FC; color: #4B33B8; }
+.nr-od-sep { width: 1px; align-self: stretch; background: #F0D6E0; margin: .2rem 0; }
+.nr-od-date { display: flex; gap: .8rem; align-items: flex-start; }
+.nr-od-date > svg { width: 1.7rem; height: 1.7rem; color: var(--nr-primary); margin-top: .1rem; }
+.nr-od-date div { display: flex; flex-direction: column; gap: .15rem; }
+.nr-od-date strong { font-size: 1.05rem; font-weight: 500; color: #1A1318; }
+.nr-od-time { color: var(--nr-muted); font-size: .95rem; }
+.nr-od-status { display: flex; flex-direction: column; gap: .4rem; margin-left: auto; align-items: center; }
+.nr-od-statussel select {
+    appearance: none; border: 1px solid #D8E6F7; border-radius: .55rem; font-weight: 600; font-size: 1rem; cursor: pointer;
+    padding: .5rem 2.6rem .5rem 1rem; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%232468B5'%3E%3Cpath d='M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4z'/%3E%3C/svg%3E") no-repeat right .7rem center / 1.15rem;
+}
+.nr-od-statussel.nr-tone-blue select { color: #2468B5; background-color: #E6F0FC; box-shadow: inset 0 0 0 1px #fff; }
+.nr-od-statussel.nr-tone-green select { color: #1B8A49; background-color: #E2F5EA; }
+.nr-od-statussel.nr-tone-red select { color: #C62832; background-color: #FDE5E7; }
+.nr-od-statussel.nr-tone-amber select { color: #A86A00; background-color: #FFF2D9; }
+.nr-od-statussel.nr-tone-blue, .nr-od-statussel.nr-tone-green, .nr-od-statussel.nr-tone-red, .nr-od-statussel.nr-tone-amber { background: transparent; }
+
+/* স্টেপার */
+.nr-od-steps { display: flex; justify-content: space-between; padding: 1.1rem .6rem .9rem !important; }
+.nr-step { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: .3rem; text-align: center; }
+.nr-step-line { position: absolute; top: 1.15rem; left: calc(50% + 1.25rem); right: calc(-50% + 1.25rem); height: 2px; background: #DDD3D8; }
+.nr-step-line.on { background: #A3134D; }
+.nr-step-line.half { background: linear-gradient(90deg, #A3134D 50%, #DDD3D8 50%); }
+.nr-step-dot { width: 2.3rem; height: 2.3rem; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: #fff; border: 1.5px solid #CFC4CA; color: #6B5E66; position: relative; z-index: 1; }
+.nr-step-dot svg { width: 1.15rem; height: 1.15rem; }
+.nr-step-dot.green { background: #22A35A; border-color: #22A35A; color: #fff; }
+.nr-step-dot.maroon { background: #A3134D; border-color: #A3134D; color: #fff; }
+.nr-step-dot.red { background: #D9363E; border-color: #D9363E; color: #fff; }
+.nr-step-label { font-size: .95rem; color: #3A2E35; }
+.nr-step.is-done .nr-step-label { font-weight: 500; color: #1A1318; }
+.nr-step.is-done:not(.is-first) .nr-step-label { color: #A3134D; }
+.nr-step.is-first .nr-step-label { color: #1A1318; }
+.nr-step-at { font-size: .86rem; color: #4E4248; }
+.nr-step:not(.is-first).is-done .nr-step-at { color: #A3134D; }
+
+/* কাস্টমার / ঠিকানা */
+.nr-od-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .55rem; }
+.nr-od-list li { display: flex; align-items: center; gap: .7rem; font-size: 1rem; color: #1F1720; }
+.nr-od-list li > svg { width: 1.25rem; height: 1.25rem; color: #8C1747; flex: none; }
+.nr-od-btn { display: inline-flex; align-items: center; justify-content: center; width: 2.4rem; height: 2rem; border-radius: .5rem; }
+.nr-od-btn svg { width: 1.2rem; height: 1.2rem; }
+.nr-od-btn.wa { background: #DFF5E6; color: #1B8A49; }
+.nr-od-btn.call { background: #FDE3EA; color: #C2185B; }
+.nr-od-addr { margin: 0 0 .6rem 2rem; font-size: 1rem; line-height: 1.5; color: #1F1720; white-space: pre-line; }
+
+/* আইটেম */
+.nr-od-items td { white-space: normal; }
+.nr-od-items th.c, .nr-od-items td.c { text-align: center; }
+.nr-od-prod { display: flex; align-items: center; gap: 1.2rem; }
+.nr-od-prod img { width: 4.6rem; height: 3.9rem; object-fit: cover; border-radius: .45rem; flex: none; background: #FBEFF3; }
+.nr-od-prod strong { display: block; font-size: 1rem; font-weight: 600; color: #1A1318; }
+.nr-od-prod .sub i { font-style: normal; color: #CDBEC6; margin: 0 .35rem; }
+.nr-od-qty { display: inline-block; min-width: 2.2rem; padding: .25rem .6rem; border: 1px solid #E6D9DF; border-radius: .4rem; font-weight: 500; }
+.nr-od-totals { margin: 0 0 0 auto; width: 100%; display: flex; flex-direction: column; }
+.nr-od-totals div { display: flex; justify-content: space-between; padding: .45rem .9rem; border-bottom: 1px solid #F1E7EC; font-size: .98rem; }
+.nr-od-totals b { font-weight: 500; }
+.nr-od-totals .grand { background: #FBE3EB; border-radius: .55rem; border: 0; margin-top: .45rem; padding: .7rem .9rem; font-size: 1.12rem; font-weight: 700; }
+.nr-od-totals .grand b { font-weight: 700; font-size: 1.2rem; }
+.nr-od-note { background: #F7F3F5; border-radius: .5rem; padding: .55rem .8rem; margin: 0; font-size: .95rem; }
+.nr-od-note.admin { margin-top: .5rem; background: #FFF7E6; }
+.nr-od-bottom { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 2.6rem; align-items: end; margin-top: .4rem; }
+@media (max-width: 760px) { .nr-od-bottom { grid-template-columns: 1fr; } }
+.nr-od-notes { border: 1px solid var(--nr-card-border); border-radius: .8rem; padding: .85rem 1rem; box-shadow: 0 1px 2px rgba(70, 20, 40, .04); align-self: end; margin: 0 0 -.15rem -.15rem; }
+.nr-od-notes .nr-od-h { margin: 0 0 .55rem; }
+
+/* ডান: summary */
+.nr-od-dl { margin: 0; display: flex; flex-direction: column; }
+.nr-od-dl > div { display: grid; grid-template-columns: 10.5rem 1fr; align-items: center; padding: .55rem 0; border-bottom: 1px solid #F1E7EC; }
+.nr-od-dl > div:last-child { border-bottom: 0; }
+.nr-od-dl dt { color: #1F1720; font-size: .98rem; }
+.nr-od-dl dd { margin: 0; }
+.nr-od-link { color: #2468B5; font-weight: 500; display: inline-flex; align-items: center; gap: .35rem; }
+.nr-od-link svg { width: 1rem; height: 1rem; }
+
+/* ডান: actions */
+.nr-od-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.nr-od-actions > * { display: flex; align-items: center; gap: .55rem; border-radius: .55rem; padding: .68rem .75rem; font-size: .88rem; font-weight: 500; text-align: left; white-space: nowrap; transition: filter .1s; }
+.nr-od-actions > *:hover { filter: brightness(.97); }
+.nr-od-actions > *:disabled { opacity: .5; cursor: not-allowed; }
+.nr-od-actions svg { width: 1.35rem; height: 1.35rem; flex: none; }
+.nr-od-actions .a-green { background: #E3F5EA; color: #1F1720; } .nr-od-actions .a-green svg { color: #1B8A49; }
+.nr-od-actions .a-violet { background: #ECE7FC; color: #3D2A9E; } .nr-od-actions .a-violet svg { color: #4B33B8; }
+.nr-od-actions .a-pink { background: #FDE7EC; color: #1F1720; } .nr-od-actions .a-pink svg { color: #C2185B; }
+.nr-od-actions .a-wa { background: #E6F1FC; color: #1F4E8C; } .nr-od-actions .a-wa svg { color: #1B8A49; }
+.nr-od-actions .a-blue { background: #E6F1FC; color: #1F4E8C; } .nr-od-actions .a-blue svg { color: #2468B5; }
+.nr-od-actions .a-red { background: #FDE7E9; color: #C62832; } .nr-od-actions .a-red svg { color: #D9363E; }
+
+/* টাইমলাইন */
+.nr-od-tl { list-style: none; margin: 0; padding: 0 0 0 .4rem; }
+.nr-od-tl li { position: relative; display: flex; gap: 1.4rem; padding-bottom: 1.15rem; }
+.nr-od-tl li:last-child { padding-bottom: 0; }
+.nr-od-tl li::before { content: ''; position: absolute; left: .78rem; top: 1.7rem; bottom: 0; width: 2px; background: #E2D6DC; }
+.nr-od-tl li:last-child::before { display: none; }
+.nr-od-tl .dot { width: 1.6rem; height: 1.6rem; border-radius: 999px; border: 1.5px solid #B9AAB2; background: #fff; display: inline-flex; align-items: center; justify-content: center; flex: none; position: relative; z-index: 1; }
+.nr-od-tl li.done .dot { background: #A3134D; border-color: #A3134D; color: #fff; }
+.nr-od-tl li.done.first .dot { background: #22A35A; border-color: #22A35A; }
+.nr-od-tl li.done.bad .dot { background: #D9363E; border-color: #D9363E; }
+.nr-od-tl li.done::before { background: #A3134D; }
+.nr-od-tl .dot svg { width: .95rem; height: .95rem; }
+.nr-od-tl b { display: block; font-weight: 500; color: #1F1720; }
+.nr-od-tl span { font-size: .88rem; color: #6B5E66; }
+.nr-od-tl em { display: block; font-size: .85rem; color: #6B5E66; font-style: normal; }
+.nr-od-tl .muted { font-weight: 400; color: #3A2E35; }
+
+/* নিচের অতিরিক্ত কার্ড */
+.nr-od-extra { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; margin-top: .2rem; }
+@media (max-width: 1100px) { .nr-od-extra { grid-template-columns: 1fr; } }
+.nr-od-mini { margin: 0 0 .45rem; font-size: .92rem; }
+
+/* টপবারের ☰ (Order Details) */
+.nr-topbar-menu { display: inline-flex; align-items: center; justify-content: center; width: 2.4rem; height: 2.4rem; border-radius: .5rem; color: #2A2026; }
+.nr-topbar-menu svg { width: 1.7rem; height: 1.7rem; }
+.nr-topbar-menu:hover { background: #F7EEF2; }

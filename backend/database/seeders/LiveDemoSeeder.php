@@ -609,6 +609,7 @@ class LiveDemoSeeder extends Seeder
                 'customer_id' => $c->id, 'user_id' => $c->user_id, 'source' => $source, 'landing_page_id' => $lp?->id,
                 'created_by' => $manual ? $actor->id : null, 'assigned_to' => mt_rand(1, 100) <= 50 ? $actor->id : null,
                 'name' => $c->name, 'phone' => $c->phone, 'email' => $c->email, 'address' => $address,
+                ...self::addressParts($areaType, $address),
                 'delivery_zone_id' => $zone->id, 'area_type' => $areaType,
                 'subtotal' => $subtotal, 'delivery_charge' => $delivery, 'discount' => $discount, 'total' => $total,
                 'advance_paid' => $paid ? $total : 0, 'cod_amount' => $paid ? 0 : $total,
@@ -681,6 +682,17 @@ class LiveDemoSeeder extends Seeder
             $byDayOrders[] = $order->id;
         }
         DemoRecord::tag(Order::whereIn('id', $byDayOrders)->get(['id']));
+    }
+
+    /** ডেমো ঠিকানা থেকে District / Upazila / Area (Order Details-এ দেখায়) */
+    public static function addressParts(string $areaType, string $address): array
+    {
+        $parts = array_map('trim', explode(',', $address));
+        $district = end($parts);
+        $area = $parts[count($parts) - 2] ?? null;
+        $upazila = $areaType === 'inside_dhaka' ? trim(preg_replace('/\s*(sector\s*)?\d+$/i', '', (string) $area)) : $district.' Sadar';
+
+        return ['district' => $district, 'upazila' => $upazila ?: null, 'area' => $area];
     }
 
     private function incomplete(array $products, array $landings): void

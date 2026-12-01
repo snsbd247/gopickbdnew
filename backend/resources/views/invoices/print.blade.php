@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>Invoice {{ $orders->count() === 1 ? $orders->first()->order_no : '('.$orders->count().')' }}</title>
+    <title>{{ $slip ? 'Packing slip' : 'Invoice' }} {{ $orders->count() === 1 ? $orders->first()->order_no : '('.$orders->count().')' }}</title>
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
         * { box-sizing: border-box; }
@@ -42,7 +42,7 @@
                 <div class="muted">{{ $site['phone'] }} @if($site['email']) · {{ $site['email'] }} @endif</div>
             </div>
             <div style="text-align:right">
-                <h1>INVOICE</h1>
+                <h1>{{ $slip ? 'PACKING SLIP' : 'INVOICE' }}</h1>
                 <div><strong>{{ $o->order_no }}</strong></div>
                 <div class="muted">{{ $o->created_at->format('d M Y, h:i A') }}</div>
             </div>
@@ -53,6 +53,7 @@
                 <b>Deliver to</b>
                 <strong>{{ $o->name }}</strong> · {{ $o->phone }}<br>
                 {{ $o->address }}<br>
+                @if($o->area || $o->upazila || $o->district)<span>{{ collect([$o->area, $o->upazila, $o->district])->filter()->implode(', ') }}</span><br>@endif
                 <span class="muted">{{ $o->deliveryZone?->getTranslation('name', 'en') }}</span>
             </div>
             <div class="box">
@@ -64,21 +65,22 @@
         </div>
 
         <table>
-            <thead><tr><th>#</th><th>Product</th><th class="r">Price</th><th class="r">Qty</th><th class="r">Total</th></tr></thead>
+            <thead><tr><th>#</th><th>Product</th>@unless($slip)<th class="r">Price</th>@endunless<th class="r">Qty</th>@unless($slip)<th class="r">Total</th>@endunless</tr></thead>
             <tbody>
             @foreach ($o->items as $i => $item)
                 <tr>
                     <td>{{ $i + 1 }}</td>
                     <td>{{ $item->product_name }}@if($item->variant_label) <span class="muted">({{ $item->variant_label }})</span>@endif
                         @if($item->sku)<div class="muted" style="font-size:11px">SKU: {{ $item->sku }}</div>@endif</td>
-                    <td class="r">৳{{ number_format((float) $item->unit_price) }}</td>
+                    @unless($slip)<td class="r">৳{{ number_format((float) $item->unit_price) }}</td>@endunless
                     <td class="r">{{ $item->qty }}</td>
-                    <td class="r">৳{{ number_format((float) $item->line_total) }}</td>
+                    @unless($slip)<td class="r">৳{{ number_format((float) $item->line_total) }}</td>@endunless
                 </tr>
             @endforeach
             </tbody>
         </table>
 
+        @unless($slip)
         <table class="totals">
             <tr><td>Subtotal</td><td class="r">৳{{ number_format((float) $o->subtotal) }}</td></tr>
             @if((float) $o->discount > 0)<tr><td>Discount @if($o->coupon_code)({{ $o->coupon_code }})@endif</td><td class="r">−৳{{ number_format((float) $o->discount) }}</td></tr>@endif
@@ -87,6 +89,7 @@
             <tr class="grand"><td>Total</td><td class="r">৳{{ number_format((float) $o->total) }}</td></tr>
         </table>
 
+        @endunless
         <div class="cod">Collect on delivery: ৳{{ number_format((float) $o->cod_amount) }}</div>
         <div class="foot muted">{{ $site['tagline'] }} — Thank you for shopping with {{ $site['name'] }}!</div>
     </section>

@@ -3,43 +3,191 @@
 namespace App\Filament\Resources\OrderResource\Pages;
 
 use App\Filament\Resources\OrderResource;
-use App\Filament\Support\ChangeStatusAction;
+use App\Filament\Support\CourierActions;
+use App\Filament\Support\LogCallAction;
+use App\Jobs\SendCustomSms;
 use App\Models\Order;
+use App\Services\Order\OrderStatusService;
 use Filament\Actions;
+use Filament\Forms;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
+use Filament\Support\Enums\IconPosition;
+use InvalidArgumentException;
+use Throwable;
 
+/** Order Details — মালিকের স্যাম্পল (design/Order Details Page UI.png, UI.md §৩.খ) */
 class ViewOrder extends ViewRecord
 {
     protected static string $resource = OrderResource::class;
+    protected static string $view = 'filament.resources.order-resource.pages.view-order';
+
+    /** স্বাভাবিক ধাপ (স্টেপার আর "Mark as …") */
+    public const FLOW = [Order::PENDING, Order::CONFIRMED, Order::PROCESSING, Order::SHIPPED, Order::DELIVERED];
+
+    public function getHeading(): string
+    {
+        return 'Order Details';
+    }
+
+    public function getBreadcrumb(): string
+    {
+        return 'Order Details';
+    }
+
+    public function getBreadcrumbs(): array
+    {
+        return [OrderResource::getUrl() => 'Orders', 'Order Details'];
+    }
+
+    protected function applyStatus(string $to, ?string $note = null): void
+    {
+        try {
+            app(OrderStatusService::class)->change($this->record, $to, $note, auth()->user());
+            $this->record->refresh();
+            Notification::make()->title($this->record->order_no.' → '.Order::STATUSES[$to])->success()->send();
+        } catch (InvalidArgumentException $e) {
+            Notification::make()->title($e->getMessage())->danger()->send();
+        }
+    }
+
+    /** পরের স্বাভাবিক ধাপ (Pending → Confirmed → Processing → Shipped → Delivered) */
+    public function nextStatus(): ?string
+    {
+        $allowed = $this->record->allowedNextStatuses();
+        $i = array_search($this->record->status, self::FLOW, true);
+        if ($this->record->status === Order::ON_HOLD) {
+            return in_array(Order::CONFIRMED, $allowed, true) ? Order::CONFIRMED : null;
+        }
+        if ($i === false || ! isset(self::FLOW[$i + 1])) {
+            return null;
+        }
+        $next = self::FLOW[$i + 1];
+
+        return in_array($next, $allowed, true) ? $next : null;
+    }
 
     protected function getHeaderActions(): array
     {
+        $statusActions = collect(Order::STATUSES)->map(fn ($label, $status) => Actions\Action::make('status_'.$status)
+            ->label($label)
+            ->visible(fn () => in_array($status, $this->record->allowedNextStatuses(), true))
+            ->requiresConfirmation()
+            ->modalHeading('Change status to '.$label.'?')
+            ->form([Forms\Components\Textarea::make('note')->rows(2)->maxLength(500)])
+            ->action(fn (array $data) => $this->applyStatus($status, $data['note'] ?? null)))->values()->all();
+
         return [
-            \App\Filament\Support\LogCallAction::page(),
-            \App\Filament\Support\CourierActions::sendPage(),
-            \App\Filament\Support\CourierActions::fraudPage(),
-            ChangeStatusAction::page(),
-            Actions\Action::make('invoice')->icon('heroicon-o-printer')->color('gray')
-                ->url(fn (Order $record) => route('admin.invoices', ['ids' => $record->id]))->openUrlInNewTab(),
-            Actions\Action::make('refund')->label('Refund bKash')->icon('heroicon-o-receipt-refund')->color('danger')
-                ->visible(fn (Order $record) => auth()->user()?->isSuperAdmin() && $record->payments()->where('status', 'completed')->exists())
-                ->requiresConfirmation()
-                ->form([
-                    \Filament\Forms\Components\Select::make('payment_id')->label('Payment')->required()
-                        ->options(fn (Order $record) => $record->payments()->where('status', 'completed')->get()
-                            ->mapWithKeys(fn ($p) => [$p->id => '৳'.number_format((float) $p->amount).' · '.$p->trx_id])),
-                    \Filament\Forms\Components\TextInput::make('reason')->required()->maxLength(200),
-                ])
-                ->action(function (Order $record, array $data) {
-                    try {
-                        app(\App\Services\Payment\BkashPaymentService::class)->refund($record->payments()->findOrFail($data['payment_id']), $data['reason'], auth()->id());
-                        \Filament\Notifications\Notification::make()->title('Refunded')->success()->send();
-                    } catch (\Throwable $e) {
-                        \Filament\Notifications\Notification::make()->title($e->getMessage())->danger()->send();
-                    }
-                }),
-            Actions\EditAction::make()
-                ->visible(fn (Order $record) => in_array($record->status, OrderResource::EDITABLE_STATUSES, true)),
+            Actions\Action::make('printInvoice')->label('Print Invoice')->icon('heroicon-o-printer')->color('gray')
+                ->url(fn () => route('admin.invoices', ['ids' => $this->record->id]))->openUrlInNewTab(),
+            Actions\Action::make('printSlip')->label('Print Packing Slip')->icon('heroicon-o-cube')->color('gray')
+                ->url(fn () => route('admin.invoices', ['ids' => $this->record->id, 'slip' => 1]))->openUrlInNewTab(),
+            Actions\EditAction::make()->label('Edit Order')->icon('heroicon-o-pencil')->color('gray')
+                ->visible(fn () => in_array($this->record->status, OrderResource::EDITABLE_STATUSES, true)),
+            Actions\ActionGroup::make($statusActions)
+                ->label('Update Status')->button()->color('primary')
+                ->icon('heroicon-m-chevron-down')->iconPosition(IconPosition::After)
+                ->visible(fn () => $this->record->allowedNextStatuses() !== []),
         ];
+    }
+
+    // ---- পেজের ভেতরের বাটনগুলোর অ্যাকশন (blade থেকে mountAction) ----
+
+    /** অর্ডার কার্ডের স্ট্যাটাস সিলেক্ট: mountAction('setStatus', { status }) */
+    public function setStatusAction(): Actions\Action
+    {
+        return Actions\Action::make('setStatus')
+            ->requiresConfirmation()
+            ->modalHeading(fn (array $arguments) => 'Change status to '.(Order::STATUSES[$arguments['status'] ?? ''] ?? '?').'?')
+            ->form([Forms\Components\Textarea::make('note')->rows(2)->maxLength(500)])
+            ->action(fn (array $arguments, array $data) => $this->applyStatus((string) ($arguments['status'] ?? ''), $data['note'] ?? null));
+    }
+
+    public function markNextAction(): Actions\Action
+    {
+        return Actions\Action::make('markNext')
+            ->requiresConfirmation()
+            ->modalHeading(fn () => 'Mark as '.(Order::STATUSES[$this->nextStatus() ?? ''] ?? '').'?')
+            ->disabled(fn () => $this->nextStatus() === null)
+            ->action(fn () => $this->nextStatus() && $this->applyStatus($this->nextStatus()));
+    }
+
+    public function cancelOrderAction(): Actions\Action
+    {
+        return Actions\Action::make('cancelOrder')->color('danger')
+            ->requiresConfirmation()->modalHeading('Cancel this order?')
+            ->modalDescription('স্টক ফেরত যাবে। কাস্টমারকে বাতিলের মেসেজ যাবে (সেটিংসে চালু থাকলে)।')
+            ->form([Forms\Components\Textarea::make('note')->label('Reason')->required()->rows(2)->maxLength(500)])
+            ->action(fn (array $data) => $this->applyStatus(Order::CANCELLED, $data['note']));
+    }
+
+    public function addNoteAction(): Actions\Action
+    {
+        return Actions\Action::make('addNote')->modalHeading('Add note (staff only)')
+            ->form([Forms\Components\Textarea::make('note')->required()->rows(3)->maxLength(1000)])
+            ->action(function (array $data) {
+                $line = now()->format('d M, h:i A').' · '.(auth()->user()?->name ?? 'Staff').': '.trim($data['note']);
+                $this->record->update(['admin_note' => trim(($this->record->admin_note ? $this->record->admin_note."\n" : '').$line)]);
+                Notification::make()->title('Note added')->success()->send();
+            });
+    }
+
+    public function sendSmsAction(): Actions\Action
+    {
+        return Actions\Action::make('sendSms')->modalHeading(fn () => 'Send SMS to '.$this->record->phone)
+            ->modalSubmitActionLabel('Send')
+            ->form([Forms\Components\Textarea::make('message')->required()->rows(4)->maxLength(480)
+                ->default(fn () => 'প্রিয় '.$this->record->name.', আপনার অর্ডার '.$this->record->order_no.' — ')])
+            ->action(function (array $data) {
+                if ($this->record->isDemo()) {
+                    Notification::make()->title('Demo order — SMS is not sent to demo customers.')->warning()->send();
+
+                    return;
+                }
+                SendCustomSms::dispatch($this->record->id, $data['message']);
+                Notification::make()->title('SMS queued')->body('কয়েক সেকেন্ডের মধ্যে যাবে — Message log-এ দেখা যাবে।')->success()->send();
+            });
+    }
+
+    /** আগের "Change status" অ্যাকশন (ফর্মে স্ট্যাটাস বাছাই) — পুরনো লিংক/টেস্টের জন্য */
+    public function changeStatusAction(): Actions\Action
+    {
+        return \App\Filament\Support\ChangeStatusAction::page();
+    }
+
+    public function sendCourierAction(): Actions\Action
+    {
+        return CourierActions::sendPage();
+    }
+
+    public function logCallAction(): Actions\Action
+    {
+        return LogCallAction::page();
+    }
+
+    public function fraudCheckAction(): Actions\Action
+    {
+        return CourierActions::fraudPage();
+    }
+
+    public function refundAction(): Actions\Action
+    {
+        return Actions\Action::make('refund')->label('Refund bKash')->color('danger')
+            ->visible(fn () => auth()->user()?->isSuperAdmin() && $this->record->payments()->where('status', 'completed')->exists())
+            ->requiresConfirmation()
+            ->form([
+                Forms\Components\Select::make('payment_id')->label('Payment')->required()
+                    ->options(fn () => $this->record->payments()->where('status', 'completed')->get()
+                        ->mapWithKeys(fn ($p) => [$p->id => '৳'.number_format((float) $p->amount).' · '.$p->trx_id])),
+                Forms\Components\TextInput::make('reason')->required()->maxLength(200),
+            ])
+            ->action(function (array $data) {
+                try {
+                    app(\App\Services\Payment\BkashPaymentService::class)->refund($this->record->payments()->findOrFail($data['payment_id']), $data['reason'], auth()->id());
+                    Notification::make()->title('Refunded')->success()->send();
+                } catch (Throwable $e) {
+                    Notification::make()->title($e->getMessage())->danger()->send();
+                }
+            });
     }
 }

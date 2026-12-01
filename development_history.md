@@ -34,6 +34,13 @@
 
 ## লগ
 
+### 2026-12-02 — অ্যাডমিন Order Details (মালিকের স্যাম্পল, UI.md §৩.খ)
+- কাস্টম ViewOrder পেজ: হেডারে Print Invoice, **Print Packing Slip** (নতুন, দাম ছাড়া), Edit Order, Update Status ড্রপডাউন; গোলাপি অর্ডার কার্ড (কপি বাটন, সোর্স পিল, স্ট্যাটাস সিলেক্ট), ৬ ধাপের স্টেপার, কাস্টমার (WhatsApp/কল, Returning/New), ঠিকানা (District/Upazila/Area), আইটেম + মোট (Grand Total বক্স) আর Remarks পাশাপাশি, Order Summary, Actions (Mark as পরের ধাপ, Create Shipment, Add Note, Send WhatsApp, Send SMS, Cancel), Order Timeline; নিচে Fraud/কনফার্মেশন কল/বিকাশ কার্ড।
+- টপবারে এই পেজে ☰ (স্যাম্পল অনুযায়ী)।
+- **মাইগ্রেশন:** `add_address_parts_to_orders` — orders.district, upazila, area (Edit Order আর ম্যানুয়াল অর্ডার ফর্মে); ডেমো অর্ডারে ঠিকানা থেকে পূরণ।
+- **নতুন job:** `SendCustomSms` (স্টাফের লেখা SMS, queue-তে, Message log-এ; ডেমো অর্ডারে যায় না)।
+- টেস্ট: `OrderDetailsPageTest` (৫) — মোট ১২৫টা পাস।
+
 ### 2026-12-02 — ডেমো ডাটা + অ্যাডমিন ড্যাশবোর্ড v3 (মালিকের স্যাম্পল) + Purchase/Expenses/Visitors
 **মালিকের অনুরোধ:** পুরো সাইটে ডেমো (৫০+ ক্যাটাগরি, প্রতিটায় ২০–৩০ প্রোডাক্ট, ১০০+ অর্ডার, ১০০+ কাস্টমার), অ্যাডমিন লগইন মালিকের দেয়া তথ্যে; ড্যাশবোর্ড স্যাম্পলের সাথে ১০০% মিল; Abandoned Carts আর Visitors।
 

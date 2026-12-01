@@ -96,6 +96,11 @@ class CreateOrder extends CreateRecord
                         ->helperText(fn (Get $get) => $this->customerHint($get('phone'))),
                     Forms\Components\TextInput::make('name')->required()->maxLength(120),
                     Forms\Components\Textarea::make('address')->required()->rows(2)->minLength(8)->columnSpanFull(),
+                    Forms\Components\Grid::make(3)->columnSpanFull()->schema([
+                        Forms\Components\TextInput::make('district')->maxLength(80),
+                        Forms\Components\TextInput::make('upazila')->label('Upazila / Thana')->maxLength(80),
+                        Forms\Components\TextInput::make('area')->maxLength(120),
+                    ]),
                     Forms\Components\Select::make('delivery_zone_id')->label('Delivery area')->required()->live()
                         ->options(fn () => DeliveryZone::active()->get()->mapWithKeys(fn ($z) => [$z->id => $z->name.' — ৳'.number_format((float) $z->charge)])),
                 ]),
@@ -188,8 +193,10 @@ class CreateOrder extends CreateRecord
             throw new Halt;
         }
 
-        if (! empty($data['admin_note'])) {
-            $order->update(['admin_note' => $data['admin_note']]);
+        $extra = array_filter(['admin_note' => $data['admin_note'] ?? null, 'district' => $data['district'] ?? null,
+            'upazila' => $data['upazila'] ?? null, 'area' => $data['area'] ?? null]);
+        if ($extra) {
+            $order->update($extra);
         }
         if ($this->incompleteId) {
             IncompleteOrder::whereKey($this->incompleteId)->update(['status' => IncompleteOrder::CONVERTED, 'converted_order_id' => $order->id, 'contacted_by' => auth()->id()]);

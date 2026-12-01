@@ -31,6 +31,7 @@ class InvoiceController extends Controller
 
         return response()->view('invoices.print', [
             'orders' => $orders,
+            'slip' => $request->boolean('slip'),
             'site' => [
                 'name' => $settings->get('general.site_name', 'NokshiRong'),
                 'phone' => $settings->get('general.phone'),

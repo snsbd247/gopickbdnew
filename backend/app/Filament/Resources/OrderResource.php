@@ -64,6 +64,11 @@ class OrderResource extends Resource
                     ->relationship('deliveryZone', 'area_type')
                     ->getOptionLabelFromRecordUsing(fn (\App\Models\DeliveryZone $record) => $record->name.' (৳'.number_format((float) $record->charge).')'),
                 Forms\Components\Textarea::make('address')->required()->rows(2)->columnSpanFull(),
+                Forms\Components\Grid::make(3)->columnSpanFull()->schema([
+                    Forms\Components\TextInput::make('district')->maxLength(80)->placeholder('ঢাকা'),
+                    Forms\Components\TextInput::make('upazila')->label('Upazila / Thana')->maxLength(80)->placeholder('মিরপুর'),
+                    Forms\Components\TextInput::make('area')->maxLength(120)->placeholder('মিরপুর-১১'),
+                ]),
             ]),
             Forms\Components\Section::make('Charges')->columns(3)
                 ->description('মোট টাকা নিজে থেকে আবার হিসাব হবে: subtotal − discount + delivery')

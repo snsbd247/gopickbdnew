@@ -115,6 +115,10 @@ class AdminNavigation
                 $scopes[] = $class::getResource();
             }
         }
+        // Order Details স্যাম্পল: টপবারে শিরোনামের বদলে ☰
+        if (in_array(Resources\OrderResource\Pages\ViewOrder::class, $scopes, true)) {
+            return [null, 'heroicon-o-bars-3'];
+        }
         foreach ($scopes as $scope) {
             if (is_subclass_of($scope, \Filament\Resources\Resource::class)) {
                 return [$scope::getNavigationLabel() ?: $scope::getPluralModelLabel(), $scope::getNavigationIcon() ?: 'heroicon-o-squares-2x2'];
