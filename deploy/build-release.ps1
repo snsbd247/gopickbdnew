@@ -21,7 +21,7 @@ Pop-Location
 Write-Host '2/4 Copying backend...'
 New-Item -ItemType Directory -Force $stage | Out-Null
 robocopy (Join-Path $root 'backend') (Join-Path $stage 'backend') /E /NFL /NDL /NJH /NJS /NP `
-    /XD vendor node_modules tests .phpunit.cache `
+    /XD (Join-Path $root 'backend\vendor') node_modules (Join-Path $root 'backend\tests') .phpunit.cache `
         (Join-Path $root 'backend\storage\logs') `
         (Join-Path $root 'backend\storage\app\backups') `
         (Join-Path $root 'backend\storage\app\private') `
