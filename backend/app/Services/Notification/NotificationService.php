@@ -108,7 +108,7 @@ class NotificationService
 
     public function variables(Order $order): array
     {
-        $shipment = method_exists($order, 'latestShipment') ? $order->latestShipment : null;
+        $shipment = $order->latestShipment;
 
         return [
             'name' => $order->name,

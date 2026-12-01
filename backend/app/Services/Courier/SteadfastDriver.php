@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Services\Courier;
+
+use App\Models\CourierLog;
+use App\Models\Order;
+use App\Models\Shipment;
+use App\Services\Settings\SettingsRepository;
+use Illuminate\Support\Facades\Http;
+use RuntimeException;
+
+/**
+ * Steadfast Courier API (Api-Key + Secret-Key হেডার)।
+ * ⚠️ লাইভের আগে Steadfast মার্চেন্ট প্যানেলের অফিসিয়াল API ডকুমেন্টেশন দেখে base URL/ফিল্ড যাচাই করতে হবে।
+ */
+class SteadfastDriver implements CourierDriver
+{
+    public const BASE = 'https://portal.packzy.com/api/v1';
+
+    public function __construct(private SettingsRepository $settings) {}
+
+    public function configured(): bool
+    {
+        return (bool) ($this->settings->get('courier.steadfast.api_key') && $this->settings->get('courier.steadfast.secret_key'));
+    }
+
+    private function http()
+    {
+        return Http::acceptJson()->timeout(25)->withHeaders([
+            'Api-Key' => $this->settings->get('courier.steadfast.api_key'),
+            'Secret-Key' => $this->settings->get('courier.steadfast.secret_key'),
+        ]);
+    }
+
+    public function create(Order $order, array $opts): array
+    {
+        $body = [
+            'invoice' => $order->order_no,
+            'recipient_name' => $order->name,
+            'recipient_phone' => $order->phone,
+            'recipient_address' => mb_substr($order->address, 0, 250),
+            'cod_amount' => (float) $order->cod_amount,
+            'note' => $opts['note'] ?? $order->customer_note,
+        ];
+        $res = $this->http()->post(self::BASE.'/create_order', $body);
+        CourierLog::record('steadfast', 'create', $body, $res, $order->id);
+
+        $c = $res->json('consignment');
+        if (! $res->successful() || ! $c || empty($c['consignment_id'])) {
+            $msg = $res->json('message') ?? ($res->json('errors') ? json_encode($res->json('errors')) : 'HTTP '.$res->status());
+            throw new RuntimeException('Steadfast: '.$msg);
+        }
+
+        return [
+            'consignment_id' => (string) $c['consignment_id'],
+            'tracking_code' => $c['tracking_code'] ?? null,
+            'tracking_url' => ! empty($c['tracking_code']) ? 'https://steadfast.com.bd/t/'.$c['tracking_code'] : null,
+            'status' => $c['status'] ?? 'in_review',
+            'delivery_fee' => null,
+        ];
+    }
+
+    public function status(Shipment $shipment): ?string
+    {
+        $res = $this->http()->get(self::BASE.'/status_by_cid/'.$shipment->consignment_id);
+        CourierLog::record('steadfast', 'status', ['cid' => $shipment->consignment_id], $res, $shipment->order_id, $shipment->id);
+
+        return $res->successful() ? $res->json('delivery_status') : null;
+    }
+
+    public function mapStatus(string $raw): ?string
+    {
+        return match (strtolower($raw)) {
+            'delivered' => Order::DELIVERED,
+            'partial_delivered' => Order::PARTIAL_DELIVERED,
+            'cancelled' => Order::RETURNED, // পাঠানোর পর কুরিয়ার বাতিল = ফেরত
+            default => null,
+        };
+    }
+}

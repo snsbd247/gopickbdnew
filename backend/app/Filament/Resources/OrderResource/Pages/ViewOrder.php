@@ -16,6 +16,8 @@ class ViewOrder extends ViewRecord
     {
         return [
             \App\Filament\Support\LogCallAction::page(),
+            \App\Filament\Support\CourierActions::sendPage(),
+            \App\Filament\Support\CourierActions::fraudPage(),
             ChangeStatusAction::page(),
             Actions\Action::make('invoice')->icon('heroicon-o-printer')->color('gray')
                 ->url(fn (Order $record) => route('admin.invoices', ['ids' => $record->id]))->openUrlInNewTab(),

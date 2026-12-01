@@ -9,10 +9,10 @@
 
 | বিষয় | অবস্থা |
 |---|---|
-| বর্তমান ফেজ | **ফেজ ৫ সম্পন্ন** (2026-12-01)। পরের কাজ ফেজ ৬ (কুরিয়ার ও ফ্রড চেক)। |
+| বর্তমান ফেজ | **ফেজ ৬ সম্পন্ন** (2026-12-01)। পরের কাজ ফেজ ৭ (মার্কেটিং, রিপোর্ট ও SEO)। |
 | কোড | `backend/` (Laravel 12.74 + Filament 3.3), `frontend/` (React 19 + Vite 8 + Tailwind 4) |
-| টেস্ট | ব্যাকএন্ড: ৮৫টা টেস্ট পাস (395 assertions)। ফ্রন্টএন্ড: `tsc` ঠিক আছে, build সফল, ব্রাউজারে পুরো অর্ডার প্রক্রিয়া (e2e) চালিয়ে দেখা হয়েছে। |
-| পরবর্তী ধাপ | **ফেজ ৬:** Pathao (ডিফল্ট, লোকেশন সিঙ্ক) + Steadfast, বাটনে চাপলে পোস্ট (single/bulk), স্ট্যাটাস সিঙ্ক, ট্র্যাকিং মেসেজ, FraudCheckService (অফিসিয়াল API + নিজস্ব হিস্ট্রি), <৫০% → on_hold + অগ্রিম, COD রিকনসিলিয়েশন |
+| টেস্ট | ব্যাকএন্ড: ৯৫টা টেস্ট পাস (441 assertions)। ফ্রন্টএন্ড: `tsc` ঠিক আছে, build সফল, ব্রাউজারে পুরো অর্ডার প্রক্রিয়া (e2e) চালিয়ে দেখা হয়েছে। |
+| পরবর্তী ধাপ | **ফেজ ৭:** Meta Pixel + CAPI, GTM/GA4, রিপোর্ট (বিক্রি, সোর্স, ল্যান্ডিং পেজ, কুরিয়ার), CSV export, sitemap, Product schema, ক্যাটালগ ফিড |
 | ব্লকার | নেই। ডেপ্লয়ের আগে (ফেজ ৮) cPanel-এর PHP 8.2+, `intl`, SSH আর Composer যাচাই করতে হবে। |
 
 ### লোকালে চালানো
@@ -26,13 +26,34 @@
 - [x] ৩. ল্যান্ডিং পেজ সিস্টেম (2026-12-01)
 - [x] ৪. কাস্টমার অ্যাকাউন্ট, ম্যানুয়াল অর্ডার ও ট্র্যাকিং (2026-12-01)
 - [x] ৫. পেমেন্ট (বিকাশ PGW) ও নোটিফিকেশন (WhatsApp/SMS) (2026-12-01)
-- [ ] ৬. কুরিয়ার ও ফ্রড চেক
+- [x] ৬. কুরিয়ার ও ফ্রড চেক (2026-12-01)
 - [ ] ৭. মার্কেটিং, রিপোর্ট ও SEO
 - [ ] ৮. টেস্টিং, সিকিউরিটি ও লাইভ ডেপ্লয়
 
 ---
 
 ## লগ
+
+### 2026-12-01 — ফেজ ৬ সম্পন্ন: কুরিয়ার (Pathao/Steadfast) ও ফ্রড চেক
+**গুরুত্বপূর্ণ সিদ্ধান্ত**
+- **কুরিয়ারে পাঠানো শুধু বাটনে:** অর্ডার পেজে "Send to courier" (ডিফল্ট Pathao), তালিকায় row action আর bulk "Send to Pathao / Steadfast"। শুধু confirmed/processing অর্ডার যায়; একবার পাঠানো অর্ডার বা অগ্রিম বাকি থাকা অর্ডার আটকে যায় (bulk-এ কারণসহ বাদ পড়ে)। হাতে কুরিয়ার (manual) দিয়েও ট্র্যাকিং নম্বর রাখা যায়।
+- **পাঠানোর পর:** অর্ডার `shipped` হয়, স্টক কাটা থাকে, কাস্টমারকে ট্র্যাকিং নম্বরসহ মেসেজ যায় (`order_shipped` টেমপ্লেট)। ট্র্যাক পেজে কুরিয়ার আর ট্র্যাকিং লিংক দেখায়।
+- **স্ট্যাটাস আপডেট:** Steadfast webhook (`/api/webhooks/steadfast`, Bearer token যাচাই) + প্রতি ৩০ মিনিটে polling (`couriers:sync`)। delivered → অর্ডার delivered + কাস্টমার কাউন্টার; return → returned + স্টক ফেরত।
+- **ফ্রড চেক সোর্স:** গবেষণায় **Steadfast-এর কোনো অফিসিয়াল ফ্রড/কাস্টমার-সাকসেস API পাওয়া যায়নি**, তাই plan অনুযায়ী Steadfast-এর জায়গায় নিজস্ব হিস্ট্রি ব্যবহার হচ্ছে। Pathao-র `/aladdin/api/v1/user/success` (মার্চেন্ট টোকেন দিয়ে) ব্যবহার হয়েছে — **লাইভের আগে Pathao মার্চেন্ট সাপোর্ট থেকে নিশ্চিত করতে হবে** (ফেজ ৮)। কোনো scraping বা থার্ড-পার্টি নেই।
+- **রিস্ক নিয়ম:** ≥৮০% safe; threshold (ডিফল্ট ৫০%)-এর কম আর অন্তত ৩টা পার্সেলের হিস্ট্রি থাকলে risky; বাকিটা caution; হিস্ট্রি না থাকলে new। Risky হলে (সেটিংস থেকে বন্ধ করা যায়) অর্ডার on_hold + ডেলিভারি চার্জ অগ্রিম (`requires_advance`)। ফলাফল ২৪ ঘণ্টা ক্যাশ।
+- **COD রিকনসিলিয়েশন:** "Shipments & COD" পেজে "Delivered, COD not received" ফিল্টার আর bulk "Mark COD received" (রেফারেন্সসহ)।
+
+**ব্যাকএন্ড**
+- **মাইগ্রেশন:** `create_courier_fraud_tables` — shipments, courier_logs, pathao_locations, fraud_checks; orders.fraud_check_id → FK।
+- **সার্ভিস:** `Courier/{CourierDriver, PathaoDriver (OAuth টোকেন ক্যাশ, লোকেশন ক্যাশ), SteadfastDriver, CourierManager (send, sendMany, apply status)}`, `Fraud/FraudCheckService (check, checkOrder)`।
+- **Job/কমান্ড:** `RunFraudCheck` (অর্ডারের পর queue-তে), `couriers:sync` (৩০ মিনিট)।
+- **অ্যাডমিন:** `CourierActions` (send/bulk/fraud re-check), OrderResource-এ Fraud আর Courier কলাম, রিস্ক ফিল্টার, infolist-এ Courier ও Fraud check সেকশন; `ShipmentResource`; Integration settings-এ কুরিয়ার আর ফ্রড সেকশন; ম্যানুয়াল অর্ডারে পুরনো কাস্টমারের ফ্রড লেভেল।
+- **টেস্ট:** `CourierAndFraudTest` (১০টা, সব `Http::fake`): Steadfast send + মেসেজ, গার্ড (pending/অগ্রিম বাকি), Pathao OAuth + লোকেশন, webhook auth + delivered, polling return + স্টক ফেরত, bulk skip, risky → on_hold + অগ্রিম, new/safe ধরে রাখা হয় না, Pathao সাকসেস merge + ক্যাশ, অ্যাডমিন ভিউ পেজ থেকে পাঠানো + ট্র্যাকিং API।
+
+**জানা বাকি / ঝুঁকি**
+- Pathao আর Steadfast-এর আসল API-তে কিছু পাঠানো হয়নি (key নেই)। লাইভের আগে sandbox-এ এন্ডপয়েন্ট আর রেসপন্স যাচাই করতে হবে।
+- Pathao webhook এখনো যোগ হয়নি (polling দিয়ে চলছে)।
+- শিপিং লেবেল প্রিন্ট আলাদা করে নেই; ইনভয়েসে ট্র্যাকিং নম্বর দেখানো ফেজ ৮-এর পলিশে।
 
 ### 2026-12-01 — ফেজ ৫ সম্পন্ন: বিকাশ পেমেন্ট ও WhatsApp/SMS মেসেজ
 **গুরুত্বপূর্ণ সিদ্ধান্ত**

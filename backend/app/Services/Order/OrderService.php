@@ -144,6 +144,7 @@ class OrderService
             ]);
 
             IncompleteOrder::markConverted($order);
+            \App\Jobs\RunFraudCheck::dispatch($order->id)->afterCommit();
 
             return $order->load('items');
         });

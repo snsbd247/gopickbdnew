@@ -140,7 +140,8 @@ class CreateOrder extends CreateRecord
         return new HtmlString(sprintf(
             'Old customer · orders %d · delivered %d · <b style="color:%s">returned %d</b>%s',
             $c->total_orders, $c->delivered_orders, $c->returned_orders > 0 ? '#B3261E' : 'inherit', $c->returned_orders,
-            $c->is_blocked ? ' · <b style="color:#B3261E">BLOCKED</b>' : '',
+            ($c->is_blocked ? ' · <b style="color:#B3261E">BLOCKED</b>' : '')
+                .($c->last_risk_level ? ' · fraud: <b style="color:'.($c->last_risk_level === 'risky' ? '#B3261E' : ($c->last_risk_level === 'safe' ? '#14663A' : '#7A5A00')).'">'.e($c->last_risk_level).'</b>' : ''),
         ));
     }
 

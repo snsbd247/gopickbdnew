@@ -62,8 +62,12 @@ class OrderTracking
                 'unit_price' => (float) $i->unit_price,
                 'line_total' => (float) $i->line_total,
             ])->values(),
-            // কুরিয়ার (ফেজ ৬-এ shipments থেকে আসবে)
-            'courier' => null,
+            'courier' => ($s = $order->latestShipment) ? [
+                'name' => $s->courierLabel(),
+                'tracking_code' => $s->tracking_code ?: $s->consignment_id,
+                'tracking_url' => $s->tracking_url,
+                'status' => $s->courier_status,
+            ] : null,
             'track_token' => $order->publicToken(),
         ];
     }

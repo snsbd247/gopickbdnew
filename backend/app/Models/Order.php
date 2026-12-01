@@ -98,6 +98,21 @@ class Order extends Model
         return $this->hasMany(OrderStatusHistory::class)->latest('id');
     }
 
+    public function shipments(): HasMany
+    {
+        return $this->hasMany(Shipment::class)->latest('id');
+    }
+
+    public function latestShipment(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(Shipment::class)->latestOfMany();
+    }
+
+    public function fraudCheck(): BelongsTo
+    {
+        return $this->belongsTo(FraudCheck::class);
+    }
+
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class)->latest('id');

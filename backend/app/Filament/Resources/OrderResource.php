@@ -4,6 +4,8 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\OrderResource\Pages;
 use App\Filament\Support\ChangeStatusAction;
+use App\Filament\Support\CourierActions;
+use App\Models\FraudCheck;
 use App\Filament\Support\LogCallAction;
 use App\Models\OrderCall;
 use App\Filament\Support\OrderBadges;
@@ -82,7 +84,7 @@ class OrderResource extends Resource
     {
         return $table
             ->defaultSort('created_at', 'desc')
-            ->modifyQueryUsing(fn (Builder $query) => $query->withCount('items')->with(['landingPage:id,slug', 'lastCall', 'assignee:id,name']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->withCount('items')->with(['landingPage:id,slug', 'lastCall', 'assignee:id,name', 'fraudCheck:id,success_ratio', 'latestShipment']))
             ->columns([
                 Tables\Columns\TextColumn::make('order_no')->label('Order')->searchable()->copyable()->weight('bold')
                     ->description(fn (Order $r) => $r->created_at?->format('d M, h:i A')),
@@ -92,7 +94,11 @@ class OrderResource extends Resource
                     ->description(fn (Order $r) => $r->landingPage ? '/lp/'.$r->landingPage->slug : null),
                 Tables\Columns\TextColumn::make('name')->label('Customer')->searchable(['name', 'phone'])
                     ->description(fn (Order $r) => $r->phone),
-                Tables\Columns\TextColumn::make('items_count')->label('Items')->alignCenter(),
+                Tables\Columns\TextColumn::make('risk_level')->label('Fraud')->badge()->placeholder('—')
+                    ->formatStateUsing(fn ($state, Order $r) => CourierActions::riskLabel($r))
+                    ->color(fn ($state) => CourierActions::riskColor($state))
+                    ->tooltip('ডেলিভারি সাকসেস (Pathao + এই সাইটের হিস্ট্রি)'),
+                Tables\Columns\TextColumn::make('items_count')->label('Items')->alignCenter()->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('total')->money('BDT')->sortable(),
                 Tables\Columns\TextColumn::make('payment_method')->label('Payment')->badge()
                     ->formatStateUsing(fn ($state) => strtoupper($state))
@@ -101,6 +107,9 @@ class OrderResource extends Resource
                 Tables\Columns\TextColumn::make('status')->badge()
                     ->formatStateUsing(fn ($state) => OrderBadges::statusLabel($state))
                     ->color(fn ($state) => OrderBadges::statusColor($state)),
+                Tables\Columns\TextColumn::make('latestShipment.tracking_code')->label('Courier')->placeholder('—')
+                    ->description(fn (Order $r) => $r->latestShipment?->courierLabel())
+                    ->url(fn (Order $r) => $r->latestShipment?->tracking_url, true)->toggleable(),
                 Tables\Columns\TextColumn::make('lastCall.result')->label('Last call')->badge()->placeholder('—')
                     ->formatStateUsing(fn ($state) => OrderCall::RESULTS[$state] ?? $state)
                     ->color(fn ($state) => match ($state) { 'confirmed' => 'success', 'cancelled', 'wrong_number' => 'danger', null => 'gray', default => 'warning' })
@@ -115,6 +124,7 @@ class OrderResource extends Resource
                 Tables\Filters\SelectFilter::make('status')->multiple()->options(Order::STATUSES),
                 Tables\Filters\SelectFilter::make('landing_page_id')->label('Landing page')
                     ->relationship('landingPage', 'slug')->searchable()->preload(),
+                Tables\Filters\SelectFilter::make('risk_level')->label('Fraud risk')->multiple()->options(FraudCheck::LEVELS),
                 Tables\Filters\SelectFilter::make('payment_method')->options(['cod' => 'COD', 'bkash' => 'bKash']),
                 Tables\Filters\TernaryFilter::make('is_duplicate_suspect')->label('Duplicate suspect'),
                 Tables\Filters\Filter::make('mine')->label('Assigned to me')
@@ -129,12 +139,15 @@ class OrderResource extends Resource
             ->actions([
                 Tables\Actions\ViewAction::make(),
                 LogCallAction::table(),
+                CourierActions::sendTable(),
                 ChangeStatusAction::table(),
                 Tables\Actions\Action::make('invoice')->icon('heroicon-o-printer')->color('gray')
                     ->url(fn (Order $r) => route('admin.invoices', ['ids' => $r->id]))->openUrlInNewTab(),
             ])
             ->bulkActions([
                 ChangeStatusAction::bulk(),
+                CourierActions::bulk('pathao', 'Send to Pathao'),
+                CourierActions::bulk('steadfast', 'Send to Steadfast'),
                 Tables\Actions\BulkAction::make('assignMe')->label('Assign to me')->icon('heroicon-o-user')
                     ->action(fn (Collection $records) => Order::whereIn('id', $records->pluck('id'))->update(['assigned_to' => auth()->id()]))
                     ->deselectRecordsAfterCompletion(),
@@ -186,6 +199,32 @@ class OrderResource extends Resource
                     Infolists\Components\TextEntry::make('cod_amount')->label('COD amount')->money('BDT')->weight('bold'),
                 ]),
             ]),
+            Infolists\Components\Section::make('Courier')->collapsible()
+                ->visible(fn (Order $r) => $r->shipments()->exists())
+                ->schema([
+                    Infolists\Components\RepeatableEntry::make('shipments')->hiddenLabel()->columns(5)->schema([
+                        Infolists\Components\TextEntry::make('courier')->formatStateUsing(fn ($state, $record) => $record->courierLabel()),
+                        Infolists\Components\TextEntry::make('tracking_code')->label('Tracking')->copyable()
+                            ->url(fn ($record) => $record->tracking_url, true)->placeholder('—'),
+                        Infolists\Components\TextEntry::make('courier_status')->label('Courier status')->badge(),
+                        Infolists\Components\TextEntry::make('cod_amount')->label('COD')->money('BDT')
+                            ->suffix(fn ($record) => $record->cod_settled ? ' ✓ received' : ''),
+                        Infolists\Components\TextEntry::make('sent_at')->dateTime('d M, h:i A'),
+                    ]),
+                ]),
+            Infolists\Components\Section::make('Fraud check')->collapsible()
+                ->visible(fn (Order $r) => $r->fraud_check_id !== null)
+                ->columns(4)->schema([
+                    Infolists\Components\TextEntry::make('risk_level')->label('Risk')->badge()
+                        ->formatStateUsing(fn ($state, Order $r) => CourierActions::riskLabel($r))
+                        ->color(fn ($state) => CourierActions::riskColor($state)),
+                    Infolists\Components\TextEntry::make('fraudCheck.delivered')->label('Delivered'),
+                    Infolists\Components\TextEntry::make('fraudCheck.returned')->label('Returned'),
+                    Infolists\Components\TextEntry::make('fraudCheck.updated_at')->label('Checked')->since(),
+                    Infolists\Components\TextEntry::make('fraud_breakdown')->label('By source')->columnSpanFull()
+                        ->state(fn (Order $r) => collect($r->fraudCheck?->breakdown ?? [])
+                            ->map(fn ($v, $k) => ucfirst($k).': '.$v['delivered'].' delivered / '.$v['returned'].' returned (total '.$v['total'].')')->implode(' · ')),
+                ]),
             Infolists\Components\Section::make('bKash payments')->collapsible()
                 ->visible(fn (Order $r) => $r->payments()->exists() || $r->requires_advance || $r->payment_method === 'bkash')
                 ->description(fn (Order $r) => $r->requires_advance && (float) $r->advance_paid < (float) $r->delivery_charge

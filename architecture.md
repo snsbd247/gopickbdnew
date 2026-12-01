@@ -1,6 +1,6 @@
 # architecture.md — টেকনিক্যাল আর্কিটেকচার
 
-> **শেষ আপডেট:** 2026-12-01 (v2: মালিকের সিদ্ধান্ত অনুযায়ী Filament অ্যাডমিন, EN ডিফল্ট, বিকাশ PGW, BulkSMSBD/GreenWeb)
+> **শেষ আপডেট:** 2026-12-01 (v2.1: ফেজ ৬-এর কুরিয়ার/ফ্রড সার্ভিস আসল নাম অনুযায়ী)
 > কী বানানো হবে তা [plan.md](plan.md)-এ। এখানে আছে **কিভাবে** বানানো হবে।
 
 ## ১. টেক স্ট্যাক
@@ -40,8 +40,8 @@ nokshirong/
       Http/Controllers/Api/{Public,Customer,Webhook}/
       Http/Requests/  Models/  Policies/  Jobs/  Events/  Listeners/
       Services/
-        Courier/      CourierInterface, PathaoCourier, SteadfastCourier, CourierManager
-        Fraud/        FraudCheckService, Drivers/{SteadfastFraud, PathaoFraud, InternalHistory}, RiskScorer
+        Courier/      CourierDriver (interface), PathaoDriver, SteadfastDriver, CourierManager
+        Fraud/        FraudCheckService (Pathao success API + নিজস্ব হিস্ট্রি + রিস্ক স্কোর; Steadfast-এর অফিসিয়াল ফ্রড API নেই)
         Notification/ NotificationService, WhatsAppCloudChannel, Sms/{SmsInterface, BulkSmsBdSms, GreenWebSms, SmsManager(primary→backup)}
         Payment/      BkashTokenized
         Order/        OrderService, OrderNumberGenerator, PriceCalculator
@@ -154,7 +154,7 @@ POST /api/auth/register  /login  /logout  /otp/send  /otp/verify  /password/forg
 
 **Admin:** আলাদা REST API **লাগবে না**। Filament সরাসরি Services আর Models ব্যবহার করবে। ম্যানুয়াল অর্ডার ফর্মে ফোন লিখলে লাইভ ফ্রড চেক হবে Livewire দিয়ে।
 
-**Webhooks:** `/api/webhooks/steadfast`, `/api/webhooks/pathao`, `/api/webhooks/whatsapp` (token/signature যাচাই)
+**Webhooks:** `/api/webhooks/steadfast` (Bearer `courier.steadfast.webhook_token`), `/api/webhooks/whatsapp` (verify token + signature)। Pathao-র স্ট্যাটাস আপাতত polling (`couriers:sync`, ৩০ মিনিট)।
 
 ## ৬. Queue ও Cron (শেয়ার্ড হোস্টিং)
 

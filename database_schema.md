@@ -1,6 +1,6 @@
 # database_schema.md — ডাটাবেজ স্কিমা
 
-> **শেষ আপডেট:** 2026-12-01 · **স্ট্যাটাস:** ডিজাইন পর্যায়ে, মাইগ্রেশন এখনো লেখা হয়নি
+> **শেষ আপডেট:** 2026-12-01 · **স্ট্যাটাস:** ফেজ ১–৬-এর মাইগ্রেশন লেখা হয়েছে
 > **নিয়ম:**
 > - কোনো মাইগ্রেশন যোগ বা পরিবর্তন করলে এই ফাইল আপডেট করতে হবে।
 > - নিচের "পরিবর্তনের লগ"-এ এন্ট্রি দিতে হবে।
@@ -167,7 +167,7 @@
 | customer_note, admin_note | TEXT NULL | |
 | **risk_score** | TINYINT UNSIGNED NULL | |
 | **risk_level** | ENUM('new','safe','caution','risky') NULL INDEX | |
-| **fraud_check_id** | BIGINT NULL | FK যোগ হবে ফেজ ৬-এ |
+| **fraud_check_id** | FK fraud_checks NULL | ফেজ ৬-এ FK যোগ হয়েছে |
 | is_duplicate_suspect | BOOLEAN default 0 | |
 | ip | VARCHAR(45) | |
 | user_agent | VARCHAR(255) | |
@@ -229,16 +229,17 @@
 | tracking_url | VARCHAR(255) NULL | |
 | cod_amount | DECIMAL | |
 | delivery_fee | DECIMAL NULL | কুরিয়ার যে চার্জ কাটবে |
-| courier_status | VARCHAR(50) | কুরিয়ারের দেয়া raw স্ট্যাটাস |
+| courier_status | VARCHAR(50) NULL | কুরিয়ারের দেয়া raw স্ট্যাটাস |
+| is_final | BOOLEAN default 0 INDEX | ডেলিভারড/রিটার্ন হলে আর সিঙ্ক হয় না |
 | sent_by | FK users NULL | |
-| sent_at | TIMESTAMP | |
-| last_synced_at | TIMESTAMP NULL | |
+| sent_at | DATETIME | |
+| last_synced_at | DATETIME NULL | |
 | cod_settled | BOOLEAN default 0 | COD রিকনসিলিয়েশন |
-| cod_settled_at | TIMESTAMP NULL | |
+| cod_settled_at | DATETIME NULL | |
 | settlement_ref | VARCHAR(100) NULL | |
 
 ### courier_logs
-| shipment_id FK NULL | order_id FK NULL | courier | action (create/status/webhook) | request JSON | response JSON | http_status | created_at |
+| shipment_id FK NULL | order_id FK NULL | courier | action (create/status/webhook/token/fraud) | request JSON | response JSON | http_status | created_at |
 
 ### pathao_locations
 | type ENUM('city','zone','area') | pathao_id INT | parent_pathao_id INT NULL | name | UNIQUE(type, pathao_id) |
@@ -256,8 +257,7 @@
 | risk_score | TINYINT UNSIGNED | ০–১০০ |
 | risk_level | ENUM('new','safe','caution','risky') | |
 | checked_by | FK users NULL | NULL হলে অটো চেক |
-| expires_at | TIMESTAMP INDEX | ২৪ ঘণ্টার ক্যাশ |
-| raw | JSON NULL | |
+| expires_at | DATETIME INDEX | ২৪ ঘণ্টার ক্যাশ |
 
 ## ৭. নোটিফিকেশন
 
@@ -292,6 +292,7 @@ orders 1─* notification_logs   orders 1─* order_calls          products 1─
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-01 | **ফেজ ৬** (`create_courier_fraud_tables`): shipments (order_id, courier pathao/steadfast/manual, courier_name, consignment_id, tracking_code, tracking_url, cod_amount, delivery_fee, courier_status, **is_final**, sent_by, sent_at, last_synced_at, cod_settled, cod_settled_at, settlement_ref), courier_logs (shipment_id, order_id, courier, action, request, response, http_status, created_at), pathao_locations (type, pathao_id, parent_pathao_id, name; unique type+pathao_id), fraud_checks (phone, total_parcels, delivered, returned, success_ratio, breakdown, sources_ok, risk_score, risk_level, checked_by, expires_at); orders.fraud_check_id → FK (nullOnDelete)। *ডিজাইনের থেকে পার্থক্য:* fraud_checks.raw বাদ (API লগ courier_logs-এ), সময়ের কলাম DATETIME। breakdown-এ এখন শুধু `pathao` আর `internal` (Steadfast-এর অফিসিয়াল ফ্রড API নেই)। |
 | 2026-12-01 | **ফেজ ৫** (`create_payment_notification_tables`, `add_requires_advance_to_orders`): payments (order_id, method bkash_pgw/cod, purpose full/advance/delivery_charge, amount, gateway_payment_id unique, trx_id unique, payer_reference, status initiated/completed/failed/cancelled/refunded, refund_trx_id, refunded_by, raw JSON), notification_logs (order_id, customer_id, phone, channel whatsapp/sms/email, provider, template_key, message, status queued/sent/delivered/read/failed, provider_message_id, error, fallback_of → self), message_templates (key, channel, locale, whatsapp_template_name, body, is_active; unique key+channel+locale); orders.requires_advance BOOLEAN। |
 | 2026-12-01 | **ফেজ ৪** (`create_account_tables`): addresses (user_id, label, name, phone, address, delivery_zone_id, is_default), otp_codes (phone, purpose register/login/reset, code_hash, **expires_at DATETIME**, attempts, used_at, ip), order_calls (order_id, staff_id, result, note, callback_at), wishlists (user_id+product_id unique); reviews.customer_id → FK। ⚠️ MariaDB-তে NOT NULL TIMESTAMP-এর বদলে DATETIME ব্যবহার করতে হবে (নিজে থেকে ON UPDATE হয়ে যাওয়া এড়াতে)। |
 | 2026-12-01 | **ফেজ ৩** (`create_landing_tables`): landing_pages (title, slug, locale, sections JSON = Filament Builder `[{type,data}]`, theme JSON, packages JSON `[{label,note,qty,price,free_delivery}]`, offer_price, free_delivery, require_advance, countdown_ends_at, pixel_id, seo_title, seo_description, og_image, status, published_at, softDeletes), landing_page_visits (landing_page_id+date unique, visits), incomplete_orders (phone, name, address, cart JSON, source website/landing_page, landing_page_id, ip, converted_order_id, contacted_by, status, note); orders.landing_page_id → FK। *ডিজাইনের থেকে পার্থক্য:* landing_pages.seo_* সাধারণ string (পেজ এক ভাষার), unique_visitors কলাম বাদ (সেশনভিত্তিক গণনা ক্লায়েন্টে)। |

@@ -68,6 +68,9 @@ Route::middleware([SetLocale::class, 'throttle:api'])->group(function () {
     });
 });
 
+// Steadfast webhook — ফেজ ৬ (Bearer token যাচাই)
+Route::post('webhooks/steadfast', \App\Http\Controllers\Webhook\SteadfastWebhookController::class);
+
 // WhatsApp webhook (Meta) — ফেজ ৫ (রেট লিমিট গ্রুপের বাইরে)
 Route::get('webhooks/whatsapp', [\App\Http\Controllers\Webhook\WhatsAppWebhookController::class, 'verify']);
 Route::post('webhooks/whatsapp', [\App\Http\Controllers\Webhook\WhatsAppWebhookController::class, 'handle']);

@@ -1,0 +1,153 @@
+<?php
+
+namespace App\Services\Courier;
+
+use App\Models\Order;
+use App\Models\Shipment;
+use App\Models\User;
+use App\Services\Order\OrderStatusService;
+use App\Services\Settings\SettingsRepository;
+use InvalidArgumentException;
+use RuntimeException;
+use Throwable;
+
+/**
+ * কুরিয়ারে পাঠানো (শুধু স্টাফের বাটনে — মালিকের সিদ্ধান্ত: অটো-পোস্টিং নয়),
+ * স্ট্যাটাস সিঙ্ক (webhook/polling), আর অর্ডারের স্ট্যাটাস আপডেট।
+ */
+class CourierManager
+{
+    /** এই স্ট্যাটাস থেকে কুরিয়ারে পাঠানো যায় */
+    public const SENDABLE = [Order::CONFIRMED, Order::PROCESSING];
+
+    public function __construct(private SettingsRepository $settings, private OrderStatusService $status) {}
+
+    public function driver(string $courier): CourierDriver
+    {
+        return match ($courier) {
+            'pathao' => app(PathaoDriver::class),
+            'steadfast' => app(SteadfastDriver::class),
+            default => throw new InvalidArgumentException("Unknown courier [$courier]"),
+        };
+    }
+
+    public function defaultCourier(): string
+    {
+        return $this->settings->get('courier.default', 'pathao');
+    }
+
+    /** কুরিয়ারে পার্সেল এন্ট্রি → শিপমেন্ট → অর্ডার "shipped" → কাস্টমারকে ট্র্যাকিং মেসেজ */
+    public function send(Order $order, string $courier, array $opts = [], ?User $by = null): Shipment
+    {
+        if (! in_array($order->status, self::SENDABLE, true)) {
+            throw new RuntimeException("Order {$order->order_no} must be confirmed before sending to courier.");
+        }
+        if ($order->shipments()->where('is_final', false)->exists()) {
+            throw new RuntimeException("Order {$order->order_no} is already with a courier.");
+        }
+        if ($order->requires_advance && (float) $order->advance_paid < (float) $order->delivery_charge) {
+            throw new RuntimeException("Order {$order->order_no}: delivery charge advance (bKash) is not paid yet.");
+        }
+
+        if ($courier === 'manual') {
+            $r = [
+                'consignment_id' => $opts['tracking_code'] ?? null,
+                'tracking_code' => $opts['tracking_code'] ?? null,
+                'tracking_url' => $opts['tracking_url'] ?? null,
+                'status' => 'handed_over',
+                'delivery_fee' => null,
+            ];
+        } else {
+            $driver = $this->driver($courier);
+            if (! $driver->configured()) {
+                throw new RuntimeException(ucfirst($courier).' API is not configured (Settings → Payment & messaging).');
+            }
+            $r = $driver->create($order, $opts);
+        }
+
+        if ($courier === 'pathao' && ! empty($opts['city_id'])) {
+            $order->update(['pathao_city_id' => $opts['city_id'], 'pathao_zone_id' => $opts['zone_id'] ?? null, 'pathao_area_id' => $opts['area_id'] ?? null]);
+        }
+
+        $shipment = $order->shipments()->create([
+            'courier' => $courier,
+            'courier_name' => $courier === 'manual' ? ($opts['courier_name'] ?? null) : null,
+            'consignment_id' => $r['consignment_id'],
+            'tracking_code' => $r['tracking_code'],
+            'tracking_url' => $r['tracking_url'],
+            'cod_amount' => $order->cod_amount,
+            'delivery_fee' => $r['delivery_fee'],
+            'courier_status' => $r['status'],
+            'sent_by' => $by?->id,
+            'sent_at' => now(),
+        ]);
+
+        $this->status->change($order->fresh(), Order::SHIPPED, 'Sent to '.$shipment->courierLabel().' — '.($shipment->tracking_code ?? '-'), $by);
+
+        return $shipment;
+    }
+
+    /** একসাথে অনেক অর্ডার; যেগুলো পাঠানো গেল না সেগুলোর কারণ ফেরত দেয় */
+    public function sendMany(iterable $orders, string $courier, ?User $by = null): array
+    {
+        $ok = [];
+        $failed = [];
+        foreach ($orders as $order) {
+            try {
+                if ($courier === 'pathao' && ! $order->pathao_city_id && ! $order->pathao_zone_id) {
+                    throw new RuntimeException("{$order->order_no}: choose Pathao city/zone (send one by one)");
+                }
+                $ok[] = $this->send($order, $courier, [], $by)->order_id;
+            } catch (Throwable $e) {
+                $failed[$order->order_no] = $e->getMessage();
+            }
+        }
+
+        return ['ok' => $ok, 'failed' => $failed];
+    }
+
+    /** কুরিয়ারের নতুন স্ট্যাটাস প্রয়োগ (webhook বা polling থেকে) */
+    public function apply(Shipment $shipment, string $raw, string $source = 'courier_webhook'): void
+    {
+        $shipment->update(['courier_status' => $raw, 'last_synced_at' => now()]);
+        if ($shipment->courier === 'manual') {
+            return;
+        }
+
+        $to = $this->driver($shipment->courier)->mapStatus($raw);
+        if (! $to) {
+            return;
+        }
+
+        $order = $shipment->order()->first();
+        if ($order->canTransitionTo($to)) {
+            $this->status->change($order, $to, ucfirst($shipment->courier).' status: '.$raw, null, $source);
+        }
+        if (in_array($to, [Order::DELIVERED, Order::PARTIAL_DELIVERED, Order::RETURNED], true)) {
+            $shipment->update(['is_final' => true]);
+        }
+    }
+
+    /** webhook নেই এমন ক্ষেত্রে (Pathao) — নির্দিষ্ট সময় পরপর স্ট্যাটাস টেনে আনা */
+    public function syncPending(int $staleMinutes = 25): int
+    {
+        $n = 0;
+        Shipment::where('is_final', false)->whereIn('courier', ['pathao', 'steadfast'])
+            ->where(fn ($q) => $q->whereNull('last_synced_at')->orWhere('last_synced_at', '<', now()->subMinutes($staleMinutes)))
+            ->limit(100)->get()
+            ->each(function (Shipment $s) use (&$n) {
+                try {
+                    if ($raw = $this->driver($s->courier)->status($s)) {
+                        $this->apply($s, $raw, 'system');
+                        $n++;
+                    } else {
+                        $s->update(['last_synced_at' => now()]);
+                    }
+                } catch (Throwable $e) {
+                    report($e);
+                }
+            });
+
+        return $n;
+    }
+}

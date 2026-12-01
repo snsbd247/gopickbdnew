@@ -13,5 +13,8 @@ Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')
 
 Schedule::command('orders:cancel-unpaid --hours=2')->hourly()->withoutOverlapping();
 
+// কুরিয়ারের স্ট্যাটাস (Pathao-তে webhook নেই ধরে; Steadfast webhook মিস হলেও ধরা পড়ে)
+Schedule::command('couriers:sync')->everyThirtyMinutes()->withoutOverlapping();
+
 // পুরনো মেয়াদোত্তীর্ণ OTP মুছে ফেলা
 Schedule::call(fn () => \Illuminate\Support\Facades\DB::table('otp_codes')->where('expires_at', '<', now()->subDay())->delete())->daily();
