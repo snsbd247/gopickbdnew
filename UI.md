@@ -1,6 +1,6 @@
 # UI.md — UI ডিজাইন গাইড
 
-> **শেষ আপডেট:** 2026-12-02 (অ্যাডমিন ড্যাশবোর্ড v3, Order Details, Orders তালিকা — মালিকের স্যাম্পল)
+> **শেষ আপডেট:** 2026-12-02 (অ্যাডমিন ড্যাশবোর্ড v3, Order Details, Orders তালিকা, Products তালিকা — মালিকের স্যাম্পল)
 > **ডিজাইন ক্যানভাস:** https://claude.ai/artifact/8a4xDszXkqvCwCDZ4T3QyC
 > **মালিকের রেফারেন্স (চূড়ান্ত স্টাইল):** [design/reference-homepage.png](design/reference-homepage.png)
 >
@@ -229,6 +229,21 @@
 
 **আগের ফিচার যা থাকছে:** স্ট্যাটাস গ্রুপ (To call = Pending+On hold, Ready to ship = Confirmed+Processing) এখন **All Status** সিলেক্টে; ⋮ মেনুতে Log call, Courier, Change status; Fraud/কল কলাম বাদ (Order Details-এ আছে)। ড্যাশবোর্ড/মেনুর লিংক `?status=` ব্যবহার করবে।
 
+## ৩.ঘ অ্যাডমিন Products তালিকা — মালিকের স্যাম্পল অনুযায়ী (2026-12-02)
+
+> ⚠️ **মালিকের নির্দেশ:** "Products List পেজের ডিজাইন ঠিক আমার দেয়া স্যাম্পলের মতো, ১০০% মিল।"
+> **রেফারেন্স:** [design/Products List.png](design/Products%20List.png) (১৬৭২px)। টপবারে ☰ আর সার্চের লেখা "Search product (name, SKU, etc)..."।
+
+| অংশ | স্যাম্পলে যা আছে → আমাদের বাস্তবায়ন |
+|---|---|
+| **হেডার** | মেরুন কিউব আইকন + "Products" + "Manage your products, stock and pricing"; ডানে **Import** (CSV আপলোড — SKU মিললে আপডেট, না মিললে নতুন), **Export** (ফিল্টার অনুযায়ী CSV — Import-এর একই কলাম), মেরুন **+ Add Product** |
+| **৬টা কার্ড** | Total Products (গোলাপি কিউব), Active (সবুজ টিক), Low Stock (হলুদ বক্স), Out of Stock (লাল ✕), Featured (বেগুনি তারা), Draft (নীল চোখ) — ক্লিকে ফিল্টার |
+| **ফিল্টার সারি** | All Categories, All Status, Stock: All, Sort By: Latest সিলেক্ট; সার্চ "Search by product name, SKU..."; মেরুন **Filter**; ডানে গ্রিড/লিস্ট টগল (গ্রিড = প্রোডাক্ট কার্ড) |
+| **টেবিল** | ☐, Product (ছবি + বাংলা নাম + "Variants: ৩ সাইজ"), SKU, Category (ক্যাটাগরির রঙের পিল), Price (কাটা আসল দাম + bold বিক্রয় দাম), Stock (সবুজ/হলুদ/লাল পিল), Status (Active / Low Stock / Out of Stock / Draft / Archived), Featured (মেরুন টগল), Actions (👁 সাইটে দেখা, ✎ এডিট, ⧉ ডুপ্লিকেট — ড্রাফট কপি, 🗑 মুছুন — লাল) |
+| **ফুটার** | "Showing 1 – 10 of n products" + মেরুন পেজিনেশন |
+
+**নিয়ম:** স্টক কম = সক্রিয় প্রোডাক্ট, স্টক ১–৫ (Inventory-র মতো); স্টকের পিল: ০–৫ লাল, ৬–১৯ হলুদ, ২০+ সবুজ। মুছলে soft delete (Status: Archived ফিল্টারে আর্কাইভ)।
+
 ## ৪. স্ক্রিন স্ট্যাটাস
 
 | স্ক্রিন | ডিজাইন | ক্যানভাস artboard | কোড |
@@ -250,6 +265,7 @@
 | অ্যাডমিন অর্ডার ডিটেইল (ফ্রড প্যানেলসহ) | ✅ মালিকের স্যাম্পল (§৩.খ) | `design/Order Details Page UI.png` | ✅ ১৫৩৬px-এ স্যাম্পলের সাথে মিলিয়ে দেখা; নিচে Fraud/কল/বিকাশ কার্ড |
 | অ্যাডমিন ম্যানুয়াল অর্ডার ফর্ম | ⏳ | — | ⏳ |
 | অ্যাডমিন ল্যান্ডিং পেজ বিল্ডার | ⏳ | — | ⏳ |
+| অ্যাডমিন প্রোডাক্ট তালিকা | ✅ মালিকের স্যাম্পল (§৩.ঘ) | `design/Products List.png` | ✅ ১৬৭২px-এ মিলিয়ে দেখা; গ্রিড ভিউসহ |
 | অ্যাডমিন প্রোডাক্ট ফর্ম | ⏳ | — | ⏳ |
 | অ্যাডমিন সেটিংস (API, ফ্রড থ্রেশহোল্ড) | ⏳ | — | ⏳ |
 

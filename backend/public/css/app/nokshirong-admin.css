@@ -555,4 +555,45 @@
 .nr-ol .fi-pagination-item-label { font-size: 1rem !important; color: #1F1720 !important; font-weight: 500; }
 .nr-ol .fi-pagination-item.fi-active .fi-pagination-item-button { background: #8C1747 !important; border-color: #8C1747 !important; }
 .nr-ol .fi-pagination-item.fi-active .fi-pagination-item-label { color: #fff !important; }
-.nr-ol .fi-pagination-overview::after { content: ' orders'; }
+.nr-ol:not(.nr-pl) .fi-pagination-overview::after { content: ' orders'; }
+
+
+/* =================== Products তালিকা (UI.md §৩.ঘ, design/Products List.png) =================== */
+.nr-ol-btn.solid { background: #8C1747; border-color: #8C1747; color: #fff; padding: 0 1.3rem; }
+.nr-ol-btn.solid:hover { background: #7A0E3E; }
+.nr-ol-stat.t-amber { background: #FFF4DD; color: #E08A00; } .nr-ol-stat.t-amber .ic { background: #FFE2A6; }
+.nr-pl .nr-ol-filters .sel.wide { flex-basis: 12.9rem; }
+.nr-pl .nr-ol-filters .sel { flex-basis: 10rem; }
+.nr-pl .nr-ol-filters .sel.narrow { flex-basis: 8.6rem; }
+.nr-pl .nr-ol-filters .sel:nth-child(4) { flex-basis: 11.7rem; }
+.nr-layout { display: inline-flex; border: 1px solid #E2D4DB; border-radius: .5rem; overflow: hidden; margin-left: .55rem; }
+.nr-layout button { width: 2.95rem; height: 2.65rem; display: inline-flex; align-items: center; justify-content: center; background: #fff; color: #1F1720; }
+.nr-layout button svg { width: 1.45rem; height: 1.45rem; }
+.nr-layout button.on { background: #8C1747; color: #fff; }
+
+.nr-prod-cell { display: flex; align-items: center; gap: .95rem; white-space: normal; min-width: 18rem; }
+.nr-prod-cell img { width: 3.7rem; height: 3.1rem; object-fit: cover; border-radius: .4rem; flex: none; background: #FBEFF3; }
+.nr-prod-cell b { display: block; font-size: 1.02rem; font-weight: 600; color: #1A1318; line-height: 1.35; }
+.nr-prod-cell small { display: block; font-size: .9rem; color: #4E4248; margin-top: .1rem; }
+.nr-old-price { display: block; color: #6B5E66; text-decoration: line-through; font-size: .92rem; line-height: 1.2; }
+.nr-price { display: block; font-weight: 700; font-size: 1.08rem; color: #1A1318; }
+.nr-stock { display: inline-block; min-width: 2.6rem; text-align: center; border-radius: .4rem; padding: .25rem .55rem; font-weight: 600; font-size: 1rem; }
+.nr-stock-green { background: #DFF5E6; color: #1B8A49; }
+.nr-stock-amber { background: #FFF0CF; color: #B97800; }
+.nr-stock-red { background: #FDE1E3; color: #D02B36; }
+.nr-pl .fi-ta-actions .fi-icon-btn.fi-color-danger svg { color: #E0353B !important; }
+.nr-pl .fi-toggle { --c-600: 143 34 82; }
+.nr-pl .fi-ta-toggle button[aria-checked="true"], .nr-pl button.fi-color-primary[role="switch"] { background-color: #8C1747 !important; }
+
+/* গ্রিড ভিউ */
+.nr-pcard { display: flex; flex-direction: column; gap: .45rem; white-space: normal; }
+.nr-pcard img { width: 100%; aspect-ratio: 5 / 4; object-fit: cover; border-radius: .55rem; background: #FBEFF3; }
+.nr-pcard b { font-size: 1rem; font-weight: 600; color: #1A1318; line-height: 1.35; }
+.nr-pcard small { color: #4E4248; font-size: .85rem; display: flex; gap: .45rem; align-items: center; flex-wrap: wrap; }
+.nr-pcard-row { display: flex; justify-content: space-between; align-items: flex-end; gap: .5rem; }
+.nr-pcard-row > span:last-child { display: flex; gap: .35rem; align-items: center; }
+.nr-pl .fi-ta-content-grid .fi-ta-record { border: 1px solid #F0E3E9; border-radius: .7rem; }
+.nr-pl .fi-pagination-overview::after { content: ' products'; }
+.nr-ol-stat .tx span { white-space: nowrap; }
+.nr-pl .nr-pill.nr-bn { font-weight: 600; }
+.nr-pcard .nr-price, .nr-pcard .nr-old-price { display: inline; white-space: nowrap; margin-right: .35rem; }

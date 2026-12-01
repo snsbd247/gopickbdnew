@@ -34,6 +34,12 @@
 
 ## লগ
 
+### 2026-12-02 — অ্যাডমিন Products তালিকা (মালিকের স্যাম্পল, UI.md §৩.ঘ)
+- কাস্টম ListProducts view: হেডার (Import, Export, Add Product), ৬টা কার্ড (Total, Active, Low Stock, Out of Stock, Featured, Draft — ক্লিকে ফিল্টার), ফিল্টার সারি (ক্যাটাগরি গাছসহ, স্ট্যাটাস — Deleted সহ, স্টক, Sort By, সার্চ, Filter), গ্রিড/লিস্ট টগল (গ্রিডে প্রোডাক্ট কার্ড)।
+- টেবিল: ছবি + বাংলা নাম + "Variants: ৩ সাইজ" (বাংলা সংখ্যা), SKU, ক্যাটাগরির রঙে পিল, কাটা দাম + বিক্রয় দাম, স্টক পিল (০–৫ লাল, ৬–১৯ হলুদ, ২০+ সবুজ; ভ্যারিয়েন্ট যোগফল SQL-এ, সর্টযোগ্য), Status (Active/Low/Out/Draft/Archived/Deleted), Featured টগল, 👁 ✎ ⧉ ডুপ্লিকেট (ড্রাফট কপি, স্টক ০) 🗑।
+- **নতুন:** `Services/Catalog/ProductCsv` — Export আর Import একই কলামে (SKU মিললে আপডেট, না মিললে নতুন; ভুল সারি কারণসহ বাদ; সর্বোচ্চ ৫০০০ সারি)।
+- টেস্ট: `ProductListPageTest` (৪) — মোট ১৩২টা পাস।
+
 ### 2026-12-02 — অ্যাডমিন Orders তালিকা (মালিকের স্যাম্পল, UI.md §৩.গ)
 - কাস্টম ListOrders view: হেডার (আইকন, শিরোনাম, সাবটাইটেল; Create Order, Bulk Action ⌄ — বাছাই করা অর্ডারে স্ট্যাটাস/Pathao/Steadfast/ইনভয়েস/Assign/Export, Export), ৬টা রঙিন স্ট্যাটাস কার্ড (ক্লিকে ফিল্টার), সোর্স ট্যাব (Admin সহ, সংখ্যাসহ), ফিল্টার সারি (তারিখ, স্ট্যাটাস — To call/Ready to ship গ্রুপসহ, সোর্স, পেমেন্ট, কুরিয়ার, সার্চ + Filter বাটন; URL-এ থাকে)।
 - টেবিল স্যাম্পলের কলামে: Order ID, Customer, Source পিল, Items, Amount (৳ বাংলাদেশি কমা), Payment (COD/bKash), Courier, Order Status, Date & Time, 👁 ✎ 🖨 ⋮; পেজিনেশন "Showing 1 – 10 of n orders", মেরুন সক্রিয় পেজ।
