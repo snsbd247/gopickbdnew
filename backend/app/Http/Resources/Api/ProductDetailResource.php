@@ -18,7 +18,7 @@ class ProductDetailResource extends ProductCardResource
         return array_merge(parent::toArray($request), [
             'sku' => $p->sku,
             'short_description' => $p->short_description,
-            'description' => $p->description,
+            'description' => \App\Support\SafeHtml::clean($p->description),
             'stock' => $p->totalStock(),
             'require_advance' => $p->require_advance,
             'brand' => $p->brand ? ['name' => $p->brand->name, 'slug' => $p->brand->slug] : null,

@@ -100,6 +100,6 @@ class CatalogController extends Controller
     {
         $page = Page::where('slug', $slug)->where('is_active', true)->firstOrFail();
 
-        return response()->json(['data' => ['slug' => $page->slug, 'title' => $page->title, 'content' => $page->content]]);
+        return response()->json(['data' => ['slug' => $page->slug, 'title' => $page->title, 'content' => \App\Support\SafeHtml::clean($page->content)]]);
     }
 }

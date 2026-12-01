@@ -41,13 +41,15 @@ export default function ProductPage() {
 
   const p = q.data?.data
 
-  // নতুন প্রোডাক্টে গেলে স্টেট রিসেট; প্রথম স্টকে-থাকা ভ্যারিয়েন্ট বাছাই
-  useEffect(() => {
+  // নতুন প্রোডাক্টে গেলে স্টেট রিসেট; প্রথম স্টকে-থাকা ভ্যারিয়েন্ট বাছাই (render-এর সময়, effect ছাড়া)
+  const [shownId, setShownId] = useState<number | null>(null)
+  if (p && shownId !== p.id) {
+    setShownId(p.id)
     setImgIdx(0)
     setQty(1)
     setTab('desc')
-    setVariant(p?.variants.find((v) => v.in_stock) ?? p?.variants[0] ?? null)
-  }, [p?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+    setVariant(p.variants.find((v) => v.in_stock) ?? p.variants[0] ?? null)
+  }
 
   // ViewContent / view_item (প্রোডাক্ট বদলালে একবার)
   useEffect(() => {

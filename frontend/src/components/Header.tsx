@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -62,11 +62,14 @@ export default function Header() {
   const [catsOpen, setCatsOpen] = useState(false)
   const categories = data?.categories ?? []
 
-  // পেজ বদলালে মেনু বন্ধ
-  useEffect(() => {
+  // পেজ বদলালে মেনু বন্ধ (React-এর "prop বদলালে state ঠিক করা" প্যাটার্ন — effect ছাড়া)
+  const pageKey = location.pathname + location.search
+  const [menuPage, setMenuPage] = useState(pageKey)
+  if (menuPage !== pageKey) {
+    setMenuPage(pageKey)
     setOpen(false)
     setCatsOpen(false)
-  }, [location.pathname, location.search])
+  }
 
   const otherLang = lang === 'en' ? 'bn' : 'en'
   const langHref = switchLangPath(location.pathname, location.search, otherLang)

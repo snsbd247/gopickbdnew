@@ -1,6 +1,6 @@
 # architecture.md — টেকনিক্যাল আর্কিটেকচার
 
-> **শেষ আপডেট:** 2026-12-01 (v2.2: ফেজ ৭ — CAPI, রিপোর্ট, SEO রাউট, marketing সেটিংস)
+> **শেষ আপডেট:** 2026-12-01 (v2.3: ফেজ ৮ — ডেপ্লয় লেআউট, ব্যাকআপ, সিকিউরিটি হেডার, HTML sanitize)
 > কী বানানো হবে তা [plan.md](plan.md)-এ। এখানে আছে **কিভাবে** বানানো হবে।
 
 ## ১. টেক স্ট্যাক
@@ -175,8 +175,9 @@ Scheduler-এর কাজ:
 | কুরিয়ার স্ট্যাটাস polling (যেখানে webhook নেই) | প্রতি ৩০ মিনিট |
 | Pathao লোকেশন সিঙ্ক | সাপ্তাহিক |
 | SMS ব্যালেন্স চেক (BulkSMSBD/GreenWeb) | দৈনিক |
-| DB ব্যাকআপ | দৈনিক |
-| পুরনো লগ ও মেয়াদোত্তীর্ণ OTP মুছে ফেলা | দৈনিক |
+| DB ব্যাকআপ (`backup:run`, রাত ৩টা) / ছবিসহ (`--with-uploads`, শুক্রবার) | দৈনিক / সাপ্তাহিক |
+| পুরনো লগ ও মেয়াদোত্তীর্ণ OTP মুছে ফেলা (courier_logs ৯০ দিন, পুরনো fraud_checks, failed jobs ৩০ দিন) | দৈনিক |
+| scheduler heartbeat (`app:live-check` cron চলছে কিনা দেখে) | প্রতি মিনিট |
 
 ## ৭. cPanel ডেপ্লয়মেন্ট
 
@@ -202,20 +203,13 @@ Scheduler-এর কাজ:
 > - ব্যাকআপ সার্ভারের বাইরে রাখতে হবে (Google Drive ইত্যাদি), যাতে কোটা না ভরে।
 
 ```
-/home/nokshirong/nokshirong/      ← backend/ এর কনটেন্ট (app, vendor, .env) — public_html-এর বাইরে
-/home/nokshirong/public_html/     ← backend/public/ এর কনটেন্ট (index.php, build/, css/filament, js/filament, .htaccess)
+/home/CPUSER/nokshirong/backend/          ← পুরো Laravel (app, vendor, .env, storage) — ওয়েবে খোলা নয়
+/home/CPUSER/nokshirong/backend/public/   ← ডকুমেন্ট রুট (Domains থেকে বদলে, অথবা public_html → symlink)
 ```
-- **লোকালে:**
-  - `npm run build` চালাতে হবে।
-  - `composer install --no-dev -o` চালাতে হবে। SSH না থাকলে vendor ফোল্ডারসহ আপলোড করতে হবে।
-- **সার্ভারে চালাতে হবে:**
-  - `php artisan migrate --force`
-  - `filament:assets` আর `icons:cache`
-  - `config:cache`, `route:cache`, `view:cache`
-  - `storage:link`
-- **PHP extensions:** Filament v3-এর জন্য PHP ≥ 8.1 আর `intl` extension লাগবে। cPanel-এ চালু আছে কিনা দেখে নিতে হবে।
-- **সিকিউরিটি:** `.env`-এ `APP_DEBUG=false` রাখতে হবে। AutoSSL চালু করে HTTPS-এ redirect করতে হবে।
-- বিস্তারিত ধাপগুলো `deploy/deploy.md`-এ থাকবে (ফেজ ৮)।
+- **Release:** লোকালে `deploy/build-release.ps1` — React build + `composer install --no-dev -o` + zip (`.env`, টেস্ট, লগ, ব্যাকআপ, লোকাল আপলোড বাদ)। সার্ভারে Node বা Composer লাগে না।
+- **সার্ভারে:** `migrate --force`, `db:seed --force` (প্রথমবার), `storage:link`, `optimize`, `filament:optimize`।
+- **যাচাই:** `php artisan app:live-check` — PHP/extension, APP_DEBUG/HTTPS/secure cookie, DB/মাইগ্রেশন, Super Admin, ডেলিভারি জোন, build, storage link, cron heartbeat, mysqldump, SMTP, ইন্টিগ্রেশনগুলোর মোড। FAIL থাকলে exit code 1।
+- **production `.env` টেমপ্লেট:** `deploy/env.production.example`। ধাপে ধাপে গাইড: [deploy/deploy.md](deploy/deploy.md)।
 
 ## ৮. কনফিগারেশন
 
@@ -258,6 +252,14 @@ APP_URL, APP_LOCALE=en, APP_FALLBACK_LOCALE=en, DB_*, MAIL_*, QUEUE_CONNECTION=d
   - Webhook-এর token বা signature যাচাই হবে।
   - বিকাশ পেমেন্ট সার্ভার থেকে execute আর query না করে paid মার্ক করা যাবে না।
 - **ফ্রড ডাটা:** শুধু অ্যাডমিন বা স্টাফ দেখতে পাবে। কাস্টমারের API রেসপন্সে কখনো যাবে না।
+- **ফেজ ৮-এ যোগ হয়েছে:**
+  - `SecurityHeaders` middleware: `X-Content-Type-Options`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy`, production-এ HTTPS হলে HSTS। (CSP দেয়া হয়নি — Pixel/GTM/Filament-এর inline script ভেঙে যেত।)
+  - `App\Support\SafeHtml` (symfony/html-sanitizer): প্রোডাক্ট বিবরণ, স্ট্যাটিক পেজ আর ল্যান্ডিং rich text API থেকে যাওয়ার আগে sanitize — stored XSS ঠেকাতে।
+  - `GET /api/session`: গেস্ট হলে `{user: null}` (401 নয়)।
+  - `public/.htaccess`: লুকানো ফাইল (`.env` ইত্যাদি) ব্লক, gzip, ছবি ৩০ দিন আর hash-যুক্ত JS/CSS ১ বছর ক্যাশ।
+  - অ্যাডমিনে আপলোড করা JPG/PNG → WebP (সর্বোচ্চ ১৬০০px, `App\Services\Media\ImageOptimizer`)।
+  - ব্যাকআপ: `backup:run` (mysqldump, পাসওয়ার্ড শুধু `MYSQL_PWD` env-এ; gzip; ১৪ দিন; চাইলে ইমেইলে বাইরে কপি)। config: `config/backup.php` (`BACKUP_MYSQLDUMP_PATH`, `BACKUP_KEEP_DAYS`, `BACKUP_MAIL_TO`)।
+  - `composer audit` আর `npm audit`: কোনো vulnerability নেই (2026-12-01)।
 - **পারফরম্যান্স:**
   - DB ইনডেক্সের তালিকা [database_schema.md](database_schema.md)-এ।
   - API রেসপন্স ক্যাশ হবে।

@@ -31,3 +31,4 @@ Thumbs.db
 
 # Claude Code লোকাল সেটিংস
 .claude/settings.local.json
+deploy/release/

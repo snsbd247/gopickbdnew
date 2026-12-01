@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, type CSSProperties } from 'react'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { IconPhone, IconWhatsApp } from '../components/Icons'
@@ -12,14 +12,7 @@ import { api, ApiError } from '../lib/api'
 import { waLink } from '../lib/format'
 import { initAnalytics, pageView, viewItem } from '../lib/analytics'
 import type { LandingData } from '../lib/types'
-
-/** ল্যান্ডিং পেজের রং (থিম) — Tailwind-এর CSS ভেরিয়েবল বদলে পুরো পেজে */
-export function themeStyle(page: LandingData | undefined): CSSProperties {
-  return {
-    ['--color-brand' as string]: page?.theme.primary ?? '#8F2252',
-    ['--color-hero' as string]: page?.theme.accent ?? '#C50F52',
-  }
-}
+import { themeStyle } from '../components/landing/theme'
 
 /** ল্যান্ডিং পেজের নিজস্ব layout: স্টোরের হেডার/মেনু/কার্ট নেই */
 export function LandingShell({ page, children }: { page?: LandingData; children: React.ReactNode }) {

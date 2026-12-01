@@ -36,5 +36,22 @@ class AppServiceProvider extends ServiceProvider
             fn ($user, string $token) => url('/reset-password?token='.$token.'&email='.urlencode($user->email))
         );
         RateLimiter::for('incomplete', fn (Request $r) => Limit::perMinute(10)->by($r->ip()));
+
+        // অ্যাডমিনে আপলোড করা JPG/PNG → WebP (১৬০০px পর্যন্ত); অন্য ফাইল আগের মতো
+        \Filament\Forms\Components\FileUpload::configureUsing(fn (\Filament\Forms\Components\FileUpload $upload) => $upload
+            ->saveUploadedFileUsing(function (\Filament\Forms\Components\FileUpload $component, \Livewire\Features\SupportFileUploads\TemporaryUploadedFile $file): ?string {
+                if (! $file->exists()) {
+                    return null;
+                }
+                $webp = app(\App\Services\Media\ImageOptimizer::class)->storeAsWebp(
+                    $file->get(), (string) $file->getMimeType(), $component->getDiskName(), $component->getDirectory(), $component->getVisibility(),
+                );
+                if ($webp) {
+                    return $webp;
+                }
+                $method = $component->getVisibility() === 'public' ? 'storePubliclyAs' : 'storeAs';
+
+                return $file->{$method}($component->getDirectory(), $component->getUploadedFileNameForStorage($file), $component->getDiskName());
+            }));
     }
 }

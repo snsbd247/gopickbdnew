@@ -167,7 +167,7 @@ export interface Tracking {
 
 /** কাস্টমার অ্যাকাউন্ট আর ট্র্যাকিং API */
 export const accountApi = {
-  me: () => request<{ user: User }>('me', 'en'),
+  me: () => request<{ user: User | null }>('session', 'en'),
   updateProfile: (b: { name: string; email: string | null }) => request<{ user: User }>('me', 'en', put(b)),
   sendOtp: (phone: string, purpose: 'register' | 'login' | 'reset', lang: Lang) =>
     request<{ sent: boolean; debug_code?: string }>('auth/otp', lang, post({ phone, purpose })),

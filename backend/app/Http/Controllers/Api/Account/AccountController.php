@@ -19,14 +19,24 @@ use Illuminate\Validation\ValidationException;
 /** লগইন করা কাস্টমারের অ্যাকাউন্ট (auth:sanctum) */
 class AccountController extends Controller
 {
+    public function session(Request $request): JsonResponse
+    {
+        $u = $request->user('sanctum');
+
+        return response()->json(['user' => $u ? self::payload($u) : null]);
+    }
+
     public function me(Request $request): JsonResponse
     {
-        $u = $request->user();
+        return response()->json(['user' => self::payload($request->user())]);
+    }
 
-        return response()->json(['user' => [
+    private static function payload(\App\Models\User $u): array
+    {
+        return [
             'id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'phone' => $u->phone,
             'phone_verified' => $u->phone_verified_at !== null,
-        ]]);
+        ];
     }
 
     public function updateProfile(Request $request): JsonResponse

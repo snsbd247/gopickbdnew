@@ -9,11 +9,11 @@
 
 | বিষয় | অবস্থা |
 |---|---|
-| বর্তমান ফেজ | **ফেজ ৭ সম্পন্ন** (2026-12-01)। পরের কাজ ফেজ ৮ (টেস্টিং, সিকিউরিটি ও লাইভ ডেপ্লয়)। |
+| বর্তমান ফেজ | **ফেজ ৮ চলছে** — লোকাল অংশ সম্পন্ন (2026-12-01)। বাকি শুধু লাইভ ডেপ্লয় (মালিকের cPanel তথ্য/অ্যাক্সেস লাগবে)। |
 | কোড | `backend/` (Laravel 12.74 + Filament 3.3), `frontend/` (React 19 + Vite 8 + Tailwind 4) |
-| টেস্ট | ব্যাকএন্ড: ১০৫টা টেস্ট পাস (522 assertions)। ফ্রন্টএন্ড: `tsc` ঠিক আছে, build সফল, ব্রাউজারে পুরো অর্ডার প্রক্রিয়া (e2e) চালিয়ে দেখা হয়েছে। |
-| পরবর্তী ধাপ | **ফেজ ৮:** পুরো সাইটের টেস্ট, সিকিউরিটি রিভিউ, পারফরম্যান্স (WebP, ক্যাশ), lint সতর্কবার্তা, রেসপন্সিভ চেক, `deploy/deploy.md`, cPanel ডেপ্লয়, cron, SSL, বাইরের API এন্ডপয়েন্ট যাচাই |
-| ব্লকার | নেই। ডেপ্লয়ের আগে (ফেজ ৮) cPanel-এর PHP 8.2+, `intl`, SSH আর Composer যাচাই করতে হবে। |
+| টেস্ট | ব্যাকএন্ড: ১১১টা টেস্ট পাস (560 assertions)। ফ্রন্টএন্ড lint: ০ সতর্কবার্তা। রেসপন্সিভ: ৫ সাইজ × ১০ পেজে overflow নেই। ফ্রন্টএন্ড: `tsc` ঠিক আছে, build সফল, ব্রাউজারে পুরো অর্ডার প্রক্রিয়া (e2e) চালিয়ে দেখা হয়েছে। |
+| পরবর্তী ধাপ | **লাইভ ডেপ্লয়** [deploy/deploy.md](deploy/deploy.md) অনুযায়ী: cPanel-এ PHP 8.2+ আর extension যাচাই → release zip আপলোড → `.env` → মাইগ্রেশন/সিড → cron → SSL → `app:live-check` → প্রতিটা ইন্টিগ্রেশন sandbox থেকে live। |
+| ব্লকার | লাইভের জন্য মালিকের কাছ থেকে লাগবে: cPanel-এর PHP ভার্শন/`intl`/Terminal অ্যাক্সেস, আর বিকাশ/SMS/WhatsApp/Pathao/Steadfast/Facebook-এর credential। |
 
 ### লোকালে চালানো
 - **Backend:** `cd backend && php artisan serve` → http://127.0.0.1:8000। অ্যাডমিন `/admin`, লগইন তথ্য `backend/.env`-এর `ADMIN_EMAIL`/`ADMIN_PASSWORD`-এ (gitignored)।
@@ -33,6 +33,39 @@
 ---
 
 ## লগ
+
+### 2026-12-01 — ফেজ ৮ (লোকাল অংশ): সিকিউরিটি, পারফরম্যান্স, ব্যাকআপ, ডেপ্লয় প্রস্তুতি
+**সিকিউরিটি**
+- `composer audit`, `npm audit`: কোনো vulnerability নেই।
+- `SecurityHeaders` middleware (nosniff, SAMEORIGIN, Referrer-Policy, Permissions-Policy, production+HTTPS-এ HSTS)।
+- **Stored XSS ঠেকানো:** প্রোডাক্ট বিবরণ, স্ট্যাটিক পেজ আর ল্যান্ডিং rich text এখন `symfony/html-sanitizer` দিয়ে পরিষ্কার হয়ে স্টোরফ্রন্টে যায় (`App\Support\SafeHtml`)।
+- রিভিউ করা হয়েছে: raw SQL-এ ইউজার ইনপুট নেই, `$request->all()` দিয়ে mass assignment নেই (শুধু Steadfast webhook লগে), ইনভয়েস রাউট প্যানেল-অ্যাক্সেস চেক করে, Blade-এ `{!! !!}` নেই।
+- `.htaccess`: লুকানো ফাইল ব্লক।
+- নতুন `GET /api/session` (গেস্টে `user: null`) — আগে `/api/me` গেস্টে 401 দিত, ব্রাউজার কনসোলে এরর দেখাত। একটা recursion বাগ টেস্টে ধরা পড়ে ঠিক করা হয়েছে।
+
+**পারফরম্যান্স**
+- অ্যাডমিনে আপলোড করা JPG/PNG নিজে থেকে WebP + সর্বোচ্চ ১৬০০px (সব FileUpload-এ, `FileUpload::configureUsing`)। GD-তে WebP না থাকলে আসল ফাইল।
+- `.htaccess`: gzip, ছবি ৩০ দিন, hash-যুক্ত JS/CSS ১ বছর ক্যাশ (LiteSpeed-এও চলে এমন `FilesMatch`)।
+- `php artisan optimize` + `filament:optimize` লোকালে সফল (route cache-এ closure সমস্যা নেই)।
+
+**ফ্রন্টএন্ড lint (৬ → ০):** effect-এর ভেতরের setState সরিয়ে React-এর "render-এর সময় state ঠিক করা" প্যাটার্ন (Header মেনু বন্ধ, প্রোডাক্ট বদলে স্টেট রিসেট, চেকআউটে লগইন তথ্য পূরণ), একটাই ডেলিভারি এলাকা থাকলে derive করা, Footer-এর সাল কনস্ট্যান্ট, `themeStyle` আলাদা ফাইলে (`components/landing/theme.ts`)।
+
+**ব্যাকআপ ও অপারেশন**
+- `backup:run` (DB → .sql.gz, `--with-uploads`, ১৪ দিন রাখা, `BACKUP_MAIL_TO`-তে ইমেইল)। লোকালে আসল mysqldump দিয়ে চালিয়ে দেখা হয়েছে (৪৬টা টেবিল)।
+- Scheduler: দৈনিক DB ব্যাকআপ, সাপ্তাহিক ছবিসহ, heartbeat, পুরনো courier_logs/fraud_checks/failed jobs পরিষ্কার।
+- `app:live-check`: লাইভের আগে/পরে সার্ভার, কনফিগ, DB, cron আর ইন্টিগ্রেশন যাচাই (OK/WARN/FAIL)।
+
+**ডেপ্লয়**
+- `deploy/deploy.md`: cPanel-এ ধাপে ধাপে (PHP/extension, DB, আপলোড, ডকুমেন্ট রুট, `.env`, কমান্ড, cron, HTTPS, যাচাই, টার্মিনাল ছাড়া উপায়, ইন্টিগ্রেশন sandbox → live, আপডেট, রোলব্যাক, ব্যাকআপ/restore, সমস্যা সমাধান)।
+- `deploy/env.production.example`, `deploy/build-release.ps1` (চালিয়ে দেখা হয়েছে: ১৯MB zip, `.env`/dev প্যাকেজ/লোকাল আপলোড নেই)। `deploy/release/` gitignored।
+
+**টেস্ট**
+- `HardeningTest` (৬টা): security header, session API, PNG → WebP রিসাইজ, ব্যাকআপে পাসওয়ার্ড কমান্ডে যায় না + পুরনো মুছে যায়, HTML sanitize, live-check production-এ APP_DEBUG ধরে।
+- ব্রাউজার e2e (মোবাইল চেকআউট → অর্ডার, অ্যাডমিন Reports/Settings): কনসোলে কোনো এরর নেই। রেসপন্সিভ: ৩২০/৩৭৫/৭৬৮/১০২৪/১৪৪০px × ১০টা পেজে horizontal overflow নেই।
+
+**বাকি (লাইভ — মালিকের অ্যাক্সেস লাগবে)**
+- cPanel-এ ডেপ্লয়, cron, SSL, `app:live-check` সব OK।
+- প্রতিটা বাইরের API (বিকাশ, BulkSMSBD/GreenWeb, WhatsApp, Pathao, Steadfast, Facebook CAPI) sandbox/টেস্ট মোডে যাচাই, তারপর live; নিজের নম্বর থেকে একটা ছোট আসল অর্ডার (COD + বিকাশ + কুরিয়ার)।
 
 ### 2026-12-01 — ফেজ ৭ সম্পন্ন: মার্কেটিং ট্র্যাকিং, রিপোর্ট ও SEO
 **গুরুত্বপূর্ণ সিদ্ধান্ত**

@@ -54,6 +54,9 @@ Route::middleware([SetLocale::class, 'throttle:api'])->group(function () {
         Route::post('password/reset', [AuthController::class, 'resetWithEmail']);
     });
 
+    // লগইন আছে কিনা (গেস্ট হলে user: null — 401 নয়, তাই ব্রাউজার কনসোলে এরর আসে না)
+    Route::get('session', [AccountController::class, 'session']);
+
     Route::middleware('auth:sanctum')->prefix('me')->group(function () {
         Route::get('/', [AccountController::class, 'me']);
         Route::put('/', [AccountController::class, 'updateProfile']);

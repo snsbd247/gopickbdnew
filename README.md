@@ -43,6 +43,10 @@ cd backend && php artisan test      # needs a `nokshirong_test` database
 cd frontend && npx tsc -b && npx oxlint src
 ```
 
+## Deploy (cPanel)
+
+See [deploy/deploy.md](deploy/deploy.md). Build the upload zip locally with `deploy/build-release.ps1`, then run `php artisan app:live-check` on the server.
+
 ## Security
 
 This repository is **public**. Never commit `.env`, passwords, API keys or server details. Secrets for bKash / couriers / SMS / WhatsApp are entered in the admin panel and stored encrypted.

@@ -40,7 +40,7 @@ export default function CheckoutPage() {
   const site = useSite()
 
   const [info, setInfo] = useState<Info>(loadInfo)
-  const [zoneId, setZoneId] = useState<number | null>(null)
+  const [zoneChoice, setZoneId] = useState<number | null>(null)
   const [couponInput, setCouponInput] = useState('')
   const [coupon, setCoupon] = useState<string | null>(null)
   const [website, setWebsite] = useState('') // honeypot
@@ -52,9 +52,11 @@ export default function CheckoutPage() {
   const { user } = useAuth()
   const addresses = useQuery({ queryKey: ['account', 'addresses'], queryFn: () => accountApi.addresses(), enabled: !!user })
 
-  // লগইন কাস্টমার: ফাঁকা ঘর অ্যাকাউন্ট/ডিফল্ট ঠিকানা থেকে পূরণ
-  useEffect(() => {
-    if (!user) return
+  // লগইন কাস্টমার: ফাঁকা ঘর অ্যাকাউন্ট/ডিফল্ট ঠিকানা থেকে পূরণ (ইউজার/ঠিকানা বদলালে একবার, render-এর সময়)
+  const fillKey = user ? `${user.id}:${addresses.dataUpdatedAt}` : ''
+  const [filledFor, setFilledFor] = useState('')
+  if (user && fillKey !== filledFor) {
+    setFilledFor(fillKey)
     const def = addresses.data?.data.find((a) => a.is_default) ?? addresses.data?.data[0]
     setInfo((v) => ({
       ...v,
@@ -64,7 +66,11 @@ export default function CheckoutPage() {
       address: v.address || def?.address || '',
     }))
     if (def?.delivery_zone_id) setZoneId((z) => z ?? def.delivery_zone_id)
-  }, [user, addresses.data])
+  }
+
+  // একটাই এলাকা থাকলে নিজে থেকে সেটাই
+  const zones = config.data?.zones ?? []
+  const zoneId = zoneChoice ?? (zones.length === 1 ? zones[0].id : null)
 
   const phoneNorm = normalizePhone(info.phone) ?? undefined
   const quote = useQuote(zoneId, coupon, phoneNorm)
@@ -77,11 +83,6 @@ export default function CheckoutPage() {
     beginCheckout(cart.items.map((i) => ({ id: i.productId, name: i.name, price: i.price, qty: i.qty, variant: i.variantLabel })))
   }, [cart.items])
 
-  // একটাই এলাকা থাকলে নিজে থেকে বাছাই
-  useEffect(() => {
-    const zones = config.data?.zones ?? []
-    if (zoneId === null && zones.length === 1) setZoneId(zones[0].id)
-  }, [config.data, zoneId])
 
   // নম্বর লিখে চলে গেলে ইনকমপ্লিট অর্ডার (স্টাফ ফোন করবে)
   const draftKey = useRef('')
@@ -156,7 +157,6 @@ export default function CheckoutPage() {
   if (config.isLoading) return <Loading className="py-40" />
   if (config.isError || !config.data) return <ErrorState onRetry={() => void config.refetch()} />
 
-  const zones = config.data.zones
   const s = site.data?.settings
   const set = (k: keyof Info) => (e: { target: { value: string } }) => {
     setInfo((v) => ({ ...v, [k]: e.target.value }))

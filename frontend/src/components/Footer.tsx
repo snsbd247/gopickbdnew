@@ -5,6 +5,8 @@ import { useSite } from '../hooks/useSite'
 import { waLink } from '../lib/format'
 import { IconMail, IconPhone, IconPin, IconWhatsApp } from './Icons'
 
+const YEAR = new Date().getFullYear()
+
 export default function Footer() {
   const { t } = useTranslation()
   const lang = useLang()
@@ -102,7 +104,7 @@ export default function Footer() {
         </div>
       </div>
       <div className="border-t border-white/10 py-4 text-center text-sm text-[#E7BFD0]">
-        © {new Date().getFullYear()} NokshiRong. {t('footer.rights')}
+        © {YEAR} NokshiRong. {t('footer.rights')}
       </div>
     </footer>
   )

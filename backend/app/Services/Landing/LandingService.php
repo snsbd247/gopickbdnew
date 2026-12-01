@@ -36,6 +36,9 @@ class LandingService
                         $d[$k] = array_values(array_map($url, $d[$k]));
                     }
                 }
+                if (isset($d['html']) && is_string($d['html'])) {
+                    $d['html'] = \App\Support\SafeHtml::clean($d['html']);
+                }
                 if (($s['type'] ?? '') === 'video' || ! empty($d['video_url'])) {
                     $d['embed_url'] = $this->embedUrl($d['video_url'] ?? $d['url'] ?? null);
                 }
