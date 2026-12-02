@@ -61,7 +61,7 @@ class AdminNavigation
             ]),
             NavigationGroup::make('Inventory')->icon('heroicon-o-archive-box')->collapsed()->items([
                 self::page(Pages\StockLevels::class, 'Stock levels'),
-                self::page(Pages\StockLevels::class, 'Low stock', url: Pages\StockLevels::getUrl().'?low=1'),
+                self::page(Pages\StockLevels::class, 'Low stock', url: Pages\StockLevels::getUrl().'?card=low'),
                 self::res(Resources\BrandResource::class, 'Brands'),
             ]),
             NavigationGroup::make('Couriers')->icon('heroicon-o-truck')->collapsed()->items([

@@ -11,6 +11,7 @@ use Filament\Forms\Set;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use App\Filament\Support\Ui;
 use Illuminate\Support\Str;
 
 class BrandResource extends Resource
@@ -39,14 +40,23 @@ class BrandResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->defaultSort('name')
+            ->modifyQueryUsing(fn ($query) => $query->withCount('products'))
             ->columns([
-                Tables\Columns\ImageColumn::make('logo')->square(),
-                Tables\Columns\TextColumn::make('name')->searchable(),
-                Tables\Columns\TextColumn::make('products_count')->counts('products')->label('Products'),
-                Tables\Columns\ToggleColumn::make('is_active'),
+                Tables\Columns\TextColumn::make('name')->label('Brand')->sortable()->html()
+                    ->formatStateUsing(fn ($state, Brand $r) => Ui::thumb($r->logo, $r->name, $r->slug ? '/'.$r->slug : null, false)),
+                Tables\Columns\TextColumn::make('products_count')->label('Products')->alignCenter()->sortable()->extraAttributes(['class' => 'nr-col-amt']),
+                Tables\Columns\TextColumn::make('created_at')->label('Added')->date('M j, Y')->sortable(),
+                Tables\Columns\ToggleColumn::make('is_active')->label('Active')->alignCenter()->onColor('primary'),
             ])
-            ->actions([Tables\Actions\EditAction::make()])
-            ->bulkActions([Tables\Actions\DeleteBulkAction::make()]);
+            ->actions([
+                Tables\Actions\Action::make('products')->iconButton()->icon('heroicon-o-eye')->color('gray')->tooltip('Products')
+                    ->url(fn (Brand $r) => ProductResource::getUrl().'?brand='.$r->id),
+                Tables\Actions\EditAction::make()->iconButton()->icon('heroicon-o-pencil')->color('gray')->tooltip('Edit'),
+                Tables\Actions\DeleteAction::make()->iconButton()->icon('heroicon-o-trash')->color('danger')->tooltip('Delete')
+                    ->disabled(fn (Brand $r) => $r->products()->withTrashed()->exists())
+                    ->modalDescription('এই ব্র্যান্ডের প্রোডাক্ট থাকলে মোছা যায় না।'),
+            ], position: Tables\Enums\ActionsPosition::AfterColumns);
     }
 
     public static function getPages(): array

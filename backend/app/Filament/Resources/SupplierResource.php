@@ -10,6 +10,7 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use App\Filament\Support\Ui;
 
 /** সাপ্লায়ার (Purchase & Suppliers মেনুর ভেতরে) */
 class SupplierResource extends Resource
@@ -36,17 +37,32 @@ class SupplierResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn ($query) => $query->withCount('purchases'))
+            ->defaultSort('name')
+            ->modifyQueryUsing(fn ($query) => $query->withCount('purchases')
+                ->withSum(['purchases as bought' => fn ($q) => $q->where('status', \App\Models\Purchase::RECEIVED)], 'total')
+                ->withSum(['purchases as paid_sum' => fn ($q) => $q->where('status', \App\Models\Purchase::RECEIVED)], 'paid'))
             ->columns([
-                Tables\Columns\TextColumn::make('name')->weight('bold')->searchable(),
-                Tables\Columns\TextColumn::make('contact_person')->placeholder('—'),
-                Tables\Columns\TextColumn::make('phone')->searchable()->placeholder('—'),
-                Tables\Columns\TextColumn::make('purchases_count')->label('Purchases')->alignCenter(),
-                Tables\Columns\TextColumn::make('due')->label('Due')->state(fn (Supplier $record) => $record->due())->money('BDT')
-                    ->color(fn ($state) => $state > 0 ? 'danger' : null),
-                Tables\Columns\IconColumn::make('is_active')->boolean(),
+                Tables\Columns\TextColumn::make('name')->label('Supplier')->sortable()->html()
+                    ->formatStateUsing(fn ($state, Supplier $r) => Ui::two($r->name, $r->contact_person)),
+                Tables\Columns\TextColumn::make('phone')->placeholder('—'),
+                Tables\Columns\TextColumn::make('address')->limit(36)->placeholder('—')->extraAttributes(['class' => 'nr-bn']),
+                Tables\Columns\TextColumn::make('purchases_count')->label('Purchases')->alignCenter()->sortable()->extraAttributes(['class' => 'nr-col-amt']),
+                Tables\Columns\TextColumn::make('bought')->label('Total bought')->sortable()->formatStateUsing(fn ($state) => Ui::money($state))->default(0),
+                Tables\Columns\TextColumn::make('due')->label('Due')->html()
+                    ->state(fn (Supplier $r) => ($d = (float) $r->bought - (float) $r->paid_sum) > 0 ? new \Illuminate\Support\HtmlString('<b class="nr-due">'.e(Ui::money($d)).'</b>') : Ui::pill('No due', 'green')),
+                Tables\Columns\ToggleColumn::make('is_active')->label('Active')->alignCenter()->onColor('primary'),
             ])
-            ->actions([Tables\Actions\EditAction::make(), Tables\Actions\DeleteAction::make()]);
+            ->actions([
+                Tables\Actions\Action::make('view')->iconButton()->icon('heroicon-o-eye')->color('gray')->tooltip('View')
+                    ->modalHeading(fn (Supplier $r) => $r->name)->modalSubmitAction(false)->modalCancelActionLabel('Close')
+                    ->modalContent(fn (Supplier $r) => view('filament.partials.supplier', ['s' => $r, 'purchases' => $r->purchases()->latest('purchase_date')->limit(10)->get()])),
+                Tables\Actions\EditAction::make()->iconButton()->icon('heroicon-o-pencil')->color('gray')->tooltip('Edit'),
+                Tables\Actions\Action::make('purchases')->iconButton()->icon('heroicon-o-shopping-bag')->color('gray')->tooltip('Purchases')
+                    ->url(fn (Supplier $r) => PurchaseResource::getUrl().'?f[supplier]='.$r->id),
+                Tables\Actions\DeleteAction::make()->iconButton()->icon('heroicon-o-trash')->color('danger')->tooltip('Delete')
+                    ->disabled(fn (Supplier $r) => $r->purchases()->exists())
+                    ->modalDescription('পারচেজ থাকলে সাপ্লায়ার মোছা যায় না — Active বন্ধ করে দিন।'),
+            ], position: Tables\Enums\ActionsPosition::AfterColumns);
     }
 
     public static function getPages(): array

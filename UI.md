@@ -266,12 +266,13 @@
 - **কোড:** `App\Filament\Support\NrListPage` (trait) + `resources/views/filament/pages/nr-list.blade.php` + `App\Filament\Support\Ui` (পিল, ছবি-সহ নাম, দুই লাইন, টাকা, বার)। পেজ শুধু `nrMeta`, `nrCards`, `nrScope`, `nrFilters`, `nrApply`, `nrSearchColumns` দেয়।
 - **কাঠামো:** হেডার (আইকন + শিরোনাম + বিবরণ, ডানে বাটন) → রঙিন কার্ড (ক্লিকে ফিল্টার) → (ট্যাব) → ফিল্টার সারি + সার্চ + Filter → টেবিল → "Showing 1 – 10 of n {unit}"।
 - **বাটন:** 👁 দেখা · ✎ এডিট · 🖨 প্রিন্ট (যেখানে প্রিন্টের কিছু আছে) · 🗑 মুছুন (লাল, কনফার্মসহ; সম্পর্কিত ডাটা থাকলে নিষ্ক্রিয়) · বাকিগুলো ⋮-এ। আর্থিক রেকর্ড মোছা যায় না।
+- **প্রিন্ট:** অর্ডারের Invoice আর Packing Slip **A4 খাড়া** (মালিকের নির্দেশ, আগে A5 ছিল), প্রতিটা অর্ডার আলাদা পাতায়। পারচেজ অর্ডার, খরচের ভাউচার, বিকাশ রসিদ — `/admin/print/{type}/{id}` (একই A4 লেআউট, শুধু ম্যানেজার/সুপার অ্যাডমিন)।
 - **মাপ:** প্রতিটা পেজ ১৩৬৬ আর ১৬৭২px-এ মেপে দেখা — টেবিল আড়াআড়ি স্ক্রল হবে না (দরকারে কম জরুরি কলাম ছোট স্ক্রিনে লুকানো)।
 
 | ধাপ | পেজ | অবস্থা |
 |---|---|---|
 | ১ | Categories, Landing Pages, Abandoned Carts, Shipments & COD, Coupons | ✅ 2026-12-02 |
-| ২ | Purchase & Suppliers, Suppliers, Expenses, Stock levels, bKash payments, Brands | ⏳ |
+| ২ | Purchase & Suppliers, Suppliers, Expenses, Stock levels, bKash payments, Brands | ✅ 2026-12-02 |
 | ৩ | Banners, Reviews, Newsletter, Message templates, Message log, Staff, Blocklist, Delivery charges, Pages | ⏳ |
 | ৪ | ফর্ম আর ডিটেইল পেজ (Product, ম্যানুয়াল অর্ডার, Landing বিল্ডার, Settings, Customer ডিটেইল) | ⏳ |
 

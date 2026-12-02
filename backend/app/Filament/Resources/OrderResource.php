@@ -62,6 +62,7 @@ class OrderResource extends Resource
                 Forms\Components\TextInput::make('phone')->required()->tel()->regex('/^01[3-9]\d{8}$/'),
                 Forms\Components\TextInput::make('email')->email(),
                 Forms\Components\Select::make('delivery_zone_id')->label('Delivery area')
+                    ->disabled(fn (?Order $record) => $record && ! in_array($record->status, self::EDITABLE_STATUSES, true))
                     ->relationship('deliveryZone', 'area_type')
                     ->getOptionLabelFromRecordUsing(fn (\App\Models\DeliveryZone $record) => $record->name.' (৳'.number_format((float) $record->charge).')'),
                 Forms\Components\Textarea::make('address')->required()->rows(2)->columnSpanFull(),
@@ -72,7 +73,10 @@ class OrderResource extends Resource
                 ]),
             ]),
             Forms\Components\Section::make('Charges')->columns(3)
-                ->description('মোট টাকা নিজে থেকে আবার হিসাব হবে: subtotal − discount + delivery')
+                ->description(fn (?Order $record) => $record && ! in_array($record->status, self::EDITABLE_STATUSES, true)
+                    ? 'অর্ডার এখন "'.(Order::STATUSES[$record->status] ?? $record->status).'" — কুরিয়ারের COD-এর সাথে মিল রাখতে টাকার অংশ বদলানো যায় না।'
+                    : 'মোট টাকা নিজে থেকে আবার হিসাব হবে: subtotal − discount + delivery')
+                ->disabled(fn (?Order $record) => $record && ! in_array($record->status, self::EDITABLE_STATUSES, true))
                 ->schema([
                     Forms\Components\TextInput::make('delivery_charge')->numeric()->minValue(0)->prefix('৳')->required(),
                     Forms\Components\TextInput::make('discount')->numeric()->minValue(0)->prefix('৳')->required(),
@@ -154,8 +158,7 @@ class OrderResource extends Resource
             ])
             ->actions([
                 Tables\Actions\ViewAction::make()->iconButton()->icon('heroicon-o-eye')->color('gray')->tooltip('View'),
-                Tables\Actions\EditAction::make()->iconButton()->icon('heroicon-o-pencil')->color('gray')->tooltip('Edit')
-                    ->disabled(fn (Order $record) => ! in_array($record->status, self::EDITABLE_STATUSES, true)),
+                Tables\Actions\EditAction::make()->iconButton()->icon('heroicon-o-pencil')->color('gray')->tooltip('Edit'),
                 Tables\Actions\Action::make('invoice')->iconButton()->icon('heroicon-o-printer')->color('gray')->tooltip('Print invoice')
                     ->url(fn (Order $r) => route('admin.invoices', ['ids' => $r->id]))->openUrlInNewTab(),
                 Tables\Actions\ActionGroup::make([

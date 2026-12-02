@@ -158,7 +158,7 @@
                     @foreach ([
                         ['Pending Orders', $todo['pending'], $ordersUrl.'?status=to_call'],
                         ['Ready to Ship', $todo['ready'], $ordersUrl.'?status=ready'],
-                        ['Low Stock Products', $todo['low'], StockLevels::getUrl().'?low=1'],
+                        ['Low Stock Products', $todo['low'], StockLevels::getUrl().'?card=low'],
                         ['Return Requests', $todo['returns'], $ordersUrl.'?status=returned'],
                     ] as $i => [$text, $count, $url])
                         <a href="{{ $url }}">
@@ -221,7 +221,7 @@
         <div class="nr-card">
             <div class="nr-card-head">
                 <h3>Low Stock Products</h3>
-                <a class="nr-more" href="{{ StockLevels::getUrl() }}?low=1">View All</a>
+                <a class="nr-more" href="{{ StockLevels::getUrl() }}?card=low">View All</a>
             </div>
             <div class="nr-low">
                 @forelse ($low as $p)

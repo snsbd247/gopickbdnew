@@ -54,11 +54,29 @@ trait NrListPage
     /** @return array<int, array{label:string, icon:string, url?:string, action?:string, solid?:bool}> */
     public function nrButtons(): array
     {
+        if (! method_exists(static::class, 'getResource')) {
+            return [];
+        }
         $r = static::getResource();
+        if (! $r::canCreate()) {
+            return [];
+        }
 
-        return $r::hasPage('create') && $r::canCreate()
+        return $r::hasPage('create')
             ? [['label' => 'Add '.ucfirst($r::getModelLabel()), 'icon' => 'heroicon-o-plus', 'url' => $r::getUrl('create'), 'solid' => true]]
-            : [];
+            : [['label' => 'Add '.ucfirst($r::getModelLabel()), 'icon' => 'heroicon-o-plus', 'action' => 'create', 'solid' => true]];
+    }
+
+    /** মডাল-ফর্মের পেজে (ManageRecords) "Add" বাটন — হেডার অ্যাকশন লুকানো, তাই মেথড থেকে */
+    public function createAction(): \Filament\Actions\CreateAction
+    {
+        return \Filament\Actions\CreateAction::make();
+    }
+
+    /** রিসোর্সের টেবিল (রিসোর্স-ছাড়া পেজ নিজের টেবিল দেয়) */
+    public function nrBaseTable(Table $table): Table
+    {
+        return static::getResource()::table($table);
     }
 
     public function getView(): string
@@ -106,7 +124,7 @@ trait NrListPage
 
     public function table(Table $table): Table
     {
-        return static::getResource()::table($table)
+        return $this->nrBaseTable($table)
             ->paginated([10, 25, 50, 100])->defaultPaginationPageOption(10)
             ->modifyQueryUsing(fn (Builder $query) => $this->nrQuery($query));
     }

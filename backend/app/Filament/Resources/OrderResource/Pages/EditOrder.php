@@ -10,12 +10,10 @@ class EditOrder extends EditRecord
 {
     protected static string $resource = OrderResource::class;
 
-    public function mount(int|string $record): void
+    /** কুরিয়ারে যাওয়ার পর/বন্ধ অর্ডারে টাকার অংশ লক — নাম, ফোন, ঠিকানা, নোট সবসময় বদলানো যায় */
+    public function chargesLocked(): bool
     {
-        parent::mount($record);
-
-        // কুরিয়ারে চলে গেলে আর এডিট নয়
-        abort_unless(in_array($this->getRecord()->status, OrderResource::EDITABLE_STATUSES, true), 403);
+        return ! in_array($this->getRecord()->status, OrderResource::EDITABLE_STATUSES, true);
     }
 
     /** মোট টাকা সবসময় সার্ভারে আবার হিসাব */
@@ -23,6 +21,11 @@ class EditOrder extends EditRecord
     {
         /** @var Order $order */
         $order = $this->getRecord();
+        if ($this->chargesLocked()) {
+            unset($data['discount'], $data['delivery_charge'], $data['delivery_zone_id']);
+
+            return $data;
+        }
         $discount = min((float) $data['discount'], (float) $order->subtotal);
         $total = round((float) $order->subtotal - $discount + (float) $data['delivery_charge'], 2);
 

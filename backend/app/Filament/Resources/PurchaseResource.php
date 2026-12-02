@@ -16,6 +16,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use App\Filament\Support\Ui;
 use Throwable;
 
 /** Purchase & Suppliers: সাপ্লায়ার থেকে মাল কেনা — Received করলে স্টক বাড়ে */
@@ -85,42 +86,60 @@ class PurchaseResource extends Resource
 
     public static function table(Table $table): Table
     {
+        $tone = [Purchase::RECEIVED => 'green', Purchase::ORDERED => 'blue', Purchase::CANCELLED => 'red', Purchase::DRAFT => 'gray'];
+
         return $table
             ->defaultSort('purchase_date', 'desc')
-            ->modifyQueryUsing(fn ($query) => $query->with('supplier:id,name')->withCount('items'))
+            ->modifyQueryUsing(fn ($query) => $query->with('supplier:id,name,phone')->withCount('items'))
             ->columns([
-                Tables\Columns\TextColumn::make('purchase_no')->label('No')->weight('bold')->searchable(),
-                Tables\Columns\TextColumn::make('purchase_date')->date('d M Y')->sortable(),
-                Tables\Columns\TextColumn::make('supplier.name')->searchable(),
-                Tables\Columns\TextColumn::make('items_count')->label('Items')->alignCenter(),
-                Tables\Columns\TextColumn::make('total')->money('BDT')->sortable(),
-                Tables\Columns\TextColumn::make('paid')->money('BDT'),
-                Tables\Columns\TextColumn::make('due')->state(fn (Purchase $record) => $record->due())->money('BDT')
-                    ->color(fn ($state) => $state > 0 ? 'danger' : 'success'),
-                Tables\Columns\TextColumn::make('status')->badge()->formatStateUsing(fn ($state) => Purchase::STATUSES[$state] ?? $state)
-                    ->color(fn ($state) => match ($state) { Purchase::RECEIVED => 'success', Purchase::ORDERED => 'info', Purchase::CANCELLED => 'danger', default => 'gray' }),
-            ])
-            ->filters([
-                Tables\Filters\SelectFilter::make('status')->options(Purchase::STATUSES),
-                Tables\Filters\SelectFilter::make('supplier_id')->relationship('supplier', 'name')->label('Supplier'),
+                Tables\Columns\TextColumn::make('purchase_no')->label('PO No')->sortable()->extraAttributes(['class' => 'nr-col-id']),
+                Tables\Columns\TextColumn::make('supplier_id')->label('Supplier')->html()
+                    ->formatStateUsing(fn ($state, Purchase $r) => Ui::two($r->supplier?->name, $r->supplier?->phone)),
+                Tables\Columns\TextColumn::make('purchase_date')->label('Date')->date('M j, Y')->sortable(),
+                Tables\Columns\TextColumn::make('items_count')->label('Items')->alignCenter()
+                    ->formatStateUsing(fn ($state) => $state.' '.((int) $state === 1 ? 'Item' : 'Items')),
+                Tables\Columns\TextColumn::make('total')->label('Total')->sortable()->formatStateUsing(fn ($state) => Ui::money($state))->extraAttributes(['class' => 'nr-col-amt']),
+                Tables\Columns\TextColumn::make('paid')->label('Paid')->formatStateUsing(fn ($state) => Ui::money($state)),
+                Tables\Columns\TextColumn::make('due')->label('Due')->html()
+                    ->state(fn (Purchase $r) => $r->due() > 0 ? new \Illuminate\Support\HtmlString('<b class="nr-due">'.e(Ui::money($r->due())).'</b>') : Ui::pill('Paid', 'green')),
+                Tables\Columns\TextColumn::make('status')->html()->alignCenter()
+                    ->formatStateUsing(fn ($state) => Ui::pill(Purchase::STATUSES[$state] ?? $state, $tone[$state] ?? 'gray')),
             ])
             ->actions([
-                Tables\Actions\Action::make('receive')->label('Receive')->icon('heroicon-o-inbox-arrow-down')->color('success')
-                    ->visible(fn (Purchase $record) => in_array($record->status, [Purchase::DRAFT, Purchase::ORDERED], true))
-                    ->requiresConfirmation()->modalDescription('প্রোডাক্টের স্টক বাড়বে আর কেনা দাম (cost) আপডেট হবে। এরপর আর এডিট করা যাবে না।')
-                    ->action(function (Purchase $record) {
-                        try {
-                            app(PurchaseService::class)->receive($record, auth()->user());
-                            Notification::make()->title('Stock updated')->success()->send();
-                        } catch (Throwable $e) {
-                            Notification::make()->title($e->getMessage())->danger()->send();
-                        }
-                    }),
-                Tables\Actions\EditAction::make()->visible(fn (Purchase $record) => $record->status !== Purchase::RECEIVED),
-                Tables\Actions\Action::make('cancel')->icon('heroicon-o-x-mark')->color('gray')
-                    ->visible(fn (Purchase $record) => in_array($record->status, [Purchase::DRAFT, Purchase::ORDERED], true))
-                    ->requiresConfirmation()->action(fn (Purchase $record) => $record->update(['status' => Purchase::CANCELLED])),
-            ]);
+                Tables\Actions\Action::make('view')->iconButton()->icon('heroicon-o-eye')->color('gray')->tooltip('View')
+                    ->modalHeading(fn (Purchase $r) => 'Purchase '.$r->purchase_no)->modalSubmitAction(false)->modalCancelActionLabel('Close')
+                    ->modalContent(fn (Purchase $r) => view('filament.partials.purchase', ['p' => $r->load('items', 'supplier')])),
+                Tables\Actions\EditAction::make()->iconButton()->icon('heroicon-o-pencil')->color('gray')->tooltip('Edit')
+                    ->disabled(fn (Purchase $record) => in_array($record->status, [Purchase::RECEIVED, Purchase::CANCELLED], true)),
+                Tables\Actions\Action::make('print')->iconButton()->icon('heroicon-o-printer')->color('gray')->tooltip('Print purchase order')
+                    ->url(fn (Purchase $r) => route('admin.print', ['type' => 'purchase', 'id' => $r->id]))->openUrlInNewTab(),
+                Tables\Actions\ActionGroup::make([
+                    Tables\Actions\Action::make('receive')->label('Receive (add stock)')->icon('heroicon-o-inbox-arrow-down')->color('success')
+                        ->visible(fn (Purchase $record) => in_array($record->status, [Purchase::DRAFT, Purchase::ORDERED], true))
+                        ->requiresConfirmation()->modalDescription('প্রোডাক্টের স্টক বাড়বে আর কেনা দাম (cost) আপডেট হবে। এরপর আর এডিট করা যাবে না।')
+                        ->action(function (Purchase $record) {
+                            try {
+                                app(PurchaseService::class)->receive($record, auth()->user());
+                                Notification::make()->title('Stock updated')->success()->send();
+                            } catch (Throwable $e) {
+                                Notification::make()->title($e->getMessage())->danger()->send();
+                            }
+                        }),
+                    Tables\Actions\Action::make('pay')->label('Add payment')->icon('heroicon-o-banknotes')
+                        ->visible(fn (Purchase $record) => $record->status !== Purchase::CANCELLED && $record->due() > 0)
+                        ->form(fn (Purchase $record) => [Forms\Components\TextInput::make('amount')->label('Amount paid now')->numeric()->required()
+                            ->minValue(1)->maxValue($record->due())->default($record->due())->prefix('৳')])
+                        ->action(function (Purchase $record, array $data) {
+                            $record->update(['paid' => (float) $record->paid + (float) $data['amount']]);
+                            Notification::make()->title('Payment added')->success()->send();
+                        }),
+                    Tables\Actions\Action::make('cancel')->label('Cancel purchase')->icon('heroicon-o-x-mark')
+                        ->visible(fn (Purchase $record) => in_array($record->status, [Purchase::DRAFT, Purchase::ORDERED], true))
+                        ->requiresConfirmation()->action(fn (Purchase $record) => $record->update(['status' => Purchase::CANCELLED])),
+                    Tables\Actions\DeleteAction::make()->label('Delete')
+                        ->visible(fn (Purchase $record) => in_array($record->status, [Purchase::DRAFT, Purchase::CANCELLED], true)),
+                ])->icon('heroicon-m-ellipsis-vertical')->color('gray')->tooltip('More'),
+            ], position: Tables\Enums\ActionsPosition::AfterColumns);
     }
 
     public static function getPages(): array

@@ -717,3 +717,7 @@
 .nr-ol-stat .tx strong { white-space: nowrap; }
 .nr-sort-input .fi-input-wrp, .nr-sort-input > div { width: 4.8rem !important; max-width: 4.8rem; }
 @media (max-width: 1500px) { .nr-gl .nr-ol-stat .tx strong { font-size: 1.3rem; } }
+.nr-due { color: #D02B36; font-weight: 700; }
+.nr-ol-stat .tx { min-width: 0; }
+.nr-ol-stat .tx strong.long { font-size: 1.45rem; }
+@media (max-width: 1500px) { .nr-gl .nr-ol-stat .tx strong.long { font-size: 1.05rem; } }

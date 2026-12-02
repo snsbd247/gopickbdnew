@@ -6,28 +6,30 @@
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
         * { box-sizing: border-box; }
-        body { margin: 0; font-family: 'Hind Siliguri', sans-serif; color: #2A1A22; font-size: 13px; background: #f3f3f3; }
-        .sheet { width: 190mm; min-height: 130mm; margin: 10mm auto; padding: 10mm 12mm; background: #fff; page-break-after: always; }
+        body { margin: 0; font-family: 'Hind Siliguri', sans-serif; color: #2A1A22; font-size: 14px; background: #f3f3f3; }
+        /* A4 (মালিকের নির্দেশ) — প্রতিটা অর্ডার আলাদা A4 পাতায় */
+        .sheet { width: 210mm; min-height: 297mm; margin: 10mm auto; padding: 14mm 15mm; background: #fff; page-break-after: always; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
         .sheet:last-child { page-break-after: auto; }
         .top { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #8F2252; padding-bottom: 8px; }
-        .top img { height: 56px; }
+        .top img { height: 68px; }
         .muted { color: #6E5A64; }
-        h1 { margin: 0; font-size: 22px; color: #8F2252; letter-spacing: 1px; }
+        h1 { margin: 0; font-size: 26px; color: #8F2252; letter-spacing: 1px; }
         .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 12px 0; }
         .box { border: 1px solid #EFE2E8; border-radius: 8px; padding: 8px 10px; }
         .box b { display: block; margin-bottom: 2px; color: #8F2252; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
         table { width: 100%; border-collapse: collapse; margin-top: 4px; }
-        th { background: #FCEEF3; text-align: left; padding: 6px 8px; font-size: 12px; }
-        td { border-bottom: 1px solid #EFE2E8; padding: 6px 8px; vertical-align: top; }
+        th { background: #FCEEF3; text-align: left; padding: 8px 10px; font-size: 13px; }
+        td { border-bottom: 1px solid #EFE2E8; padding: 8px 10px; vertical-align: top; }
         .r { text-align: right; }
-        .totals { width: 60mm; margin-left: auto; margin-top: 8px; }
+        .totals { width: 75mm; margin-left: auto; margin-top: 8px; }
         .totals td { border: 0; padding: 3px 8px; }
         .grand td { font-size: 16px; font-weight: 700; color: #8F2252; border-top: 2px solid #8F2252; }
         .cod { margin-top: 10px; padding: 8px 10px; background: #FCEEF3; border-radius: 8px; font-size: 15px; font-weight: 700; text-align: center; }
         .foot { margin-top: 14px; text-align: center; font-size: 11px; }
         .no-print { text-align: center; margin: 12px; }
         .no-print button { background: #8F2252; color: #fff; border: 0; border-radius: 999px; padding: 10px 24px; font: inherit; font-weight: 600; cursor: pointer; }
-        @media print { body { background: #fff; } .sheet { margin: 0; box-shadow: none; } .no-print { display: none; } @page { size: A5 landscape; margin: 6mm; } }
+        @page { size: A4 portrait; margin: 12mm; }
+        @media print { body { background: #fff; } .sheet { width: auto; min-height: auto; margin: 0; padding: 0; box-shadow: none; } .no-print { display: none; } }
     </style>
 </head>
 <body>

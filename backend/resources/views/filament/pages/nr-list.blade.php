@@ -32,13 +32,16 @@
             @foreach ($cards as [$label, $value, $tone, $icon, $key])
                 <button type="button" class="nr-ol-stat t-{{ $tone }} {{ $key && $this->card === $key ? 'is-on' : '' }}" wire:click="nrSetCard(@js($key))">
                     <span class="ic"><x-filament::icon :icon="$icon" /></span>
-                    <span class="tx"><span>{{ $label }}</span><strong>{{ is_numeric($value) ? number_format($value) : $value }}</strong></span>
+                    @php($shown = is_numeric($value) ? number_format($value) : (string) $value)
+                    <span class="tx"><span>{{ $label }}</span><strong class="{{ mb_strlen($shown) > 9 ? 'long' : '' }}" title="{{ $shown }}">{{ $shown }}</strong></span>
                 </button>
             @endforeach
         </section>
     @endif
 
-    <x-filament-panels::resources.tabs />
+    @if (method_exists($this, 'getCachedTabs'))
+        <x-filament-panels::resources.tabs />
+    @endif
 
     <form class="nr-ol-filters" wire:submit="nrSearch">
         @foreach ($filters as $key => [$placeholder, $options])

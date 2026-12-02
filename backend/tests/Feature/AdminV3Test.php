@@ -169,7 +169,7 @@ class AdminV3Test extends TestCase
         $ok = Product::factory()->create(['stock' => 50]);
         $this->actingAs($this->admin());
 
-        Livewire::test(StockLevels::class)->filterTable('low')->assertCanSeeTableRecords([$low])->assertCanNotSeeTableRecords([$ok]);
+        Livewire::test(StockLevels::class)->call('nrSetCard', 'low')->assertCanSeeTableRecords([$low])->assertCanNotSeeTableRecords([$ok]);
         $this->get('/admin/settings')->assertOk()->assertSee('Payment &amp; messaging', false)->assertSee('Delivery charges');
         $this->get('/admin/roles')->assertOk()->assertSee('Order Staff');
     }

@@ -35,6 +35,8 @@ class ListProducts extends ListRecords
     public ?string $stock = null;
     #[Url]
     public string $sort = 'latest';
+    #[Url]
+    public ?string $brand = null;
     #[Url(as: 'q')]
     public ?string $search = null;
     #[Url]
@@ -105,6 +107,7 @@ class ListProducts extends ListRecords
         if ($this->category && ($cat = Category::find($this->category))) {
             $q->whereIn('products.category_id', $cat->selfAndChildIds());
         }
+        $q->when($this->brand, fn ($q, $b) => $q->where('products.brand_id', $b));
         match ($this->pstatus) {
             'active', 'draft', 'archived' => $q->where('products.status', $this->pstatus),
             'featured' => $q->where('products.is_featured', true),

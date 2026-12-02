@@ -10,6 +10,7 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use App\Filament\Support\Ui;
 
 /** খরচের হিসাব (Facebook Ads, প্যাকেজিং, বেতন, ভাড়া…) — রিপোর্টে লাভ হিসাবে আসে */
 class ExpenseResource extends Resource
@@ -35,25 +36,30 @@ class ExpenseResource extends Resource
 
     public static function table(Table $table): Table
     {
+        $methodTone = ['cash' => 'green', 'bkash' => 'pink', 'bank' => 'blue', 'card' => 'violet', 'other' => 'gray'];
+
         return $table
             ->defaultSort('expense_date', 'desc')
             ->modifyQueryUsing(fn ($query) => $query->with(['category:id,name', 'creator:id,name']))
             ->columns([
-                Tables\Columns\TextColumn::make('expense_date')->label('Date')->date('d M Y')->sortable(),
-                Tables\Columns\TextColumn::make('category.name')->badge()->color('gray'),
-                Tables\Columns\TextColumn::make('amount')->money('BDT')->sortable()
-                    ->summarize(Tables\Columns\Summarizers\Sum::make()->money('BDT')->label('Total')),
-                Tables\Columns\TextColumn::make('method')->formatStateUsing(fn ($state) => Expense::METHODS[$state] ?? $state),
-                Tables\Columns\TextColumn::make('reference')->placeholder('—')->toggleable(),
-                Tables\Columns\TextColumn::make('note')->limit(40)->placeholder('—')->toggleable(),
-                Tables\Columns\TextColumn::make('creator.name')->label('By')->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('expense_date')->label('Date')->date('M j, Y')->sortable(),
+                Tables\Columns\TextColumn::make('expense_category_id')->label('Category')->html()
+                    ->formatStateUsing(fn ($state, Expense $r) => Ui::pill($r->category?->name ?? '—', 'violet')),
+                Tables\Columns\TextColumn::make('note')->label('Description')->limit(45)->placeholder('—')->extraAttributes(['class' => 'nr-bn']),
+                Tables\Columns\TextColumn::make('amount')->sortable()->formatStateUsing(fn ($state) => Ui::money($state))->extraAttributes(['class' => 'nr-col-amt'])
+                    ->summarize(Tables\Columns\Summarizers\Sum::make()->label('Total')->formatStateUsing(fn ($state) => Ui::money($state))),
+                Tables\Columns\TextColumn::make('method')->html()->alignCenter()
+                    ->formatStateUsing(fn ($state) => Ui::pill(Expense::METHODS[$state] ?? $state, $methodTone[$state] ?? 'gray')),
+                Tables\Columns\TextColumn::make('reference')->label('Reference')->placeholder('—')->extraAttributes(['class' => 'nr-mono']),
+                Tables\Columns\TextColumn::make('creator.name')->label('By')->placeholder('—')->visibleFrom('2xl'),
             ])
-            ->filters([
-                Tables\Filters\SelectFilter::make('expense_category_id')->relationship('category', 'name')->label('Category'),
-                Tables\Filters\Filter::make('this_month')->label('This month')
-                    ->query(fn ($query) => $query->where('expense_date', '>=', now()->startOfMonth())),
-            ])
-            ->actions([Tables\Actions\EditAction::make(), Tables\Actions\DeleteAction::make()]);
+            ->actions([
+                Tables\Actions\EditAction::make()->iconButton()->icon('heroicon-o-pencil')->color('gray')->tooltip('Edit'),
+                Tables\Actions\Action::make('print')->iconButton()->icon('heroicon-o-printer')->color('gray')->tooltip('Print voucher')
+                    ->url(fn (Expense $r) => route('admin.print', ['type' => 'expense', 'id' => $r->id]))->openUrlInNewTab(),
+                Tables\Actions\DeleteAction::make()->iconButton()->icon('heroicon-o-trash')->color('danger')->tooltip('Delete'),
+            ], position: Tables\Enums\ActionsPosition::AfterColumns)
+            ->bulkActions([Tables\Actions\DeleteBulkAction::make()]);
     }
 
     public static function getPages(): array

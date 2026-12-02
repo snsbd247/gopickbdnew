@@ -86,12 +86,13 @@ class AdminOrderTest extends TestCase
         $this->assertEquals(900, $order->cod_amount);
     }
 
-    public function test_shipped_order_cannot_be_edited(): void
+    /** মালিকের নির্দেশ (2026-12-02): সব অর্ডারে Edit খোলে; কুরিয়ারে যাওয়ার পর শুধু টাকার অংশ লক */
+    public function test_shipped_order_opens_edit_with_money_locked(): void
     {
         $order = $this->order();
         $order->update(['status' => Order::SHIPPED]);
 
-        $this->actingAs($this->staff)->get("/admin/orders/{$order->id}/edit")->assertForbidden();
+        $this->actingAs($this->staff)->get("/admin/orders/{$order->id}/edit")->assertOk()->assertSee('টাকার অংশ বদলানো যায় না');
     }
 
     public function test_invoice_requires_admin_and_renders_orders(): void

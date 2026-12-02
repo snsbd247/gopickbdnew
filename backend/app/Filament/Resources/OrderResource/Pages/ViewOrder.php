@@ -82,8 +82,7 @@ class ViewOrder extends ViewRecord
                 ->url(fn () => route('admin.invoices', ['ids' => $this->record->id]))->openUrlInNewTab(),
             Actions\Action::make('printSlip')->label('Print Packing Slip')->icon('heroicon-o-cube')->color('gray')
                 ->url(fn () => route('admin.invoices', ['ids' => $this->record->id, 'slip' => 1]))->openUrlInNewTab(),
-            Actions\EditAction::make()->label('Edit Order')->icon('heroicon-o-pencil')->color('gray')
-                ->visible(fn () => in_array($this->record->status, OrderResource::EDITABLE_STATUSES, true)),
+            Actions\EditAction::make()->label('Edit Order')->icon('heroicon-o-pencil')->color('gray'),
             Actions\ActionGroup::make($statusActions)
                 ->label('Update Status')->button()->color('primary')
                 ->icon('heroicon-m-chevron-down')->iconPosition(IconPosition::After)
