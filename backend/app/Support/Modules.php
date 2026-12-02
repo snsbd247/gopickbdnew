@@ -23,7 +23,7 @@ class Modules
         'inventory' => ['Inventory (multi-warehouse)', 'Warehouses, stock ledger, transfers, stock count, batches & expiry, barcode labels.', true, null],
         'returns' => ['Returns & damage', 'Return requests (also from the customer account), courier returns, QC, refunds, damaged stock.', true, null],
         'wallet' => ['Wallet', 'Customer store credit: refunds, cashback, shop credit — spend at checkout.', true, null],
-        'hrm' => ['HRM', 'Employees, attendance, leave and payroll.', false, 14],
+        'hrm' => ['HRM', 'Employees, attendance, leave, salary advances and monthly payroll with payslips.', true, null],
         'multivendor' => ['Multi-vendor & commission', 'Vendors, vendor panel, commission and payouts.', false, 15],
     ];
 

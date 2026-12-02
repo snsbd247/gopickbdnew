@@ -351,10 +351,23 @@ supplier_id, purchase_id NULL, paid_on, amount, account_id (কোথা থে�
 - **orders.wallet_used:** ওয়ালেট থেকে দেয়া টাকা (advance_paid-এর ভেতরেই ধরা)।
 - সেটিং: `general.cashback_percent` (০ = বন্ধ)।
 
+## ১৫. HRM (ফেজ ১৪)
+
+- **departments** (name UNIQUE, is_active) · **designations** (name, department_id)।
+- **employees:** employee_code UNIQUE (EMP-0001), name, phone, email, nid, address, photo, department_id, designation_id, user_id UNIQUE NULL (অ্যাডমিন লগইন — My HR), joining_date, employment_type, status (active/resigned/terminated), exit_date, basic_salary, house_rent, medical, conveyance, other_allowance, salary_method, salary_account, emergency_contact, documents JSON, notes।
+- **holidays** (date UNIQUE, name) · **leave_types** (name, days_per_year — ০ = সীমা নেই, is_paid, is_active)।
+- **leave_requests:** employee, leave_type, from_date, to_date, days (কাজের দিন), reason, status (pending/approved/rejected/cancelled), decided_by/at। অনুমোদন হলে ওই দিনগুলো attendances-এ "leave"।
+- **attendances:** employee_id + date UNIQUE, check_in, check_out, status (present, late, half_day, absent, leave, holiday), source (manual/import/self), note।
+- **salary_advances:** employee, given_on, amount, installment, remaining, account_id, status (open/closed)।
+- **payroll_runs:** month UNIQUE (YYYY-MM), status (draft/approved/paid), working_days, total_net, paid_from_account_id, approved_at, paid_at।
+- **payslips:** payroll_run_id + employee_id UNIQUE, basic, allowances, working_days, present_days, paid_leave_days, absent_days, overtime_hours/amount, bonus, absence_deduction, advance_deduction, other_deduction, gross, net, note।
+- সেটিং: `general.weekly_off` (কমা দিয়ে দিন, ডিফল্ট friday), `general.office_start` (ডিফল্ট 10:00)।
+
 ## ১০. পরিবর্তনের লগ
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-03 | `create_hrm_tables` (ফেজ ১৪): departments, designations, employees, holidays, leave_types (+৪ ডিফল্ট), leave_requests, attendances, salary_advances, payroll_runs, payslips। নতুন হিসাব 1300 Staff advances & loans। |
 | 2026-12-03 | `create_wallet_tables` (ফেজ ১৩): wallets, wallet_transactions, orders.wallet_used। নতুন হিসাব 6040 Cashback & rewards। |
 | 2026-12-03 | `create_returns_damage_tables` (ফেজ ১২): return_requests, return_items, damage_records। |
 | 2026-12-03 | `create_inventory_tables` (ফেজ ১১): warehouses, warehouse_stocks, stock_movements, stock_transfers(+items), stock_counts(+items), product_batches; products.reorder_level/track_batches, purchases.warehouse_id, purchase_items.batch_no/expiry_date। এখনকার স্টক Main warehouse-এ (+ opening লেজার)। |

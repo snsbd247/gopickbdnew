@@ -27,7 +27,7 @@ class GeneralSettings extends Page implements HasForms
     private const FIELDS = [
         'site_name', 'tagline_en', 'tagline_bn', 'phone', 'whatsapp_number', 'email',
         'address_en', 'address_bn', 'facebook_url', 'messenger_url', 'instagram_url',
-        'youtube_url', 'tiktok_url', 'default_locale', 'about_en', 'about_bn', 'returns_window', 'cashback_percent',
+        'youtube_url', 'tiktok_url', 'default_locale', 'about_en', 'about_bn', 'returns_window', 'cashback_percent', 'weekly_off', 'office_start',
     ];
 
     /** ফর্মের key → ব্র্যান্ড ছবির settings key (ফেজ ৯ — White-label) */
@@ -80,6 +80,14 @@ class GeneralSettings extends Page implements HasForms
             Forms\Components\Section::make('Wallet')->columns(3)->visible(fn () => \App\Support\Modules::enabled('wallet'))->schema([
                 Forms\Components\TextInput::make('cashback_percent')->label('Cashback on delivered orders')->numeric()->minValue(0)->maxValue(50)->suffix('%')
                     ->placeholder('0')->helperText('Goes into the customer wallet (account holders only). 0 = no cashback.'),
+            ]),
+            Forms\Components\Section::make('HR')->columns(3)->visible(fn () => \App\Support\Modules::enabled('hrm'))->schema([
+                Forms\Components\Select::make('weekly_off')->label('Weekly day off')->multiple()
+                    ->options(collect(\App\Services\Hrm\HrService::WEEKDAYS)->mapWithKeys(fn ($d) => [$d => ucfirst($d)])->all())
+                    ->afterStateHydrated(fn ($component, $state) => $component->state(is_string($state) && $state !== '' ? explode(',', $state) : ($state ?: ['friday'])))
+                    ->dehydrateStateUsing(fn ($state) => implode(',', (array) $state)),
+                Forms\Components\TimePicker::make('office_start')->label('Office starts at')->seconds(false)->placeholder('10:00')
+                    ->helperText('Checking in more than 15 minutes later counts as Late.'),
             ]),
             Forms\Components\Section::make('Footer text')->columns(2)->schema([
                 Forms\Components\Textarea::make('about_en')->label('About the shop (English)')->rows(2)->maxLength(300),

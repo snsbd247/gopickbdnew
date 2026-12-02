@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/** কর্মী (ফেজ ১৪) */
+class Employee extends Model
+{
+    public const STATUSES = ['active' => 'Active', 'resigned' => 'Resigned', 'terminated' => 'Terminated'];
+    public const TYPES = ['full_time' => 'Full time', 'part_time' => 'Part time', 'contract' => 'Contract'];
+
+    protected $fillable = [
+        'employee_code', 'name', 'phone', 'email', 'nid', 'address', 'photo', 'department_id', 'designation_id', 'user_id',
+        'joining_date', 'employment_type', 'status', 'exit_date', 'basic_salary', 'house_rent', 'medical', 'conveyance',
+        'other_allowance', 'salary_method', 'salary_account', 'emergency_contact', 'documents', 'notes',
+    ];
+
+    protected $casts = [
+        'joining_date' => 'date', 'exit_date' => 'date', 'documents' => 'array',
+        'basic_salary' => 'decimal:2', 'house_rent' => 'decimal:2', 'medical' => 'decimal:2', 'conveyance' => 'decimal:2', 'other_allowance' => 'decimal:2',
+    ];
+
+    /** DB ডিফল্টের সাথে মিল — নতুন মডেলেও মান থাকে */
+    protected $attributes = ['status' => 'active', 'employment_type' => 'full_time', 'salary_method' => 'cash'];
+
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Department::class);
+    }
+
+    public function designation(): BelongsTo
+    {
+        return $this->belongsTo(Designation::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function attendances(): HasMany
+    {
+        return $this->hasMany(Attendance::class);
+    }
+
+    public function leaves(): HasMany
+    {
+        return $this->hasMany(LeaveRequest::class);
+    }
+
+    public function advances(): HasMany
+    {
+        return $this->hasMany(SalaryAdvance::class);
+    }
+
+    public function allowances(): float
+    {
+        return round((float) $this->house_rent + (float) $this->medical + (float) $this->conveyance + (float) $this->other_allowance, 2);
+    }
+
+    public function grossSalary(): float
+    {
+        return round((float) $this->basic_salary + $this->allowances(), 2);
+    }
+
+    public static function nextCode(): string
+    {
+        $last = self::where('employee_code', 'like', 'EMP-%')->orderByDesc('id')->value('employee_code');
+
+        return 'EMP-'.str_pad((string) ($last ? (int) substr($last, 4) + 1 : 1), 4, '0', STR_PAD_LEFT);
+    }
+}

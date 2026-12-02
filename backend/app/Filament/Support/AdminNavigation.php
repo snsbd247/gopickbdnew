@@ -114,6 +114,18 @@ class AdminNavigation
                 self::res(Resources\ExpenseResource::class, 'Expenses'),
                 self::res(Resources\ExpenseCategoryResource::class, 'Expense categories'),
             ]),
+            NavigationGroup::make('HR')->icon('heroicon-o-briefcase')->collapsed()->items([
+                self::page(Pages\MyHr::class, 'My HR'),
+                self::res(Resources\EmployeeResource::class, 'Employees'),
+                self::page(Pages\AttendanceSheet::class, 'Attendance'),
+                self::res(Resources\LeaveRequestResource::class, 'Leave')
+                    ->badge(fn () => \App\Support\Modules::enabled('hrm') ? (\App\Models\LeaveRequest::where('status', 'pending')->count() ?: null) : null),
+                self::res(Resources\PayrollRunResource::class, 'Payroll'),
+                self::res(Resources\SalaryAdvanceResource::class, 'Salary advances'),
+                self::res(Resources\HolidayResource::class, 'Holidays'),
+                self::res(Resources\LeaveTypeResource::class, 'Leave types'),
+                self::res(Resources\DepartmentResource::class, 'Departments'),
+            ]),
             NavigationGroup::make('Staff & Roles')->icon('heroicon-o-identification')->collapsed()->items([
                 self::res(Resources\UserResource::class, 'Staff'),
                 self::page(Pages\Roles::class, 'Roles'),

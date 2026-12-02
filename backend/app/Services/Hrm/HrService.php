@@ -1,0 +1,227 @@
+<?php
+
+namespace App\Services\Hrm;
+
+use App\Models\Attendance;
+use App\Models\Employee;
+use App\Models\Holiday;
+use App\Models\LeaveRequest;
+use App\Models\LeaveType;
+use App\Models\SalaryAdvance;
+use App\Models\User;
+use App\Services\Accounting\AutoPoster;
+use App\Services\Accounting\ChartOfAccounts;
+use App\Services\Accounting\Ledger;
+use App\Services\Settings\SettingsRepository;
+use Carbon\CarbonInterface;
+use Carbon\CarbonPeriod;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+
+/**
+ * HRM (ফেজ ১৪): কাজের দিন, হাজিরা (হাতে/ইমপোর্ট/নিজে), ছুটি, অগ্রিম।
+ * সাপ্তাহিক ছুটি আর অফিস শুরুর সময় সেটিং থেকে (Settings → General → HR)।
+ */
+class HrService
+{
+    public const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+
+    /** @return string[] সাপ্তাহিক ছুটির দিন (ডিফল্ট শুক্রবার) */
+    public static function weeklyOff(): array
+    {
+        $v = (string) app(SettingsRepository::class)->get('general.weekly_off', 'friday');
+
+        return array_values(array_intersect(self::WEEKDAYS, array_map('trim', explode(',', strtolower($v))))) ?: ['friday'];
+    }
+
+    public function isOff(CarbonInterface $d, ?array $holidays = null): bool
+    {
+        $holidays ??= Holiday::whereDate('date', $d->toDateString())->pluck('date')->map->toDateString()->all();
+
+        return in_array(strtolower($d->englishDayOfWeek), self::weeklyOff(), true) || in_array($d->toDateString(), $holidays, true);
+    }
+
+    /** @return string[] কাজের দিনের তারিখ (Y-m-d) */
+    public function workingDates(CarbonInterface|string $from, CarbonInterface|string $to): array
+    {
+        $from = Carbon::parse($from)->startOfDay();
+        $to = Carbon::parse($to)->startOfDay();
+        if ($to->lt($from)) {
+            return [];
+        }
+        $holidays = Holiday::whereBetween('date', [$from->toDateString(), $to->toDateString()])->get()->map(fn ($h) => $h->date->toDateString())->all();
+        $out = [];
+        foreach (CarbonPeriod::create($from, $to) as $d) {
+            if (! $this->isOff($d, $holidays)) {
+                $out[] = $d->toDateString();
+            }
+        }
+
+        return $out;
+    }
+
+    // ---- হাজিরা ----
+
+    public function mark(Employee $e, string $date, string $status, ?string $in = null, ?string $out = null, ?string $note = null, string $source = 'manual'): Attendance
+    {
+        if (! array_key_exists($status, Attendance::STATUSES)) {
+            throw new RuntimeException('Unknown attendance status.');
+        }
+
+        return Attendance::updateOrCreate(['employee_id' => $e->id, 'date' => Carbon::parse($date)->toDateString()], [
+            'status' => $status, 'check_in' => $in ?: null, 'check_out' => $out ?: null, 'note' => $note, 'source' => $source,
+        ]);
+    }
+
+    public static function officeStart(): string
+    {
+        return (string) (app(SettingsRepository::class)->get('general.office_start') ?: '10:00');
+    }
+
+    /** কর্মী নিজে চেক-ইন/আউট (অ্যাডমিন লগইনের সাথে যুক্ত থাকলে) */
+    public function selfCheck(User $u): Attendance
+    {
+        $e = Employee::where('user_id', $u->id)->where('status', 'active')->first();
+        if (! $e) {
+            throw new RuntimeException('Your login is not linked to an employee.');
+        }
+        $now = now();
+        $a = Attendance::where('employee_id', $e->id)->whereDate('date', $now->toDateString())->first();
+        if (! $a || ! $a->check_in) {
+            // অফিস শুরুর ১৫ মিনিট পরে এলে "Late"
+            $late = $now->format('H:i') > Carbon::parse(self::officeStart())->addMinutes(15)->format('H:i');
+
+            return $this->mark($e, $now->toDateString(), $late ? 'late' : 'present', $now->format('H:i:s'), null, null, 'self');
+        }
+        $a->update(['check_out' => $now->format('H:i:s')]);
+
+        return $a;
+    }
+
+    /**
+     * CSV ইমপোর্ট (বায়োমেট্রিক মেশিন বা Excel থেকে): employee_code,date,check_in,check_out,status
+     *
+     * @return array{saved: int, errors: string[]}
+     */
+    public function importCsv(string $path): array
+    {
+        $saved = 0;
+        $errors = [];
+        $fh = fopen($path, 'r');
+        $head = array_map(fn ($h) => strtolower(trim((string) $h)), fgetcsv($fh) ?: []);
+        $line = 1;
+        while (($row = fgetcsv($fh)) !== false) {
+            $line++;
+            $r = array_combine(array_slice($head, 0, count($row)), array_slice($row, 0, count($head)));
+            $e = Employee::where('employee_code', trim((string) ($r['employee_code'] ?? '')))->first();
+            if (! $e) {
+                $errors[] = "Line {$line}: unknown employee code";
+                continue;
+            }
+            try {
+                $date = Carbon::parse(trim((string) ($r['date'] ?? '')))->toDateString();
+                $status = strtolower(trim((string) ($r['status'] ?? ''))) ?: (! empty($r['check_in']) ? 'present' : 'absent');
+                $this->mark($e, $date, $status, trim((string) ($r['check_in'] ?? '')) ?: null, trim((string) ($r['check_out'] ?? '')) ?: null, null, 'import');
+                $saved++;
+            } catch (\Throwable $ex) {
+                $errors[] = "Line {$line}: ".$ex->getMessage();
+            }
+        }
+        fclose($fh);
+
+        return ['saved' => $saved, 'errors' => array_slice($errors, 0, 20)];
+    }
+
+    // ---- ছুটি ----
+
+    public function leaveBalance(Employee $e, LeaveType $t, ?int $year = null): ?float
+    {
+        if ($t->days_per_year <= 0) {
+            return null; // সীমা নেই
+        }
+        $year ??= now()->year;
+        $used = (float) LeaveRequest::where('employee_id', $e->id)->where('leave_type_id', $t->id)->where('status', 'approved')
+            ->whereYear('from_date', $year)->sum('days');
+
+        return round($t->days_per_year - $used, 1);
+    }
+
+    public function requestLeave(Employee $e, int $typeId, string $from, string $to, ?string $reason = null): LeaveRequest
+    {
+        $t = LeaveType::where('is_active', true)->findOrFail($typeId);
+        $days = count($this->workingDates($from, $to));
+        if ($days <= 0) {
+            throw new RuntimeException('Those dates are all off days.');
+        }
+        $bal = $this->leaveBalance($e, $t, Carbon::parse($from)->year);
+        if ($bal !== null && $days > $bal) {
+            throw new RuntimeException("Only {$bal} days of {$t->name} left this year.");
+        }
+        $overlap = LeaveRequest::where('employee_id', $e->id)->whereIn('status', ['pending', 'approved'])
+            ->where('from_date', '<=', $to)->where('to_date', '>=', $from)->exists();
+        if ($overlap) {
+            throw new RuntimeException('There is already a leave request for these dates.');
+        }
+
+        return LeaveRequest::create(['employee_id' => $e->id, 'leave_type_id' => $t->id, 'from_date' => $from, 'to_date' => $to, 'days' => $days, 'reason' => $reason]);
+    }
+
+    public function decideLeave(LeaveRequest $l, bool $approve, ?User $by = null): LeaveRequest
+    {
+        if ($l->status !== 'pending') {
+            throw new RuntimeException('This leave is already '.$l->status.'.');
+        }
+
+        return DB::transaction(function () use ($l, $approve, $by) {
+            $l->update(['status' => $approve ? 'approved' : 'rejected', 'decided_by' => $by?->id, 'decided_at' => now()]);
+            if ($approve) {
+                foreach ($this->workingDates($l->from_date, $l->to_date) as $d) {
+                    $this->mark($l->employee, $d, 'leave', null, null, $l->type?->name);
+                }
+            }
+
+            return $l;
+        });
+    }
+
+    public function cancelLeave(LeaveRequest $l): void
+    {
+        DB::transaction(function () use ($l) {
+            if ($l->status === 'approved') {
+                Attendance::where('employee_id', $l->employee_id)->where('status', 'leave')
+                    ->whereBetween('date', [$l->from_date->toDateString(), $l->to_date->toDateString()])->delete();
+            }
+            $l->update(['status' => 'cancelled']);
+        });
+    }
+
+    // ---- অগ্রিম ----
+
+    public function giveAdvance(Employee $e, float $amount, float $installment, ?int $accountId = null, ?string $note = null, ?string $date = null, ?User $by = null): SalaryAdvance
+    {
+        if ($amount <= 0 || $installment <= 0) {
+            throw new RuntimeException('Amount and monthly installment must be more than 0.');
+        }
+
+        return DB::transaction(function () use ($e, $amount, $installment, $accountId, $note, $date, $by) {
+            $a = SalaryAdvance::create([
+                'employee_id' => $e->id, 'given_on' => $date ?? now()->toDateString(), 'amount' => $amount, 'installment' => min($installment, $amount),
+                'remaining' => $amount, 'account_id' => $accountId, 'note' => $note, 'created_by' => $by?->id,
+            ]);
+            if (AutoPoster::on()) {
+                $coa = app(ChartOfAccounts::class);
+                try {
+                    app(Ledger::class)->post($a->given_on, [
+                        ['account' => $coa->get('staff_advance'), 'debit' => $amount, 'memo' => $e->name],
+                        ['account' => $accountId ? \App\Models\Account::find($accountId) : $coa->get('cash'), 'credit' => $amount],
+                    ], ['type' => 'auto', 'source' => $a, 'event' => 'hr.advance', 'narration' => 'Salary advance — '.$e->name]);
+                } catch (\Throwable $ex) {
+                    report($ex);
+                }
+            }
+
+            return $a;
+        });
+    }
+}

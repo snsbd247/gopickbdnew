@@ -331,6 +331,7 @@
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-03 | ফেজ ১৪: অ্যাডমিনে "HR" মেনু — My HR (লগইনের সাথে যুক্ত কর্মীর চেক-ইন/আউট, ছুটির আবেদন, payslip), Employees, Attendance (দিনের শিট — বদলালেই সেভ, সবাই উপস্থিত, CSV ইমপোর্ট), Leave, Payroll (মাসের পাতা: ঘরে ওভারটাইম/বোনাস/কাটা লিখলেই হিসাব, Approve, Mark as paid, Payslip প্রিন্ট A4), Salary advances, Holidays, Leave types, Departments। Settings → General → HR (সাপ্তাহিক ছুটি, অফিস শুরুর সময়)। |
 | 2026-12-03 | ফেজ ১৩: অ্যাডমিনে Payments → Customer wallets (কার্ড, ব্যালেন্স, লেনদেন, জমা/কাটা, "Give credit")। Settings → General → Wallet (ক্যাশব্যাক %)। স্টোরফ্রন্টে অ্যাকাউন্ট → Wallet পাতা (ব্যালেন্স কার্ড + লেনদেন) আর checkout-এ "Use wallet balance" চেকবক্স (লগইন আর ব্যালেন্স থাকলে)। |
 | 2026-12-03 | ফেজ ১২: অ্যাডমিনে "Returns" মেনু — Returns (তালিকা, নতুন রিটার্ন, রিটার্নের পাতা: ধাপ, ছবি, আইটেম; বাটন Approve / Reject / Receive & check items / Refund & complete), Damaged stock (Record damage, নিষ্পত্তি), Returns report। Settings → General-এ "Returns" (কত দিনের মধ্যে)। স্টোরফ্রন্টে অ্যাকাউন্ট → অর্ডারের পাতায় "Returns" বক্স: আগের অনুরোধের অবস্থা আর নতুন অনুরোধের ফর্ম (পণ্য, পরিমাণ, কারণ, ছবি)। |
 | 2026-12-03 | ফেজ ১১: Inventory মেনুতে Stock movements, Warehouses, Transfers, Stock counts (গণনার শিট — ঘরে লিখলেই সেভ), Batches & expiry। Stock levels-এ গুদাম ফিল্টার/কলাম, Adjust-এ গুদাম আর কারণ, ইতিহাস বাটন, বাল্ক "Create purchase order" আর "Print barcode labels" (A4, ৩×৮)। প্রোডাক্ট ফর্মে "Reorder at" আর "Track batches & expiry"; পারচেজে "Receive into" আর ব্যাচ/মেয়াদ। |

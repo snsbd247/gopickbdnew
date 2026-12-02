@@ -17,7 +17,7 @@ Route::get('/admin/invoices', InvoiceController::class)->name('admin.invoices');
 // বারকোড লেবেল (ফেজ ১১): ?items=12:2,15-7:3
 Route::get('/admin/labels', \App\Http\Controllers\Admin\LabelController::class)->name('admin.labels');
 Route::get('/admin/print/{type}/{id}', \App\Http\Controllers\Admin\PrintController::class)
-    ->whereIn('type', ['purchase', 'expense', 'payment', 'voucher'])->whereNumber('id')->name('admin.print');
+    ->whereIn('type', ['purchase', 'expense', 'payment', 'voucher', 'payslip', 'payroll'])->whereNumber('id')->name('admin.print');
 
 /*
 | /admin → Filament (প্যানেল প্রোভাইডার নিজে রাউট রেজিস্টার করে)

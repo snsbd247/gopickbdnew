@@ -22,6 +22,7 @@ class ChartOfAccounts
         ['1100', 'Courier receivable (COD)', 'asset', 'courier_receivable', '1000', false, false],
         ['1110', 'Customer receivable', 'asset', 'customer_receivable', '1000', false, false],
         ['1200', 'Inventory', 'asset', 'inventory', '1000', false, false],
+        ['1300', 'Staff advances & loans', 'asset', 'staff_advance', '1000', false, false],
         ['2000', 'Liabilities', 'liability', 'grp_liabilities', null, true, false],
         ['2010', 'Supplier payable', 'liability', 'supplier_payable', '2000', false, false],
         ['2020', 'Customer advances (prepaid orders)', 'liability', 'customer_advance', '2000', false, false],

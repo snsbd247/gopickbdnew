@@ -22,7 +22,19 @@ class PrintController extends Controller
         if (! $user || ! $user->canAccessPanel(Filament::getPanel('admin'))) {
             return redirect()->guest(Filament::getPanel('admin')->getLoginUrl());
         }
-        abort_unless($user->canManageCatalog(), 403); // হিসাবের কাগজ — শুধু ম্যানেজার/সুপার অ্যাডমিন
+        // হিসাবের কাগজ — শুধু ম্যানেজার/সুপার অ্যাডমিন; নিজের payslip কর্মী নিজে দেখতে পারে (ফেজ ১৪)
+        $ownPayslip = $type === 'payslip' && \App\Models\Payslip::whereKey($id)
+            ->whereHas('employee', fn ($q) => $q->where('user_id', $user->id))->whereHas('run', fn ($q) => $q->whereIn('status', ['approved', 'paid']))->exists();
+        abort_unless($user->canManageCatalog() || $ownPayslip, 403);
+        if (in_array($type, ['payslip', 'payroll'], true)) {
+            $slips = $type === 'payslip'
+                ? \App\Models\Payslip::with(['employee.designation', 'employee.department', 'run'])->whereKey($id)->get()
+                : \App\Models\Payslip::with(['employee.designation', 'employee.department', 'run'])->where('payroll_run_id', $id)->get();
+            abort_if($slips->isEmpty(), 404);
+
+            return response()->view('print.payslips', ['slips' => $slips, 'site' => ['name' => \App\Support\Brand::name(), 'logo' => \App\Support\Brand::logo(),
+                'address' => $settings->get('general.address_en'), 'phone' => $settings->get('general.phone')]]);
+        }
 
         $doc = match ($type) {
             'purchase' => $this->purchase(Purchase::with(['supplier', 'items'])->findOrFail($id)),

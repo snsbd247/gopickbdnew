@@ -95,8 +95,8 @@ class WhiteLabelTest extends TestCase
         $this->assertSame(0, \App\Models\PageView::count());
 
         // তৈরি না হওয়া মডিউল চালু করা যায় না
-        Modules::save(['hrm' => true]);
-        $this->assertFalse(Modules::enabled('hrm'));
+        Modules::save(['multivendor' => true]);
+        $this->assertFalse(Modules::enabled('multivendor'));
     }
 
     public function test_only_platform_owner_controls_modules_and_is_hidden_from_staff(): void
