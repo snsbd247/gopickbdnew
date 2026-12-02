@@ -45,6 +45,7 @@ class IntegrationSettings extends Page implements HasForms
         'courier.default', 'courier.pathao.mode', 'courier.pathao.store_id',
         'fraud.enabled', 'fraud.threshold', 'fraud.min_parcels', 'fraud.action_hold', 'fraud.action_advance',
         'marketing.pixel_id', 'marketing.capi_test_code', 'marketing.purchase_on', 'marketing.exclude_risky', 'marketing.gtm_id', 'marketing.ga4_id',
+        'seo.google_verification', 'seo.facebook_domain_verification', 'seo.bing_verification',
         'notify.order_placed', 'notify.order_confirmed', 'notify.order_shipped', 'notify.order_delivered', 'notify.order_cancelled',
     ];
 
@@ -164,6 +165,20 @@ class IntegrationSettings extends Page implements HasForms
                     Forms\Components\TextInput::make($f('marketing.gtm_id'))->label('Google Tag Manager ID')->placeholder('GTM-XXXXXXX')->regex('/^GTM-[A-Z0-9]{4,12}$/'),
                     Forms\Components\TextInput::make($f('marketing.ga4_id'))->label('Google Analytics 4 ID')->placeholder('G-XXXXXXXXXX')->regex('/^G-[A-Z0-9]{4,14}$/')
                         ->helperText('GTM থাকলে GA4 সাধারণত GTM-এর ভেতরেই সেট করুন; তখন এটা ফাঁকা রাখুন।'),
+                ]),
+            Forms\Components\Section::make('Domain verification')
+                ->description('Google Search Console / Facebook (Meta Business) / Bing যে meta tag দেয়, সেটা পুরোটা বা শুধু content-এর কোড পেস্ট করুন। সাইটের সব পেজের <head>-এ বসে যাবে।')
+                ->columns(3)->schema([
+                    Forms\Components\TextInput::make($f('seo.google_verification'))->label('Google Search Console')->placeholder('<meta name="google-site-verification" content="...">')
+                        ->dehydrateStateUsing(fn ($state) => \App\Services\Seo\MetaInjector::cleanCode($state))
+                        ->rule(fn () => fn ($a, $v, $fail) => filled($v) && ! \App\Services\Seo\MetaInjector::cleanCode($v) ? $fail('Paste the meta tag or its code.') : null),
+                    Forms\Components\TextInput::make($f('seo.facebook_domain_verification'))->label('Facebook domain verification')->placeholder('<meta name="facebook-domain-verification" content="...">')
+                        ->dehydrateStateUsing(fn ($state) => \App\Services\Seo\MetaInjector::cleanCode($state))
+                        ->rule(fn () => fn ($a, $v, $fail) => filled($v) && ! \App\Services\Seo\MetaInjector::cleanCode($v) ? $fail('Paste the meta tag or its code.') : null),
+                    Forms\Components\TextInput::make($f('seo.bing_verification'))->label('Bing Webmaster (optional)')->placeholder('<meta name="msvalidate.01" content="...">')
+                        ->dehydrateStateUsing(fn ($state) => \App\Services\Seo\MetaInjector::cleanCode($state))
+                        ->rule(fn () => fn ($a, $v, $fail) => filled($v) && ! \App\Services\Seo\MetaInjector::cleanCode($v) ? $fail('Paste the meta tag or its code.') : null),
+                    Forms\Components\Placeholder::make('sitemap')->label('Sitemap (Search Console-এ জমা দিন)')->content(url('/sitemap.xml')),
                 ]),
             Forms\Components\Section::make('Send customer messages when…')->columns(3)->schema(
                 collect(MessageTemplate::EVENTS)->map(fn ($label, $e) => Forms\Components\Toggle::make($f('notify.'.$e))->label($label))->values()->all()

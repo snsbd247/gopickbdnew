@@ -148,6 +148,40 @@ class MetaInjector
         ]);
     }
 
+    /** সেটিং-এ রাখা যাচাইয়ের কোড → [meta name, content] */
+    public const VERIFICATIONS = [
+        'seo.google_verification' => 'google-site-verification',
+        'seo.facebook_domain_verification' => 'facebook-domain-verification',
+        'seo.bing_verification' => 'msvalidate.01',
+    ];
+
+    /** @return array<int, array{0:string,1:string}> */
+    public static function verifications(\App\Services\Settings\SettingsRepository $s): array
+    {
+        $out = [];
+        foreach (self::VERIFICATIONS as $key => $name) {
+            if ($code = self::cleanCode($s->get($key))) {
+                $out[] = [$name, $code];
+            }
+        }
+
+        return $out;
+    }
+
+    /** পুরো <meta ...> ট্যাগ পেস্ট করলেও শুধু content-এর কোডটা নেয়; অক্ষর সীমিত (নিরাপত্তা) */
+    public static function cleanCode(mixed $v): ?string
+    {
+        $v = trim((string) $v);
+        if ($v === '') {
+            return null;
+        }
+        if (preg_match('/content\s*=\s*["\']([^"\']+)["\']/i', $v, $m)) {
+            $v = $m[1];
+        }
+
+        return preg_match('/^[A-Za-z0-9_\-=+\/.:]{6,120}$/', $v) ? $v : null;
+    }
+
     public function inject(string $html, array $meta): string
     {
         $e = fn (?string $v) => htmlspecialchars((string) $v, ENT_QUOTES | ENT_HTML5, 'UTF-8');
@@ -167,6 +201,11 @@ class MetaInjector
             $meta['image'] ? '<meta property="og:image" content="'.$e($meta['image']).'">' : null,
             '<meta property="og:locale" content="'.($meta['lang'] === 'bn' ? 'bn_BD' : 'en_US').'">',
             '<meta name="twitter:card" content="summary_large_image">',
+            // ডোমেইন যাচাই (Google Search Console, Facebook/Meta Business, Bing) — Settings → Payment & messaging → Marketing
+            ...array_map(
+                fn (array $v) => '<meta name="'.$v[0].'" content="'.$e($v[1]).'">',
+                self::verifications($this->settings),
+            ),
             ...array_map(
                 // JSON_HEX_TAG: কনটেন্টে "</script>" থাকলেও ট্যাগ ভাঙবে না
                 fn (array $ld) => '<script type="application/ld+json">'.json_encode($ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP).'</script>',
