@@ -101,7 +101,7 @@ export interface HomeData {
   promos: Banner[]
   categories: Category[]
   popular: ProductCard[]
-  new_arrivals: ProductCard[]
+  sections: { id: number; title: string; slug: string; products: ProductCard[] }[]
   reviews: Review[]
 }
 

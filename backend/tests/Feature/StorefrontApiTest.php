@@ -21,7 +21,7 @@ class StorefrontApiTest extends TestCase
         Banner::create(['position' => 'hero', 'title' => ['en' => 'Hello'], 'image' => 'banners/x.jpg']);
 
         $res = $this->getJson('/api/home')->assertOk()
-            ->assertJsonStructure(['hero', 'promos', 'categories', 'popular', 'new_arrivals', 'reviews']);
+            ->assertJsonStructure(['hero', 'promos', 'categories', 'popular', 'sections', 'reviews']);
 
         $this->assertCount(1, $res->json('popular'));
         $this->assertCount(1, $res->json('hero'));

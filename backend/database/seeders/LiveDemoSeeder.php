@@ -179,6 +179,7 @@ class LiveDemoSeeder extends Seeder
         $this->makeImages();
         // এক transaction-এ: অনেক দ্রুত, আর মাঝপথে এরর হলে অর্ধেক ডাটা থাকে না
         DB::transaction(fn () => $this->seedData());
+        $this->call(HomepageDemoSeeder::class);
 
         $this->command?->info(sprintf(
             'Demo: %d categories, %d products, %d customers, %d orders.',

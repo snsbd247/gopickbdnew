@@ -56,20 +56,22 @@ export function CategoryTiles({ categories }: { categories: Category[] }) {
   return (
     <section className="container-x pt-9 pb-3">
       <SectionHeading center>{t('home.popular_categories')}</SectionHeading>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
-        {categories.map((c) => (
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-3 md:grid-cols-5 lg:grid-cols-7">
+        {categories.slice(0, 14).map((c) => (
           <Link
             key={c.id}
             to={lp(`/category/${c.slug}`)}
             className="group block overflow-hidden rounded-xl no-underline"
             style={{ background: c.tile_color ?? '#FCE6EE' }}
           >
-            <div className="h-32 overflow-hidden sm:h-[150px]">
+            <div className="aspect-[5/4] overflow-hidden">
               {c.image && <img src={c.image} alt="" loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />}
             </div>
-            <span className="flex items-center justify-center gap-2 px-2 pt-3 pb-3.5 text-[15px] font-semibold text-ink sm:text-base">
-              {c.name}
-              <IconArrowRight size={16} />
+            <span className="flex min-h-[3.1rem] items-center justify-center gap-1.5 px-1.5 py-2 text-center text-[13px] leading-tight font-semibold text-ink sm:text-[15px]">
+              <span className="line-clamp-2">
+                {c.name}
+                <IconArrowRight size={14} className="ml-1 hidden align-[-2px] sm:inline" />
+              </span>
             </span>
           </Link>
         ))}
@@ -107,11 +109,41 @@ export function PopularProducts({ products, categories }: { products: PC[]; cate
       >
         {t('home.popular_products')}
       </SectionHeading>
-      <div className="grid grid-cols-2 gap-3 sm:gap-[18px] lg:grid-cols-4">
-        {shown.map((p) => (
-          <ProductCard key={p.id} product={p} />
-        ))}
-      </div>
+      <ProductGrid products={shown} />
+    </section>
+  )
+}
+
+/** এক লাইনে ৫টা × ২ লাইন (১০টা); মোবাইলে/ট্যাবলেটে প্রথম ৬টা — বাকিগুলো "View all"-এ */
+export function ProductGrid({ products }: { products: PC[] }) {
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
+      {products.slice(0, 10).map((p, i) => (
+        <div key={p.id} className={i >= 6 ? 'hidden lg:block' : undefined}>
+          <ProductCard product={p} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** অ্যাডমিন থেকে বাছাই করা ক্যাটাগরির সেকশন (Settings → Homepage) */
+export function CategorySection({ title, slug, products }: { title: string; slug: string; products: PC[] }) {
+  const { t } = useTranslation()
+  const lp = useLp()
+  if (products.length === 0) return null
+  return (
+    <section className="container-x pt-8 pb-3">
+      <SectionHeading
+        action={
+          <Link to={lp(`/category/${slug}`)} className="flex items-center gap-1.5 font-semibold no-underline">
+            {t('home.view_all')} <IconArrowRight size={16} />
+          </Link>
+        }
+      >
+        {title}
+      </SectionHeading>
+      <ProductGrid products={products} />
     </section>
   )
 }
@@ -153,32 +185,6 @@ export function PromoBanners({ promos }: { promos: Banner[] }) {
           </div>
         )
       })}
-    </section>
-  )
-}
-
-export function NewArrivals({ products }: { products: PC[] }) {
-  const { t } = useTranslation()
-  const lp = useLp()
-  if (products.length === 0) return null
-  return (
-    <section className="container-x py-4">
-      <SectionHeading
-        action={
-          <Link to={lp('/products?sort=newest')} className="flex items-center gap-1.5 font-semibold no-underline">
-            {t('home.view_all')} <IconArrowRight size={16} />
-          </Link>
-        }
-      >
-        {t('home.new_arrivals')}
-      </SectionHeading>
-      <div className="flex snap-x gap-3.5 overflow-x-auto pb-2 lg:grid lg:grid-cols-5 lg:overflow-visible">
-        {products.slice(0, 5).map((p) => (
-          <Link key={p.id} to={lp(`/product/${p.slug}`)} className="group block w-40 shrink-0 snap-start overflow-hidden rounded-[10px] sm:w-48 lg:w-auto">
-            {p.image && <img src={p.image} alt={p.name} loading="lazy" className="h-[170px] w-full object-cover transition duration-300 group-hover:scale-105" />}
-          </Link>
-        ))}
-      </div>
     </section>
   )
 }

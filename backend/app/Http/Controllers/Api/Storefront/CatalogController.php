@@ -41,11 +41,15 @@ class CatalogController extends Controller
         return response()->json([
             'hero' => BannerResource::collection(Banner::active()->where('position', Banner::POSITION_HERO)->get()),
             'promos' => BannerResource::collection(Banner::active()->where('position', Banner::POSITION_PROMO)->limit(2)->get()),
+            // মালিকের নির্দেশ: এক লাইনে ৭টা × ২ = ১৪টা (মূল বা সাব — অ্যাডমিনের "Home" টগল আর ক্রম অনুযায়ী)
             'categories' => CategoryResource::collection(
-                Category::active()->where('show_on_home', true)->whereNull('parent_id')->orderBy('sort')->get()
+                Category::active()->where('show_on_home', true)->orderByRaw('parent_id is not null')->orderBy('sort')->orderBy('id')->limit(14)->get()
             ),
-            'popular' => ProductCardResource::collection($limit(ProductQuery::base()->where('is_featured', true)->orderBy('sort'), 8)),
-            'new_arrivals' => ProductCardResource::collection($limit(ProductQuery::base()->latest('products.created_at')->orderByDesc('products.id'), 10)),
+            // এক লাইনে ৫টা × ২ = ১০টা Featured
+            'popular' => ProductCardResource::collection($limit(ProductQuery::base()->where('is_featured', true)->orderBy('sort')->orderByDesc('products.id'), 10)),
+            // অ্যাডমিন থেকে বাছাই করা ক্যাটাগরি সেকশন, প্রতিটায় ১০টা
+            'sections' => app(\App\Services\Catalog\HomeSections::class)->build(app()->getLocale())
+                ->map(fn ($s) => ['id' => $s['id'], 'title' => $s['title'], 'slug' => $s['slug'], 'products' => ProductCardResource::collection($s['products'])])->values(),
             'reviews' => ReviewResource::collection(
                 Review::where('status', Review::STATUS_APPROVED)->where('show_on_home', true)->latest()->limit(6)->get()
             ),

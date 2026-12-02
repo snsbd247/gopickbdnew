@@ -29,6 +29,7 @@ class SettingsHub extends Page
             ['General', 'Shop name, phone, WhatsApp, address, social links', 'heroicon-o-building-storefront', GeneralSettings::getUrl(), true],
             ['Payment & messaging', 'bKash, SMS, WhatsApp, couriers, fraud check, Facebook Pixel', 'heroicon-o-key', IntegrationSettings::getUrl(), $super],
             ['Delivery charges', 'Inside / outside Dhaka charges and free delivery limit', 'heroicon-o-truck', DeliveryZoneResource::getUrl(), true],
+            ['Homepage', 'Popular categories, products and category sections on the homepage', 'heroicon-o-home-modern', HomepageSettings::getUrl(), true],
             ['Pages', 'About, policies, terms, FAQ', 'heroicon-o-document-text', PageResource::getUrl(), true],
             ['Blocklist', 'Blocked phone numbers and IPs', 'heroicon-o-no-symbol', BlockedEntryResource::getUrl(), true],
         ], fn ($c) => $c[4]));
