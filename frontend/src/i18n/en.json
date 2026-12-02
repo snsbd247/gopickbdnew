@@ -317,5 +317,23 @@
       "changed_mind": "Changed my mind",
       "other": "Other"
     }
+  },
+  "wallet": {
+    "title": "Wallet",
+    "balance": "Wallet balance",
+    "how": "Refunds and rewards come here. Use them at checkout.",
+    "cashback": "You get {{pct}}% cashback on every delivered order.",
+    "empty": "No transactions yet.",
+    "use": "Use wallet balance ({{amount}})",
+    "use_hint": "{{amount}} from wallet · {{rest}} to pay",
+    "types": {
+      "refund": "Refund",
+      "cashback": "Cashback",
+      "cashback_reversal": "Cashback taken back",
+      "admin_credit": "Credit from shop",
+      "admin_debit": "Correction",
+      "order_payment": "Paid for an order",
+      "order_refund": "Order cancelled — money back"
+    }
   }
 }

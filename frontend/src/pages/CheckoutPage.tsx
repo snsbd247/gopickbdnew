@@ -45,11 +45,15 @@ export default function CheckoutPage() {
   const [coupon, setCoupon] = useState<string | null>(null)
   const [website, setWebsite] = useState('') // honeypot
   const [payMethod, setPayMethod] = useState<'cod' | 'bkash'>('cod')
+  const [useWallet, setUseWallet] = useState(true)
   const [redirecting, setRedirecting] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   const config = useQuery({ queryKey: ['checkout-config', lang], queryFn: () => api.checkoutConfig(lang) })
   const { user } = useAuth()
+  // ওয়ালেট (ফেজ ১৩): লগইন থাকলে ব্যালেন্স
+  const walletQ = useQuery({ queryKey: ['account', 'wallet'], queryFn: () => accountApi.wallet(), enabled: !!user, staleTime: 30_000 })
+  const walletBalance = walletQ.data?.data.enabled ? walletQ.data.data.balance : 0
   const addresses = useQuery({ queryKey: ['account', 'addresses'], queryFn: () => accountApi.addresses(), enabled: !!user })
 
   // লগইন কাস্টমার: ফাঁকা ঘর অ্যাকাউন্ট/ডিফল্ট ঠিকানা থেকে পূরণ (ইউজার/ঠিকানা বদলালে একবার, render-এর সময়)
@@ -121,6 +125,7 @@ export default function CheckoutPage() {
         delivery_zone_id: zoneId!,
         coupon: coupon ?? undefined,
         payment_method: payMethod,
+        use_wallet: walletBalance > 0 && useWallet,
         items: cart.items.map((i) => ({ product_id: i.productId, variant_id: i.variantId, qty: i.qty })),
         website,
         ...getUtm(),
@@ -176,6 +181,7 @@ export default function CheckoutPage() {
 
   const q = quote.data
   const bkashOn = !!config.data?.payment_methods.find((m) => m.code === 'bkash')?.enabled
+  const walletUse = walletBalance > 0 && useWallet ? Math.min(walletBalance, q?.total ?? 0) : 0
   // COD অর্ডারে ডেলিভারি চার্জ অগ্রিম (প্রোডাক্টের নিয়ম; বিকাশ চালু থাকলে)
   const advanceNeeded = bkashOn && payMethod === 'cod' && !!q?.require_advance && (q?.delivery_charge ?? 0) > 0
   const itemErrors = Object.entries({ ...(q?.errors ?? {}), ...errors }).filter(([k, v]) => k.startsWith('items') && v)
@@ -330,6 +336,15 @@ export default function CheckoutPage() {
                 </span>
               </label>
             </div>
+            {walletBalance > 0 && (
+              <label className="mt-3 flex cursor-pointer items-center gap-3 rounded-xl border-2 border-brand-border bg-pink-25 p-4">
+                <input type="checkbox" checked={useWallet} onChange={(e) => setUseWallet(e.target.checked)} className="h-5 w-5 accent-brand" />
+                <span className="flex flex-col">
+                  <span className="font-semibold">{t('wallet.use', { amount: formatPrice(walletBalance, lang) })}</span>
+                  {useWallet && <span className="text-xs text-muted">{t('wallet.use_hint', { amount: formatPrice(walletUse, lang), rest: formatPrice(Math.max(0, (q?.total ?? 0) - walletUse), lang) })}</span>}
+                </span>
+              </label>
+            )}
             {advanceNeeded && (
               <p role="note" className="mt-3 rounded-xl bg-pink-50 p-3 text-sm text-brand-deep">
                 {t('payment.advance_note', { amount: formatPrice(q?.delivery_charge ?? 0, lang) })}

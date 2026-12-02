@@ -344,10 +344,18 @@ supplier_id, purchase_id NULL, paid_on, amount, account_id (কোথা থে�
 - **damage_records:** damage_no UNIQUE, product, variant, warehouse, qty, unit_cost, source (warehouse / return), return_item_id, reason, note, photo, status (written_off, repair, to_supplier, returned_to_supplier, sold_clearance, repaired), supplier_id, recovered, resolved_at, created_by।
 - সেটিং: `general.returns_window` (দিন, খালি = ৭, ০ = কাস্টমার নিজে অনুরোধ করতে পারবে না)।
 
+## ১৪. ওয়ালেট (ফেজ ১৩)
+
+- **wallets:** owner (morph — Customer; ফেজ ১৫-এ Vendor) UNIQUE, balance (লেনদেনের যোগফল, একই DB লেনদেনে আপডেট), is_active।
+- **wallet_transactions:** wallet_id, amount (±), balance_after, type (refund, cashback, cashback_reversal, admin_credit, admin_debit, order_payment, order_refund, earning, commission, payout, payout_reversal), reference (morph), note, created_by, created_at। শুধু যোগ হয়।
+- **orders.wallet_used:** ওয়ালেট থেকে দেয়া টাকা (advance_paid-এর ভেতরেই ধরা)।
+- সেটিং: `general.cashback_percent` (০ = বন্ধ)।
+
 ## ১০. পরিবর্তনের লগ
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-03 | `create_wallet_tables` (ফেজ ১৩): wallets, wallet_transactions, orders.wallet_used। নতুন হিসাব 6040 Cashback & rewards। |
 | 2026-12-03 | `create_returns_damage_tables` (ফেজ ১২): return_requests, return_items, damage_records। |
 | 2026-12-03 | `create_inventory_tables` (ফেজ ১১): warehouses, warehouse_stocks, stock_movements, stock_transfers(+items), stock_counts(+items), product_batches; products.reorder_level/track_batches, purchases.warehouse_id, purchase_items.batch_no/expiry_date। এখনকার স্টক Main warehouse-এ (+ opening লেজার)। |
 | 2026-12-03 | `create_accounting_tables` (ফেজ ১০): accounts, journal_entries, journal_lines, supplier_payments; expenses.account_id, order_items.unit_cost, orders.vat_amount। |

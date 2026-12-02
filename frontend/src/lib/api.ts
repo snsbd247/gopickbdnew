@@ -85,6 +85,14 @@ export interface ReturnInfo {
   returns: { return_no: string; status: string; reason: string; created_at: string; refund_method: string | null; refund_amount: number; items: { name: string; qty: number }[] }[]
 }
 
+/** ওয়ালেট (ফেজ ১৩) */
+export interface WalletInfo {
+  enabled: boolean
+  balance: number
+  cashback_percent?: number
+  transactions: { amount: number; balance_after: number; type: string; note: string | null; created_at: string }[]
+}
+
 export interface ProductFilters {
   category?: string
   q?: string
@@ -120,6 +128,7 @@ export interface CheckoutInput {
   note?: string
   coupon?: string
   payment_method: 'cod' | 'bkash'
+  use_wallet?: boolean
   items: CartLineInput[]
   website: string
   utm_source?: string
@@ -192,6 +201,7 @@ export const accountApi = {
   resetEmail: (b: { email: string; token: string; password: string }, lang: Lang) => request<{ message: string }>('auth/password/reset', lang, post(b)),
   orders: (page = 1) => request<{ data: { order_no: string; status: string; total: number; items_count: number; created_at: string }[]; meta: { current_page: number; last_page: number; total: number } }>(`me/orders?page=${page}`, 'en'),
   order: (no: string) => request<{ data: Tracking & ReturnInfo }>(`me/orders/${encodeURIComponent(no)}`, 'en'),
+  wallet: () => request<{ data: WalletInfo }>('me/wallet', 'en'),
   requestReturn: (no: string, form: FormData) =>
     request<{ data: { return_no: string; status: string } }>(`me/orders/${encodeURIComponent(no)}/returns`, 'en', { method: 'POST', body: form }),
   addresses: () => request<{ data: Address[] }>('me/addresses', 'en'),

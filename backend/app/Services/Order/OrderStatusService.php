@@ -83,6 +83,18 @@ class OrderStatusService
         });
 
         // কাস্টমারকে মেসেজ (সেটিংসে চালু থাকলে)
+        // ওয়ালেট (ফেজ ১৩): বাতিল/ডেলিভারির আগে ফেরত → খরচ করা টাকা ফেরত; ডেলিভারি → ক্যাশব্যাক; ডেলিভারির পর ফেরত → ক্যাশব্যাক ফেরত
+        if (\App\Services\Wallet\WalletService::on()) {
+            $wallet = app(\App\Services\Wallet\WalletService::class);
+            $delivered = [Order::DELIVERED, Order::PARTIAL_DELIVERED];
+            rescue(fn () => match (true) {
+                $to === Order::CANCELLED, $to === Order::RETURNED && ! in_array($from, $delivered, true) => $wallet->refundOrderUse($updated),
+                $to === Order::DELIVERED => $wallet->cashbackOnDelivered($updated),
+                $to === Order::RETURNED => $wallet->reverseCashback($updated),
+                default => null,
+            }, report: true);
+        }
+
         // অর্ডার Returned → রিটার্ন তৈরি (মাল গ্রহণের অপেক্ষায়) — ফেজ ১২
         if ($to === Order::RETURNED && \App\Support\Modules::enabled('returns')) {
             rescue(fn () => app(\App\Services\Returns\ReturnService::class)->fromOrderReturned($updated->load('items'), $from), report: true);

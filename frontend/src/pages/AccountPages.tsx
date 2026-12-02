@@ -35,6 +35,7 @@ export function AccountLayout() {
         <nav className="flex w-full flex-row flex-wrap gap-1 lg:w-56 lg:flex-col" aria-label={t('account.my_account')}>
           <NavLink to={lp('/account')} end className={link}>{t('account.orders')}</NavLink>
           <NavLink to={lp('/account/wishlist')} className={link}>{t('account.wishlist')}</NavLink>
+          <NavLink to={lp('/account/wallet')} className={link}>{t('wallet.title')}</NavLink>
           <NavLink to={lp('/account/addresses')} className={link}>{t('account.addresses')}</NavLink>
           <NavLink to={lp('/account/profile')} className={link}>{t('account.profile')}</NavLink>
           <button type="button" onClick={() => void logout()} className="rounded-full px-4 py-2.5 text-left text-[15px] text-hero hover:bg-pink-50">{t('account.logout')}</button>
@@ -184,5 +185,41 @@ export function AccountProfile() {
       {m.isSuccess && <p role="status" className="text-sm text-[#14663A]">✓ {t('account.saved')}</p>}
       <button type="submit" disabled={m.isPending} className="btn-pill self-start">{t('account.save')}</button>
     </form>
+  )
+}
+
+/** ওয়ালেট (ফেজ ১৩): ব্যালেন্স + লেনদেন — store credit, নগদে তোলা যায় না */
+export function AccountWallet() {
+  const { t } = useTranslation()
+  const lang = useLang()
+  const q = useQuery({ queryKey: ['account', 'wallet'], queryFn: () => accountApi.wallet() })
+  if (q.isLoading) return <Loading />
+  if (q.isError || !q.data) return <ErrorState />
+  const w = q.data.data
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="rounded-2xl bg-brand p-6 text-white">
+        <p className="text-sm opacity-80">{t('wallet.balance')}</p>
+        <p className="heading text-4xl text-white">{formatPrice(w.balance, lang)}</p>
+        <p className="mt-2 text-sm opacity-90">{t('wallet.how')}{(w.cashback_percent ?? 0) > 0 ? ' ' + t('wallet.cashback', { pct: w.cashback_percent }) : ''}</p>
+      </div>
+      <div className="rounded-2xl border border-line">
+        {w.transactions.length === 0 ? (
+          <p className="p-6 text-center text-muted">{t('wallet.empty')}</p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {w.transactions.map((x, i) => (
+              <li key={i} className="flex items-center justify-between gap-3 p-4">
+                <span className="flex flex-col">
+                  <span className="font-semibold">{t(`wallet.types.${x.type}`, x.type)}</span>
+                  <span className="text-sm text-muted">{x.note ?? ''} · {new Date(x.created_at).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB')}</span>
+                </span>
+                <span className={`font-bold ${x.amount > 0 ? 'text-[#14663A]' : 'text-hero'}`}>{x.amount > 0 ? '+' : '−'}{formatPrice(Math.abs(x.amount), lang)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
   )
 }

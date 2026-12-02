@@ -56,6 +56,7 @@ class CheckoutController extends Controller
             'note' => ['nullable', 'string', 'max:500'],
             'payment_method' => ['required', $placement->bkashEnabled() ? 'in:cod,bkash' : 'in:cod'],
             'website' => ['nullable', 'max:0'], // honeypot
+            'use_wallet' => ['nullable', 'boolean'],
             'utm_source' => ['nullable', 'string', 'max:100'],
             'utm_medium' => ['nullable', 'string', 'max:100'],
             'utm_campaign' => ['nullable', 'string', 'max:100'],
@@ -69,6 +70,7 @@ class CheckoutController extends Controller
                 'locale' => app()->getLocale(),
                 'user_id' => $request->user('sanctum')?->id,
                 'bkash_enabled' => $placement->bkashEnabled(),
+                'use_wallet' => (bool) ($data['use_wallet'] ?? false),
                 'fbp' => $request->cookie('_fbp'),
                 'fbc' => $request->cookie('_fbc'),
             ] + array_intersect_key($data, array_flip(['utm_source', 'utm_medium', 'utm_campaign', 'fbclid'])));
@@ -107,6 +109,7 @@ class CheckoutController extends Controller
             'delivery_charge' => (float) $order->delivery_charge,
             'discount' => (float) $order->discount,
             'vat' => (float) $order->vat_amount,
+            'wallet_used' => (float) $order->wallet_used,
             'total' => (float) $order->total,
             'items' => $order->items->map(fn ($i) => [
                 'product_id' => $i->product_id,

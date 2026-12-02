@@ -1,0 +1,178 @@
+<?php
+
+namespace App\Services\Wallet;
+
+use App\Models\Customer;
+use App\Models\Order;
+use App\Models\ReturnRequest;
+use App\Models\User;
+use App\Models\Wallet;
+use App\Models\WalletTransaction;
+use App\Services\Accounting\AutoPoster;
+use App\Services\Accounting\ChartOfAccounts;
+use App\Services\Accounting\Ledger;
+use App\Services\Settings\SettingsRepository;
+use App\Support\Modules;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+
+/**
+ * ওয়ালেট (ফেজ ১৩)। সব টাকা ঢোকা/বের হওয়া এখান দিয়ে — লেনদেন লেখা + ব্যালেন্স একই DB লেনদেনে।
+ * কাস্টমার ওয়ালেট = store credit: কেনাকাটায় খরচ, নগদে তোলা নয়।
+ *
+ * হিসাব (Accounting চালু থাকলে): ওয়ালেটের টাকা দোকানের দেনা — "Customer wallet (store credit)"।
+ *  রিফান্ড → Sales returns (বা Customer advances) / Wallet · checkout-এ খরচ → Wallet / Customer advances
+ *  অর্ডার বাতিল → Customer advances / Wallet · ক্যাশব্যাক ও দোকানের ক্রেডিট → Cashback & rewards / Wallet
+ */
+class WalletService
+{
+    public function __construct(private ChartOfAccounts $coa) {}
+
+    public static function on(): bool
+    {
+        return Modules::enabled('wallet');
+    }
+
+    public function walletFor(Model $owner): Wallet
+    {
+        return Wallet::firstOrCreate(['owner_type' => $owner->getMorphClass(), 'owner_id' => $owner->getKey()]);
+    }
+
+    /** লগইন করা ইউজারের কাস্টমার রেকর্ড (ওয়ালেট এখানে) */
+    public function customerOf(?User $user): ?Customer
+    {
+        return $user ? Customer::where('user_id', $user->id)->orderBy('id')->first() : null;
+    }
+
+    public function balanceOf(Model $owner): float
+    {
+        return (float) (Wallet::where(['owner_type' => $owner->getMorphClass(), 'owner_id' => $owner->getKey()])->value('balance') ?? 0);
+    }
+
+    /**
+     * লেনদেন: +জমা / −খরচ। খরচে ব্যালেন্সের বেশি নয় (allowNegative ছাড়া)।
+     * $counterKey: হিসাবের অন্য দিক (system_key); null হলে হিসাবে এন্ট্রি নেই।
+     */
+    public function move(Model $owner, float $amount, string $type, ?Model $ref = null, ?string $note = null, ?string $counterKey = null, ?User $by = null, string $liabilityKey = 'wallet_liability'): WalletTransaction
+    {
+        $amount = round($amount, 2);
+        if ($amount == 0.0) {
+            throw new RuntimeException('Amount cannot be zero.');
+        }
+
+        return DB::transaction(function () use ($owner, $amount, $type, $ref, $note, $counterKey, $by, $liabilityKey) {
+            $w = $this->walletFor($owner);
+            $w = Wallet::lockForUpdate()->findOrFail($w->id);
+            $after = round((float) $w->balance + $amount, 2);
+            if ($after < 0) {
+                throw new RuntimeException('Not enough wallet balance (has ৳'.number_format((float) $w->balance, 2).').');
+            }
+            $w->update(['balance' => $after]);
+            $tx = WalletTransaction::create([
+                'wallet_id' => $w->id, 'amount' => $amount, 'balance_after' => $after, 'type' => $type,
+                'reference_type' => $ref?->getMorphClass(), 'reference_id' => $ref?->getKey(),
+                'note' => $note ? mb_substr($note, 0, 255) : null, 'created_by' => $by?->id ?? auth()->id(),
+            ]);
+            if ($counterKey && AutoPoster::on()) {
+                $abs = abs($amount);
+                $liability = ['account' => $this->coa->get($liabilityKey)];
+                $other = ['account' => $this->coa->get($counterKey)];
+                // জমা: অন্য দিক ডেবিট, ওয়ালেট (দেনা) ক্রেডিট; খরচ: উল্টো
+                $lines = $amount > 0
+                    ? [$other + ['debit' => $abs], $liability + ['credit' => $abs]]
+                    : [$liability + ['debit' => $abs], $other + ['credit' => $abs]];
+                try {
+                    app(Ledger::class)->post(now(), $lines, ['type' => 'auto', 'source' => $tx, 'event' => 'wallet.'.$type,
+                        'narration' => (WalletTransaction::TYPES[$type] ?? $type).($note ? ' — '.$note : '')]);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
+
+            return $tx;
+        });
+    }
+
+    // ---- কাস্টমার ----
+
+    /** checkout: ওয়ালেট থেকে যতটা পারা যায় (অর্ডারের লেনদেনের ভেতরে ডাকা হয়) */
+    public function payOrder(Order $o, Customer $c): float
+    {
+        $use = round(min($this->balanceOf($c), (float) $o->total - (float) $o->advance_paid), 2);
+        if ($use <= 0) {
+            return 0.0;
+        }
+        $this->move($c, -$use, 'order_payment', $o, 'Order '.$o->order_no, 'customer_advance');
+        $advance = round((float) $o->advance_paid + $use, 2);
+        $o->forceFill([
+            'wallet_used' => $use, 'advance_paid' => $advance,
+            'cod_amount' => max(0, round((float) $o->total - $advance, 2)),
+            'payment_status' => $advance >= (float) $o->total ? 'paid' : 'partial',
+        ])->save();
+
+        return $use;
+    }
+
+    /** অর্ডার বাতিল বা ডেলিভারির আগে ফেরত: ওয়ালেটের টাকা ফেরত */
+    public function refundOrderUse(Order $o): void
+    {
+        $used = round((float) $o->wallet_used, 2);
+        if ($used <= 0 || ! $o->customer || WalletTransaction::where('type', 'order_refund')->where('reference_type', $o->getMorphClass())->where('reference_id', $o->id)->exists()) {
+            return;
+        }
+        $this->move($o->customer, $used, 'order_refund', $o, 'Order '.$o->order_no.' '.$o->status, 'customer_advance');
+        $advance = max(0, round((float) $o->advance_paid - $used, 2));
+        $o->forceFill(['advance_paid' => $advance, 'cod_amount' => max(0, round((float) $o->total - $advance, 2)),
+            'payment_status' => $advance > 0 ? 'partial' : 'unpaid'])->save();
+    }
+
+    /** রিটার্নের টাকা ওয়ালেটে (ReturnService::complete থেকে) */
+    public function creditRefund(ReturnRequest $r, float $amount): void
+    {
+        $owner = $r->customer ?? $r->order?->customer;
+        if (! $owner || $amount <= 0) {
+            return;
+        }
+        $this->move($owner, $amount, 'refund', $r, $r->return_no.' — order '.$r->order?->order_no, $r->revenue_recognized ? 'sales_returns' : 'customer_advance');
+    }
+
+    public static function cashbackPercent(): float
+    {
+        return max(0, min(50, (float) app(SettingsRepository::class)->get('general.cashback_percent', 0)));
+    }
+
+    /** ডেলিভারির পর ক্যাশব্যাক (সেটিং-এ % থাকলে; শুধু অ্যাকাউন্টওয়ালা কাস্টমার) */
+    public function cashbackOnDelivered(Order $o): void
+    {
+        $pct = self::cashbackPercent();
+        if ($pct <= 0 || ! $o->customer?->user_id || WalletTransaction::where('type', 'cashback')->where('reference_type', $o->getMorphClass())->where('reference_id', $o->id)->exists()) {
+            return;
+        }
+        $amount = round(max(0, (float) $o->subtotal - (float) $o->discount) * $pct / 100, 2);
+        if ($amount > 0) {
+            $this->move($o->customer, $amount, 'cashback', $o, $pct.'% on order '.$o->order_no, 'cashback');
+        }
+    }
+
+    /** ডেলিভারির পর পুরো রিটার্ন: ক্যাশব্যাক ফেরত নেয়া (ব্যালেন্সে যতটা আছে) */
+    public function reverseCashback(Order $o): void
+    {
+        $given = (float) WalletTransaction::where('type', 'cashback')->where('reference_type', $o->getMorphClass())->where('reference_id', $o->id)->sum('amount');
+        $taken = (float) -WalletTransaction::where('type', 'cashback_reversal')->where('reference_type', $o->getMorphClass())->where('reference_id', $o->id)->sum('amount');
+        $amount = round(min($given - $taken, $o->customer ? $this->balanceOf($o->customer) : 0), 2);
+        if ($amount > 0) {
+            $this->move($o->customer, -$amount, 'cashback_reversal', $o, 'Order '.$o->order_no.' returned', 'cashback');
+        }
+    }
+
+    /** অ্যাডমিনের হাতে জমা/কাটা (goodwill, ভুল ঠিক করা) */
+    public function adjust(Model $owner, float $amount, string $note, ?User $by = null): WalletTransaction
+    {
+        if (trim($note) === '') {
+            throw new RuntimeException('Write a reason.');
+        }
+
+        return $this->move($owner, $amount, $amount > 0 ? 'admin_credit' : 'admin_debit', null, $note, 'cashback', $by);
+    }
+}

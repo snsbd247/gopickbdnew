@@ -24,6 +24,7 @@ const AccountLayout = named(acct, 'AccountLayout')
 const AccountOrders = named(acct, 'AccountOrders')
 const AccountOrderDetail = named(acct, 'AccountOrderDetail')
 const AccountWishlist = named(acct, 'AccountWishlist')
+const AccountWallet = named(acct, 'AccountWallet')
 const AccountAddresses = named(acct, 'AccountAddresses')
 const AccountProfile = named(acct, 'AccountProfile')
 // ল্যান্ডিং পেজ — স্টোর layout-এর বাইরে, সম্পূর্ণ আলাদা
@@ -55,6 +56,7 @@ function storeRoutes(prefix: string) {
         <Route index element={wrap(<AccountOrders />)} />
         <Route path="orders/:orderNo" element={wrap(<AccountOrderDetail />)} />
         <Route path="wishlist" element={wrap(<AccountWishlist />)} />
+        <Route path="wallet" element={wrap(<AccountWallet />)} />
         <Route path="addresses" element={wrap(<AccountAddresses />)} />
         <Route path="profile" element={wrap(<AccountProfile />)} />
       </Route>

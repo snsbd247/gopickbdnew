@@ -22,7 +22,7 @@ class Modules
         'accounting' => ['Accounting', 'Double-entry books, vouchers, ledgers, P&L, balance sheet, VAT.', true, null],
         'inventory' => ['Inventory (multi-warehouse)', 'Warehouses, stock ledger, transfers, stock count, batches & expiry, barcode labels.', true, null],
         'returns' => ['Returns & damage', 'Return requests (also from the customer account), courier returns, QC, refunds, damaged stock.', true, null],
-        'wallet' => ['Wallet', 'Customer store credit and vendor wallets.', false, 13],
+        'wallet' => ['Wallet', 'Customer store credit: refunds, cashback, shop credit — spend at checkout.', true, null],
         'hrm' => ['HRM', 'Employees, attendance, leave and payroll.', false, 14],
         'multivendor' => ['Multi-vendor & commission', 'Vendors, vendor panel, commission and payouts.', false, 15],
     ];

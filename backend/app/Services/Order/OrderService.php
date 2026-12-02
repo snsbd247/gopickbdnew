@@ -131,6 +131,13 @@ class OrderService
             }
             // স্টক কমানো — গুদাম অনুযায়ী + লেজার (ফেজ ১১; row আগেই lock করা আছে)
             app(\App\Services\Inventory\StockService::class)->sellOrder($order->load('items'));
+            // ওয়ালেট থেকে দাম (ফেজ ১৩) — শুধু লগইন করা কাস্টমার
+            if (! empty($meta['use_wallet']) && ! empty($meta['user_id']) && \App\Services\Wallet\WalletService::on()) {
+                $w = app(\App\Services\Wallet\WalletService::class);
+                if ($wc = $w->customerOf(\App\Models\User::find($meta['user_id']))) {
+                    $w->payOrder($order, $wc);
+                }
+            }
 
             $quote['coupon']?->increment('used_count');
             $customer->increment('total_orders');

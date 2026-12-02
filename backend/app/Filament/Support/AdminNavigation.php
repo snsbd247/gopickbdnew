@@ -81,6 +81,7 @@ class AdminNavigation
             ]),
             NavigationGroup::make('Payments')->icon('heroicon-o-credit-card')->collapsed()->items([
                 self::res(Resources\PaymentResource::class, 'bKash payments'),
+                self::res(Resources\WalletResource::class, 'Customer wallets'),
                 self::res(Resources\ShipmentResource::class, 'COD collection',
                     url: Resources\ShipmentResource::getUrl().'?tableFilters[delivered_unsettled][isActive]=true'),
             ]),

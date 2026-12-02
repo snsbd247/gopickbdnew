@@ -47,6 +47,7 @@ class ChartOfAccounts
         ['6010', 'Courier & delivery charges', 'expense', 'courier_fees', '6000', false, false],
         ['6020', 'Payment gateway charges', 'expense', 'gateway_fees', '6000', false, false],
         ['6030', 'Salaries & wages', 'expense', 'salaries', '6000', false, false],
+        ['6040', 'Cashback & rewards', 'expense', 'cashback', '6000', false, false],
     ];
 
     public function ensure(): void

@@ -74,6 +74,25 @@ class AccountController extends Controller
         return response()->json(['data' => $tracking->present($order) + $this->returnInfo($order)]);
     }
 
+    /** ওয়ালেট (ফেজ ১৩): ব্যালেন্স + শেষ ৫০টা লেনদেন */
+    public function wallet(Request $request): JsonResponse
+    {
+        $svc = app(\App\Services\Wallet\WalletService::class);
+        $c = $svc->customerOf($request->user());
+        if (! \App\Services\Wallet\WalletService::on() || ! $c) {
+            return response()->json(['data' => ['enabled' => \App\Services\Wallet\WalletService::on(), 'balance' => 0, 'transactions' => []]]);
+        }
+        $w = $svc->walletFor($c);
+
+        return response()->json(['data' => [
+            'enabled' => true, 'balance' => (float) $w->balance, 'cashback_percent' => \App\Services\Wallet\WalletService::cashbackPercent(),
+            'transactions' => $w->transactions()->latest('id')->limit(50)->get()->map(fn ($t) => [
+                'amount' => (float) $t->amount, 'balance_after' => (float) $t->balance_after, 'type' => $t->type, 'note' => $t->note,
+                'created_at' => $t->created_at?->toIso8601String(),
+            ]),
+        ]]);
+    }
+
     /** রিটার্নের তথ্য (ফেজ ১২): কী ফেরত দেয়া যায় আর আগের অনুরোধগুলো */
     private function returnInfo(Order $order): array
     {
