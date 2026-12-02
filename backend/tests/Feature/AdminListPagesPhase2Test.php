@@ -132,7 +132,7 @@ class AdminListPagesPhase2Test extends TestCase
         Livewire::test(StockLevels::class)->callTableAction('adjust', $low, ['change' => 7]);
         $this->assertSame(10, $low->fresh()->stock);
         Livewire::test(StockLevels::class)->callTableAction('adjust', $low, ['change' => -50]);
-        $this->assertSame(0, $low->fresh()->stock); // ০-এর নিচে নামে না
+        $this->assertSame(10, $low->fresh()->stock); // স্টকের বেশি বাদ দেয়া যায় না — আটকায় (ফেজ ১১)
     }
 
     public function test_print_routes_are_for_managers_only(): void

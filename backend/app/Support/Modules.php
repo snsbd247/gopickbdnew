@@ -20,7 +20,7 @@ class Modules
         'expenses' => ['Expenses', 'Expense entries, categories and profit after expenses.', true, null],
         'visitors' => ['Visitor analytics', 'Visitor counts, sources, IP log of storefront visits.', true, null],
         'accounting' => ['Accounting', 'Double-entry books, vouchers, ledgers, P&L, balance sheet, VAT.', true, null],
-        'inventory' => ['Inventory (multi-warehouse)', 'Warehouses, stock ledger, transfers, stock count, batches.', false, 11],
+        'inventory' => ['Inventory (multi-warehouse)', 'Warehouses, stock ledger, transfers, stock count, batches & expiry, barcode labels.', true, null],
         'returns' => ['Returns & damage', 'Return requests, courier returns, QC, refunds, damaged stock.', false, 12],
         'wallet' => ['Wallet', 'Customer store credit and vendor wallets.', false, 13],
         'hrm' => ['HRM', 'Employees, attendance, leave and payroll.', false, 14],

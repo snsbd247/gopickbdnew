@@ -49,8 +49,8 @@ class StockLevels extends Page implements HasTable
 
         return Product::query()->where('status', Product::STATUS_ACTIVE)
             ->where(fn (Builder $q) => $q
-                ->where(fn (Builder $x) => $x->where('has_variants', false)->where('stock', '<=', $t))
-                ->orWhere(fn (Builder $x) => $x->where('has_variants', true)->whereHas('variants', fn (Builder $v) => $v->where('stock', '<=', $t))));
+                ->where(fn (Builder $x) => $x->where('has_variants', false)->whereRaw('products.stock <= coalesce(products.reorder_level, ?)', [$t]))
+                ->orWhere(fn (Builder $x) => $x->where('has_variants', true)->whereHas('variants', fn (Builder $v) => $v->whereRaw('product_variants.stock <= coalesce(products.reorder_level, ?)', [$t]))));
     }
 
     public function nrMeta(): array
@@ -74,8 +74,8 @@ class StockLevels extends Page implements HasTable
 
         return [
             ['Total Products', $active()->count(), 'pink', 'heroicon-o-cube', null],
-            ['In Stock', $active()->whereRaw("{$s} > ?", [self::LOW])->count(), 'green', 'heroicon-o-check-circle', 'in'],
-            ['Low Stock', $active()->whereRaw("{$s} between 1 and ?", [self::LOW])->count(), 'amber', 'heroicon-o-exclamation-triangle', 'low'],
+            ['In Stock', $active()->whereRaw("{$s} > coalesce(products.reorder_level, ?)", [self::LOW])->count(), 'green', 'heroicon-o-check-circle', 'in'],
+            ['Low Stock', $active()->whereRaw("{$s} between 1 and coalesce(products.reorder_level, ?)", [self::LOW])->count(), 'amber', 'heroicon-o-exclamation-triangle', 'low'],
             ['Out of Stock', $active()->whereRaw("{$s} <= 0")->count(), 'red', 'heroicon-o-x-circle', 'out'],
             ['Units in Stock', (int) $active()->selectRaw("coalesce(sum({$s}), 0) as u")->value('u'), 'blue', 'heroicon-o-archive-box', null],
             ['Stock Value (cost)', Ui::money($value), 'purple', 'heroicon-o-banknotes', null],
@@ -87,8 +87,8 @@ class StockLevels extends Page implements HasTable
         $s = static::stockSql();
 
         return match ($card) {
-            'in' => $q->whereRaw("{$s} > ?", [self::LOW]),
-            'low' => $q->whereRaw("{$s} between 1 and ?", [self::LOW]),
+            'in' => $q->whereRaw("{$s} > coalesce(products.reorder_level, ?)", [self::LOW]),
+            'low' => $q->whereRaw("{$s} between 1 and coalesce(products.reorder_level, ?)", [self::LOW]),
             'out' => $q->whereRaw("{$s} <= 0"),
             default => $q,
         };
@@ -101,7 +101,8 @@ class StockLevels extends Page implements HasTable
                 ->flatMap(fn (Category $c) => [$c->id => $c->name] + $c->children->mapWithKeys(fn ($ch) => [$ch->id => '— '.$ch->name])->all())->all()],
             'stock' => ['Stock: All', ['in' => 'In stock', 'low' => 'Low stock', 'out' => 'Out of stock']],
             'type' => ['All Types', ['simple' => 'No variants', 'variants' => 'With variants']],
-        ];
+        ] + (\App\Support\Modules::enabled('inventory') && count(\App\Models\Warehouse::options()) > 1
+            ? ['warehouse' => ['All warehouses', \App\Models\Warehouse::options()]] : []);
     }
 
     public function nrApply(Builder $q): Builder
@@ -112,6 +113,7 @@ class StockLevels extends Page implements HasTable
         if ($s = $this->fv('stock')) {
             $this->nrScope($q, $s);
         }
+        $q->when($this->fv('warehouse'), fn ($q, $w) => $q->whereIn('products.id', \App\Models\WarehouseStock::where('warehouse_id', $w)->where('qty', '>', 0)->select('product_id')));
         match ($this->fv('type')) {
             'simple' => $q->where('has_variants', false),
             'variants' => $q->where('has_variants', true),
@@ -141,6 +143,10 @@ class StockLevels extends Page implements HasTable
                     ->formatStateUsing(fn ($state) => ProductResource::stockPill((int) $state)),
                 Tables\Columns\TextColumn::make('variant_stock')->label('By variant')->placeholder('—')->wrap()
                     ->state(fn (Product $r) => $r->has_variants ? $r->variants->map(fn ($v) => collect($v->options)->filter()->implode('/').': '.$v->stock)->implode(', ') : null),
+                Tables\Columns\TextColumn::make('by_warehouse')->label('By warehouse')->wrap()->visibleFrom('2xl')
+                    ->visible(fn () => \App\Support\Modules::enabled('inventory') && count(\App\Models\Warehouse::options()) > 1)
+                    ->state(fn (Product $r) => \App\Models\WarehouseStock::where('product_id', $r->id)->where('qty', '!=', 0)->with('warehouse:id,code')->get()
+                        ->groupBy('warehouse_id')->map(fn ($g) => ($g->first()->warehouse?->code ?? '?').': '.$g->sum('qty'))->implode(', ') ?: '—'),
                 Tables\Columns\TextColumn::make('cost_price')->label('Cost')->formatStateUsing(fn ($state) => Ui::money($state))->placeholder('—'),
                 Tables\Columns\TextColumn::make('stock_value')->label('Value')
                     ->state(fn (Product $r) => Ui::money((float) $r->cost_price * max(0, (int) $r->total_stock))),
@@ -154,18 +160,44 @@ class StockLevels extends Page implements HasTable
                         Forms\Components\Select::make('variant_id')->label('Variant')->required()
                             ->options($r->variants->mapWithKeys(fn ($v) => [$v->id => collect($v->options)->filter()->implode(' / ').' (now '.$v->stock.')']))
                             ->visible($r->has_variants),
+                        Forms\Components\Select::make('warehouse_id')->label('Warehouse')->required()
+                            ->options(fn () => \App\Models\Warehouse::options())
+                            ->default(fn () => app(\App\Services\Inventory\StockService::class)->defaultWarehouse()->id)
+                            ->visible(fn () => count(\App\Models\Warehouse::options()) > 1),
                         Forms\Components\TextInput::make('change')->label('Add (+) or remove (−) units')->integer()->required()
-                            ->helperText('যেমন 10 = ১০টা যোগ, -3 = ৩টা বাদ (ভাঙা/হারানো)। নতুন মাল কিনলে Purchase থেকে Receive করা ভালো — কেনা দামও আপডেট হয়।')
+                            ->helperText('যেমন 10 = ১০টা যোগ, -3 = ৩টা বাদ। নতুন মাল কিনলে Purchase থেকে Receive করা ভালো — কেনা দামও আপডেট হয়।')
                             ->rule('not_in:0'),
+                        Forms\Components\TextInput::make('note')->label('Reason')->maxLength(200)->placeholder('e.g. found in store, gift, lost'),
                     ])
                     ->action(function (Product $r, array $data) {
                         $change = (int) $data['change'];
-                        DB::transaction(function () use ($r, $data, $change) {
-                            $row = $r->has_variants ? ProductVariant::where('product_id', $r->id)->lockForUpdate()->findOrFail($data['variant_id']) : Product::lockForUpdate()->findOrFail($r->id);
-                            $row->update(['stock' => max(0, (int) $row->stock + $change)]);
-                        });
-                        Notification::make()->title(($change > 0 ? '+' : '').$change.' units saved')->success()->send();
+                        $s = app(\App\Services\Inventory\StockService::class);
+                        try {
+                            $s->adjust($r->id, $r->has_variants ? (int) $data['variant_id'] : null, (int) ($data['warehouse_id'] ?? $s->defaultWarehouse()->id), $change, $data['note'] ?? null);
+                            Notification::make()->title(($change > 0 ? '+' : '').$change.' units saved')->success()->send();
+                        } catch (\Throwable $e) {
+                            Notification::make()->title($e->getMessage())->danger()->send();
+                        }
                     }),
-            ], position: Tables\Enums\ActionsPosition::AfterColumns);
+                Tables\Actions\Action::make('history')->iconButton()->icon('heroicon-o-queue-list')->color('gray')->tooltip('Stock history')
+                    ->visible(fn () => \App\Support\Modules::enabled('inventory'))
+                    ->url(fn (Product $r) => \App\Filament\Resources\StockMovementResource::getUrl().'?product='.$r->id),
+            ], position: Tables\Enums\ActionsPosition::AfterColumns)
+            ->bulkActions([
+                Tables\Actions\BulkAction::make('po')->label('Create purchase order')->icon('heroicon-o-shopping-bag')
+                    ->visible(fn () => \App\Support\Modules::enabled('purchases'))
+                    ->form([
+                        Forms\Components\Select::make('supplier_id')->label('Supplier')->required()->searchable()
+                            ->options(fn () => \App\Models\Supplier::orderBy('name')->pluck('name', 'id')),
+                    ])
+                    ->action(function ($records, array $data) {
+                        $po = \App\Services\Inventory\ReorderService::draftPurchase($records, (int) $data['supplier_id']);
+                        return redirect(\App\Filament\Resources\PurchaseResource::getUrl('edit', ['record' => $po]));
+                    }),
+                Tables\Actions\BulkAction::make('labels')->label('Print barcode labels')->icon('heroicon-o-qr-code')
+                    ->form([Forms\Components\TextInput::make('copies')->label('Labels per product / variant')->integer()->minValue(1)->maxValue(50)->default(1)->required()])
+                    ->action(fn ($records, array $data, $livewire) => $livewire->js('window.open('.json_encode(route('admin.labels', ['items' => $records->load('variants')
+                        ->flatMap(fn (Product $p) => $p->has_variants ? $p->variants->map(fn ($v) => $p->id.'-'.$v->id.':'.(int) $data['copies']) : [$p->id.':'.(int) $data['copies']])->implode(',')])).', "_blank")')),
+            ]);
     }
 }

@@ -16,7 +16,7 @@ class Purchase extends Model
     public const STATUSES = [self::DRAFT => 'Draft', self::ORDERED => 'Ordered', self::RECEIVED => 'Received', self::CANCELLED => 'Cancelled'];
 
     protected $fillable = [
-        'purchase_no', 'supplier_id', 'purchase_date', 'status', 'subtotal', 'other_cost', 'total', 'paid',
+        'purchase_no', 'supplier_id', 'warehouse_id', 'purchase_date', 'status', 'subtotal', 'other_cost', 'total', 'paid',
         'note', 'received_at', 'received_by', 'created_by',
     ];
 

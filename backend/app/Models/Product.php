@@ -23,7 +23,7 @@ class Product extends Model
 
     protected $fillable = [
         'category_id', 'brand_id', 'name', 'slug', 'sku', 'short_description', 'description',
-        'price', 'sale_price', 'cost_price', 'stock', 'has_variants', 'weight_grams',
+        'price', 'sale_price', 'cost_price', 'stock', 'reorder_level', 'track_batches', 'has_variants', 'weight_grams',
         'is_featured', 'require_advance', 'status', 'sort', 'seo_title', 'seo_description', 'og_image',
     ];
 

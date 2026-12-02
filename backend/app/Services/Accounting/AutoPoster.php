@@ -150,6 +150,32 @@ class AutoPoster
         });
     }
 
+    /**
+     * স্টকের হিসাবি বদল (ফেজ ১১/১২): অ্যাডজাস্টমেন্ট আর গণনা → Inventory adjustment; ড্যামেজ → Damage & write-off।
+     * (বিক্রি/পারচেজ আলাদা এন্ট্রিতে; প্রোডাক্ট ফর্মের হাতে-বদল শুরুর স্টক হতে পারে, তাই বইয়ে যায় না।)
+     */
+    public function stockMoved(\App\Models\StockMovement $m): void
+    {
+        if (! in_array($m->type, ['adjustment', 'count', 'damage'], true)) {
+            return;
+        }
+        $this->safely(function () use ($m) {
+            $cost = $m->unit_cost !== null ? (float) $m->unit_cost : (float) (CostResolver::unitCost($m->product_id) ?? 0);
+            $value = round(abs($m->qty) * $cost, 2);
+            if ($value <= 0) {
+                return;
+            }
+            $other = $this->coa->get($m->type === 'damage' ? 'damage_loss' : 'inventory_adjustment');
+            $inv = $this->coa->get('inventory');
+            [$dr, $cr] = $m->qty > 0 ? [$inv, $other] : [$other, $inv];
+            $this->ledger->post(now(), [
+                ['account' => $dr, 'debit' => $value, 'memo' => $m->product?->name],
+                ['account' => $cr, 'credit' => $value],
+            ], ['type' => 'auto', 'source' => $m, 'event' => 'stock.'.$m->type,
+                'narration' => (\App\Models\StockMovement::TYPES[$m->type] ?? $m->type).': '.($m->qty > 0 ? '+' : '').$m->qty.' × '.$m->product?->name]);
+        });
+    }
+
     public function expenseDeleted(Expense $e): void
     {
         $this->safely(fn () => $this->ledger->reverseFor($e, 'expense.recorded', 'expense deleted'));

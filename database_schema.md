@@ -326,10 +326,22 @@ supplier_id, purchase_id NULL, paid_on, amount, account_id (কোথা থে�
 
 **অন্যান্য:** expenses.account_id NULL (কোথা থেকে দেয়া), order_items.unit_cost NULL (অর্ডারের সময়ের কেনা দাম), orders.vat_amount। সেটিং: accounting.lock_date, accounting.fy_start_month (৭), accounting.cod_account, tax.vat_enabled / vat_rate / vat_inclusive।
 
+## ১২. ইনভেন্টরি (ফেজ ১১)
+
+- **products.stock / product_variants.stock** = সব গুদামের মোট (স্টোরফ্রন্ট এটাই দেখে)। সব বদল `StockService` দিয়ে; প্রোডাক্ট ফর্ম/CSV থেকে সরাসরি বদল `StockObserver` লেজারে "manual" হিসেবে লেখে।
+- **warehouses:** name, code UNIQUE, address, phone, is_default (অনলাইন অর্ডার আগে এখান থেকে), is_active।
+- **warehouse_stocks:** warehouse_id, product_id, product_variant_id NULL, vkey (ভ্যারিয়েন্ট id বা 0), qty; UNIQUE (warehouse_id, product_id, vkey)।
+- **stock_movements:** product_id, product_variant_id, warehouse_id, qty (±), stock_after, type (opening, purchase, sale, sale_cancel, transfer_in/out, adjustment, count, manual, return, damage, supplier_return), reference (morph), unit_cost, note, created_by, created_at। শুধু যোগ হয়।
+- **stock_transfers** (transfer_no, from/to warehouse, transfer_date, status draft/completed/cancelled) + **stock_transfer_items** (product, variant, qty)।
+- **stock_counts** (count_no, warehouse, count_date, status draft/completed) + **stock_count_items** (system_qty, counted_qty NULL)।
+- **product_batches:** product, variant, warehouse, batch_no, expiry_date, qty_received, qty_left, unit_cost, purchase_id। বিক্রিতে আগে-মেয়াদ-শেষ আগে কমে।
+- **products.reorder_level** NULL (খালি = ৫), **products.track_batches**; **purchases.warehouse_id**; **purchase_items.batch_no, expiry_date**।
+
 ## ১০. পরিবর্তনের লগ
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-03 | `create_inventory_tables` (ফেজ ১১): warehouses, warehouse_stocks, stock_movements, stock_transfers(+items), stock_counts(+items), product_batches; products.reorder_level/track_batches, purchases.warehouse_id, purchase_items.batch_no/expiry_date। এখনকার স্টক Main warehouse-এ (+ opening লেজার)। |
 | 2026-12-03 | `create_accounting_tables` (ফেজ ১০): accounts, journal_entries, journal_lines, supplier_payments; expenses.account_id, order_items.unit_cost, orders.vat_amount। |
 | 2026-12-03 | `add_platform_owner_to_users`: users.is_platform_owner (ফেজ ৯)। নতুন সেটিং key (টেবিল বদলায়নি): `brand.logo`, `brand.logo_round`, `brand.favicon`, `general.about_en/bn`, `platform.modules`, `platform.installed_at`, `platform.installed_version`, `theme.colors`। |
 | 2026-12-02 | `add_ip_to_page_views`: page_views.ip (45, index), referrer (255), browser (40), os (40) — সব NULL। Visitors লগের জন্য (মালিকের নির্দেশ); IP আগের মতোই ১৮০ দিন পর মুছে যায়। |

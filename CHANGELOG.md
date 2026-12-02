@@ -2,6 +2,11 @@
 
 ভার্শন নম্বর থাকে `backend/VERSION` ফাইলে (অ্যাপে `config('app.version')`)। নতুন রিলিজে এখানে **উপরে** যোগ করতে হয়, আর প্রতিটা ক্লায়েন্ট-ইনস্টলে `php artisan app:update` চালাতে হয়।
 
+## 1.3.0 — 2026-12-03 (ফেজ ১১: Inventory)
+- একাধিক গুদাম (Warehouses; ডিফল্ট থেকে অনলাইন অর্ডার), স্টক লেজার (Stock movements), ট্রান্সফার, স্টক গণনা (শিট, পার্থক্য হিসাবে), ব্যাচ ও মেয়াদ (FEFO), reorder level → এক ক্লিকে Purchase order, বারকোড লেবেল (A4, Code 128)।
+- কেনা দাম এখন weighted average (অন্য খরচ ভাগ করে)। স্টকের চেয়ে বেশি বাদ দেয়া যায় না।
+- মাইগ্রেশন: warehouses, warehouse_stocks, stock_movements, stock_transfers(+items), stock_counts(+items), product_batches; products.reorder_level/track_batches; purchases.warehouse_id; purchase_items.batch_no/expiry_date। এখনকার স্টক "Main warehouse"-এ।
+
 ## 1.2.0 — 2026-12-03 (ফেজ ১০: Accounting)
 - ডাবল-এন্ট্রি হিসাব: Chart of accounts, ভাউচার (Journal / Payment / Receipt / Contra, A4 প্রিন্ট), রিপোর্ট (P&L, Balance sheet, Trial balance, Ledger, Cash/bank book, Receivable & payable aging), Opening balances, বই লক, বছর ক্লোজিং।
 - অটো-এন্ট্রি: অর্ডার ডেলিভারি (বিক্রি + COGS), রিটার্ন (উল্টো), বিকাশ পেমেন্ট/রিফান্ড, কুরিয়ার COD, পারচেজ Received, সাপ্লায়ার পেমেন্ট (নতুন `supplier_payments`), খরচ।

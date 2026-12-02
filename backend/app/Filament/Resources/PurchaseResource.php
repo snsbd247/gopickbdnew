@@ -41,6 +41,10 @@ class PurchaseResource extends Resource
                         Forms\Components\TextInput::make('phone')->tel()->maxLength(20),
                     ]),
                 Forms\Components\DatePicker::make('purchase_date')->required()->default(now())->native(false),
+                Forms\Components\Select::make('warehouse_id')->label('Receive into')->options(fn () => \App\Models\Warehouse::options())
+                    ->default(fn () => app(\App\Services\Inventory\StockService::class)->defaultWarehouse()->id)
+                    ->visible(fn () => \App\Support\Modules::enabled('inventory') && count(\App\Models\Warehouse::options()) > 1)
+                    ->disabled(fn (?Purchase $record) => $record?->status === Purchase::RECEIVED),
                 Forms\Components\Select::make('status')->options([Purchase::DRAFT => 'Draft', Purchase::ORDERED => 'Ordered'])
                     ->default(Purchase::ORDERED)->required()
                     ->disabled(fn (?Purchase $record) => in_array($record?->status, [Purchase::RECEIVED, Purchase::CANCELLED], true))
@@ -68,6 +72,10 @@ class PurchaseResource extends Resource
                             ->visible(fn (Get $get) => (bool) Product::whereKey($get('product_id'))->value('has_variants'))
                             ->required(fn (Get $get) => (bool) Product::whereKey($get('product_id'))->value('has_variants')),
                         Forms\Components\TextInput::make('description')->label('Name / note')->required()->columnSpan(2)->maxLength(255),
+                        Forms\Components\TextInput::make('batch_no')->label('Batch no.')->maxLength(60)->columnSpan(2)
+                            ->visible(fn (Get $get) => (bool) Product::whereKey($get('product_id'))->value('track_batches')),
+                        Forms\Components\DatePicker::make('expiry_date')->label('Expiry')->native(false)->columnSpan(2)
+                            ->visible(fn (Get $get) => (bool) Product::whereKey($get('product_id'))->value('track_batches')),
                         Forms\Components\TextInput::make('qty')->numeric()->required()->minValue(1)->default(1)->columnSpan(1)->live(onBlur: true)
                             ->afterStateUpdated(fn (Get $get, Set $set) => $set('line_total', round((float) $get('qty') * (float) $get('unit_cost'), 2))),
                         Forms\Components\TextInput::make('unit_cost')->label('Unit cost')->numeric()->required()->minValue(0)->prefix('৳')->columnSpan(1)->live(onBlur: true)

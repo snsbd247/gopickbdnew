@@ -45,6 +45,7 @@ class AccountingObserver
             $model instanceof SupplierPayment => $this->poster()->supplierPaid($model),
             $model instanceof Expense => $this->poster()->expenseSaved($model),
             $model instanceof Payment && $model->status === Payment::COMPLETED => $this->poster()->paymentCompleted($model),
+            $model instanceof \App\Models\StockMovement => $this->poster()->stockMoved($model),
             default => null,
         };
     }

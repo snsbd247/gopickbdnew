@@ -113,6 +113,10 @@ class ProductResource extends Resource
                     Forms\Components\TextInput::make('stock')->numeric()->default(0)->required()
                         ->hidden(fn (Get $get) => (bool) $get('has_variants')),
                     Forms\Components\TextInput::make('weight_grams')->label('Weight (g)')->numeric(),
+                    Forms\Components\TextInput::make('reorder_level')->label('Reorder at (units)')->numeric()->minValue(0)
+                        ->placeholder((string) \App\Filament\Pages\StockLevels::LOW)->helperText('Shows as "Low stock" at or below this. Empty = '.\App\Filament\Pages\StockLevels::LOW.'.'),
+                    Forms\Components\Toggle::make('track_batches')->label('Track batches & expiry')
+                        ->helperText('For cosmetics/food: enter batch no. and expiry when receiving a purchase.'),
                 ]),
             ]),
         ])->columns(3);

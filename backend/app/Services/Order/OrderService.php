@@ -128,14 +128,9 @@ class OrderService
                     'qty' => $line['qty'],
                     'line_total' => $line['line_total'],
                 ]);
-
-                // স্টক কমানো (row আগেই lock করা আছে)
-                if ($line['variant_id']) {
-                    ProductVariant::whereKey($line['variant_id'])->decrement('stock', $line['qty']);
-                } else {
-                    Product::whereKey($line['product_id'])->decrement('stock', $line['qty']);
-                }
             }
+            // স্টক কমানো — গুদাম অনুযায়ী + লেজার (ফেজ ১১; row আগেই lock করা আছে)
+            app(\App\Services\Inventory\StockService::class)->sellOrder($order->load('items'));
 
             $quote['coupon']?->increment('used_count');
             $customer->increment('total_orders');

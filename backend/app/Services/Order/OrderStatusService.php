@@ -100,12 +100,7 @@ class OrderStatusService
 
     private function releaseStock(Order $order): void
     {
-        foreach ($order->items as $item) {
-            if ($item->product_variant_id && ProductVariant::whereKey($item->product_variant_id)->exists()) {
-                ProductVariant::whereKey($item->product_variant_id)->increment('stock', $item->qty);
-            } elseif ($item->product_id) {
-                Product::withTrashed()->whereKey($item->product_id)->increment('stock', $item->qty);
-            }
-        }
+        // যে গুদাম থেকে গিয়েছিল সেখানে ফেরত + লেজার (ফেজ ১১)
+        app(\App\Services\Inventory\StockService::class)->unsellOrder($order->loadMissing('items'));
     }
 }

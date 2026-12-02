@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/** স্টক গণনা — গুনে মিলিয়ে দেখা (ফেজ ১১) */
+class StockCount extends Model
+{
+    public const STATUSES = ['draft' => 'Counting', 'completed' => 'Completed'];
+
+    protected $fillable = ['count_no', 'warehouse_id', 'count_date', 'status', 'note', 'created_by', 'completed_at'];
+
+    protected $casts = ['count_date' => 'date', 'completed_at' => 'datetime'];
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(StockCountItem::class);
+    }
+
+    public function warehouse(): BelongsTo
+    {
+        return $this->belongsTo(Warehouse::class);
+    }
+
+    public static function nextNumber(): string
+    {
+        $base = 'SC-'.now()->format('ym').'-';
+        $last = self::where('count_no', 'like', $base.'%')->orderByDesc('count_no')->value('count_no');
+
+        return $base.str_pad((string) ($last ? (int) substr($last, strlen($base)) + 1 : 1), 4, '0', STR_PAD_LEFT);
+    }
+}

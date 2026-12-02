@@ -51,16 +51,8 @@ class PurchaseService
             if ($p->items()->count() === 0) {
                 throw new RuntimeException('Add at least one product before receiving.');
             }
-            foreach ($p->items as $item) {
-                if ($item->product_variant_id && ProductVariant::whereKey($item->product_variant_id)->exists()) {
-                    ProductVariant::whereKey($item->product_variant_id)->increment('stock', $item->qty);
-                } elseif ($item->product_id) {
-                    Product::whereKey($item->product_id)->increment('stock', $item->qty);
-                }
-                if ($item->product_id) {
-                    Product::whereKey($item->product_id)->update(['cost_price' => $item->unit_cost]);
-                }
-            }
+            // গুদামে ঢোকা + লেজার + weighted average কেনা দাম + ব্যাচ (ফেজ ১১)
+            app(StockService::class)->receivePurchase($p->load('items'));
             $p->update(['status' => Purchase::RECEIVED, 'received_at' => now(), 'received_by' => $by?->id]);
 
             return $p->fresh();
