@@ -24,7 +24,8 @@ class OrderStatusService
             throw new InvalidArgumentException(sprintf('Cannot change order %s from %s to %s', $order->order_no, $order->status, $to));
         }
 
-        $updated = DB::transaction(function () use ($order, $to, $note, $by, $source) {
+        $from = null;
+        $updated = DB::transaction(function () use ($order, $to, $note, $by, $source, &$from) {
             /** @var Order $order */
             $order = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
             if (! $order->canTransitionTo($to)) { // অন্য কেউ এর মধ্যে বদলে ফেললে
@@ -43,7 +44,10 @@ class OrderStatusService
             };
 
             if (in_array($to, Order::STOCK_RELEASING, true) && ! $order->stock_released) {
-                $this->releaseStock($order);
+                // Returns মডিউল চালু থাকলে "Returned"-এ মাল গ্রহণ + QC-র পরে স্টকে ঢোকে (ফেজ ১২)
+                if (! ($to === Order::RETURNED && \App\Support\Modules::enabled('returns'))) {
+                    $this->releaseStock($order);
+                }
                 $order->stock_released = true;
             }
 
@@ -79,6 +83,11 @@ class OrderStatusService
         });
 
         // কাস্টমারকে মেসেজ (সেটিংসে চালু থাকলে)
+        // অর্ডার Returned → রিটার্ন তৈরি (মাল গ্রহণের অপেক্ষায়) — ফেজ ১২
+        if ($to === Order::RETURNED && \App\Support\Modules::enabled('returns')) {
+            rescue(fn () => app(\App\Services\Returns\ReturnService::class)->fromOrderReturned($updated->load('items'), $from), report: true);
+        }
+
         $event = match ($to) {
             Order::CONFIRMED => 'order_confirmed',
             Order::SHIPPED => 'order_shipped',

@@ -63,6 +63,7 @@ Route::middleware([SetLocale::class, 'throttle:api'])->group(function () {
         Route::put('/', [AccountController::class, 'updateProfile']);
         Route::get('orders', [AccountController::class, 'orders']);
         Route::get('orders/{orderNo}', [AccountController::class, 'order']);
+        Route::post('orders/{orderNo}/returns', [AccountController::class, 'requestReturn'])->middleware('throttle:checkout');
         Route::get('addresses', [AccountController::class, 'addresses']);
         Route::post('addresses', [AccountController::class, 'saveAddress']);
         Route::put('addresses/{address}', [AccountController::class, 'saveAddress']);

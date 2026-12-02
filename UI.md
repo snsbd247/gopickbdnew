@@ -331,6 +331,7 @@
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-03 | ফেজ ১২: অ্যাডমিনে "Returns" মেনু — Returns (তালিকা, নতুন রিটার্ন, রিটার্নের পাতা: ধাপ, ছবি, আইটেম; বাটন Approve / Reject / Receive & check items / Refund & complete), Damaged stock (Record damage, নিষ্পত্তি), Returns report। Settings → General-এ "Returns" (কত দিনের মধ্যে)। স্টোরফ্রন্টে অ্যাকাউন্ট → অর্ডারের পাতায় "Returns" বক্স: আগের অনুরোধের অবস্থা আর নতুন অনুরোধের ফর্ম (পণ্য, পরিমাণ, কারণ, ছবি)। |
 | 2026-12-03 | ফেজ ১১: Inventory মেনুতে Stock movements, Warehouses, Transfers, Stock counts (গণনার শিট — ঘরে লিখলেই সেভ), Batches & expiry। Stock levels-এ গুদাম ফিল্টার/কলাম, Adjust-এ গুদাম আর কারণ, ইতিহাস বাটন, বাল্ক "Create purchase order" আর "Print barcode labels" (A4, ৩×৮)। প্রোডাক্ট ফর্মে "Reorder at" আর "Track batches & expiry"; পারচেজে "Receive into" আর ব্যাচ/মেয়াদ। |
 | 2026-12-03 | ফেজ ১০: অ্যাডমিনে "Accounting" মেনু — Vouchers, Chart of accounts (সাধারণ তালিকা ডিজাইন), Reports (ট্যাব: P&L, Balance sheet, Trial balance, Ledger, Cash/bank book, Receivable & payable; প্রিন্ট), Opening balances, Accounting settings (লক, অর্থবছর, COD কোথায়, VAT, বছর ক্লোজিং)। পারচেজের "Add payment"-এ "Paid from" আর তারিখ; খরচে "Paid from (account)"। checkout/ল্যান্ডিং/ইনভয়েসে VAT লাইন (চালু থাকলে)। |
 | 2026-12-03 | ফেজ ৯ White-label: হেডার/ফুটার/ল্যান্ডিং/ইনভয়েস/অ্যাডমিনের লোগো `BrandLogo` আর `Brand` থেকে — লোগো না থাকলে দোকানের নাম লেখা হিসেবে। সার্চের placeholder সাধারণ ("Search products...")। Settings → General-এ "Logo & icon" আর "Footer text"; নতুন Settings → Modules (শুধু Platform owner)। |

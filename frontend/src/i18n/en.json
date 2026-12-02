@@ -285,5 +285,37 @@
     "pay_now": "Pay {{amount}} with bKash",
     "paid": "Paid",
     "cod_left": "Cash on delivery: {{amount}}"
+  },
+  "returns": {
+    "title": "Returns",
+    "request": "Request a return",
+    "window": "You can ask for a return within {{n}} days of delivery.",
+    "which": "Which items are you returning?",
+    "qty": "Qty",
+    "reason": "Reason",
+    "note": "Tell us more (optional)",
+    "photos": "Photos (up to 3, optional)",
+    "submit": "Send return request",
+    "sending": "Sending…",
+    "cancel": "Cancel",
+    "sent": "Return request sent. We will contact you soon.",
+    "pick_one": "Choose at least one item.",
+    "refund": "Refund",
+    "status": {
+      "requested": "Requested",
+      "approved": "Approved — send the parcel",
+      "rejected": "Rejected",
+      "received": "Received — being checked",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "reasons": {
+      "damaged": "Arrived damaged",
+      "wrong_item": "Wrong item / size / colour",
+      "not_as_described": "Not as described",
+      "quality": "Quality problem",
+      "changed_mind": "Changed my mind",
+      "other": "Other"
+    }
   }
 }

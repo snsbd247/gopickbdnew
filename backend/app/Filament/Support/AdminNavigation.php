@@ -69,6 +69,12 @@ class AdminNavigation
                 self::res(Resources\ProductBatchResource::class, 'Batches & expiry'),
                 self::res(Resources\BrandResource::class, 'Brands'),
             ]),
+            NavigationGroup::make('Returns')->icon('heroicon-o-arrow-uturn-left')->collapsed()->items([
+                self::res(Resources\ReturnRequestResource::class, 'Returns')
+                    ->badge(fn () => \App\Support\Modules::enabled('returns') ? (\App\Models\ReturnRequest::whereIn('status', ['requested', 'received'])->count() ?: null) : null),
+                self::res(Resources\DamageRecordResource::class, 'Damaged stock'),
+                self::page(Pages\ReturnsReport::class, 'Returns report'),
+            ]),
             NavigationGroup::make('Couriers')->icon('heroicon-o-truck')->collapsed()->items([
                 self::res(Resources\ShipmentResource::class, 'Shipments'),
                 self::res(Resources\OrderResource::class, 'Ready to ship', url: Resources\OrderResource::getUrl().'?status=ready'),

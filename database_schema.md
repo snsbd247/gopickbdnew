@@ -337,10 +337,18 @@ supplier_id, purchase_id NULL, paid_on, amount, account_id (কোথা থে�
 - **product_batches:** product, variant, warehouse, batch_no, expiry_date, qty_received, qty_left, unit_cost, purchase_id। বিক্রিতে আগে-মেয়াদ-শেষ আগে কমে।
 - **products.reorder_level** NULL (খালি = ৫), **products.track_batches**; **purchases.warehouse_id**; **purchase_items.batch_no, expiry_date**।
 
+## ১৩. রিটার্ন ও ড্যামেজ (ফেজ ১২)
+
+- **return_requests:** return_no UNIQUE, order_id, customer_id, type (customer / courier_rto), status (requested → approved → received → completed; rejected, cancelled), reason, reason_note, photos JSON, requested_via (customer / admin / system), warehouse_id (কোথায় গ্রহণ), refund_method (none, cash, bkash, bank, wallet, exchange), refund_amount, refund_account_id, refund_reference, exchange_order_id, revenue_recognized (গ্রহণের সময় বিক্রি বইয়ে ছিল কিনা — হিসাবের পথ), admin_note, approved/received/completed সময় ও ব্যক্তি।
+- **return_items:** return_request_id, order_item_id, product_id, product_variant_id, product_name, qty, unit_price, unit_cost, condition (pending, restock, damaged, repair, supplier)।
+- **damage_records:** damage_no UNIQUE, product, variant, warehouse, qty, unit_cost, source (warehouse / return), return_item_id, reason, note, photo, status (written_off, repair, to_supplier, returned_to_supplier, sold_clearance, repaired), supplier_id, recovered, resolved_at, created_by।
+- সেটিং: `general.returns_window` (দিন, খালি = ৭, ০ = কাস্টমার নিজে অনুরোধ করতে পারবে না)।
+
 ## ১০. পরিবর্তনের লগ
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-03 | `create_returns_damage_tables` (ফেজ ১২): return_requests, return_items, damage_records। |
 | 2026-12-03 | `create_inventory_tables` (ফেজ ১১): warehouses, warehouse_stocks, stock_movements, stock_transfers(+items), stock_counts(+items), product_batches; products.reorder_level/track_batches, purchases.warehouse_id, purchase_items.batch_no/expiry_date। এখনকার স্টক Main warehouse-এ (+ opening লেজার)। |
 | 2026-12-03 | `create_accounting_tables` (ফেজ ১০): accounts, journal_entries, journal_lines, supplier_payments; expenses.account_id, order_items.unit_cost, orders.vat_amount। |
 | 2026-12-03 | `add_platform_owner_to_users`: users.is_platform_owner (ফেজ ৯)। নতুন সেটিং key (টেবিল বদলায়নি): `brand.logo`, `brand.logo_round`, `brand.favicon`, `general.about_en/bn`, `platform.modules`, `platform.installed_at`, `platform.installed_version`, `theme.colors`। |

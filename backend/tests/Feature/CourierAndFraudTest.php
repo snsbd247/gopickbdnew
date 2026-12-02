@@ -157,6 +157,11 @@ class CourierAndFraudTest extends TestCase
         $this->artisan('couriers:sync')->assertSuccessful();
 
         $this->assertSame(Order::RETURNED, $order->fresh()->status);
+        // ফেজ ১২: কুরিয়ার রিটার্ন (RTO) তৈরি হয়; মাল হাতে পেয়ে QC-র পরে স্টকে ঢোকে
+        $this->assertSame(4, $p->fresh()->stock);
+        $rto = \App\Models\ReturnRequest::where('order_id', $order->id)->firstOrFail();
+        $this->assertSame('courier_rto', $rto->type);
+        app(\App\Services\Returns\ReturnService::class)->receive($rto, app(\App\Services\Inventory\StockService::class)->defaultWarehouse()->id, []);
         $this->assertSame(5, $p->fresh()->stock);
     }
 

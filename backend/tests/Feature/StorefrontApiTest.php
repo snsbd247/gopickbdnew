@@ -80,7 +80,8 @@ class StorefrontApiTest extends TestCase
         $res = $this->getJson('/api/products/'.$p->slug)->assertOk();
 
         $this->assertStringNotContainsString('cost_price', $res->getContent());
-        $this->assertStringNotContainsString('700', json_encode($res->json('data')));
+        // কেনা দাম (৭০০) কোনো ঘরের মান হিসেবে নেই (slug/নামে র‍্যান্ডম সংখ্যা থাকতে পারে, তাই পুরো লেখায় খোঁজা নয়)
+        $this->assertSame([], collect(\Illuminate\Support\Arr::dot($res->json('data')))->filter(fn ($v) => is_numeric($v) && (float) $v === 700.0)->all());
         $res->assertJsonPath('data.variants.0.final_price', 1500)
             ->assertJsonPath('data.variants.1.final_price', 1280) // দাম খালি = প্রোডাক্টের সেল দাম
             ->assertJsonPath('data.variants.1.in_stock', false)

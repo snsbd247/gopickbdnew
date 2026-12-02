@@ -27,7 +27,7 @@ class GeneralSettings extends Page implements HasForms
     private const FIELDS = [
         'site_name', 'tagline_en', 'tagline_bn', 'phone', 'whatsapp_number', 'email',
         'address_en', 'address_bn', 'facebook_url', 'messenger_url', 'instagram_url',
-        'youtube_url', 'tiktok_url', 'default_locale', 'about_en', 'about_bn',
+        'youtube_url', 'tiktok_url', 'default_locale', 'about_en', 'about_bn', 'returns_window',
     ];
 
     /** ফর্মের key → ব্র্যান্ড ছবির settings key (ফেজ ৯ — White-label) */
@@ -73,6 +73,10 @@ class GeneralSettings extends Page implements HasForms
                     Forms\Components\FileUpload::make('favicon')->label('Browser icon (favicon)')->image()->disk('public')->directory('branding')->maxSize(512)
                         ->helperText(fn () => self::currentHint(Brand::FAVICON, 'Square PNG, 64×64 or larger.')),
                 ]),
+            Forms\Components\Section::make('Returns')->columns(3)->visible(fn () => \App\Support\Modules::enabled('returns'))->schema([
+                Forms\Components\TextInput::make('returns_window')->label('Customers can ask for a return within (days after delivery)')
+                    ->numeric()->minValue(0)->maxValue(90)->placeholder('7')->helperText('0 = customers cannot request returns from their account (you can still create returns).'),
+            ]),
             Forms\Components\Section::make('Footer text')->columns(2)->schema([
                 Forms\Components\Textarea::make('about_en')->label('About the shop (English)')->rows(2)->maxLength(300),
                 Forms\Components\Textarea::make('about_bn')->label('দোকান সম্পর্কে (বাংলা)')->rows(2)->maxLength(300),

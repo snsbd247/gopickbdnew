@@ -69,9 +69,60 @@ class AccountController extends Controller
 
     public function order(Request $request, string $orderNo, OrderTracking $tracking): JsonResponse
     {
-        $order = Order::where('user_id', $request->user()->id)->where('order_no', $orderNo)->firstOrFail();
+        $order = Order::where('user_id', $request->user()->id)->where('order_no', $orderNo)->with('items')->firstOrFail();
 
-        return response()->json(['data' => $tracking->present($order)]);
+        return response()->json(['data' => $tracking->present($order) + $this->returnInfo($order)]);
+    }
+
+    /** রিটার্নের তথ্য (ফেজ ১২): কী ফেরত দেয়া যায় আর আগের অনুরোধগুলো */
+    private function returnInfo(Order $order): array
+    {
+        if (! \App\Support\Modules::enabled('returns')) {
+            return ['returns' => [], 'can_return' => false, 'returnable' => []];
+        }
+        $svc = app(\App\Services\Returns\ReturnService::class);
+        $left = $svc->returnable($order);
+
+        return [
+            'can_return' => $svc->customerCanRequest($order),
+            'return_window_days' => \App\Services\Returns\ReturnService::windowDays(),
+            'returnable' => $order->items->filter(fn ($i) => isset($left[$i->id]))->map(fn ($i) => [
+                'order_item_id' => $i->id, 'name' => $i->product_name, 'variant' => $i->variant_label, 'max_qty' => $left[$i->id],
+            ])->values(),
+            'return_reasons' => collect(\App\Models\ReturnRequest::REASONS)->except(['refused', 'not_reachable'])->keys()->values(),
+            'returns' => \App\Models\ReturnRequest::where('order_id', $order->id)->with('items')->latest('id')->get()->map(fn ($r) => [
+                'return_no' => $r->return_no, 'status' => $r->status, 'reason' => $r->reason, 'created_at' => $r->created_at?->toIso8601String(),
+                'refund_method' => $r->refund_method, 'refund_amount' => (float) $r->refund_amount,
+                'items' => $r->items->map(fn ($i) => ['name' => $i->product_name, 'qty' => $i->qty])->all(),
+            ]),
+        ];
+    }
+
+    /** কাস্টমারের রিটার্নের অনুরোধ (ফেজ ১২): পণ্য, পরিমাণ, কারণ, ছবি (৩টা পর্যন্ত) */
+    public function requestReturn(Request $request, string $orderNo): JsonResponse
+    {
+        $order = Order::where('user_id', $request->user()->id)->where('order_no', $orderNo)->with('items')->firstOrFail();
+        $svc = app(\App\Services\Returns\ReturnService::class);
+        abort_unless($svc->customerCanRequest($order), 422, __('account.return_not_allowed'));
+
+        $data = $request->validate([
+            'items' => ['required', 'array', 'min:1', 'max:50'],
+            'items.*.order_item_id' => ['required', 'integer'],
+            'items.*.qty' => ['required', 'integer', 'min:0', 'max:999'],
+            'reason' => ['required', 'string', Rule::in(array_keys(\App\Models\ReturnRequest::REASONS))],
+            'note' => ['nullable', 'string', 'max:1000'],
+            'photos' => ['nullable', 'array', 'max:3'],
+            'photos.*' => ['image', 'max:4096'],
+        ]);
+        $photos = collect($request->file('photos', []))->map(fn ($f) => $f->store('returns', 'public'))->all();
+
+        try {
+            $r = $svc->create($order, $data['items'], $data['reason'], $data['note'] ?? null, $photos, 'customer', 'customer');
+        } catch (\RuntimeException $e) {
+            throw ValidationException::withMessages(['items' => $e->getMessage()]);
+        }
+
+        return response()->json(['data' => ['return_no' => $r->return_no, 'status' => $r->status]], 201);
     }
 
     // ---- ঠিকানা ----

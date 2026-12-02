@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, Navigate, NavLink, Outlet, useLocation, useParams } from 'react-router-dom'
 import ProductCard from '../components/ProductCard'
 import { ErrorState, Loading } from '../components/States'
+import ReturnBox from '../components/ReturnBox'
 import TrackingView from '../components/TrackingView'
 import { useAuth } from '../context/AuthContext'
 import { useWishlist } from '../context/WishlistContext'
@@ -79,7 +80,12 @@ export function AccountOrderDetail() {
   const q = useQuery({ queryKey: ['account', 'order', orderNo], queryFn: () => accountApi.order(orderNo) })
   if (q.isLoading) return <Loading />
   if (q.isError || !q.data) return <ErrorState />
-  return <TrackingView data={q.data.data} />
+  return (
+    <div className="flex flex-col gap-6">
+      <TrackingView data={q.data.data} />
+      <ReturnBox orderNo={orderNo} info={q.data.data} />
+    </div>
+  )
 }
 
 export function AccountWishlist() {

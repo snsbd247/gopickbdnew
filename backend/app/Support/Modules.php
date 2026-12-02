@@ -21,7 +21,7 @@ class Modules
         'visitors' => ['Visitor analytics', 'Visitor counts, sources, IP log of storefront visits.', true, null],
         'accounting' => ['Accounting', 'Double-entry books, vouchers, ledgers, P&L, balance sheet, VAT.', true, null],
         'inventory' => ['Inventory (multi-warehouse)', 'Warehouses, stock ledger, transfers, stock count, batches & expiry, barcode labels.', true, null],
-        'returns' => ['Returns & damage', 'Return requests, courier returns, QC, refunds, damaged stock.', false, 12],
+        'returns' => ['Returns & damage', 'Return requests (also from the customer account), courier returns, QC, refunds, damaged stock.', true, null],
         'wallet' => ['Wallet', 'Customer store credit and vendor wallets.', false, 13],
         'hrm' => ['HRM', 'Employees, attendance, leave and payroll.', false, 14],
         'multivendor' => ['Multi-vendor & commission', 'Vendors, vendor panel, commission and payouts.', false, 15],

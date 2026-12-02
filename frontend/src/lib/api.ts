@@ -42,6 +42,8 @@ async function request<T>(path: string, lang: Lang, init?: RequestInit): Promise
   const sep = path.includes('?') ? '&' : '?'
   const method = (init?.method ?? 'GET').toUpperCase()
   const headers: Record<string, string> = { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+  // ছবি পাঠানোর ফর্ম (FormData): ব্রাউজার নিজে Content-Type (boundary সহ) দেয়
+  if (init?.body instanceof FormData) delete headers['Content-Type']
   if (method !== 'GET') {
     await ensureCsrf()
     const xsrf = readCookie('XSRF-TOKEN')
@@ -72,6 +74,15 @@ async function request<T>(path: string, lang: Lang, init?: RequestInit): Promise
     throw new ApiError(res.status, body.message ?? `API ${res.status}`, body.errors ?? {})
   }
   return res.json() as Promise<T>
+}
+
+/** রিটার্নের তথ্য (ফেজ ১২) — অ্যাকাউন্টের অর্ডার পাতায় */
+export interface ReturnInfo {
+  can_return: boolean
+  return_window_days?: number
+  returnable: { order_item_id: number; name: string; variant: string | null; max_qty: number }[]
+  return_reasons?: string[]
+  returns: { return_no: string; status: string; reason: string; created_at: string; refund_method: string | null; refund_amount: number; items: { name: string; qty: number }[] }[]
 }
 
 export interface ProductFilters {
@@ -180,7 +191,9 @@ export const accountApi = {
   forgotEmail: (email: string, lang: Lang) => request<{ message: string }>('auth/password/forgot', lang, post({ email })),
   resetEmail: (b: { email: string; token: string; password: string }, lang: Lang) => request<{ message: string }>('auth/password/reset', lang, post(b)),
   orders: (page = 1) => request<{ data: { order_no: string; status: string; total: number; items_count: number; created_at: string }[]; meta: { current_page: number; last_page: number; total: number } }>(`me/orders?page=${page}`, 'en'),
-  order: (no: string) => request<{ data: Tracking }>(`me/orders/${encodeURIComponent(no)}`, 'en'),
+  order: (no: string) => request<{ data: Tracking & ReturnInfo }>(`me/orders/${encodeURIComponent(no)}`, 'en'),
+  requestReturn: (no: string, form: FormData) =>
+    request<{ data: { return_no: string; status: string } }>(`me/orders/${encodeURIComponent(no)}/returns`, 'en', { method: 'POST', body: form }),
   addresses: () => request<{ data: Address[] }>('me/addresses', 'en'),
   saveAddress: (b: Partial<Address>, id?: number) => request<{ data: Address }>(id ? `me/addresses/${id}` : 'me/addresses', 'en', id ? put(b) : post(b)),
   deleteAddress: (id: number) => request<{ ok: boolean }>(`me/addresses/${id}`, 'en', { method: 'DELETE' }),
