@@ -71,6 +71,8 @@
   },
   "listing": {
     "products_found": "{{n}} products",
+    "categories": "Categories",
+    "clear": "Clear selection",
     "sort": "Sort by",
     "sort_newest": "Newest",
     "sort_popular": "Popular",

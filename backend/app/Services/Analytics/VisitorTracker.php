@@ -8,7 +8,7 @@ use Illuminate\Support\Str;
 /**
  * সাইটের ভিজিটর গণনা (নিজস্ব, কুকি/থার্ড-পার্টি ছাড়া)।
  * - ব্রাউজারের র‍্যান্ডম ID (localStorage) আর সেশন ID আসে; সার্ভারে APP_KEY দিয়ে হ্যাশ করে রাখা হয়।
- * - IP সেভ হয় না। বট/লিংক-প্রিভিউ গোনা হয় না।
+ * - IP সেভ হয় (মালিকের নির্দেশ, 2026-12-02 — Visitors লগ), ১৮০ দিন পর মুছে যায়। বট/লিংক-প্রিভিউ গোনা হয় না।
  */
 class VisitorTracker
 {
@@ -74,7 +74,35 @@ class VisitorTracker
         };
     }
 
-    public function record(array $data, ?string $ua): void
+    /** ব্রাউজার আর OS (সংক্ষেপে) */
+    public static function browserOs(?string $ua): array
+    {
+        $ua = (string) $ua;
+        $browser = match (true) {
+            (bool) preg_match('/FBAN|FBAV|FB_IAB/i', $ua) => 'Facebook app',
+            (bool) preg_match('/Instagram/i', $ua) => 'Instagram app',
+            (bool) preg_match('/Edg\//i', $ua) => 'Edge',
+            (bool) preg_match('/OPR\/|Opera/i', $ua) => 'Opera',
+            (bool) preg_match('/SamsungBrowser/i', $ua) => 'Samsung Internet',
+            (bool) preg_match('/UCBrowser/i', $ua) => 'UC Browser',
+            (bool) preg_match('/Firefox\//i', $ua) => 'Firefox',
+            (bool) preg_match('/Chrome\//i', $ua) => 'Chrome',
+            (bool) preg_match('/Safari\//i', $ua) => 'Safari',
+            default => 'Other',
+        };
+        $os = match (true) {
+            (bool) preg_match('/Android/i', $ua) => 'Android',
+            (bool) preg_match('/iPhone|iPad|iPod/i', $ua) => 'iOS',
+            (bool) preg_match('/Windows/i', $ua) => 'Windows',
+            (bool) preg_match('/Mac OS X|Macintosh/i', $ua) => 'macOS',
+            (bool) preg_match('/Linux/i', $ua) => 'Linux',
+            default => 'Other',
+        };
+
+        return [$browser, $os];
+    }
+
+    public function record(array $data, ?string $ua, ?string $ip = null): void
     {
         if (self::isBot($ua)) {
             return;
@@ -92,7 +120,11 @@ class VisitorTracker
             'referrer_host' => $refHost ? Str::limit(Str::lower($refHost), 120, '') : null,
             'source' => self::source($data['utm_source'] ?? null, $refHost ?: null, Str::lower($own)),
             'utm_campaign' => isset($data['utm_campaign']) ? Str::limit((string) $data['utm_campaign'], 100, '') : null,
+            'ip' => $ip ? Str::limit($ip, 45, '') : null,
+            'referrer' => isset($data['referrer']) && $refHost ? Str::limit((string) $data['referrer'], 255, '') : null,
             'device' => self::device($ua),
+            'browser' => self::browserOs($ua)[0],
+            'os' => self::browserOs($ua)[1],
             'locale' => in_array($data['lang'] ?? null, ['en', 'bn'], true) ? $data['lang'] : null,
             'created_at' => now(),
         ]);

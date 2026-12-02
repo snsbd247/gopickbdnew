@@ -83,4 +83,13 @@ class VisitorStats
         return $this->q()->selectRaw('page_type, count(*) as views')->groupBy('page_type')->orderByDesc('views')->get()
             ->map(fn ($r) => ['type' => $r->page_type, 'views' => (int) $r->views]);
     }
+
+    /** সবচেয়ে বেশি দেখা IP */
+    public function topIps(int $limit = 10): Collection
+    {
+        return $this->q()->whereNotNull('ip')
+            ->selectRaw('ip, count(*) as views, count(distinct session_id) as visits, min(created_at) as first_seen, max(created_at) as last_seen, max(device) as device')
+            ->groupBy('ip')->orderByDesc('views')->limit($limit)->get()
+            ->map(fn ($r) => ['ip' => $r->ip, 'views' => (int) $r->views, 'visits' => (int) $r->visits, 'first' => $r->first_seen, 'last' => $r->last_seen, 'device' => $r->device]);
+    }
 }

@@ -26,6 +26,7 @@ export default function ListingPage() {
     min_price: params.get('min_price') ?? undefined,
     max_price: params.get('max_price') ?? undefined,
     in_stock: params.get('in_stock') ?? undefined,
+    cats: params.get('cats') ?? undefined,
     page: params.get('page') ?? undefined,
   }
 
@@ -65,6 +66,13 @@ export default function ListingPage() {
       : t('listing.all_products')
   const meta = list.data?.meta
   const children = category.data?.data.children ?? []
+  // সাইডবারের ক্যাটাগরি টিক-মার্ক (একাধিক বাছাই করা যায়) — ক্যাটাগরি পেজে সাব-ক্যাটাগরি, /products-এ সব ক্যাটাগরি
+  const options = slug ? children : site.data?.categories ?? []
+  const picked = (filters.cats ?? '').split(',').filter(Boolean)
+  const toggleCat = (s: string) => {
+    const next = picked.includes(s) ? picked.filter((x) => x !== s) : [...picked, s]
+    update({ cats: next.length ? next.join(',') : null })
+  }
 
   return (
     <div className="container-x py-6 sm:py-8">
@@ -99,23 +107,21 @@ export default function ListingPage() {
       <div className="flex flex-wrap gap-6">
         <aside className="w-full lg:w-60 lg:shrink-0">
           <div className="flex flex-col gap-5 rounded-xl border border-line p-4">
-            {!slug && (site.data?.categories.length ?? 0) > 0 && (
-              <div className="flex flex-wrap gap-2 lg:flex-col lg:gap-1">
-                {site.data!.categories.map((c) => (
-                  <Link key={c.id} to={lp(`/category/${c.slug}`)} className="rounded-full border border-line-strong px-3 py-1.5 text-sm text-ink no-underline hover:border-brand lg:rounded-md lg:border-0 lg:px-2">
-                    {c.name}
-                  </Link>
+            {options.length > 0 && (
+              <fieldset className="flex flex-col gap-1">
+                <legend className="mb-2 text-sm font-semibold text-ink">{t('listing.categories')}</legend>
+                {options.map((c) => (
+                  <label key={c.id} className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-1 text-sm text-ink hover:bg-pink-25">
+                    <input type="checkbox" checked={picked.includes(c.slug)} onChange={() => toggleCat(c.slug)} className="h-4 w-4 shrink-0 accent-brand" />
+                    <span className={picked.includes(c.slug) ? 'font-semibold text-brand' : ''}>{c.name}</span>
+                  </label>
                 ))}
-              </div>
-            )}
-            {children.length > 0 && (
-              <div className="flex flex-wrap gap-2 lg:flex-col lg:gap-1">
-                {children.map((c) => (
-                  <Link key={c.id} to={lp(`/category/${c.slug}`)} className="text-sm no-underline">
-                    {c.name}
-                  </Link>
-                ))}
-              </div>
+                {picked.length > 0 && (
+                  <button type="button" onClick={() => update({ cats: null })} className="mt-1 self-start text-xs text-brand underline">
+                    {t('listing.clear')}
+                  </button>
+                )}
+              </fieldset>
             )}
             <form onSubmit={applyPrice} className="flex flex-wrap items-end gap-2">
               <label className="flex w-[calc(50%-4px)] flex-col gap-1 text-xs text-muted">
@@ -149,7 +155,7 @@ export default function ListingPage() {
             <ErrorState onRetry={() => void list.refetch()} />
           ) : list.data && list.data.data.length > 0 ? (
             <>
-              <div className={`grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 ${list.isPlaceholderData ? 'opacity-60' : ''}`}>
+              <div className={`grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 ${list.isPlaceholderData ? 'opacity-60' : ''}`}>
                 {list.data.data.map((p) => (
                   <ProductCard key={p.id} product={p} />
                 ))}

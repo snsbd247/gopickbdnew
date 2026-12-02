@@ -81,6 +81,7 @@ export interface ProductFilters {
   min_price?: string
   max_price?: string
   in_stock?: string
+  cats?: string
   page?: string
   ids?: string
 }

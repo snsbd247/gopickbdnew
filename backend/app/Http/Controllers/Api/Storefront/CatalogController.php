@@ -60,6 +60,7 @@ class CatalogController extends Controller
     {
         $f = $request->validate([
             'category' => ['nullable', 'string', 'max:191'],
+            'cats' => ['nullable', 'string', 'max:2000'],
             'q' => ['nullable', 'string', 'max:100'],
             'min_price' => ['nullable', 'numeric', 'min:0'],
             'max_price' => ['nullable', 'numeric', 'min:0'],

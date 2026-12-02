@@ -71,6 +71,8 @@
   },
   "listing": {
     "products_found": "{{n}}টি পণ্য",
+    "categories": "ক্যাটাগরি",
+    "clear": "বাছাই মুছুন",
     "sort": "সাজান",
     "sort_newest": "নতুন",
     "sort_popular": "জনপ্রিয়",

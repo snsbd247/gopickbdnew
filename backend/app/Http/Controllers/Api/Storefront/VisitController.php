@@ -21,7 +21,7 @@ class VisitController extends Controller
             'utm_campaign' => ['nullable', 'string', 'max:100'],
             'lang' => ['nullable', 'string', 'max:5'],
         ]);
-        $tracker->record($data, $request->userAgent());
+        $tracker->record($data, $request->userAgent(), $request->ip());
 
         return response()->json(['ok' => true]);
     }

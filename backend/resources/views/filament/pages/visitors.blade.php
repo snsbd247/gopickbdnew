@@ -99,4 +99,27 @@
             </table>
         </div>
     </div>
+    <div class="nr-card">
+        <div class="nr-card-head"><h3>Top IP addresses</h3><span class="nr-empty">Click an IP to see its pages in the log below</span></div>
+        <div class="nr-table-wrap">
+            <table class="nr-table">
+                <thead><tr><th>IP address</th><th class="r">Page views</th><th class="r">Visits</th><th>Device</th><th>First seen</th><th>Last seen</th></tr></thead>
+                <tbody>
+                    @forelse ($s->topIps(10) as $r)
+                        <tr>
+                            <td><button type="button" class="nr-od-link nr-mono" wire:click="filterIp(@js($r['ip']))">{{ $r['ip'] }}</button></td>
+                            <td class="r">{{ $n($r['views']) }}</td><td class="r">{{ $n($r['visits']) }}</td>
+                            <td>{{ ucfirst((string) $r['device']) }}</td>
+                            <td>{{ \Carbon\Carbon::parse($r['first'])->format('M j, h:i A') }}</td>
+                            <td>{{ \Carbon\Carbon::parse($r['last'])->diffForHumans() }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="6" class="nr-empty">No IP data yet — IPs are recorded from now on.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="visitor-log">{{ $this->table }}</div>
 </x-filament-panels::page>

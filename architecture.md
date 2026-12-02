@@ -1,6 +1,6 @@
 # architecture.md — টেকনিক্যাল আর্কিটেকচার
 
-> **শেষ আপডেট:** 2026-12-02 (v2.4: অ্যাডমিন v3, পারচেজ/খরচ/ভিজিটর, ডেমো ডাটা)
+> **শেষ আপডেট:** 2026-12-02 (v2.5: অর্ডার পপ-আপ Livewire `NewOrderAlert` (BODY_END হুক, ১৫s poll) + `notifyStaff` database notification; `/api/visit` IP সেভ করে; অ্যাডমিন v3, পারচেজ/খরচ/ভিজিটর, ডেমো ডাটা)
 > কী বানানো হবে তা [plan.md](plan.md)-এ। এখানে আছে **কিভাবে** বানানো হবে।
 
 ## ১. টেক স্ট্যাক
@@ -137,7 +137,7 @@ SMS: SmsManager → প্রধান (BulkSMSBD বা GreenWeb, সেটি�
 ```
 GET  /api/home
 GET  /api/categories            GET /api/categories/{slug}/products
-GET  /api/products              GET /api/products/{slug}        GET /api/search?q=
+GET  /api/products (?category, cats=a,b, q, sort, min/max_price, in_stock)   GET /api/products/{slug}        GET /api/search?q=
 GET  /api/landing/{slug}        POST /api/landing/{slug}/visit  POST /api/landing/{slug}/order
 GET  /api/checkout/config       (ডেলিভারি জোন + পেমেন্ট মেথড)
 POST /api/cart/quote            (সার্ভারে দাম/স্টক/কুপন/ডেলিভারি হিসাব)

@@ -55,6 +55,9 @@ class AdminPanelProvider extends PanelProvider
             })
             ->renderHook(\Filament\View\PanelsRenderHook::USER_MENU_BEFORE, fn () => view('filament.hooks.topbar-help').view('filament.hooks.user-meta'))
             ->renderHook(\Filament\View\PanelsRenderHook::SIDEBAR_FOOTER, fn () => view('filament.hooks.visit-website'))
+            ->renderHook(\Filament\View\PanelsRenderHook::SIDEBAR_NAV_START, fn () => view('filament.hooks.sidebar-accordion'))
+            // নতুন অর্ডারের পপ-আপ (সব অ্যাডমিন পেজে)
+            ->renderHook(\Filament\View\PanelsRenderHook::BODY_END, fn () => \Illuminate\Support\Facades\Blade::render("@livewire('new-order-alert')"))
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([

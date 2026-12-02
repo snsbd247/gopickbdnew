@@ -36,6 +36,14 @@ class ProductQuery
             $q->whereIn('category_id', $cat ? $cat->selfAndChildIds() : [0]);
         }
 
+        // সাইডবারের টিক-মার্ক: একাধিক ক্যাটাগরি (কমা দিয়ে slug) — যেকোনোটায় থাকলেই দেখাবে
+        $slugs = array_values(array_filter(array_map('trim', explode(',', (string) ($f['cats'] ?? '')))));
+        if ($slugs) {
+            $ids = Category::active()->whereIn('slug', array_slice($slugs, 0, 30))->get()
+                ->flatMap(fn (Category $c) => $c->selfAndChildIds())->unique()->values()->all();
+            $q->whereIn('category_id', $ids ?: [0]);
+        }
+
         if (! empty($f['q'])) {
             $term = '%'.addcslashes(trim((string) $f['q']), '%_\\').'%';
             $q->where(fn (Builder $s) => $s

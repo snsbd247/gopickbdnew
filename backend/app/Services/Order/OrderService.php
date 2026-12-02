@@ -147,6 +147,8 @@ class OrderService
 
             IncompleteOrder::markConverted($order);
             \App\Jobs\RunFraudCheck::dispatch($order->id)->afterCommit();
+            // অ্যাডমিন প্যানেলের বেলে "নতুন অর্ডার" (পপ-আপ আসে NewOrderAlert থেকে)
+            \Illuminate\Support\Facades\DB::afterCommit(fn () => rescue(fn () => \App\Livewire\NewOrderAlert::notifyStaff($order), report: true));
             // Facebook CAPI Purchase — ফ্রড চেকের পরে চলবে (একই queue, পরে dispatch)
             if (\App\Services\Marketing\ConversionsApi::tracksSource($source)
                 && app(\App\Services\Marketing\ConversionsApi::class)->purchaseOn() === \App\Services\Marketing\ConversionsApi::ON_PLACED) {
