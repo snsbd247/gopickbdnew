@@ -1,3 +1,6 @@
+# ডিরেক্টরি লিস্টিং সবসময় বন্ধ (মডিউল থাকুক বা না থাকুক)
+Options -Indexes
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes
@@ -11,6 +14,9 @@
     RewriteCond %{HTTPS} !=on [OR]
     RewriteCond %{HTTP_HOST} ^www\. [NC]
     RewriteRule ^ https://nokshirong.com%{REQUEST_URI} [L,R=301]
+
+    # আপলোড ফোল্ডারে কোনো স্ক্রিপ্ট চলবে না (কেউ .php আপলোড করতে পারলেও)
+    RewriteRule ^storage/.*\.(php[0-9]?|phtml|phar|pht|phps|cgi|pl|py|sh)(\.|$) - [F,L,NC]
 
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
@@ -52,6 +58,18 @@
 </IfModule>
 
 <IfModule mod_headers.c>
+    # Laravel-এর বাইরে সরাসরি সার্ভ হওয়া ফাইলেও (React build, আপলোড) নিরাপত্তা হেডার
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always unset X-Powered-By
+    Header unset X-Powered-By
+
+    # SVG/HTML সরাসরি খুললেও স্ক্রিপ্ট চলবে না (<img>-এ দেখানো ঠিক থাকে)
+    <FilesMatch "\.(svg|svgz|html?|xml|xhtml)$">
+        Header set Content-Security-Policy "sandbox; default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'"
+    </FilesMatch>
+
     # Vite-র ফাইলের নামে hash থাকে — চিরকাল ক্যাশ করা নিরাপদ
     <FilesMatch "-[A-Za-z0-9_-]{8}\.(js|css)$">
         Header set Cache-Control "public, max-age=31536000, immutable"

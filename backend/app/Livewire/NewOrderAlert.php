@@ -28,8 +28,8 @@ class NewOrderAlert extends Component
     public function check(): void
     {
         $user = auth()->user();
-        if (! $user) {
-            return;
+        if (! $user || ! $user->isAdmin() || ! $user->is_active) {
+            return; // শুধু অ্যাডমিন (কাস্টমার/ভেন্ডর সেশন থেকে অর্ডারের খবর নয়)
         }
         $new = Order::where('id', '>', $this->lastId)->orderBy('id')->limit(20)->get();
         if ($new->isEmpty()) {

@@ -48,8 +48,12 @@ class DemoPurge extends Command
             Review::whereIn('id', $ids(Review::class))->delete();
             Customer::whereIn('id', $ids(Customer::class))->doesntHave('orders')->delete(); // আসল অর্ডার থাকলে রেখে দেয়
             LandingPage::withTrashed()->whereIn('id', $ids(LandingPage::class))->forceDelete();
+            // আসল অর্ডার/পারচেজে থাকা ডেমো প্রোডাক্ট রেখে দেয় — নইলে স্টক লেজার (cascade) মুছে যেত
             foreach (array_chunk($ids(Product::class), 500) as $chunk) {
-                Product::withTrashed()->whereIn('id', $chunk)->forceDelete();
+                Product::withTrashed()->whereIn('id', $chunk)
+                    ->whereNotIn('id', \App\Models\OrderItem::whereNotNull('product_id')->select('product_id'))
+                    ->whereNotIn('id', \App\Models\PurchaseItem::whereNotNull('product_id')->select('product_id'))
+                    ->forceDelete();
             }
             // সাব-ক্যাটাগরি আগে, তারপর মূল
             $cats = $ids(Category::class);

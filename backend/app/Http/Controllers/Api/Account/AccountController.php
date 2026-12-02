@@ -22,8 +22,10 @@ class AccountController extends Controller
     public function session(Request $request): JsonResponse
     {
         $u = $request->user('sanctum');
+        // অ্যাডমিন/ভেন্ডর বা বন্ধ অ্যাকাউন্ট স্টোরফ্রন্টে "লগইন" নয়
+        $ok = $u && $u->is_active && $u->type === \App\Models\User::TYPE_CUSTOMER;
 
-        return response()->json(['user' => $u ? self::payload($u) : null]);
+        return response()->json(['user' => $ok ? self::payload($u) : null]);
     }
 
     public function me(Request $request): JsonResponse

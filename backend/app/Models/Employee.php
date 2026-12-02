@@ -20,6 +20,7 @@ class Employee extends Model
 
     protected $casts = [
         'joining_date' => 'date', 'exit_date' => 'date', 'documents' => 'array',
+        'nid' => 'encrypted', 'salary_account' => 'encrypted', // DB-তে encrypted (নিরাপত্তা অডিট)
         'basic_salary' => 'decimal:2', 'house_rent' => 'decimal:2', 'medical' => 'decimal:2', 'conveyance' => 'decimal:2', 'other_allowance' => 'decimal:2',
     ];
 

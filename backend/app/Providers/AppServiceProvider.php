@@ -19,6 +19,18 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // নিরাপত্তা লগ: লগইন সফল/ব্যর্থ/লক — storage/logs/security-*.log (পাসওয়ার্ড কখনো লেখা হয় না)
+        $sec = fn (string $what, array $ctx = []) => \Illuminate\Support\Facades\Log::channel('security')->info($what, $ctx + [
+            'ip' => request()->ip(), 'path' => request()->path(), 'ua' => mb_substr((string) request()->userAgent(), 0, 120),
+        ]);
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class,
+            fn ($e) => $sec('login', ['user_id' => $e->user?->getAuthIdentifier(), 'type' => $e->user?->type ?? null]));
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Failed::class,
+            fn ($e) => $sec('login_failed', ['login' => mb_substr((string) ($e->credentials['email'] ?? $e->credentials['phone'] ?? $e->credentials['login'] ?? ''), 0, 120), 'user_id' => $e->user?->getAuthIdentifier()]));
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Lockout::class, fn ($e) => $sec('lockout'));
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\PasswordReset::class,
+            fn ($e) => $sec('password_reset', ['user_id' => $e->user?->getAuthIdentifier()]));
+
         // হিসাবের অটো-এন্ট্রি (ফেজ ১০)
         foreach ([\App\Models\Order::class, \App\Models\Payment::class, \App\Models\Shipment::class, \App\Models\Purchase::class,
             \App\Models\SupplierPayment::class, \App\Models\Expense::class] as $model) {
@@ -53,9 +65,15 @@ class AppServiceProvider extends ServiceProvider
         ]);
 
         // অ্যাডমিনে আপলোড করা JPG/PNG → WebP (১৬০০px পর্যন্ত); অন্য ফাইল আগের মতো
+        // নিরাপত্তা: SVG/HTML/স্ক্রিপ্ট কোনো আপলোড ফিল্ডে নেয়া হয় না (Filament-এর image() SVG আটকায় না → stored XSS)
         \Filament\Forms\Components\FileUpload::configureUsing(fn (\Filament\Forms\Components\FileUpload $upload) => $upload
+            ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
+                if ($value instanceof \Livewire\Features\SupportFileUploads\TemporaryUploadedFile && \App\Support\UploadGuard::dangerous($value)) {
+                    $fail('This file type is not allowed.');
+                }
+            })
             ->saveUploadedFileUsing(function (\Filament\Forms\Components\FileUpload $component, \Livewire\Features\SupportFileUploads\TemporaryUploadedFile $file): ?string {
-                if (! $file->exists()) {
+                if (! $file->exists() || \App\Support\UploadGuard::dangerous($file)) {
                     return null;
                 }
                 $webp = app(\App\Services\Media\ImageOptimizer::class)->storeAsWebp(

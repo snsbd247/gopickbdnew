@@ -20,7 +20,9 @@ class Vendor extends Model
         'commission_type', 'commission_value', 'payout_method', 'payout_account', 'payout_details', 'admin_note', 'approved_at', 'approved_by',
     ];
 
-    protected $casts = ['commission_value' => 'decimal:2', 'approved_at' => 'datetime'];
+    protected $casts = ['commission_value' => 'decimal:2', 'approved_at' => 'datetime',
+        // ব্যক্তিগত/টাকার তথ্য DB-তে encrypted (নিরাপত্তা অডিট)
+        'nid' => 'encrypted', 'payout_account' => 'encrypted', 'payout_details' => 'encrypted'];
 
     protected $attributes = ['status' => 'pending'];
 

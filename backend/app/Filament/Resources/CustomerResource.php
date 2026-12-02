@@ -40,6 +40,17 @@ class CustomerResource extends Resource
         return false;
     }
 
+    /** কাস্টমার মোছা শুধু ম্যানেজার/সুপার অ্যাডমিন (অর্ডার স্টাফ নয়) */
+    public static function canDelete(\Illuminate\Database\Eloquent\Model $record): bool
+    {
+        return (bool) auth()->user()?->canManageCatalog();
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return (bool) auth()->user()?->canManageCatalog();
+    }
+
     public static function form(Form $form): Form
     {
         return $form->schema([

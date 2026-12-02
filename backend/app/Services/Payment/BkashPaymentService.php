@@ -75,7 +75,9 @@ class BkashPaymentService
         }
 
         if ($status !== 'success') {
-            $payment->update(['status' => $status === 'cancel' ? Payment::CANCELLED : Payment::FAILED, 'raw' => ($payment->raw ?? []) + ['callback' => $status]]);
+            // একই সময়ে অন্য callback টাকা নিয়ে থাকলে COMPLETED মুছে না যায়
+            Payment::whereKey($payment->id)->where('status', '!=', Payment::COMPLETED)
+                ->update(['status' => $status === 'cancel' ? Payment::CANCELLED : Payment::FAILED, 'raw' => json_encode(($payment->raw ?? []) + ['callback' => $status])]);
 
             return ['order' => $payment->order, 'result' => $status === 'cancel' ? 'cancelled' : 'failed'];
         }
@@ -95,12 +97,23 @@ class BkashPaymentService
             && ! empty($res['trxID']);
 
         if (! $ok) {
-            $payment->update(['status' => Payment::FAILED, 'raw' => ($payment->raw ?? []) + ['execute' => $res]]);
+            Payment::whereKey($payment->id)->where('status', '!=', Payment::COMPLETED)
+                ->update(['status' => Payment::FAILED, 'raw' => json_encode(($payment->raw ?? []) + ['execute' => $res])]);
+            if (Payment::whereKey($payment->id)->value('status') === Payment::COMPLETED) {
+                return ['order' => $payment->order, 'result' => 'success'];
+            }
 
             return ['order' => $payment->order, 'result' => 'failed'];
         }
 
-        $order = DB::transaction(function () use ($payment, $res) {
+        $fresh = false;
+        $order = DB::transaction(function () use ($payment, $res, &$fresh) {
+            // দুটো callback একসাথে এলে টাকা একবারই জমা (row lock করে আবার দেখা)
+            $payment = Payment::whereKey($payment->id)->lockForUpdate()->first();
+            if ($payment->status === Payment::COMPLETED) {
+                return Order::find($payment->order_id);
+            }
+            $fresh = true;
             $payment->update(['status' => Payment::COMPLETED, 'trx_id' => $res['trxID'], 'raw' => ($payment->raw ?? []) + ['execute' => $res]]);
 
             /** @var Order $order */
@@ -119,13 +132,29 @@ class BkashPaymentService
             return $order;
         });
 
-        // পেমেন্টের পরেই কাস্টমারকে অর্ডার কনফার্মেশন
-        $this->notifications->notify($order, 'order_placed');
+        // পেমেন্টের পরেই কাস্টমারকে অর্ডার কনফার্মেশন (একবারই)
+        if ($fresh) {
+            $this->notifications->notify($order, 'order_placed');
+        }
 
         return ['order' => $order, 'result' => 'success'];
     }
 
     public function refund(Payment $payment, string $reason, ?int $byUserId): void
+    {
+        // দুবার ক্লিক করলে দুবার রিফান্ড যাতে না যায়
+        $lock = \Illuminate\Support\Facades\Cache::lock('bkash-refund-'.$payment->id, 120);
+        if (! $lock->get()) {
+            throw new RuntimeException('A refund for this payment is already running.');
+        }
+        try {
+            $this->doRefund($payment->fresh(), $reason, $byUserId);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function doRefund(Payment $payment, string $reason, ?int $byUserId): void
     {
         if ($payment->status !== Payment::COMPLETED || ! $payment->trx_id) {
             throw new RuntimeException('Only completed payments can be refunded.');

@@ -50,6 +50,10 @@ class AuthController extends Controller
         if (! $user->is_active) {
             throw ValidationException::withMessages(['login' => __('account.inactive')]);
         }
+        // নিরাপত্তা: স্টোরফ্রন্ট লগইন শুধু কাস্টমারের — অ্যাডমিন/ভেন্ডর নিজের প্যানেলের লগইন পেজে ঢোকে
+        if ($user->type !== User::TYPE_CUSTOMER) {
+            throw ValidationException::withMessages(['login' => __('account.login_failed')]);
+        }
         Auth::guard('web')->login($user, true);
         if ($request->hasSession()) {
             $request->session()->regenerate();
@@ -74,7 +78,9 @@ class AuthController extends Controller
         }
 
         // লগইন/রিসেটে অ্যাকাউন্ট না থাকলেও একই উত্তর (নম্বর আছে কিনা বোঝা যাবে না)
-        $code = ($data['purpose'] === 'register' || $exists)
+        // স্টাফ/ভেন্ডরের নম্বরে স্টোরফ্রন্টের OTP যায় না
+        $isCustomer = User::where('phone', $phone)->where('type', User::TYPE_CUSTOMER)->exists();
+        $code = ($data['purpose'] === 'register' || $isCustomer)
             ? $this->otp->send($phone, $data['purpose'], $request->ip())
             : null;
 
@@ -130,13 +136,22 @@ class AuthController extends Controller
         ]);
 
         $phone = Phone::normalize($data['login']);
+        // একই অ্যাকাউন্টে বারবার ভুল পাসওয়ার্ড: ১৫ মিনিটে ৫ বার (IP-এর থ্রটলের বাইরে আলাদা)
+        $key = 'acct-login:'.sha1($phone ?: mb_strtolower(trim($data['login']))); // ফোন যেকোনো আকারে লিখলেও একই key
+        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($key, 5)) {
+            throw ValidationException::withMessages(['login' => __('auth.throttle', ['seconds' => \Illuminate\Support\Facades\RateLimiter::availableIn($key)])]);
+        }
+        $customers = User::where('type', User::TYPE_CUSTOMER);
         $user = $phone
-            ? User::where('phone', $phone)->first()
-            : User::where('email', mb_strtolower(trim($data['login'])))->first();
+            ? $customers->where('phone', $phone)->first()
+            : $customers->where('email', mb_strtolower(trim($data['login'])))->first();
 
         if (! $user || ! $user->password || ! \Hash::check($data['password'], $user->password)) {
+            \Illuminate\Support\Facades\RateLimiter::hit($key, 900);
+            \Illuminate\Support\Facades\Log::channel('security')->info('storefront_login_failed', ['ip' => $request->ip()]);
             throw ValidationException::withMessages(['login' => __('account.login_failed')]);
         }
+        \Illuminate\Support\Facades\RateLimiter::clear($key);
 
         return $this->startSession($request, $user);
     }
@@ -145,7 +160,7 @@ class AuthController extends Controller
     {
         $data = $request->validate(['phone' => ['required', 'string'], 'otp' => ['required', 'digits:6']]);
         $phone = $this->phoneOrFail($data['phone']);
-        $user = User::where('phone', $phone)->first();
+        $user = User::where('type', User::TYPE_CUSTOMER)->where('phone', $phone)->first();
 
         if (! $user || ! $this->otp->verify($phone, 'login', $data['otp'])) {
             throw ValidationException::withMessages(['otp' => __('account.otp_invalid')]);
@@ -176,7 +191,7 @@ class AuthController extends Controller
             'password' => ['required', 'string', PasswordRule::min(8)],
         ]);
         $phone = $this->phoneOrFail($data['phone']);
-        $user = User::where('phone', $phone)->first();
+        $user = User::where('type', User::TYPE_CUSTOMER)->where('phone', $phone)->first();
 
         if (! $user || ! $this->otp->verify($phone, 'reset', $data['otp'])) {
             throw ValidationException::withMessages(['otp' => __('account.otp_invalid')]);
@@ -190,7 +205,8 @@ class AuthController extends Controller
     public function forgotEmail(Request $request): JsonResponse
     {
         $request->validate(['email' => ['required', 'email']]);
-        Password::broker()->sendResetLink(['email' => mb_strtolower($request->string('email'))]);
+        // শুধু কাস্টমার অ্যাকাউন্টে (অ্যাডমিন/ভেন্ডরের রিসেট নিজের প্যানেল থেকে)
+        Password::broker()->sendResetLink(['email' => mb_strtolower($request->string('email')), 'type' => User::TYPE_CUSTOMER]);
 
         return response()->json(['message' => __('account.reset_sent')]);
     }
@@ -204,6 +220,9 @@ class AuthController extends Controller
         ]);
 
         $status = Password::broker()->reset($data, function (User $user, string $password) {
+            if ($user->type !== User::TYPE_CUSTOMER) {
+                throw ValidationException::withMessages(['email' => __('passwords.user')]);
+            }
             $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
             event(new PasswordReset($user));
         });

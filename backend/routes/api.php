@@ -58,7 +58,7 @@ Route::middleware([SetLocale::class, 'throttle:api'])->group(function () {
     // লগইন আছে কিনা (গেস্ট হলে user: null — 401 নয়, তাই ব্রাউজার কনসোলে এরর আসে না)
     Route::get('session', [AccountController::class, 'session']);
 
-    Route::middleware('auth:sanctum')->prefix('me')->group(function () {
+    Route::middleware(['auth:sanctum', \App\Http\Middleware\EnsureActiveCustomer::class])->prefix('me')->group(function () {
         Route::get('/', [AccountController::class, 'me']);
         Route::put('/', [AccountController::class, 'updateProfile']);
         Route::get('orders', [AccountController::class, 'orders']);

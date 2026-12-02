@@ -60,11 +60,15 @@ class OrderService
             }
 
             $customer = Customer::firstOrNew(['phone' => $phone]);
+            // নিরাপত্তা: কাস্টমার রেকর্ড (আর তার ওয়ালেট) অ্যাকাউন্টে যুক্ত হয় শুধু যখন অ্যাকাউন্টের OTP-যাচাই করা ফোন = অর্ডারের ফোন।
+            // নইলে যে কেউ অন্যের নম্বর দিয়ে অর্ডার করে তার রেকর্ড দখল করতে পারত।
+            $buyer = ! empty($meta['user_id']) ? \App\Models\User::find($meta['user_id']) : null;
+            $ownsPhone = $buyer && $buyer->phone_verified_at && $buyer->phone === $phone;
             $customer->fill([
                 'name' => $data['name'],
                 'email' => $data['email'] ?? $customer->email,
                 'preferred_locale' => $meta['locale'] ?? $customer->preferred_locale,
-                'user_id' => $customer->user_id ?? ($meta['user_id'] ?? null),
+                'user_id' => $customer->user_id ?? ($ownsPhone ? $buyer->id : null),
             ])->save();
 
             $isDuplicate = Order::where('phone', $phone)
@@ -141,7 +145,15 @@ class OrderService
                 }
             }
 
-            $quote['coupon']?->increment('used_count');
+            // কুপনের সীমা: একসাথে অনেক অর্ডার এলেও সীমার বেশি নয় (শর্তসহ atomic বাড়ানো; না পারলে পুরো অর্ডার বাতিল)
+            if ($c = $quote['coupon']) {
+                $done = \App\Models\Coupon::whereKey($c->id)
+                    ->where(fn ($q) => $q->whereNull('usage_limit')->orWhereColumn('used_count', '<', 'usage_limit'))
+                    ->increment('used_count');
+                if (! $done) {
+                    throw new CheckoutException('coupon', __('checkout.coupon_used_up'));
+                }
+            }
             $customer->increment('total_orders');
 
             $order->histories()->create([

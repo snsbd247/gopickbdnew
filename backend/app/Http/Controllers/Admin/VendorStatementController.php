@@ -24,7 +24,9 @@ class VendorStatementController extends Controller
         if (! $u) {
             return redirect()->guest(url('/vendor/login'));
         }
-        abort_unless(VendorService::on() && $u && ($u->canManageCatalog() && $u->isAdmin() || $u->vendor?->id === $vendor->id), 403);
+        $asAdmin = $u->isAdmin() && $u->canAccessPanel(\Filament\Facades\Filament::getPanel('admin')) && $u->canManageCatalog();
+        $asVendor = $u->isVendor() && $u->canAccessPanel(\Filament\Facades\Filament::getPanel('vendor')) && $u->vendor?->id === $vendor->id;
+        abort_unless(VendorService::on() && ($asAdmin || $asVendor), 403);
 
         $from = $this->date($request->query('from')) ?? now()->startOfMonth()->toDateString();
         $to = $this->date($request->query('to')) ?? now()->toDateString();

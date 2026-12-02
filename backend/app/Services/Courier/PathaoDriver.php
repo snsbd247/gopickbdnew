@@ -42,7 +42,8 @@ class PathaoDriver implements CourierDriver
     {
         $key = 'pathao.token.'.md5($this->base().$this->settings->get('courier.pathao.client_id'));
 
-        return Cache::remember($key, now()->addHours(12), function () {
+        // টোকেন cache টেবিলে encrypted থাকে
+        return \Illuminate\Support\Facades\Crypt::decryptString(Cache::remember($key.'.enc', now()->addHours(12), function () {
             $body = [
                 'client_id' => $this->settings->get('courier.pathao.client_id'),
                 'client_secret' => $this->settings->get('courier.pathao.client_secret'),
@@ -57,8 +58,8 @@ class PathaoDriver implements CourierDriver
                 throw new RuntimeException('Pathao token failed: '.($res->json('message') ?? 'HTTP '.$res->status()));
             }
 
-            return $token;
-        });
+            return \Illuminate\Support\Facades\Crypt::encryptString($token);
+        }));
     }
 
     private function http()

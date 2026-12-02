@@ -42,7 +42,12 @@ class WalletService
     /** লগইন করা ইউজারের কাস্টমার রেকর্ড (ওয়ালেট এখানে) */
     public function customerOf(?User $user): ?Customer
     {
-        return $user ? Customer::where('user_id', $user->id)->orderBy('id')->first() : null;
+        // শুধু অ্যাকাউন্টের OTP-যাচাই করা ফোনের কাস্টমার রেকর্ড (অন্যের নম্বরের রেকর্ড কখনো নয়)
+        if (! $user || ! $user->phone || ! $user->phone_verified_at) {
+            return null;
+        }
+
+        return Customer::where('user_id', $user->id)->where('phone', $user->phone)->orderBy('id')->first();
     }
 
     public function balanceOf(Model $owner): float

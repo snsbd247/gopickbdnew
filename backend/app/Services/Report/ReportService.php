@@ -282,7 +282,8 @@ class ReportService
             }
             fputcsv($out, array_map(fn ($k) => str_replace('_', ' ', $k), array_keys($rows->first())));
             foreach ($rows as $r) {
-                fputcsv($out, array_map(fn ($v) => $v ?? '', array_values($r)));
+                // Excel-এ ফর্মুলা চালানো ঠেকাতে (= + - @ দিয়ে শুরু লেখা — যেমন ভেন্ডরের দেয়া প্রোডাক্টের নাম)
+                fputcsv($out, array_map(fn ($v) => is_string($v) ? OrderCsvExporter::safe($v) : ($v ?? ''), array_values($r)));
             }
         }
     }

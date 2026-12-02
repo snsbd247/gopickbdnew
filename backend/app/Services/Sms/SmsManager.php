@@ -32,6 +32,10 @@ class SmsManager implements SmsSender
         ], fn ($p) => $p && $this->configured($p))));
 
         if (! $chain) {
+            // প্রোডাকশনে SMS প্রোভাইডার না থাকলে মেসেজ (OTP সহ) লগে লেখা হয় না, "পাঠানো হয়েছে"ও ধরা হয় না
+            if (app()->isProduction()) {
+                return ['ok' => false, 'provider' => 'none', 'id' => null, 'error' => 'No SMS provider configured'];
+            }
             app(LogSmsSender::class)->send($phone, $message);
 
             return ['ok' => true, 'provider' => 'log', 'id' => null, 'error' => null];

@@ -31,6 +31,7 @@ class BackupRun extends Command
 
         try {
             $db = $this->dumpDatabase($dir.'/db-'.$stamp.'.sql.gz');
+            @chmod($db, 0600); // শুধু অ্যাকাউন্টের মালিক পড়তে পারে
             $this->info('Database: '.basename($db).' ('.number_format(filesize($db) / 1024).' KB)');
 
             if ($this->option('with-uploads')) {
@@ -48,16 +49,48 @@ class BackupRun extends Command
 
         $to = config('backup.mail_to');
         if ($to && ! $this->option('no-mail')) {
-            if (filesize($db) <= self::MAIL_LIMIT) {
-                Mail::raw(\App\Support\Brand::name().' database backup '.$stamp, fn ($m) => $m->to($to)
-                    ->subject(\App\Support\Brand::name().' backup '.$stamp)->attach($db));
-                $this->info('Mailed to backup address.');
+            $enc = $this->encryptedCopy($db, (string) config('backup.zip_password'));
+            if (! $enc) {
+                Mail::raw(\App\Support\Brand::name().' backup '.$stamp.' was made on the server. Set BACKUP_ZIP_PASSWORD to also receive an encrypted copy by email.',
+                    fn ($m) => $m->to($to)->subject(\App\Support\Brand::name().' backup '.$stamp));
+                $this->warn('No BACKUP_ZIP_PASSWORD — backup not attached to the email.');
+            } elseif (filesize($enc) <= self::MAIL_LIMIT) {
+                Mail::raw(\App\Support\Brand::name().' database backup '.$stamp.' (encrypted zip).', fn ($m) => $m->to($to)
+                    ->subject(\App\Support\Brand::name().' backup '.$stamp)->attach($enc));
+                $this->info('Mailed (encrypted) to backup address.');
+                @unlink($enc);
             } else {
+                @unlink($enc);
                 $this->warn('Backup too large to email — download it from cPanel.');
             }
         }
 
         return self::SUCCESS;
+    }
+
+    /** ডাম্পের AES-256 পাসওয়ার্ড-জিপ (ইমেইলের জন্য); পাসওয়ার্ড বা ZipArchive না থাকলে null */
+    private function encryptedCopy(string $file, string $password): ?string
+    {
+        if ($password === '' || ! class_exists(ZipArchive::class)) {
+            return null;
+        }
+        $target = $file.'.zip';
+        $zip = new ZipArchive;
+        if ($zip->open($target, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            return null;
+        }
+        $name = basename($file);
+        $zip->addFile($file, $name);
+        $ok = $zip->setEncryptionName($name, ZipArchive::EM_AES_256, $password);
+        $zip->close();
+        if (! $ok) {
+            @unlink($target);
+
+            return null;
+        }
+        @chmod($target, 0600);
+
+        return $target;
     }
 
     private function dumpDatabase(string $target): string

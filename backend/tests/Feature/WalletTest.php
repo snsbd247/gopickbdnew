@@ -35,7 +35,8 @@ class WalletTest extends TestCase
         $this->seed(RolesSeeder::class);
         app(ChartOfAccounts::class)->ensure();
         $this->w = app(WalletService::class);
-        $this->user = User::factory()->create(['phone' => '01711111111']);
+        // ওয়ালেট শুধু OTP-যাচাই করা ফোনের অ্যাকাউন্টে (নিরাপত্তা অডিট)
+        $this->user = User::factory()->create(['phone' => '01711111111', 'phone_verified_at' => now()]);
         $this->customer = Customer::create(['name' => 'Rina', 'phone' => '01711111111', 'user_id' => $this->user->id]);
         DeliveryZone::create(['name' => ['en' => 'Dhaka'], 'area_type' => 'inside_dhaka', 'charge' => 60, 'is_active' => true]);
     }

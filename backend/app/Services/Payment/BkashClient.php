@@ -39,7 +39,8 @@ class BkashClient
     {
         $key = 'bkash.token.'.md5($this->base().$this->settings->get('payment.bkash.app_key'));
 
-        return Cache::remember($key, now()->addMinutes(50), function () {
+        // টোকেন cache টেবিলে encrypted থাকে
+        return \Illuminate\Support\Facades\Crypt::decryptString(Cache::remember($key.'.enc', now()->addMinutes(50), function () {
             $res = Http::acceptJson()->timeout(20)->withHeaders([
                 'username' => $this->settings->get('payment.bkash.username'),
                 'password' => $this->settings->get('payment.bkash.password'),
@@ -53,8 +54,8 @@ class BkashClient
                 throw new RuntimeException('bKash token grant failed: '.($res->json('statusMessage') ?? $res->json('msg') ?? $res->status()));
             }
 
-            return $token;
-        });
+            return \Illuminate\Support\Facades\Crypt::encryptString($token);
+        }));
     }
 
     private function call(string $path, array $body): array

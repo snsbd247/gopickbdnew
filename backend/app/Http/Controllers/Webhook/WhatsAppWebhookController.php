@@ -31,12 +31,14 @@ class WhatsAppWebhookController extends Controller
 
     public function handle(Request $request, NotificationService $notifications): Response
     {
+        // App secret ছাড়া কোনো স্ট্যাটাস নেয়া হয় না (জাল "failed" পাঠিয়ে SMS খরচ করানো ঠেকাতে)
         $secret = (string) $this->settings->get('whatsapp.app_secret');
-        if ($secret) {
-            $expected = 'sha256='.hash_hmac('sha256', $request->getContent(), $secret);
-            if (! hash_equals($expected, (string) $request->header('X-Hub-Signature-256'))) {
-                return response('Invalid signature', 403);
-            }
+        if ($secret === '') {
+            return response('Webhook secret not configured', 403);
+        }
+        $expected = 'sha256='.hash_hmac('sha256', $request->getContent(), $secret);
+        if (! hash_equals($expected, (string) $request->header('X-Hub-Signature-256'))) {
+            return response('Invalid signature', 403);
         }
 
         foreach ((array) $request->input('entry', []) as $entry) {

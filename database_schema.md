@@ -379,6 +379,7 @@ supplier_id, purchase_id NULL, paid_on, amount, account_id (কোথা থে�
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-03 | `security_hardening` (নিরাপত্তা অডিট): vendors.nid/payout_account/payout_details আর employees.nid/salary_account → text + encrypted (মডেলে `encrypted` cast, পুরনো মান encrypt); অ্যাকাউন্টের যাচাই করা ফোনের সাথে না মেলা customers.user_id মুছে ফেলা। |
 | 2026-12-03 | `create_multivendor_tables` (ফেজ ১৫): vendors, vendor_earnings, vendor_payouts; products/categories-এ কমিশন আর অনুমোদন, order_items.vendor_id, users.type-এ vendor। নতুন হিসাব 2060, 5040। |
 | 2026-12-03 | `create_hrm_tables` (ফেজ ১৪): departments, designations, employees, holidays, leave_types (+৪ ডিফল্ট), leave_requests, attendances, salary_advances, payroll_runs, payslips। নতুন হিসাব 1300 Staff advances & loans। |
 | 2026-12-03 | `create_wallet_tables` (ফেজ ১৩): wallets, wallet_transactions, orders.wallet_used। নতুন হিসাব 6040 Cashback & rewards। |

@@ -68,7 +68,8 @@ class CheckoutController extends Controller
                 'ip' => $request->ip(),
                 'user_agent' => $request->userAgent(),
                 'locale' => app()->getLocale(),
-                'user_id' => $request->user('sanctum')?->id,
+                // শুধু সক্রিয় কাস্টমার অ্যাকাউন্ট (একই ব্রাউজারে অ্যাডমিন লগইন থাকলে অর্ডার অ্যাডমিনের নামে নয়)
+                'user_id' => ($u = $request->user('sanctum')) && $u->is_active && $u->type === \App\Models\User::TYPE_CUSTOMER ? $u->id : null,
                 'bkash_enabled' => $placement->bkashEnabled(),
                 'use_wallet' => (bool) ($data['use_wallet'] ?? false),
                 'fbp' => $request->cookie('_fbp'),
