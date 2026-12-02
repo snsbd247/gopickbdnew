@@ -25,6 +25,11 @@ class SpaController extends Controller
         }
 
         $html = $meta->inject((string) file_get_contents($index), $meta->resolve($request->path()));
+        // অ্যাডমিনের Theme colors (প্রথম পেইন্টেই নতুন রং)
+        $theme = rescue(fn () => app(\App\Services\Theme\ThemeColors::class)->styleTag(), '', report: false);
+        if ($theme !== '') {
+            $html = str_replace('</head>', $theme.'</head>', $html);
+        }
 
         return response($html, 200, [
             'Content-Type' => 'text/html; charset=UTF-8',

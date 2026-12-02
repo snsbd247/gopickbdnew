@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { useCart } from '../context/CartContext'
 import { useWishlist } from '../context/WishlistContext'
 import { useLang, useLp } from '../hooks/useLang'
+import { announce, flyToCart } from '../lib/flyToCart'
 import { formatNumber, formatPrice, toLocaleDigits } from '../lib/format'
 import type { ProductCard as P } from '../lib/types'
 import { IconCart, IconHeart, IconStar } from './Icons'
@@ -15,7 +16,7 @@ export default function ProductCard({ product }: { product: P }) {
   const navigate = useNavigate()
   const cart = useCart()
   const wish = useWishlist()
-  const [added, setAdded] = useState(false)
+  const imgBox = useRef<HTMLAnchorElement>(null)
   const href = lp(`/product/${product.slug}`)
   const liked = wish.has(product.id)
 
@@ -34,14 +35,14 @@ export default function ProductCard({ product }: { product: P }) {
       variantLabel: null,
       price: product.final_price,
     })
-    setAdded(true)
-    window.setTimeout(() => setAdded(false), 1500)
+    flyToCart(imgBox.current, product.image)
+    announce(t('product.added'))
   }
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-xl border border-line bg-white shadow-[0_2px_8px_rgba(143,34,82,.06)]">
+    <article className="group flex flex-col overflow-hidden rounded-xl border border-line bg-white shadow-[0_2px_8px_color-mix(in_srgb,var(--color-brand)_6%,transparent)]">
       <div className="relative">
-        <Link to={href} className="block aspect-[5/4] overflow-hidden bg-pink-25">
+        <Link ref={imgBox} to={href} className="block aspect-[5/4] overflow-hidden bg-pink-25">
           {product.image && (
             <img
               src={product.image}
@@ -91,9 +92,9 @@ export default function ProductCard({ product }: { product: P }) {
             type="button"
             onClick={addToCart}
             disabled={!product.in_stock}
-            aria-label={added ? t('product.added') : t('product.add_to_cart')}
+            aria-label={t('product.add_to_cart')}
             title={product.in_stock ? t('product.add_to_cart') : t('product.out_of_stock')}
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-white transition disabled:cursor-not-allowed disabled:opacity-40 ${added ? 'bg-whatsapp' : 'bg-brand-deep hover:bg-brand-dark'}`}
+            className="btn-glass flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-brand-deep text-white hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-40"
           >
             <IconCart size={22} />
           </button>

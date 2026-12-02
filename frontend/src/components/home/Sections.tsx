@@ -36,7 +36,7 @@ export function TrustStrip() {
     <section className="bg-pink-25">
       <ul className="container-x grid grid-cols-2 gap-y-5 py-5 lg:grid-cols-4">
         {items.map(({ Icon, title, sub }, k) => (
-          <li key={title} className={`flex items-center gap-3 px-2 sm:justify-center sm:gap-4 lg:px-4 ${k < 3 ? 'lg:border-r lg:border-[#E8D5DE]' : ''}`}>
+          <li key={title} className={`flex items-center gap-3 px-2 sm:justify-center sm:gap-4 lg:px-4 ${k < 3 ? 'lg:border-r lg:border-line-strong' : ''}`}>
             <Icon size={40} strokeWidth={1.3} className="shrink-0 text-brand" />
             <div className="flex flex-col">
               <span className="font-heading text-[15px] leading-tight font-bold sm:text-lg">{title}</span>
@@ -62,7 +62,7 @@ export function CategoryTiles({ categories }: { categories: Category[] }) {
             key={c.id}
             to={lp(`/category/${c.slug}`)}
             className="group block overflow-hidden rounded-xl no-underline"
-            style={{ background: c.tile_color ?? '#FCE6EE' }}
+            style={{ background: c.tile_color ?? 'var(--color-pink-50)' }}
           >
             <div className="aspect-[5/4] overflow-hidden">
               {c.image && <img src={c.image} alt="" loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />}
@@ -201,10 +201,10 @@ export function Reviews({ reviews }: { reviews: Review[] }) {
         action={
           reviews.length > 3 ? (
             <div className="flex gap-2">
-              <button type="button" aria-label={t('home.prev')} onClick={() => setStart((v) => (v - 1 + reviews.length) % reviews.length)} className="flex h-9 w-9 items-center justify-center rounded-full border border-line-strong bg-white">
+              <button type="button" aria-label={t('home.prev')} onClick={() => setStart((v) => (v - 1 + reviews.length) % reviews.length)} className="btn-glass flex h-9 w-9 items-center justify-center rounded-full border border-line-strong bg-white">
                 <IconChevronLeft size={14} />
               </button>
-              <button type="button" aria-label={t('home.next')} onClick={() => setStart((v) => (v + 1) % reviews.length)} className="flex h-9 w-9 items-center justify-center rounded-full border border-line-strong bg-white">
+              <button type="button" aria-label={t('home.next')} onClick={() => setStart((v) => (v + 1) % reviews.length)} className="btn-glass flex h-9 w-9 items-center justify-center rounded-full border border-line-strong bg-white">
                 <IconChevronRight size={14} />
               </button>
             </div>
@@ -226,9 +226,9 @@ export function Reviews({ reviews }: { reviews: Review[] }) {
               <span role="img" aria-label={`${r.rating} / 5`} className="tracking-[2px] text-star">
                 {'★'.repeat(r.rating)}
               </span>
-              <blockquote className="text-[15px] leading-relaxed text-[#4A3A42]">{r.comment}</blockquote>
+              <blockquote className="text-[15px] leading-relaxed text-ink-body">{r.comment}</blockquote>
             </div>
-            <span aria-hidden className="absolute top-1.5 right-4 font-serif text-5xl leading-none text-[#F2B6CB]">
+            <span aria-hidden className="absolute top-1.5 right-4 font-serif text-5xl leading-none text-brand-soft">
               “
             </span>
           </figure>

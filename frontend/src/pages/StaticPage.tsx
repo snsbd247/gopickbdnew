@@ -22,7 +22,7 @@ export default function StaticPage() {
     <article className="container-x max-w-3xl py-10">
       <h1 className="heading mb-6 text-3xl">{q.data.data.title}</h1>
       {/* অ্যাডমিনের RichEditor কনটেন্ট */}
-      <div className="prose-rich leading-relaxed text-[#4A3A42]" dangerouslySetInnerHTML={{ __html: q.data.data.content ?? '' }} />
+      <div className="prose-rich leading-relaxed text-ink-body" dangerouslySetInnerHTML={{ __html: q.data.data.content ?? '' }} />
     </article>
   )
 }

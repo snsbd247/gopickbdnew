@@ -17,7 +17,7 @@ function firstError(e: unknown, fallback: string): string | null {
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="container-x flex justify-center py-10">
-      <div className="w-full max-w-md rounded-2xl border border-line p-6 shadow-[0_4px_20px_rgba(143,34,82,.08)] sm:p-8">
+      <div className="w-full max-w-md rounded-2xl border border-line p-6 shadow-[0_4px_20px_color-mix(in_srgb,var(--color-brand)_8%,transparent)] sm:p-8">
         <h1 className="heading mb-6 text-center text-2xl">{title}</h1>
         {children}
       </div>

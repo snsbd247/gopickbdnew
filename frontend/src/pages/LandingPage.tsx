@@ -23,22 +23,22 @@ export function LandingShell({ page, children }: { page?: LandingData; children:
   const wa = waLink(s?.whatsapp_number, page ? page.product.name : '')
 
   return (
-    <div className="min-h-screen bg-[#F6EEF2]" style={themeStyle(page)}>
-      <div className="mx-auto flex min-h-screen max-w-[560px] flex-col bg-white shadow-[0_0_40px_rgba(143,34,82,.08)]">
+    <div className="min-h-screen bg-pink-100" style={themeStyle(page)}>
+      <div className="mx-auto flex min-h-screen max-w-[560px] flex-col bg-white shadow-[0_0_40px_color-mix(in_srgb,var(--color-brand)_8%,transparent)]">
         {page && <CountdownBar endsAt={page.countdown_ends_at} lang={page.locale} />}
         <header className="flex justify-center border-b border-line px-4 py-2.5">
           <img src="/images/logo-wordmark.png" alt="NokshiRong — নকশীরঙ" className="h-14 w-auto" />
         </header>
         <main className="flex-1">{children}</main>
-        <footer className="mt-4 flex items-center justify-between gap-3 bg-brand-dark px-4 py-4 text-sm text-[#F3DCE6]">
+        <footer className="mt-4 flex items-center justify-between gap-3 bg-brand-dark px-4 py-4 text-sm text-on-dark">
           {s?.phone ? (
             <a href={`tel:${s.phone}`} className="flex flex-col text-white no-underline hover:text-white">
-              <span className="text-xs text-[#F3DCE6]">{t('landing.call_us')}</span>
+              <span className="text-xs text-on-dark">{t('landing.call_us')}</span>
               <span className="flex items-center gap-1.5 text-base font-bold"><IconPhone size={15} /> {s.phone}</span>
             </a>
           ) : <span />}
           {wa && (
-            <a href={wa} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-full bg-whatsapp px-4 py-2.5 font-semibold text-white no-underline hover:text-white">
+            <a href={wa} target="_blank" rel="noopener noreferrer" className="btn-glass flex items-center gap-2 rounded-full bg-whatsapp px-4 py-2.5 font-semibold text-white no-underline hover:text-white">
               <IconWhatsApp size={18} /> WhatsApp
             </a>
           )}

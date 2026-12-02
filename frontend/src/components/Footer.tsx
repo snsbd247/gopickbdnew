@@ -15,7 +15,7 @@ export default function Footer() {
   const s = data?.settings
   const address = lang === 'bn' ? s?.address_bn || s?.address_en : s?.address_en
   const wa = waLink(s?.whatsapp_number, '')
-  const linkCls = 'text-[#F3DCE6] no-underline hover:text-white'
+  const linkCls = 'text-on-dark no-underline hover:text-white'
 
   const socials = [
     { href: s?.facebook_url, label: 'Facebook', bg: '#1877F2', text: 'f' },
@@ -25,7 +25,7 @@ export default function Footer() {
   ].filter((x) => x.href)
 
   return (
-    <footer className="bg-brand-dark text-[15px] text-[#F3DCE6]">
+    <footer className="bg-brand-dark text-[15px] text-on-dark">
       <div className="container-x grid grid-cols-1 gap-8 py-10 sm:grid-cols-2 lg:grid-cols-5">
         <div className="flex flex-col gap-3">
           <img src="/images/logo-round.png" alt="NokshiRong — নকশীরঙ" className="h-28 w-28 rounded-full" width={112} height={112} loading="lazy" />
@@ -103,7 +103,7 @@ export default function Footer() {
           )}
         </div>
       </div>
-      <div className="border-t border-white/10 py-4 text-center text-sm text-[#E7BFD0]">
+      <div className="border-t border-white/10 py-4 text-center text-sm text-on-dark-2">
         © {YEAR} NokshiRong. {t('footer.rights')}
       </div>
     </footer>

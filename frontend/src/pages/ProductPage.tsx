@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { viewItem } from '../lib/analytics'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { IconCard, IconHeart, IconMessenger, IconPhone, IconSwap, IconTruck, IconWhatsApp, Sprig } from '../components/Icons'
@@ -12,6 +12,7 @@ import { useLang, useLp } from '../hooks/useLang'
 import { useSite } from '../hooks/useSite'
 import { api, ApiError } from '../lib/api'
 import { formatNumber, formatPrice, toLocaleDigits, waLink } from '../lib/format'
+import { announce, flyToCart } from '../lib/flyToCart'
 import type { Variant } from '../lib/types'
 import NotFoundPage from './NotFoundPage'
 
@@ -37,7 +38,7 @@ export default function ProductPage() {
   const [variant, setVariant] = useState<Variant | null>(null)
   const [qty, setQty] = useState(1)
   const [tab, setTab] = useState<Tab>('desc')
-  const [added, setAdded] = useState(false)
+  const mainImg = useRef<HTMLImageElement>(null)
 
   const p = q.data?.data
 
@@ -75,7 +76,7 @@ export default function ProductPage() {
   const wa = waLink(s?.whatsapp_number, t('product.wa_text', { name: `${p.name}${variant ? ` (${variant.label})` : ''}`, url: pageUrl }))
   const liked = wish.has(p.id)
 
-  const add = () => {
+  const add = (fly: boolean) => {
     cart.add(
       {
         productId: p.id,
@@ -88,8 +89,10 @@ export default function ProductPage() {
       },
       qty,
     )
-    setAdded(true)
-    window.setTimeout(() => setAdded(false), 2000)
+    if (fly) {
+      flyToCart(mainImg.current, images[imgIdx]?.url ?? images[0]?.url)
+      announce(t('product.added'))
+    }
   }
 
   const optionLabel = (k: string) => (k === 'size' ? t('product.size') : k === 'color' ? t('product.color') : k)
@@ -114,7 +117,7 @@ export default function ProductPage() {
         {/* গ্যালারি */}
         <div className="flex min-w-0 flex-[1_1_440px] flex-col gap-3">
           <div className="relative overflow-hidden rounded-[14px] border border-line bg-pink-25">
-            {images[imgIdx] && <img src={images[imgIdx].url} alt={images[imgIdx].alt} className="aspect-square w-full object-cover sm:aspect-[5/4]" />}
+            {images[imgIdx] && <img ref={mainImg} src={images[imgIdx].url} alt={images[imgIdx].alt} className="aspect-square w-full object-cover sm:aspect-[5/4]" />}
             {finalPrice < price && (
               <span className="absolute top-3.5 left-3.5 rounded-full bg-sale px-3 py-0.5 text-sm font-bold text-white">
                 -{formatNumber(Math.round((1 - finalPrice / price) * 100), lang)}%
@@ -172,7 +175,7 @@ export default function ProductPage() {
               </>
             )}
           </div>
-          {p.short_description && <p className="leading-relaxed text-[#4A3A42]">{p.short_description}</p>}
+          {p.short_description && <p className="leading-relaxed text-ink-body">{p.short_description}</p>}
 
           {/* ভ্যারিয়েন্ট */}
           {p.variants.length > 0 && (
@@ -211,33 +214,28 @@ export default function ProductPage() {
                 +
               </button>
             </div>
-            <button type="button" onClick={add} disabled={!inStock} className="btn-pill-outline h-[52px] flex-[1_1_150px] disabled:opacity-40">
-              {added ? t('product.added') : t('product.add_to_cart')}
+            <button type="button" onClick={() => add(true)} disabled={!inStock} className="btn-pill-outline h-[52px] flex-[1_1_150px] disabled:opacity-40">
+              {t('product.add_to_cart')}
             </button>
-            <button type="button" onClick={() => { add(); navigate(lp('/checkout')) }} disabled={!inStock} className="btn-pill h-[52px] flex-[1_1_150px] disabled:opacity-40">
+            <button type="button" onClick={() => { add(false); navigate(lp('/checkout')) }} disabled={!inStock} className="btn-pill h-[52px] flex-[1_1_150px] disabled:opacity-40">
               {t('product.buy_now')} →
             </button>
           </div>
-          {added && (
-            <p role="status" className="text-sm font-semibold text-[#14663A]">
-              ✓ {t('product.added')}
-            </p>
-          )}
 
           {/* WhatsApp / Messenger / কল */}
           <div className="grid grid-cols-3 gap-2.5">
             {wa && (
-              <a href={wa} target="_blank" rel="noopener noreferrer" className="flex h-12 items-center justify-center gap-2 rounded-full bg-whatsapp text-[15px] font-semibold text-white no-underline hover:text-white">
+              <a href={wa} target="_blank" rel="noopener noreferrer" className="btn-glass flex h-12 items-center justify-center gap-2 rounded-full bg-whatsapp text-[15px] font-semibold text-white no-underline hover:text-white">
                 <IconWhatsApp size={18} /> {t('product.order_whatsapp')}
               </a>
             )}
             {s?.messenger_url && (
-              <a href={s.messenger_url} target="_blank" rel="noopener noreferrer" className="flex h-12 items-center justify-center gap-2 rounded-full bg-[#1877F2] text-[15px] font-semibold text-white no-underline hover:text-white">
+              <a href={s.messenger_url} target="_blank" rel="noopener noreferrer" className="btn-glass flex h-12 items-center justify-center gap-2 rounded-full bg-[#1877F2] text-[15px] font-semibold text-white no-underline hover:text-white">
                 <IconMessenger size={18} /> {t('product.order_messenger')}
               </a>
             )}
             {s?.phone && (
-              <a href={`tel:${s.phone}`} className="flex h-12 items-center justify-center gap-2 rounded-full border-[1.5px] border-ink text-[15px] font-semibold text-ink no-underline">
+              <a href={`tel:${s.phone}`} className="btn-glass flex h-12 items-center justify-center gap-2 rounded-full border-[1.5px] border-ink text-[15px] font-semibold text-ink no-underline">
                 <IconPhone size={16} /> {t('product.order_call')}
               </a>
             )}
@@ -273,7 +271,7 @@ export default function ProductPage() {
             </button>
           ))}
         </div>
-        <div role="tabpanel" className="rounded-xl border border-line p-5 leading-relaxed text-[#4A3A42] sm:p-6">
+        <div role="tabpanel" className="rounded-xl border border-line p-5 leading-relaxed text-ink-body sm:p-6">
           {tab === 'desc' &&
             (p.description ? (
               // অ্যাডমিনের RichEditor কনটেন্ট (শুধু বিশ্বস্ত স্টাফ লেখে)

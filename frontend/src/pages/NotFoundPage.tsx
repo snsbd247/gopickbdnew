@@ -7,7 +7,7 @@ export default function NotFoundPage() {
   const lp = useLp()
   return (
     <div className="container-x flex flex-col items-center gap-5 py-24 text-center">
-      <p className="font-heading text-7xl font-extrabold text-pink-50" style={{ WebkitTextStroke: '2px #8F2252' }}>
+      <p className="font-heading text-7xl font-extrabold text-pink-50" style={{ WebkitTextStroke: '2px var(--color-brand)' }}>
         404
       </p>
       <h1 className="heading text-2xl">{t('common.not_found')}</h1>

@@ -27,7 +27,7 @@ export default function Newsletter() {
             {t('newsletter.thanks')}
           </p>
         ) : (
-          <form onSubmit={submit} className="flex h-[46px] w-full max-w-[420px] overflow-hidden rounded-full border border-[#E3C3D1] bg-white">
+          <form onSubmit={submit} className="flex h-[46px] w-full max-w-[420px] overflow-hidden rounded-full border border-brand-border bg-white">
             <label htmlFor="nl-email" className="sr-only">
               {t('newsletter.placeholder')}
             </label>
@@ -50,7 +50,7 @@ export default function Newsletter() {
               aria-hidden
               className="hidden"
             />
-            <button type="submit" disabled={m.isPending} className="flex items-center gap-2 bg-brand px-5 font-semibold whitespace-nowrap text-white hover:bg-brand-dark disabled:opacity-60">
+            <button type="submit" disabled={m.isPending} className="btn-glass flex items-center gap-2 bg-brand px-5 font-semibold whitespace-nowrap text-white hover:bg-brand-dark disabled:opacity-60">
               {t('newsletter.button')}
               <IconArrowRight size={16} />
             </button>

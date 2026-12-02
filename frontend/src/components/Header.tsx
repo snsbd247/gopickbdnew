@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
-import { useLang, useLp, switchLangPath } from '../hooks/useLang'
+import { useLang, useLp } from '../hooks/useLang'
 import { useSite } from '../hooks/useSite'
 import { formatNumber } from '../lib/format'
 import {
@@ -31,7 +31,7 @@ function SearchBox({ className = '' }: { className?: string }) {
   }
 
   return (
-    <form role="search" onSubmit={submit} className={`flex h-[46px] overflow-hidden rounded-full border-[1.5px] border-[#D9A9BE] bg-white ${className}`}>
+    <form role="search" onSubmit={submit} className={`flex h-[46px] overflow-hidden rounded-full border-[1.5px] border-brand-border-strong bg-white ${className}`}>
       <label htmlFor="site-search" className="sr-only">
         {t('header.search')}
       </label>
@@ -43,7 +43,7 @@ function SearchBox({ className = '' }: { className?: string }) {
         placeholder={t('header.search_placeholder')}
         className="min-w-0 flex-1 border-0 bg-transparent px-5 text-[15px] outline-none placeholder:text-muted-2"
       />
-      <button type="submit" aria-label={t('header.search')} className="flex w-14 items-center justify-center bg-brand text-white hover:bg-brand-dark">
+      <button type="submit" aria-label={t('header.search')} className="btn-glass flex w-14 items-center justify-center bg-brand text-white hover:bg-brand-dark">
         <IconSearch size={20} strokeWidth={2} />
       </button>
     </form>
@@ -71,13 +71,11 @@ export default function Header() {
     setCatsOpen(false)
   }
 
-  const otherLang = lang === 'en' ? 'bn' : 'en'
-  const langHref = switchLangPath(location.pathname, location.search, otherLang)
   const navCls = ({ isActive }: { isActive: boolean }) =>
     `py-3.5 no-underline whitespace-nowrap ${isActive ? 'text-brand' : 'text-ink hover:text-brand'}`
 
   return (
-    <header className="sticky top-0 z-40 bg-white shadow-[0_1px_0_#F0E1E8]">
+    <header className="sticky top-0 z-40 bg-white shadow-[0_1px_0_var(--color-line)]">
       <div className="container-x flex items-center gap-4 py-3 lg:gap-10">
         <button
           type="button"
@@ -96,13 +94,6 @@ export default function Header() {
         <SearchBox className="hidden max-w-[470px] flex-1 md:flex" />
 
         <nav className="ml-auto flex items-center gap-1 sm:gap-5" aria-label="Account">
-          <a
-            href={langHref}
-            aria-label={t('common.language_label')}
-            className="rounded-full border border-line-strong px-3 py-1.5 text-sm font-semibold text-ink no-underline hover:border-brand hover:text-brand"
-          >
-            {t('common.language')}
-          </a>
           <Link to={lp(user ? '/account' : '/login')} aria-label={user ? user.name : t('header.login')} className="flex h-11 items-center gap-2 text-[15px] text-ink no-underline hover:text-brand">
             <IconUser size={26} strokeWidth={1.6} />
             <span className="hidden max-w-36 truncate xl:inline">{user ? user.name : t('header.login')}</span>
@@ -111,7 +102,7 @@ export default function Header() {
             <IconHeart size={24} strokeWidth={1.6} />
             {t('header.wishlist')}
           </Link>
-          <Link to={lp('/cart')} className="relative flex h-11 w-11 flex-col items-center justify-center text-[13px] text-ink no-underline hover:text-brand sm:h-auto sm:w-auto" aria-label={`${t('header.cart')}: ${count}`}>
+          <Link data-cart-target to={lp('/cart')} className="relative flex h-11 w-11 flex-col items-center justify-center text-[13px] text-ink no-underline hover:text-brand sm:h-auto sm:w-auto" aria-label={`${t('header.cart')}: ${count}`}>
             <IconCart size={26} strokeWidth={1.6} />
             <span className="hidden sm:inline">{t('header.cart')}</span>
             <span className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold text-white sm:-right-2">
@@ -126,7 +117,7 @@ export default function Header() {
       </div>
 
       {/* ডেস্কটপ নেভ */}
-      <div className="hidden border-t border-[#F0E1E8] lg:block">
+      <div className="hidden border-t border-line lg:block">
         <div className="container-x flex items-center gap-8 text-[15px] font-medium">
           <div className="relative mr-6">
             <button

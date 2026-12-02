@@ -107,7 +107,7 @@ export default function LandingOrderForm({ page, title, buttonText }: { page: La
   const q = quote.data
   const field = 'h-12 w-full rounded-xl border border-line-strong bg-white px-4 outline-none focus:border-brand'
   const pill = (active: boolean) =>
-    `h-12 rounded-full text-[15px] transition ${active ? 'bg-brand font-bold text-white' : 'border border-line-strong bg-white text-ink'}`
+    `btn-glass h-12 rounded-full text-[15px] transition ${active ? 'bg-brand font-bold text-white' : 'border border-line-strong bg-white text-ink'}`
   const err = (k: string) => (errors[k] ? <p role="alert" className="mt-1 text-sm text-hero">{errors[k]}</p> : null)
   const lineErr = Object.entries({ ...(q?.errors ?? {}), ...errors }).find(([k]) => k.startsWith('items'))?.[1]
 
@@ -214,13 +214,13 @@ export default function LandingOrderForm({ page, title, buttonText }: { page: La
             <dt>{t('landing.delivery')}</dt>
             <dd>{!zoneId && !q?.free_delivery ? '—' : q ? (q.delivery_charge === 0 ? t('landing.free') : formatPrice(q.delivery_charge, lang)) : '…'}</dd>
           </div>
-          <div className="flex justify-between border-t border-dashed border-[#E3C3D1] pt-2 text-[17px] font-extrabold text-brand">
+          <div className="flex justify-between border-t border-dashed border-brand-border pt-2 text-[17px] font-extrabold text-brand">
             <dt>{t('landing.total')}</dt>
             <dd>{q ? formatPrice(q.total, lang) : '…'}</dd>
           </div>
         </dl>
         {page.bkash_enabled && page.require_advance && payMethod === 'cod' && (q?.delivery_charge ?? 0) > 0 && (
-          <p role="note" className="rounded-xl bg-[#FDEAF3] p-3 text-sm text-[#8A1050]">{t('payment.advance_note', { amount: formatPrice(q!.delivery_charge, lang) })}</p>
+          <p role="note" className="rounded-xl bg-pink-50 p-3 text-sm text-brand-deep">{t('payment.advance_note', { amount: formatPrice(q!.delivery_charge, lang) })}</p>
         )}
         {lineErr && <p role="alert" className="text-sm font-semibold text-hero">{lineErr}</p>}
         {errors.form && <p role="alert" className="text-sm text-hero">{errors.form}</p>}

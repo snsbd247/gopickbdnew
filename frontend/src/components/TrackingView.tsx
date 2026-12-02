@@ -16,7 +16,7 @@ export default function TrackingView({ data }: { data: Tracking }) {
   const lang = useLang()
 
   return (
-    <div className="flex flex-col gap-5 rounded-2xl border border-line p-5 shadow-[0_2px_8px_rgba(143,34,82,.06)]">
+    <div className="flex flex-col gap-5 rounded-2xl border border-line p-5 shadow-[0_2px_8px_color-mix(in_srgb,var(--color-brand)_6%,transparent)]">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="text-sm text-muted">{t('track.order_no')}</div>

@@ -1,6 +1,6 @@
 # architecture.md — টেকনিক্যাল আর্কিটেকচার
 
-> **শেষ আপডেট:** 2026-12-02 (v2.5: অর্ডার পপ-আপ Livewire `NewOrderAlert` (BODY_END হুক, ১৫s poll) + `notifyStaff` database notification; `/api/visit` IP সেভ করে; অ্যাডমিন v3, পারচেজ/খরচ/ভিজিটর, ডেমো ডাটা)
+> **শেষ আপডেট:** 2026-12-02 (v2.6: থিম রং — `Services/Theme/ThemeColors` (সেটিং `theme.colors`), `SpaController` `<head>`-এ `<style id="nr-theme">` বসায়; অর্ডার পপ-আপ Livewire `NewOrderAlert` (BODY_END হুক, ১৫s poll) + `notifyStaff` database notification; `/api/visit` IP সেভ করে; অ্যাডমিন v3, পারচেজ/খরচ/ভিজিটর, ডেমো ডাটা)
 > কী বানানো হবে তা [plan.md](plan.md)-এ। এখানে আছে **কিভাবে** বানানো হবে।
 
 ## ১. টেক স্ট্যাক

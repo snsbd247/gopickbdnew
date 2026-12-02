@@ -322,7 +322,7 @@ export default function CheckoutPage() {
                   <span className="text-xs text-muted">{t('checkout.cod_hint')}</span>
                 </span>
               </label>
-              <label className={`flex items-center gap-3 rounded-xl border-2 p-4 ${!bkashOn ? 'cursor-not-allowed border-line opacity-60' : payMethod === 'bkash' ? 'cursor-pointer border-[#E2136E] bg-[#FDEAF3]' : 'cursor-pointer border-line'}`}>
+              <label className={`flex items-center gap-3 rounded-xl border-2 p-4 ${!bkashOn ? 'cursor-not-allowed border-line opacity-60' : payMethod === 'bkash' ? 'cursor-pointer border-[#E2136E] bg-pink-50' : 'cursor-pointer border-line'}`}>
                 <input type="radio" name="pay" disabled={!bkashOn} checked={payMethod === 'bkash'} onChange={() => setPayMethod('bkash')} className="h-5 w-5 accent-[#E2136E]" />
                 <span className="flex flex-col">
                   <span className="font-semibold">{t('checkout.bkash')}</span>
@@ -331,7 +331,7 @@ export default function CheckoutPage() {
               </label>
             </div>
             {advanceNeeded && (
-              <p role="note" className="mt-3 rounded-xl bg-[#FDEAF3] p-3 text-sm text-[#8A1050]">
+              <p role="note" className="mt-3 rounded-xl bg-pink-50 p-3 text-sm text-brand-deep">
                 {t('payment.advance_note', { amount: formatPrice(q?.delivery_charge ?? 0, lang) })}
               </p>
             )}
@@ -386,7 +386,7 @@ export default function CheckoutPage() {
               <div className="flex justify-between text-[#14663A]"><dt>{t('checkout.discount')}</dt><dd>−{formatPrice(q!.discount, lang)}</dd></div>
             )}
             <div className="flex justify-between"><dt>{t('checkout.delivery')}</dt><dd>{!zoneId ? '—' : q ? formatPrice(q.delivery_charge, lang) : '…'}</dd></div>
-            <div className="flex justify-between border-t border-dashed border-[#E3C3D1] pt-2 text-lg font-extrabold text-brand">
+            <div className="flex justify-between border-t border-dashed border-brand-border pt-2 text-lg font-extrabold text-brand">
               <dt>{t('checkout.total')}</dt>
               <dd>{q ? formatPrice(q.total, lang) : '…'}</dd>
             </div>

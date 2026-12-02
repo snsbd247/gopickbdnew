@@ -102,7 +102,7 @@ function Faq({ d }: { d: LandingSection['data'] }) {
       {items.map((it, k) => (
         <details key={k} className="group rounded-xl border border-line px-4 py-3">
           <summary className="cursor-pointer font-semibold marker:text-brand">{it.q}</summary>
-          <p className="mt-2 leading-relaxed whitespace-pre-line text-[#4A3A42]">{it.a}</p>
+          <p className="mt-2 leading-relaxed whitespace-pre-line text-ink-body">{it.a}</p>
         </details>
       ))}
     </section>
