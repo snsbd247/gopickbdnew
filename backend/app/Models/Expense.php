@@ -9,9 +9,14 @@ class Expense extends Model
 {
     public const METHODS = ['cash' => 'Cash', 'bkash' => 'bKash', 'bank' => 'Bank', 'card' => 'Card', 'other' => 'Other'];
 
-    protected $fillable = ['expense_category_id', 'expense_date', 'amount', 'method', 'reference', 'note', 'created_by'];
+    protected $fillable = ['expense_category_id', 'expense_date', 'amount', 'method', 'account_id', 'reference', 'note', 'created_by'];
 
     protected $casts = ['expense_date' => 'date', 'amount' => 'decimal:2'];
+
+    public function account(): BelongsTo
+    {
+        return $this->belongsTo(Account::class);
+    }
 
     public function category(): BelongsTo
     {

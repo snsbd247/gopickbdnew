@@ -19,6 +19,11 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // হিসাবের অটো-এন্ট্রি (ফেজ ১০)
+        foreach ([\App\Models\Order::class, \App\Models\Payment::class, \App\Models\Shipment::class, \App\Models\Purchase::class,
+            \App\Models\SupplierPayment::class, \App\Models\Expense::class] as $model) {
+            $model::observe(\App\Observers\AccountingObserver::class);
+        }
         RateLimiter::for('api', fn (Request $r) => Limit::perMinute(120)->by($r->ip()));
         RateLimiter::for('newsletter', fn (Request $r) => Limit::perMinute(5)->by($r->ip()));
         // অর্ডার: প্রতি IP মিনিটে ৫টা, ঘণ্টায় ২০টা (ফেক অর্ডার ঠেকাতে)

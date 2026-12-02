@@ -67,6 +67,7 @@ export default function ThankYouPage() {
         </ul>
         <dl className="mt-4 flex flex-col gap-1.5 border-t border-line pt-3 text-[15px]">
           <div className="flex justify-between"><dt>{t('cart.subtotal')}</dt><dd>{formatPrice(o.subtotal, lang)}</dd></div>
+          {(o.vat ?? 0) > 0 && <div className="flex justify-between"><dt>{t('checkout.vat')}</dt><dd>{formatPrice(o.vat!, lang)}</dd></div>}
           {o.discount > 0 && <div className="flex justify-between"><dt>{t('checkout.discount')}</dt><dd>−{formatPrice(o.discount, lang)}</dd></div>}
           <div className="flex justify-between"><dt>{t('checkout.delivery')}</dt><dd>{formatPrice(o.delivery_charge, lang)}</dd></div>
           <div className="flex justify-between pt-1 text-lg font-extrabold text-brand"><dt>{t('thanks.total')}</dt><dd>{formatPrice(o.total, lang)}</dd></div>

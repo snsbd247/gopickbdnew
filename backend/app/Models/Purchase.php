@@ -30,6 +30,12 @@ class Purchase extends Model
         return $this->belongsTo(Supplier::class);
     }
 
+    /** সাপ্লায়ার পেমেন্ট (ফেজ ১০) */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(SupplierPayment::class);
+    }
+
     public function items(): HasMany
     {
         return $this->hasMany(PurchaseItem::class);

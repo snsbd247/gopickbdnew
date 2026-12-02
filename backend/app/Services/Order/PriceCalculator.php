@@ -114,13 +114,17 @@ class PriceCalculator
             $errors['coupon'] = $couponMessage;
         }
 
-        $total = round(max(0, $subtotal - $discount) + $delivery, 2);
+        // VAT (ফেজ ১০): দাম VAT-সহ হলে মোট বদলায় না, নইলে যোগ হয়
+        [$vat, $vatInclusive] = app(\App\Services\Accounting\Vat::class)->on(max(0, $subtotal - $discount));
+        $total = round(max(0, $subtotal - $discount) + $delivery + ($vatInclusive ? 0 : $vat), 2);
 
         return [
             'lines' => $lines,
             'subtotal' => $subtotal,
             'delivery_charge' => $delivery,
             'discount' => $discount,
+            'vat' => $vat,
+            'vat_inclusive' => $vatInclusive,
             'total' => $total,
             'zone' => $zone,
             'coupon' => $coupon,

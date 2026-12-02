@@ -28,6 +28,7 @@ class PrintController extends Controller
             'purchase' => $this->purchase(Purchase::with(['supplier', 'items'])->findOrFail($id)),
             'expense' => $this->expense(Expense::with(['category', 'creator'])->findOrFail($id)),
             'payment' => $this->payment(Payment::with('order')->findOrFail($id)),
+            'voucher' => $this->voucher(\App\Models\JournalEntry::with(['lines.account', 'lines.supplier', 'creator'])->findOrFail($id)),
             default => abort(404),
         };
 
@@ -71,6 +72,24 @@ class PrintController extends Controller
             'totals' => ['Total' => Ui::money($e->amount)],
             'note' => null,
             'sign' => ['Paid by', 'Approved by', 'Received by'],
+        ];
+    }
+
+    /** হিসাবের ভাউচার (ফেজ ১০) */
+    private function voucher(\App\Models\JournalEntry $e): array
+    {
+        $m = fn ($v) => (float) $v ? Ui::money($v) : '';
+
+        return [
+            'title' => mb_strtoupper(\App\Models\JournalEntry::TYPES[$e->type] ?? 'Journal').($e->isManual() && $e->type === 'journal' ? ' VOUCHER' : ''),
+            'no' => $e->entry_no, 'date' => $e->entry_date?->format('d M Y'),
+            'party' => ['Narration', $e->narration ?: '—', null],
+            'meta' => ['Entered by' => $e->creator?->name ?? 'System', 'Status' => $e->is_reversed ? 'Reversed' : ($e->reversal_of_id ? 'Reversal' : 'Posted')],
+            'head' => ['Account', 'Memo', 'Debit', 'Credit'],
+            'rows' => $e->lines->map(fn ($l) => [$l->account?->label().($l->supplier ? ' — '.$l->supplier->name : ''), $l->memo ?? '', $m($l->debit), $m($l->credit)])->all(),
+            'totals' => ['Total' => Ui::money($e->total)],
+            'note' => null,
+            'sign' => ['Prepared by', 'Checked by', 'Approved by'],
         ];
     }
 

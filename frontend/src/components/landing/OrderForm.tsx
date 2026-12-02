@@ -214,6 +214,9 @@ export default function LandingOrderForm({ page, title, buttonText }: { page: La
             <dt>{t('landing.delivery')}</dt>
             <dd>{!zoneId && !q?.free_delivery ? '—' : q ? (q.delivery_charge === 0 ? t('landing.free') : formatPrice(q.delivery_charge, lang)) : '…'}</dd>
           </div>
+          {(q?.vat ?? 0) > 0 && (
+            <div className="flex justify-between text-sm text-muted"><dt>{q!.vat_inclusive ? t('checkout.vat_included') : t('checkout.vat')}</dt><dd>{q!.vat_inclusive ? '' : '+'}{formatPrice(q!.vat!, lang)}</dd></div>
+            )}
           <div className="flex justify-between border-t border-dashed border-brand-border pt-2 text-[17px] font-extrabold text-brand">
             <dt>{t('landing.total')}</dt>
             <dd>{q ? formatPrice(q.total, lang) : '…'}</dd>

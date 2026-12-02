@@ -91,6 +91,13 @@ class AdminNavigation
             NavigationGroup::make()->items([
                 self::res(Resources\PurchaseResource::class, 'Purchase & Suppliers', 'heroicon-o-shopping-bag', 1, alsoActive: [Resources\SupplierResource::class]),
             ]),
+            NavigationGroup::make('Accounting')->icon('heroicon-o-calculator')->collapsed()->items([
+                self::res(Resources\JournalEntryResource::class, 'Vouchers'),
+                self::res(Resources\AccountResource::class, 'Chart of accounts'),
+                self::page(Pages\AccountingReports::class, 'Reports'),
+                self::page(Pages\OpeningBalances::class, 'Opening balances'),
+                self::page(Pages\AccountingSettings::class, 'Accounting settings'),
+            ]),
             NavigationGroup::make('Expenses')->icon('heroicon-o-receipt-percent')->collapsed()->items([
                 self::res(Resources\ExpenseResource::class, 'Expenses'),
                 self::res(Resources\ExpenseCategoryResource::class, 'Expense categories'),

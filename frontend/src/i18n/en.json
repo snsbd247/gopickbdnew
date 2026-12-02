@@ -158,6 +158,8 @@
     "coming_soon": "Coming soon",
     "summary": "Order summary",
     "delivery": "Delivery charge",
+    "vat": "VAT",
+    "vat_included": "Includes VAT",
     "discount": "Discount",
     "total": "Total",
     "choose_area": "Choose area",

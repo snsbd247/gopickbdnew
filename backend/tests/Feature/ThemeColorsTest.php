@@ -52,7 +52,7 @@ class ThemeColorsTest extends TestCase
 
         app(ThemeColors::class)->save(['brand' => '#0f766e']);
         $html = $this->get('/lp/anything')->getContent();
-        $this->assertMatchesRegularExpression('#<style id="nr-theme">:root\{[^<]*--color-brand:\#0f766e[^<]*\}</style></head>#', $html);
+        $this->assertMatchesRegularExpression('#<style id="nr-theme">:root\{[^<]*--color-brand:\#0f766e[^<]*\}</style>(<script>[^<]*</script>)?</head>#', $html);
     }
 
     public function test_admin_theme_page_saves_warns_and_resets(): void

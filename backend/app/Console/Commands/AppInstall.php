@@ -75,6 +75,7 @@ class AppInstall extends Command
             Artisan::call('db:seed', ['--class' => $seeder, '--force' => true]);
         }
         $settings->flush();
+        app(\App\Services\Accounting\ChartOfAccounts::class)->ensure();
         $this->line('✓ Database ready');
 
         // ৩. দোকানের তথ্য

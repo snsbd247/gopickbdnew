@@ -85,6 +85,7 @@
         @unless($slip)
         <table class="totals">
             <tr><td>Subtotal</td><td class="r">৳{{ number_format((float) $o->subtotal) }}</td></tr>
+            @if((float) $o->vat_amount > 0)<tr><td>VAT</td><td class="r">৳{{ number_format((float) $o->vat_amount, 2) }}</td></tr>@endif
             @if((float) $o->discount > 0)<tr><td>Discount @if($o->coupon_code)({{ $o->coupon_code }})@endif</td><td class="r">−৳{{ number_format((float) $o->discount) }}</td></tr>@endif
             <tr><td>Delivery</td><td class="r">৳{{ number_format((float) $o->delivery_charge) }}</td></tr>
             @if((float) $o->advance_paid > 0)<tr><td>Paid in advance</td><td class="r">−৳{{ number_format((float) $o->advance_paid) }}</td></tr>@endif

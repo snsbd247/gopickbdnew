@@ -20,6 +20,27 @@ class PurchaseService
         return $p;
     }
 
+    /**
+     * সাপ্লায়ারকে টাকা দেয়া (ফেজ ১০): প্রতিটা পেমেন্ট আলাদা লাইন (supplier_payments), হিসাবে অটো-এন্ট্রি।
+     */
+    public function pay(Purchase $p, float $amount, ?int $accountId = null, ?string $reference = null, ?User $by = null, ?string $date = null): \App\Models\SupplierPayment
+    {
+        return DB::transaction(function () use ($p, $amount, $accountId, $reference, $by, $date) {
+            $p = Purchase::lockForUpdate()->findOrFail($p->id);
+            $amount = round($amount, 2);
+            if ($amount <= 0 || $amount > $p->due() + 0.009) {
+                throw new RuntimeException('Amount must be between 1 and the due amount ('.number_format($p->due(), 2).').');
+            }
+            $sp = \App\Models\SupplierPayment::create([
+                'supplier_id' => $p->supplier_id, 'purchase_id' => $p->id, 'paid_on' => $date ?? now()->toDateString(),
+                'amount' => $amount, 'account_id' => $accountId, 'reference' => $reference, 'created_by' => $by?->id,
+            ]);
+            $p->update(['paid' => round((float) $p->paid + $amount, 2)]);
+
+            return $sp;
+        });
+    }
+
     public function receive(Purchase $p, ?User $by = null): Purchase
     {
         return DB::transaction(function () use ($p, $by) {

@@ -1,0 +1,157 @@
+<?php
+
+namespace App\Services\Accounting;
+
+use App\Models\Expense;
+use App\Models\Order;
+use App\Models\Payment;
+use App\Models\Purchase;
+use App\Models\Shipment;
+use App\Models\SupplierPayment;
+use App\Services\Settings\SettingsRepository;
+use App\Support\Modules;
+use Illuminate\Support\Facades\Log;
+use Throwable;
+
+/**
+ * ব্যবসার ঘটনা থেকে নিজে থেকে জার্নাল এন্ট্রি (ফেজ ১০)। Accounting মডিউল চালু থাকলেই।
+ * কোনো এন্ট্রি ব্যর্থ হলে (যেমন লক তারিখ) মূল কাজ (অর্ডার, পেমেন্ট) আটকায় না — লগে লেখা হয়।
+ *
+ * | ঘটনা                     | ডেবিট                                   | ক্রেডিট |
+ * |--------------------------|-----------------------------------------|---------|
+ * | অর্ডার ডেলিভারি          | অগ্রিম (Customer advances) + COD পাওনা (কুরিয়ার/কাস্টমার), Sales discount, COGS | Sales, Delivery income, VAT payable, Inventory |
+ * | ডেলিভারির পর রিটার্ন      | উপরের এন্ট্রি উল্টো                     |         |
+ * | বিকাশ পেমেন্ট            | bKash                                   | Customer advances |
+ * | বিকাশ রিফান্ড             | Customer advances                       | bKash |
+ * | কুরিয়ার COD পাওয়া       | ব্যাংক/বিকাশ (COD − চার্জ), Courier charges | Courier receivable |
+ * | পারচেজ Received          | Inventory                               | Supplier payable |
+ * | সাপ্লায়ার পেমেন্ট       | Supplier payable                        | ক্যাশ/বিকাশ/ব্যাংক |
+ * | খরচ                      | খরচের ক্যাটাগরির হিসাব                    | ক্যাশ/বিকাশ/ব্যাংক |
+ */
+class AutoPoster
+{
+    public function __construct(private Ledger $ledger, private ChartOfAccounts $coa, private SettingsRepository $settings) {}
+
+    public static function on(): bool
+    {
+        return Modules::enabled('accounting');
+    }
+
+    private function safely(callable $fn): void
+    {
+        if (! self::on()) {
+            return;
+        }
+        try {
+            $fn();
+        } catch (Throwable $e) {
+            Log::warning('Accounting auto-post failed: '.$e->getMessage());
+            report($e);
+        }
+    }
+
+    public function orderDelivered(Order $o): void
+    {
+        $this->safely(function () use ($o) {
+            $o->loadMissing('items', 'shipments');
+            $total = round((float) $o->total, 2);
+            $vat = round((float) ($o->vat_amount ?? 0), 2);
+            $vatInclusive = $vat > 0 && abs(((float) $o->subtotal - (float) $o->discount) + (float) $o->delivery_charge - $total) < 0.01;
+            $advance = min(round((float) $o->advance_paid, 2), $total);
+            $rest = round($total - $advance, 2);
+            $viaCourier = $o->shipments->isNotEmpty();
+
+            $lines = [
+                ['account' => $this->coa->get('customer_advance'), 'debit' => $advance, 'memo' => 'Paid in advance', 'customer_id' => $o->customer_id],
+                ['account' => $this->coa->get($viaCourier ? 'courier_receivable' : 'customer_receivable'), 'debit' => $rest,
+                    'memo' => $viaCourier ? 'COD to collect from courier' : 'Due from customer', 'customer_id' => $o->customer_id],
+                ['account' => $this->coa->get('sales_discount'), 'debit' => (float) $o->discount, 'memo' => $o->coupon_code ? 'Coupon '.$o->coupon_code : 'Discount'],
+                ['account' => $this->coa->get('sales'), 'credit' => round((float) $o->subtotal - ($vatInclusive ? $vat : 0), 2)],
+                ['account' => $this->coa->get('delivery_income'), 'credit' => (float) $o->delivery_charge],
+                ['account' => $this->coa->get('vat_payable'), 'credit' => $vat],
+            ];
+            $cogs = round($o->items->sum(fn ($i) => (float) $i->qty * (float) ($i->unit_cost ?? CostResolver::unitCost($i->product_id, $i->product_variant_id) ?? 0)), 2);
+            if ($cogs > 0) {
+                $lines[] = ['account' => $this->coa->get('cogs'), 'debit' => $cogs, 'memo' => 'Cost of items sold'];
+                $lines[] = ['account' => $this->coa->get('inventory'), 'credit' => $cogs];
+            }
+            $this->ledger->post(now(), $lines, [
+                'type' => 'auto', 'source' => $o, 'event' => 'order.delivered',
+                'narration' => 'Order '.$o->order_no.' delivered — '.$o->name,
+            ]);
+        });
+    }
+
+    public function orderReturnedAfterDelivery(Order $o): void
+    {
+        $this->safely(fn () => $this->ledger->reverseFor($o, 'order.delivered', 'order '.$o->order_no.' returned'));
+    }
+
+    public function paymentCompleted(Payment $p): void
+    {
+        $this->safely(fn () => $this->ledger->post(now(), [
+            ['account' => $this->coa->get('bkash'), 'debit' => (float) $p->amount, 'memo' => 'TrxID '.$p->trx_id],
+            ['account' => $this->coa->get('customer_advance'), 'credit' => (float) $p->amount, 'customer_id' => $p->order?->customer_id],
+        ], ['type' => 'auto', 'source' => $p, 'event' => 'payment.completed', 'narration' => 'bKash payment for order '.$p->order?->order_no]));
+    }
+
+    public function paymentRefunded(Payment $p): void
+    {
+        $this->safely(fn () => $this->ledger->post(now(), [
+            ['account' => $this->coa->get('customer_advance'), 'debit' => (float) $p->amount, 'customer_id' => $p->order?->customer_id],
+            ['account' => $this->coa->get('bkash'), 'credit' => (float) $p->amount, 'memo' => 'Refund '.$p->refund_trx_id],
+        ], ['type' => 'auto', 'source' => $p, 'event' => 'payment.refunded', 'narration' => 'bKash refund for order '.$p->order?->order_no]));
+    }
+
+    public function codSettled(Shipment $s): void
+    {
+        $this->safely(function () use ($s) {
+            $cod = round((float) $s->cod_amount, 2);
+            $fee = round((float) $s->delivery_fee, 2);
+            $into = $this->coa->get((string) $this->settings->get('accounting.cod_account', 'bank'));
+            $this->ledger->post(now(), [
+                ['account' => $into, 'debit' => round($cod - $fee, 2), 'memo' => $s->settlement_ref],
+                ['account' => $this->coa->get('courier_fees'), 'debit' => $fee, 'memo' => $s->courier_name ?? $s->courier],
+                ['account' => $this->coa->get('courier_receivable'), 'credit' => $cod],
+            ], ['type' => 'auto', 'source' => $s, 'event' => 'cod.settled',
+                'narration' => 'COD received from '.($s->courier_name ?? $s->courier).' — order '.$s->order?->order_no]);
+        });
+    }
+
+    public function codUnsettled(Shipment $s): void
+    {
+        $this->safely(fn () => $this->ledger->reverseFor($s, 'cod.settled', 'COD receipt undone'));
+    }
+
+    public function purchaseReceived(Purchase $p): void
+    {
+        $this->safely(fn () => $this->ledger->post($p->received_at ?? now(), [
+            ['account' => $this->coa->get('inventory'), 'debit' => (float) $p->total, 'memo' => $p->purchase_no],
+            ['account' => $this->coa->get('supplier_payable'), 'credit' => (float) $p->total, 'supplier_id' => $p->supplier_id],
+        ], ['type' => 'auto', 'source' => $p, 'event' => 'purchase.received', 'narration' => 'Purchase '.$p->purchase_no.' received — '.$p->supplier?->name]));
+    }
+
+    public function supplierPaid(SupplierPayment $sp): void
+    {
+        $this->safely(fn () => $this->ledger->post($sp->paid_on ?? now(), [
+            ['account' => $this->coa->get('supplier_payable'), 'debit' => (float) $sp->amount, 'supplier_id' => $sp->supplier_id, 'memo' => $sp->purchase?->purchase_no],
+            ['account' => $sp->account ?? $this->coa->get('cash'), 'credit' => (float) $sp->amount, 'memo' => $sp->reference],
+        ], ['type' => 'auto', 'source' => $sp, 'event' => 'supplier.paid', 'narration' => 'Payment to '.$sp->supplier?->name]));
+    }
+
+    public function expenseSaved(Expense $e): void
+    {
+        $this->safely(function () use ($e) {
+            $this->ledger->reverseFor($e, 'expense.recorded', 'expense edited');
+            $this->ledger->post($e->expense_date ?? now(), [
+                ['account' => $this->coa->forExpenseCategory($e->category), 'debit' => (float) $e->amount, 'memo' => $e->reference],
+                ['account' => $e->account_id ? $e->account : $this->coa->forMethod($e->method), 'credit' => (float) $e->amount],
+            ], ['type' => 'auto', 'source' => $e, 'event' => 'expense.recorded', 'narration' => trim($e->category?->name.' — '.($e->note ?? ''), ' —')]);
+        });
+    }
+
+    public function expenseDeleted(Expense $e): void
+    {
+        $this->safely(fn () => $this->ledger->reverseFor($e, 'expense.recorded', 'expense deleted'));
+    }
+}

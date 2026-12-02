@@ -9,7 +9,7 @@ class OrderItem extends Model
 {
     protected $fillable = [
         'order_id', 'product_id', 'product_variant_id', 'product_name', 'variant_label', 'sku',
-        'unit_price', 'qty', 'line_total',
+        'unit_price', 'unit_cost', 'qty', 'line_total',
     ];
 
     protected $casts = [

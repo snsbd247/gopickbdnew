@@ -50,6 +50,7 @@ class AppUpdate extends Command
             }
         }
 
+        app(\App\Services\Accounting\ChartOfAccounts::class)->ensure(); // নতুন ডিফল্ট হিসাব (থাকলে কিছু করে না)
         $this->info('Done. Version '.config('app.version').' is live.');
 
         return self::SUCCESS;

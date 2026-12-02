@@ -291,10 +291,46 @@ orders 1─* shipments 1─* courier_logs                         orders *─0..
 orders 1─* notification_logs   orders 1─* order_calls          products 1─* product_variants
 ```
 
+## ১১. হিসাব (ফেজ ১০ — Accounting)
+
+### accounts (Chart of Accounts)
+| কলাম | টাইপ | নোট |
+|---|---|---|
+| code | VARCHAR(20) UNIQUE | যেমন 1010 |
+| name | VARCHAR(120) | |
+| type | ENUM(asset, liability, equity, income, expense) | asset/expense ডেবিট-স্বভাব |
+| parent_id | FK accounts NULL | গ্রুপ |
+| is_group | BOOL | গ্রুপে সরাসরি এন্ট্রি হয় না |
+| is_cash_bank | BOOL | ক্যাশ/বিকাশ/ব্যাংক — Cash book, "Paid from" |
+| system_key | VARCHAR(60) NULL UNIQUE | অটো-এন্ট্রির জন্য: cash, bkash, bank, courier_receivable, customer_receivable, inventory, supplier_payable, customer_advance, vat_payable, sales, delivery_income, sales_discount, cogs, courier_fees … আর খরচের ক্যাটাগরি `expcat:{id}` |
+| is_active | BOOL | |
+
+### journal_entries
+| কলাম | টাইপ | নোট |
+|---|---|---|
+| entry_no | VARCHAR(30) UNIQUE | JV/PV/RV/CV/AJ/OB/CL-YYMM-0001 |
+| entry_date | DATE | |
+| type | ENUM(journal, payment, receipt, contra, auto, opening, closing) | |
+| source_type, source_id | morph NULL | Order, Payment, Shipment, Purchase, SupplierPayment, Expense |
+| source_event | VARCHAR(40) NULL | order.delivered, cod.settled … ; (source, event) UNIQUE — একই ঘটনায় একবার |
+| narration, total | | |
+| reversal_of_id | FK NULL | উল্টো এন্ট্রি কোনটার |
+| is_reversed | BOOL | |
+| created_by | FK users NULL | |
+
+### journal_lines
+journal_entry_id (cascade), account_id (restrict), debit, credit, memo, supplier_id NULL, customer_id NULL। প্রতিটা এন্ট্রিতে মোট ডেবিট = মোট ক্রেডিট।
+
+### supplier_payments
+supplier_id, purchase_id NULL, paid_on, amount, account_id (কোথা থেকে), reference, created_by। `purchases.paid` = এগুলোর যোগফল।
+
+**অন্যান্য:** expenses.account_id NULL (কোথা থেকে দেয়া), order_items.unit_cost NULL (অর্ডারের সময়ের কেনা দাম), orders.vat_amount। সেটিং: accounting.lock_date, accounting.fy_start_month (৭), accounting.cod_account, tax.vat_enabled / vat_rate / vat_inclusive।
+
 ## ১০. পরিবর্তনের লগ
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-03 | `create_accounting_tables` (ফেজ ১০): accounts, journal_entries, journal_lines, supplier_payments; expenses.account_id, order_items.unit_cost, orders.vat_amount। |
 | 2026-12-03 | `add_platform_owner_to_users`: users.is_platform_owner (ফেজ ৯)। নতুন সেটিং key (টেবিল বদলায়নি): `brand.logo`, `brand.logo_round`, `brand.favicon`, `general.about_en/bn`, `platform.modules`, `platform.installed_at`, `platform.installed_version`, `theme.colors`। |
 | 2026-12-02 | `add_ip_to_page_views`: page_views.ip (45, index), referrer (255), browser (40), os (40) — সব NULL। Visitors লগের জন্য (মালিকের নির্দেশ); IP আগের মতোই ১৮০ দিন পর মুছে যায়। |
 | 2026-12-02 | `add_address_parts_to_orders`: orders.district (80), upazila (80), area (120) — সব NULL, Order Details-এ দেখানোর জন্য। |

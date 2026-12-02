@@ -15,7 +15,7 @@ Route::get('/feeds/facebook.csv', [\App\Http\Controllers\SeoController::class, '
 // অ্যাডমিন: প্রিন্টযোগ্য ইনভয়েস (?ids=1,2,3)
 Route::get('/admin/invoices', InvoiceController::class)->name('admin.invoices');
 Route::get('/admin/print/{type}/{id}', \App\Http\Controllers\Admin\PrintController::class)
-    ->whereIn('type', ['purchase', 'expense', 'payment'])->whereNumber('id')->name('admin.print');
+    ->whereIn('type', ['purchase', 'expense', 'payment', 'voucher'])->whereNumber('id')->name('admin.print');
 
 /*
 | /admin → Filament (প্যানেল প্রোভাইডার নিজে রাউট রেজিস্টার করে)

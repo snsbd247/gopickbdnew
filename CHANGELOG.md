@@ -2,6 +2,12 @@
 
 ভার্শন নম্বর থাকে `backend/VERSION` ফাইলে (অ্যাপে `config('app.version')`)। নতুন রিলিজে এখানে **উপরে** যোগ করতে হয়, আর প্রতিটা ক্লায়েন্ট-ইনস্টলে `php artisan app:update` চালাতে হয়।
 
+## 1.2.0 — 2026-12-03 (ফেজ ১০: Accounting)
+- ডাবল-এন্ট্রি হিসাব: Chart of accounts, ভাউচার (Journal / Payment / Receipt / Contra, A4 প্রিন্ট), রিপোর্ট (P&L, Balance sheet, Trial balance, Ledger, Cash/bank book, Receivable & payable aging), Opening balances, বই লক, বছর ক্লোজিং।
+- অটো-এন্ট্রি: অর্ডার ডেলিভারি (বিক্রি + COGS), রিটার্ন (উল্টো), বিকাশ পেমেন্ট/রিফান্ড, কুরিয়ার COD, পারচেজ Received, সাপ্লায়ার পেমেন্ট (নতুন `supplier_payments`), খরচ।
+- VAT (ডিফল্ট বন্ধ): হার + দাম VAT-সহ কিনা; checkout, ল্যান্ডিং, ইনভয়েসে দেখায়।
+- মাইগ্রেশন: accounts, journal_entries, journal_lines, supplier_payments, expenses.account_id, order_items.unit_cost, orders.vat_amount।
+
 ## 1.1.0 — 2026-12-03 (ফেজ ৯: White-label + মডিউল + ইনস্টলার)
 - দোকানের নাম, লোগো, ছোট লোগো, favicon, ফুটারের লেখা — সব Settings → General থেকে; কোডে কোনো দোকানের নাম নেই।
 - ওয়েবসাইটের রং Settings → Theme colors থেকে।

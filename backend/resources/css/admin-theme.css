@@ -721,3 +721,7 @@
 .nr-ol-stat .tx { min-width: 0; }
 .nr-ol-stat .tx strong.long { font-size: 1.45rem; }
 @media (max-width: 1500px) { .nr-gl .nr-ol-stat .tx strong.long { font-size: 1.05rem; } }
+
+/* হিসাবের রিপোর্ট (ফেজ ১০) */
+.nr-field { display: flex; flex-direction: column; gap: .25rem; }
+input.nr-select { background-image: none; padding-right: .9rem; }

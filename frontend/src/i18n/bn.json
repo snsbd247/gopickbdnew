@@ -158,6 +158,8 @@
     "coming_soon": "শীঘ্রই আসছে",
     "summary": "অর্ডার সারাংশ",
     "delivery": "ডেলিভারি চার্জ",
+    "vat": "ভ্যাট",
+    "vat_included": "ভ্যাট সহ",
     "discount": "ছাড়",
     "total": "মোট",
     "choose_area": "এলাকা বাছাই করুন",

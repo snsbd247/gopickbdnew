@@ -78,7 +78,10 @@ class PurchaseResource extends Resource
             ]),
             Forms\Components\Section::make()->columns(3)->columnSpanFull()->schema([
                 Forms\Components\TextInput::make('other_cost')->label('Other cost (transport, labour)')->numeric()->minValue(0)->default(0)->prefix('৳'),
-                Forms\Components\TextInput::make('paid')->label('Paid to supplier')->numeric()->minValue(0)->default(0)->prefix('৳'),
+                Forms\Components\TextInput::make('paid')->label('Paid to supplier now')->numeric()->minValue(0)->default(0)->prefix('৳')
+                    ->visibleOn('create')->helperText('Later payments: ⋮ → Add payment (recorded in the books).'),
+                Forms\Components\Select::make('paid_from')->label('Paid from')->options(fn () => \App\Models\Account::cashBankOptions())
+                    ->visibleOn('create')->dehydrated(false)->default(fn () => array_key_first(\App\Models\Account::cashBankOptions())),
                 Forms\Components\Placeholder::make('total_preview')->label('Total')
                     ->content(fn (Get $get) => '৳'.number_format(collect($get('items') ?? [])->sum(fn ($i) => (float) ($i['qty'] ?? 0) * (float) ($i['unit_cost'] ?? 0)) + (float) $get('other_cost'))),
                 Forms\Components\Textarea::make('note')->rows(2)->columnSpanFull(),
@@ -129,11 +132,21 @@ class PurchaseResource extends Resource
                         }),
                     Tables\Actions\Action::make('pay')->label('Add payment')->icon('heroicon-o-banknotes')
                         ->visible(fn (Purchase $record) => $record->status !== Purchase::CANCELLED && $record->due() > 0)
-                        ->form(fn (Purchase $record) => [Forms\Components\TextInput::make('amount')->label('Amount paid now')->numeric()->required()
-                            ->minValue(1)->maxValue($record->due())->default($record->due())->prefix('৳')])
+                        ->form(fn (Purchase $record) => [
+                            Forms\Components\TextInput::make('amount')->label('Amount paid now')->numeric()->required()
+                                ->minValue(1)->maxValue($record->due())->default($record->due())->prefix('৳'),
+                            Forms\Components\Select::make('account_id')->label('Paid from')->options(fn () => \App\Models\Account::cashBankOptions())
+                                ->default(fn () => array_key_first(\App\Models\Account::cashBankOptions()))->required(),
+                            Forms\Components\DatePicker::make('paid_on')->label('Date')->default(now())->required()->native(false),
+                            Forms\Components\TextInput::make('reference')->label('Reference / TrxID')->maxLength(100),
+                        ])
                         ->action(function (Purchase $record, array $data) {
-                            $record->update(['paid' => (float) $record->paid + (float) $data['amount']]);
-                            Notification::make()->title('Payment added')->success()->send();
+                            try {
+                                app(PurchaseService::class)->pay($record, (float) $data['amount'], (int) $data['account_id'], $data['reference'] ?? null, auth()->user(), $data['paid_on'] ?? null);
+                                Notification::make()->title('Payment added')->success()->send();
+                            } catch (Throwable $e) {
+                                Notification::make()->title($e->getMessage())->danger()->send();
+                            }
                         }),
                     Tables\Actions\Action::make('cancel')->label('Cancel purchase')->icon('heroicon-o-x-mark')
                         ->visible(fn (Purchase $record) => in_array($record->status, [Purchase::DRAFT, Purchase::ORDERED], true))

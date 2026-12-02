@@ -152,6 +152,8 @@ export interface Quote {
   subtotal: number
   delivery_charge: number
   discount: number
+  vat?: number
+  vat_inclusive?: boolean
   total: number
   coupon: { code: string } | null
   coupon_message: string | null
@@ -173,6 +175,7 @@ export interface OrderSummary {
   subtotal: number
   delivery_charge: number
   discount: number
+  vat?: number
   total: number
   items: { product_id: number | null; name: string; variant: string | null; qty: number; unit_price: number; line_total: number }[]
   created_at: string
@@ -223,6 +226,8 @@ export interface LandingQuote {
   qty: number
   subtotal: number
   delivery_charge: number
+  vat?: number
+  vat_inclusive?: boolean
   total: number
   free_delivery: boolean
   errors: Record<string, string>

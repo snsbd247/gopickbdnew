@@ -469,6 +469,7 @@ pending → confirmed → processing → shipped → delivered
 
 | তারিখ | ভার্শন | পরিবর্তন |
 |---|---|---|
+| 2026-12-03 | v5.2 | ফেজ ১০ (Accounting) সম্পন্ন, সফটওয়্যার v1.2.0। লাইভে ডেপ্লয় ফেজ ১২-এর পরে (মালিকের নির্দেশ)। |
 | 2026-12-03 | v5.1 | ফেজ ৯ সম্পন্ন (White-label, Modules, Platform owner, `app:install`/`app:update`, সফটওয়্যার v1.1.0)। |
 | 2026-12-02 | v5.0 | দ্বিতীয় পর্ব: ফেজ ৯–১৫ (White-label/মডিউল/ইনস্টলার, Accounting, Inventory, Returns & Damage, Wallet, HRM, Multi-vendor + Commission)। মালিকের সিদ্ধান্ত ৯–১৪ (§১৬)। |
 | 2026-12-02 | v4.7 | অ্যাডমিন থেকে ওয়েবসাইটের রং বদল (Settings → Theme colors); উড়ে-কার্টে অ্যানিমেশন, গ্লাস বাটন, টপ বারে ভাষা টগল। (ফেজ ৮-এর বাড়তি কাজ) |

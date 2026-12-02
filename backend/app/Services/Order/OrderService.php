@@ -88,6 +88,7 @@ class OrderService
                 'subtotal' => $quote['subtotal'],
                 'delivery_charge' => $quote['delivery_charge'],
                 'discount' => $quote['discount'],
+                'vat_amount' => $quote['vat'] ?? 0,
                 'total' => $quote['total'],
                 'advance_paid' => 0,
                 'cod_amount' => $quote['total'],
@@ -122,6 +123,8 @@ class OrderService
                     'variant_label' => $line['variant_label'],
                     'sku' => $line['sku'],
                     'unit_price' => $line['unit_price'],
+                    // কেনা দামের স্ন্যাপশট (COGS, ফেজ ১০)
+                    'unit_cost' => \App\Services\Accounting\CostResolver::unitCost($line['product_id'], $line['variant_id']),
                     'qty' => $line['qty'],
                     'line_total' => $line['line_total'],
                 ]);

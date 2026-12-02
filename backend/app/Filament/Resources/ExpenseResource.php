@@ -31,6 +31,9 @@ class ExpenseResource extends Resource
                 ->createOptionForm([Forms\Components\TextInput::make('name')->required()->maxLength(100)->unique('expense_categories', 'name')]),
             Forms\Components\TextInput::make('amount')->required()->numeric()->minValue(1)->prefix('৳'),
             Forms\Components\Select::make('method')->options(Expense::METHODS)->default('cash')->required(),
+            Forms\Components\Select::make('account_id')->label('Paid from (account)')->options(fn () => \App\Models\Account::cashBankOptions())
+                ->placeholder('Same as method')->helperText('Used in the books (Accounting). Leave empty to use the method.')
+                ->visible(fn () => \App\Support\Modules::enabled('accounting')),
             Forms\Components\TextInput::make('reference')->label('Reference / TrxID')->maxLength(100),
             Forms\Components\Textarea::make('note')->rows(2)->columnSpanFull(),
         ]);

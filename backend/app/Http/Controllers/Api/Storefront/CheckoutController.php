@@ -106,6 +106,7 @@ class CheckoutController extends Controller
             'subtotal' => (float) $order->subtotal,
             'delivery_charge' => (float) $order->delivery_charge,
             'discount' => (float) $order->discount,
+            'vat' => (float) $order->vat_amount,
             'total' => (float) $order->total,
             'items' => $order->items->map(fn ($i) => [
                 'product_id' => $i->product_id,
@@ -136,6 +137,8 @@ class CheckoutController extends Controller
             'subtotal' => $q['subtotal'],
             'delivery_charge' => $q['delivery_charge'],
             'discount' => $q['discount'],
+            'vat' => $q['vat'],
+            'vat_inclusive' => $q['vat_inclusive'],
             'total' => $q['total'],
             'coupon' => $q['coupon'] ? ['code' => $q['coupon']->code] : null,
             'coupon_message' => $q['coupon_message'],

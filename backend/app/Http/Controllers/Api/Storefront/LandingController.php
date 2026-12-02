@@ -65,6 +65,8 @@ class LandingController extends Controller
             'qty' => $p['items'][0]['qty'],
             'subtotal' => $q['subtotal'],
             'delivery_charge' => $q['delivery_charge'],
+            'vat' => $q['vat'],
+            'vat_inclusive' => $q['vat_inclusive'],
             'total' => $q['total'],
             'free_delivery' => $p['free_delivery'],
             'errors' => (object) $q['errors'],

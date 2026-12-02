@@ -331,6 +331,7 @@
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-03 | ফেজ ১০: অ্যাডমিনে "Accounting" মেনু — Vouchers, Chart of accounts (সাধারণ তালিকা ডিজাইন), Reports (ট্যাব: P&L, Balance sheet, Trial balance, Ledger, Cash/bank book, Receivable & payable; প্রিন্ট), Opening balances, Accounting settings (লক, অর্থবছর, COD কোথায়, VAT, বছর ক্লোজিং)। পারচেজের "Add payment"-এ "Paid from" আর তারিখ; খরচে "Paid from (account)"। checkout/ল্যান্ডিং/ইনভয়েসে VAT লাইন (চালু থাকলে)। |
 | 2026-12-03 | ফেজ ৯ White-label: হেডার/ফুটার/ল্যান্ডিং/ইনভয়েস/অ্যাডমিনের লোগো `BrandLogo` আর `Brand` থেকে — লোগো না থাকলে দোকানের নাম লেখা হিসেবে। সার্চের placeholder সাধারণ ("Search products...")। Settings → General-এ "Logo & icon" আর "Footer text"; নতুন Settings → Modules (শুধু Platform owner)। |
 | 2026-12-02 | Add to Cart: ছবি উড়ে কার্টে (লেখা নয়)। সব বাটনে গ্লাস অ্যানিমেশন (`.btn-pill`, `.btn-pill-outline`, `.btn-glass`)। ভাষা টগল টপ বারে। ওয়েবসাইটের রং অ্যাডমিন → Settings → Theme colors থেকে (CSS variable; নতুন শেড টোকেন `pink-100`, `brand-border`, `brand-border-strong`, `brand-soft`, `on-dark`, `on-dark-2`, `ink-body` — স্টোরফ্রন্টে ব্র্যান্ড রঙের hex হার্ডকোড করা যাবে না, টোকেন ব্যবহার করতে হবে)। |
 | 2026-12-02 | Visitors: IP লগ টেবিল + শীর্ষ IP + ভিজিটের পথ (মোডাল)। নতুন অর্ডারের পপ-আপ (সব অ্যাডমিন পেজে, "View order")। ক্যাটাগরি পেজ: লাইনে ৪টা প্রোডাক্ট, সাইডবারে ক্যাটাগরি টিক-মার্ক (একাধিক)। অ্যাডমিন সাইডবার অ্যাকর্ডিয়ন (একটা খুললে বাকিগুলো বন্ধ, চলতি পেজের গ্রুপ খোলা)। |
