@@ -31,6 +31,7 @@ class SettingsHub extends Page
             ['Delivery charges', 'Inside / outside Dhaka charges and free delivery limit', 'heroicon-o-truck', DeliveryZoneResource::getUrl(), true],
             ['Homepage', 'Popular categories, products and category sections on the homepage', 'heroicon-o-home-modern', HomepageSettings::getUrl(), true],
             ['Theme colors', 'Website colours: buttons, top bar, footer, badges', 'heroicon-o-swatch', ThemeSettings::getUrl(), true],
+            ['Modules', 'Turn modules on or off for this shop (platform owner only)', 'heroicon-o-puzzle-piece', ModuleSettings::getUrl(), (bool) auth()->user()?->isPlatformOwner()],
             ['Pages', 'About, policies, terms, FAQ', 'heroicon-o-document-text', PageResource::getUrl(), true],
             ['Blocklist', 'Blocked phone numbers and IPs', 'heroicon-o-no-symbol', BlockedEntryResource::getUrl(), true],
         ], fn ($c) => $c[4]));

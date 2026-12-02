@@ -4,7 +4,7 @@ use Illuminate\Support\Facades\Schedule;
 
 /*
 | শেয়ার্ড হোস্টিং (cPanel) — একটাই cron প্রতি মিনিটে:
-|   * * * * * cd /home/nokshirong/nokshirong && php artisan schedule:run >> /dev/null 2>&1
+|   * * * * * cd /home/USER/APP_FOLDER && php artisan schedule:run >> /dev/null 2>&1
 | Redis/সুপারভাইজার নেই, তাই কিউ এখানেই প্রতি মিনিটে খালি করা হয়।
 */
 

@@ -3,7 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\ExpenseResource\Pages;
-use App\Filament\Support\CatalogAccess;
+use App\Filament\Support\ModuleAccess;
 use App\Models\Expense;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -15,7 +15,9 @@ use App\Filament\Support\Ui;
 /** খরচের হিসাব (Facebook Ads, প্যাকেজিং, বেতন, ভাড়া…) — রিপোর্টে লাভ হিসাবে আসে */
 class ExpenseResource extends Resource
 {
-    use CatalogAccess;
+    use ModuleAccess;
+
+    public const MODULE = 'expenses';
 
     protected static ?string $model = Expense::class;
     protected static ?string $navigationIcon = 'heroicon-o-receipt-percent';

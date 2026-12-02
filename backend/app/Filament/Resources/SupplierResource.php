@@ -3,7 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\SupplierResource\Pages;
-use App\Filament\Support\CatalogAccess;
+use App\Filament\Support\ModuleAccess;
 use App\Models\Supplier;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -15,7 +15,9 @@ use App\Filament\Support\Ui;
 /** সাপ্লায়ার (Purchase & Suppliers মেনুর ভেতরে) */
 class SupplierResource extends Resource
 {
-    use CatalogAccess;
+    use ModuleAccess;
+
+    public const MODULE = 'purchases';
 
     protected static ?string $model = Supplier::class;
     protected static ?string $navigationIcon = 'heroicon-o-building-office-2';

@@ -26,11 +26,11 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
-            ->brandName('NokshiRong')
+            ->brandName(fn () => \App\Support\Brand::name())
             // মালিকের স্যাম্পল (design/Dashboard.png): মেরুন সাইডবারে সাদা লোগো
             ->brandLogo(fn () => view('filament.brand'))
             ->brandLogoHeight('3.6rem')
-            ->favicon(asset('favicon.png'))
+            ->favicon(fn () => \App\Support\Brand::favicon())
             ->font('Inter')
             ->darkMode(false)
             ->maxContentWidth(\Filament\Support\Enums\MaxWidth::Full)

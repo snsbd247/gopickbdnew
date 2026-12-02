@@ -39,7 +39,7 @@
     <section class="sheet">
         <div class="top">
             <div>
-                <img src="{{ asset('images/logo-wordmark.png') }}" alt="{{ $site['name'] }}">
+                @if (! empty($site['logo']))<img src="{{ $site['logo'] }}" alt="{{ $site['name'] }}">@else<div style="font-size: 24px; font-weight: 800">{{ $site['name'] }}</div>@endif
                 <div class="muted">{{ $site['address'] }}</div>
                 <div class="muted">{{ $site['phone'] }} @if($site['email']) · {{ $site['email'] }} @endif</div>
             </div>

@@ -40,7 +40,7 @@ class AppServiceProvider extends ServiceProvider
 
         // অ্যাডমিন থিম (UI.md §৩.ক) — `php artisan filament:assets` দিয়ে public/css-এ যায়
         \Filament\Support\Facades\FilamentAsset::register([
-            \Filament\Support\Assets\Css::make('nokshirong-admin', resource_path('css/admin-theme.css')),
+            \Filament\Support\Assets\Css::make('shop-admin', resource_path('css/admin-theme.css')),
         ]);
 
         // অ্যাডমিনে আপলোড করা JPG/PNG → WebP (১৬০০px পর্যন্ত); অন্য ফাইল আগের মতো

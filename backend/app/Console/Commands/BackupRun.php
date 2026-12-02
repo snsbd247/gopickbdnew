@@ -49,8 +49,8 @@ class BackupRun extends Command
         $to = config('backup.mail_to');
         if ($to && ! $this->option('no-mail')) {
             if (filesize($db) <= self::MAIL_LIMIT) {
-                Mail::raw('NokshiRong database backup '.$stamp, fn ($m) => $m->to($to)
-                    ->subject('NokshiRong backup '.$stamp)->attach($db));
+                Mail::raw(\App\Support\Brand::name().' database backup '.$stamp, fn ($m) => $m->to($to)
+                    ->subject(\App\Support\Brand::name().' backup '.$stamp)->attach($db));
                 $this->info('Mailed to backup address.');
             } else {
                 $this->warn('Backup too large to email — download it from cPanel.');

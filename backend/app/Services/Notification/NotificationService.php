@@ -120,7 +120,7 @@ class NotificationService
             'track_url' => url('/track/'.$order->order_no.'?t='.$order->publicToken()),
             'courier' => $shipment?->courierLabel() ?? '',
             'tracking_code' => $shipment?->tracking_code ?? '',
-            'site' => (string) $this->settings->get('general.site_name', 'NokshiRong'),
+            'site' => \App\Support\Brand::name(),
         ];
     }
 }

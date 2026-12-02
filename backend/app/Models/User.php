@@ -44,6 +44,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasName
             'phone_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'is_platform_owner' => 'boolean',
         ];
     }
 
@@ -97,6 +98,12 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasName
     public function canManageCatalog(): bool
     {
         return $this->hasAnyRole([self::ROLE_SUPER_ADMIN, self::ROLE_MANAGER]);
+    }
+
+    /** সফটওয়্যারের মালিক (ক্লায়েন্টের Super Admin-এর উপরে) — মডিউল চালু/বন্ধ করে। fillable নয়। */
+    public function isPlatformOwner(): bool
+    {
+        return (bool) $this->is_platform_owner;
     }
 
     public function isSuperAdmin(): bool

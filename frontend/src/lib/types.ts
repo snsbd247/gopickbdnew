@@ -84,14 +84,24 @@ export interface SiteSettings {
   youtube_url: string | null
   tiktok_url: string | null
   default_locale: string | null
+  about_en: string | null
+  about_bn: string | null
   pixel_id: string | null
   gtm_id: string | null
   ga4_id: string | null
   purchase_on: 'placed' | 'confirmed' | null
 }
 
+export interface Brand {
+  name: string
+  logo: string | null
+  logo_round: string | null
+  favicon: string
+}
+
 export interface Bootstrap {
   settings: SiteSettings
+  brand: Brand
   categories: Category[]
   locale: Lang
 }

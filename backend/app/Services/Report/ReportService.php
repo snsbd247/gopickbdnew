@@ -260,7 +260,7 @@ class ReportService
     /** সব রিপোর্ট এক CSV-তে (সেকশন অনুযায়ী) */
     public function toCsv($out): void
     {
-        fputcsv($out, ['NokshiRong report', $this->from->toDateString().' to '.$this->to->toDateString()]);
+        fputcsv($out, [\App\Support\Brand::name().' report', $this->from->toDateString().' to '.$this->to->toDateString()]);
         $sections = [
             'Summary' => collect([$this->summary()]),
             'Profit & expenses' => collect([$this->profit()]),

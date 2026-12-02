@@ -79,14 +79,24 @@ cd ~/nokshirong/backend
 PHP=/opt/cpanel/ea-php82/root/usr/bin/php
 
 $PHP artisan key:generate --force        # শুধু প্রথমবার! পরে বদলালে encrypted সেটিংস হারাবে
-$PHP artisan migrate --force
-$PHP artisan db:seed --force             # রোল, Super Admin, সেটিংস, ডেলিভারি জোন (বন্ধ), মেসেজ টেমপ্লেট
-$PHP artisan storage:link
+$PHP artisan app:install                 # ইনস্টলার: সার্ভার যাচাই → DB → দোকানের তথ্য → অ্যাডমিন → Platform owner → মডিউল → ডেমো (ঐচ্ছিক)
 $PHP artisan optimize
 $PHP artisan filament:optimize
 chmod -R 775 storage bootstrap/cache
 ```
-সিড হয়ে গেলে `.env` থেকে `ADMIN_PASSWORD`-এর মান মুছে দিন।
+ইনস্টলার নিজেই `storage:link` করে। প্রশ্নগুলো option দিয়েও দেয়া যায় (`php artisan help app:install`)।
+
+**NokshiRong-এর ইনস্টলে** (প্রথম ক্লায়েন্ট) ইনস্টলারের পরে প্রোফাইল চালান:
+```bash
+$PHP artisan db:seed --class="Database\Seeders\Clients\NokshiRongProfile" --force
+```
+
+### নতুন ক্লায়েন্ট (White-label, ফেজ ৯)
+1. ক্লায়েন্টের জন্য আলাদা cPanel অ্যাকাউন্ট/সাবডোমেইন, আলাদা ডাটাবেস (মালিকের নিজের সার্ভারে — কোড ক্লায়েন্টকে দেয়া হয় না)।
+2. একই release zip আপলোড, `.env` (APP_NAME, APP_URL, DB_*), তারপর `key:generate` আর `app:install`।
+3. লগইন করে Settings → General-এ লোগো/favicon, Theme colors-এ রং, Delivery charges।
+4. মডিউল: শুধু Platform owner (আপনি) → Settings → Modules।
+5. Platform owner পরে বদলাতে: `php artisan app:platform-owner email@example.com [--create] [--revoke]`।
 
 > `storage:link` কাজ না করলে: `ln -s ~/nokshirong/backend/storage/app/public ~/nokshirong/backend/public/storage`
 
@@ -166,13 +176,13 @@ cd ~/nokshirong/backend
 $PHP artisan down --retry=60                 # মেইনটেন্যান্স মোড
 ```
 1. নতুন zip আপলোড করে extract — **`.env` আর `storage/` ওভাররাইট করবেন না**।
-2. তারপর:
+2. তারপর (আগে ব্যাকআপ — §১২):
 ```bash
-$PHP artisan migrate --force
-$PHP artisan optimize:clear && $PHP artisan optimize && $PHP artisan filament:optimize
-$PHP artisan up
+$PHP artisan backup:run --no-mail
+$PHP artisan app:update          # মাইগ্রেশন + asset + ক্যাশ; শেষে নিজেই সাইট চালু করে
 $PHP artisan app:live-check
 ```
+প্রতিটা ক্লায়েন্ট-ইনস্টলে একই কাজ। কোন ভার্শনে কী বদলেছে: রিপোর রুটে `CHANGELOG.md`।
 
 ### রোলব্যাক
 আপডেটের আগে `nokshirong/backend`-এর কপি রাখুন (যেমন `backend.prev`)। সমস্যা হলে ফোল্ডার আগেরটায় ফিরিয়ে দিন। মাইগ্রেশন বদলে থাকলে §১২ দিয়ে আপডেটের আগের ব্যাকআপ restore করুন।

@@ -30,6 +30,12 @@ class SpaController extends Controller
         if ($theme !== '') {
             $html = str_replace('</head>', $theme.'</head>', $html);
         }
+        // White-label: লোগো/নাম পেজের সাথেই — API আসার আগেই হেডারে লোগো দেখা যায়
+        $brand = rescue(fn () => \App\Support\Brand::forApi(), null, report: false);
+        if ($brand) {
+            $json = json_encode($brand, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP);
+            $html = str_replace('</head>', '<script>window.__BRAND__='.$json.'</script></head>', $html);
+        }
 
         return response($html, 200, [
             'Content-Type' => 'text/html; charset=UTF-8',

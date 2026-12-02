@@ -3,7 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\ExpenseCategoryResource\Pages;
-use App\Filament\Support\CatalogAccess;
+use App\Filament\Support\ModuleAccess;
 use App\Models\ExpenseCategory;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -13,7 +13,9 @@ use Filament\Tables\Table;
 
 class ExpenseCategoryResource extends Resource
 {
-    use CatalogAccess;
+    use ModuleAccess;
+
+    public const MODULE = 'expenses';
 
     protected static ?string $model = ExpenseCategory::class;
     protected static ?string $navigationIcon = 'heroicon-o-tag';

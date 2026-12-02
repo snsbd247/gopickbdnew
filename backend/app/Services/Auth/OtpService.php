@@ -37,7 +37,7 @@ class OtpService
             'created_at' => now(),
         ]);
 
-        $this->sms->send($phone, __('account.otp_sms', ['code' => $code, 'minutes' => self::TTL_MINUTES]));
+        $this->sms->send($phone, __('account.otp_sms', ['site' => \App\Support\Brand::name(), 'code' => $code, 'minutes' => self::TTL_MINUTES]));
 
         return $code;
     }

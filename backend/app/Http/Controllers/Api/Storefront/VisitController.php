@@ -12,6 +12,10 @@ class VisitController extends Controller
 {
     public function __invoke(Request $request, VisitorTracker $tracker): JsonResponse
     {
+        // মডিউল বন্ধ থাকলে কিছু রেকর্ড হয় না (ব্রাউজারে error-ও যায় না)
+        if (! \App\Support\Modules::enabled('visitors')) {
+            return response()->json(['ok' => true]);
+        }
         $data = $request->validate([
             'vid' => ['required', 'string', 'regex:/^[A-Za-z0-9\-]{8,64}$/'],
             'sid' => ['required', 'string', 'regex:/^[A-Za-z0-9\-]{8,64}$/'],

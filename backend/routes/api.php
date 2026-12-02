@@ -32,11 +32,11 @@ Route::middleware([SetLocale::class, 'throttle:api'])->group(function () {
     Route::post('orders/{orderNo}/pay', [\App\Http\Controllers\PaymentController::class, 'retry'])->middleware('throttle:checkout');
 
     // ল্যান্ডিং পেজ (ফেজ ৩) — স্টোরের প্রোডাক্ট API থেকে আলাদা
-    Route::get('landing/{slug}', [LandingController::class, 'show']);
+    Route::get('landing/{slug}', [LandingController::class, 'show'])->middleware('module:landing_pages');
     Route::post('visit', \App\Http\Controllers\Api\Storefront\VisitController::class)->middleware('throttle:pageviews');
-    Route::post('landing/{slug}/visit', [LandingController::class, 'visit'])->middleware('throttle:visit');
-    Route::post('landing/{slug}/quote', [LandingController::class, 'quote'])->middleware('throttle:quote');
-    Route::post('landing/{slug}/order', [LandingController::class, 'order'])->middleware('throttle:checkout');
+    Route::post('landing/{slug}/visit', [LandingController::class, 'visit'])->middleware(['module:landing_pages', 'throttle:visit']);
+    Route::post('landing/{slug}/quote', [LandingController::class, 'quote'])->middleware(['module:landing_pages', 'throttle:quote']);
+    Route::post('landing/{slug}/order', [LandingController::class, 'order'])->middleware(['module:landing_pages', 'throttle:checkout']);
     Route::post('incomplete-order', [LandingController::class, 'incomplete'])->middleware('throttle:incomplete');
 
     // অর্ডার ট্র্যাকিং (ফেজ ৪)

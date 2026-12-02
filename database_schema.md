@@ -1,6 +1,6 @@
 # database_schema.md — ডাটাবেজ স্কিমা
 
-> **শেষ আপডেট:** 2026-12-02 · **স্ট্যাটাস:** সব মাইগ্রেশন লেখা হয়েছে (ফেজ ১–৮ + v3)
+> **শেষ আপডেট:** 2026-12-03 · **স্ট্যাটাস:** সব মাইগ্রেশন লেখা হয়েছে (ফেজ ১–৮ + v3)
 > **নিয়ম:**
 > - কোনো মাইগ্রেশন যোগ বা পরিবর্তন করলে এই ফাইল আপডেট করতে হবে।
 > - নিচের "পরিবর্তনের লগ"-এ এন্ট্রি দিতে হবে।
@@ -23,6 +23,7 @@
 | email_verified_at, phone_verified_at | TIMESTAMP NULL | |
 | type | ENUM('admin','customer') | স্টাফরাও `admin` টাইপ, রোল spatie দিয়ে |
 | is_active | BOOLEAN default 1 | |
+| is_platform_owner | BOOLEAN default 0 | সফটওয়্যারের মালিক (ফেজ ৯) — মডিউল চালু/বন্ধ করে, Staff তালিকায় লুকানো। শুধু `app:platform-owner` দিয়ে, fillable নয় |
 | remember_token | | |
 
 **roles, permissions, model_has_roles …:** spatie/laravel-permission-এর ডিফল্ট টেবিল।
@@ -294,6 +295,7 @@ orders 1─* notification_logs   orders 1─* order_calls          products 1─
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-03 | `add_platform_owner_to_users`: users.is_platform_owner (ফেজ ৯)। নতুন সেটিং key (টেবিল বদলায়নি): `brand.logo`, `brand.logo_round`, `brand.favicon`, `general.about_en/bn`, `platform.modules`, `platform.installed_at`, `platform.installed_version`, `theme.colors`। |
 | 2026-12-02 | `add_ip_to_page_views`: page_views.ip (45, index), referrer (255), browser (40), os (40) — সব NULL। Visitors লগের জন্য (মালিকের নির্দেশ); IP আগের মতোই ১৮০ দিন পর মুছে যায়। |
 | 2026-12-02 | `add_address_parts_to_orders`: orders.district (80), upazila (80), area (120) — সব NULL, Order Details-এ দেখানোর জন্য। |
 | 2026-12-02 | `create_demo_records_table`: demo_records (record_type, record_id; unique) — ডেমো ডাটার তালিকা। `create_notifications_table` (Filament database notifications)। `create_purchase_expense_visitor_tables`: orders.source-এ `admin`; suppliers (name, contact_person, phone, email, address, notes, is_active); purchases (purchase_no unique, supplier_id → restrict, purchase_date, status draft/ordered/received/cancelled, subtotal, other_cost, total, paid, note, received_at, received_by, created_by); purchase_items (purchase_id cascade, product_id, product_variant_id, description, qty, unit_cost, line_total); expense_categories (name unique, is_active; ৮টা ডিফল্ট); expenses (expense_category_id → restrict, expense_date, amount, method cash/bkash/bank/card/other, reference, note, created_by); page_views (visitor_id ও session_id = HMAC হ্যাশ, path, page_type, referrer_host, source, utm_campaign, device, locale, created_at — পরে যোগ: ip, referrer, browser, os; ১৮০ দিন পর মোছে)। |

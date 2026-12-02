@@ -27,7 +27,7 @@
     $next = $this->nextStatus();
     $customerOrders = $o->customer?->total_orders ?? Order::where('phone', $o->phone)->count();
     $returning = $customerOrders > 1;
-    $wa = 'https://wa.me/88'.ltrim($o->phone, '+').'?text='.rawurlencode('প্রিয় '.$o->name.', আপনার অর্ডার '.$o->order_no.' সম্পর্কে নকশীরঙ থেকে বলছি।');
+    $wa = 'https://wa.me/88'.ltrim($o->phone, '+').'?text='.rawurlencode('প্রিয় '.$o->name.', আপনার অর্ডার '.$o->order_no.' সম্পর্কে '.\App\Support\Brand::name().' থেকে বলছি।');
     $courierName = $ship ? ($ship->courier === 'manual' ? preg_replace('/\s*\(demo\)/i', '', $ship->courier_name ?: 'Courier') : ucfirst($ship->courier)) : null;
     $payLabel = $o->payment_method === 'bkash' ? 'bKash' : 'Cash on Delivery (COD)';
     $payStatus = ['unpaid' => 'Unpaid', 'partial' => 'Partially paid', 'paid' => 'Paid', 'refunded' => 'Refunded'][$o->payment_status] ?? ucfirst($o->payment_status);

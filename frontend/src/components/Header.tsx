@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import BrandLogo from './BrandLogo'
 import { useCart } from '../context/CartContext'
 import { useLang, useLp } from '../hooks/useLang'
 import { useSite } from '../hooks/useSite'
@@ -87,8 +88,8 @@ export default function Header() {
           <IconMenu size={24} />
         </button>
 
-        <Link to={lp('/')} aria-label="NokshiRong" className="flex shrink-0">
-          <img src="/images/logo-wordmark.png" alt="NokshiRong — নকশীরঙ" className="h-12 w-auto sm:h-[64px]" width={105} height={64} />
+        <Link to={lp('/')} aria-label={data?.brand?.name ?? t('header.home')} className="flex shrink-0 items-center no-underline">
+          <BrandLogo imgClassName="h-12 w-auto sm:h-[64px]" />
         </Link>
 
         <SearchBox className="hidden max-w-[470px] flex-1 md:flex" />
@@ -166,7 +167,7 @@ export default function Header() {
           <button type="button" aria-label="Close menu" className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} tabIndex={-1} />
           <div className="absolute top-0 left-0 flex h-full w-[82%] max-w-xs flex-col overflow-y-auto bg-white">
             <div className="flex items-center justify-between border-b border-line px-4 py-3">
-              <img src="/images/logo-wordmark.png" alt="NokshiRong" className="h-10 w-auto" />
+              <BrandLogo imgClassName="h-10 w-auto" className="text-xl sm:text-xl" />
               <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="flex h-11 w-11 items-center justify-center">
                 <IconClose size={22} />
               </button>

@@ -3,7 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\LandingPageResource\Pages;
-use App\Filament\Support\CatalogAccess;
+use App\Filament\Support\ModuleAccess;
 use App\Models\LandingPage;
 use App\Models\Order;
 use App\Models\Product;
@@ -27,7 +27,9 @@ use Illuminate\Support\Str;
  */
 class LandingPageResource extends Resource
 {
-    use CatalogAccess;
+    use ModuleAccess;
+
+    public const MODULE = 'landing_pages';
 
     protected static ?string $model = LandingPage::class;
     protected static ?string $navigationIcon = 'heroicon-o-rocket-launch';
@@ -45,7 +47,7 @@ class LandingPageResource extends Resource
                             ->live(onBlur: true)
                             ->afterStateUpdated(fn (?string $state, Set $set, string $operation) => $operation === 'create' ? $set('slug', Str::slug((string) $state)) : null),
                         Forms\Components\TextInput::make('slug')->required()->alphaDash()->unique(ignoreRecord: true)
-                            ->prefix('/lp/')->helperText('অ্যাডের লিংক: nokshirong.com/lp/{slug}'),
+                            ->prefix('/lp/')->helperText(fn () => 'অ্যাডের লিংক: '.url('/lp').'/{slug}'),
                         Forms\Components\Select::make('product_id')->label('Product')->required()
                             ->relationship('product', 'slug', fn (EloquentBuilder $query) => $query->where('status', Product::STATUS_ACTIVE))
                             ->getOptionLabelFromRecordUsing(fn (Product $record) => $record->name.' — ৳'.number_format($record->effectivePrice()))

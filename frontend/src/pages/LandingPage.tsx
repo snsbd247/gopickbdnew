@@ -14,6 +14,7 @@ import { initAnalytics, pageView, viewItem } from '../lib/analytics'
 import { trackVisit } from '../lib/visit'
 import type { LandingData } from '../lib/types'
 import { themeStyle } from '../components/landing/theme'
+import BrandLogo from '../components/BrandLogo'
 
 /** ল্যান্ডিং পেজের নিজস্ব layout: স্টোরের হেডার/মেনু/কার্ট নেই */
 export function LandingShell({ page, children }: { page?: LandingData; children: React.ReactNode }) {
@@ -27,7 +28,7 @@ export function LandingShell({ page, children }: { page?: LandingData; children:
       <div className="mx-auto flex min-h-screen max-w-[560px] flex-col bg-white shadow-[0_0_40px_color-mix(in_srgb,var(--color-brand)_8%,transparent)]">
         {page && <CountdownBar endsAt={page.countdown_ends_at} lang={page.locale} />}
         <header className="flex justify-center border-b border-line px-4 py-2.5">
-          <img src="/images/logo-wordmark.png" alt="NokshiRong — নকশীরঙ" className="h-14 w-auto" />
+          <BrandLogo imgClassName="h-14 w-auto" />
         </header>
         <main className="flex-1">{children}</main>
         <footer className="mt-4 flex items-center justify-between gap-3 bg-brand-dark px-4 py-4 text-sm text-on-dark">

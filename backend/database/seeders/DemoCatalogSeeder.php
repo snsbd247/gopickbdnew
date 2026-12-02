@@ -101,7 +101,7 @@ class DemoCatalogSeeder extends Seeder
         Banner::create([
             'position' => Banner::POSITION_HERO, 'sort' => 0, 'is_active' => true,
             'kicker' => ['en' => 'Beautify your home', 'bn' => 'ঘরের সৌন্দর্য বাড়ুক'],
-            'title' => ['en' => "NokshiRong\nBed Sheets", 'bn' => "নকশীরঙের\nবিছানার চাদর"],
+            'title' => ['en' => "Premium\nBed Sheets", 'bn' => "প্রিমিয়াম\nবিছানার চাদর"],
             'subtitle' => ['en' => "Modern design, premium fabric\nand the comfort of a good sleep", 'bn' => "আধুনিক ডিজাইন, প্রিমিয়াম কাপড়\nআর আরামদায়ক ঘুমের নিশ্চয়তা"],
             'button_text' => ['en' => 'Shop Now', 'bn' => 'এখনই কিনুন'],
             'link' => '/category/bed-sheets',

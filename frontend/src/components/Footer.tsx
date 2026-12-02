@@ -4,6 +4,7 @@ import { useLang, useLp } from '../hooks/useLang'
 import { useSite } from '../hooks/useSite'
 import { waLink } from '../lib/format'
 import { IconMail, IconPhone, IconPin, IconWhatsApp } from './Icons'
+import BrandLogo from './BrandLogo'
 
 const YEAR = new Date().getFullYear()
 
@@ -28,8 +29,8 @@ export default function Footer() {
     <footer className="bg-brand-dark text-[15px] text-on-dark">
       <div className="container-x grid grid-cols-1 gap-8 py-10 sm:grid-cols-2 lg:grid-cols-5">
         <div className="flex flex-col gap-3">
-          <img src="/images/logo-round.png" alt="NokshiRong — নকশীরঙ" className="h-28 w-28 rounded-full" width={112} height={112} loading="lazy" />
-          <p className="leading-relaxed">{t('footer.about')}</p>
+          <BrandLogo variant="round" light imgClassName="h-28 w-28 rounded-full object-cover" />
+          <p className="leading-relaxed">{(lang === 'bn' ? s?.about_bn : s?.about_en) || t('footer.about')}</p>
           {socials.length > 0 && (
             <div className="flex gap-2.5">
               {socials.map((x) => (
@@ -104,7 +105,7 @@ export default function Footer() {
         </div>
       </div>
       <div className="border-t border-white/10 py-4 text-center text-sm text-on-dark-2">
-        © {YEAR} NokshiRong. {t('footer.rights')}
+        © {YEAR} {data?.brand?.name ?? s?.site_name}. {t('footer.rights')}
       </div>
     </footer>
   )

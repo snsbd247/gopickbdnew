@@ -9,9 +9,9 @@
 
 | বিষয় | অবস্থা |
 |---|---|
-| বর্তমান ফেজ | **ফেজ ৯ চলছে** (White-label + মডিউল + ইনস্টলার)। ফেজ ১–৮ সম্পন্ন, সাইট লাইভ https://nokshirong.com। বাকি মালিকের কাজ: ডেলিভারি চার্জ, প্রোডাক্ট/ক্যাটাগরি, ইন্টিগ্রেশনের key। |
+| বর্তমান ফেজ | **ফেজ ৯ সম্পন্ন** (v1.1.0)। পরের ফেজ: ১০ — Accounting। সাইট লাইভ https://nokshirong.com। বাকি মালিকের কাজ: ডেলিভারি চার্জ, প্রোডাক্ট/ক্যাটাগরি, ইন্টিগ্রেশনের key। |
 | কোড | `backend/` (Laravel 12.74 + Filament 3.3), `frontend/` (React 19 + Vite 8 + Tailwind 4) |
-| টেস্ট | ব্যাকএন্ড: ১৫৭টা টেস্ট পাস। ফ্রন্টএন্ড lint: ০ সতর্কবার্তা। রেসপন্সিভ: ৫ সাইজ × ১০ পেজে overflow নেই। ফ্রন্টএন্ড: `tsc` ঠিক আছে, build সফল, ব্রাউজারে পুরো অর্ডার প্রক্রিয়া (e2e) চালিয়ে দেখা হয়েছে। |
+| টেস্ট | ব্যাকএন্ড: ১৬৪টা টেস্ট পাস। ফ্রন্টএন্ড lint: ০ সতর্কবার্তা। রেসপন্সিভ: ৫ সাইজ × ১০ পেজে overflow নেই। ফ্রন্টএন্ড: `tsc` ঠিক আছে, build সফল, ব্রাউজারে পুরো অর্ডার প্রক্রিয়া (e2e) চালিয়ে দেখা হয়েছে। |
 | পরবর্তী ধাপ | মালিক অ্যাডমিনে: পাসওয়ার্ড বদল → ডেলিভারি জোন চালু (চার্জসহ) → ক্যাটাগরি/প্রোডাক্ট/ব্যানার → ইন্টিগ্রেশন key (sandbox → live, deploy.md §১০)। তারপর `app:live-check`-এ FAIL শূন্য। |
 | ব্লকার | কোডে নেই। লাইভ `app:live-check`: ১ FAIL (ডেলিভারি জোন — মালিকের সিদ্ধান্ত), ৭ WARN (SMTP, ব্যাকআপ ইমেইল, বিকাশ/SMS/WhatsApp/কুরিয়ার/Pixel key)। |
 
@@ -29,7 +29,7 @@
 - [x] ৬. কুরিয়ার ও ফ্রড চেক (2026-12-01)
 - [x] ৭. মার্কেটিং, রিপোর্ট ও SEO (2026-12-01)
 - [x] ৮. টেস্টিং, সিকিউরিটি ও লাইভ ডেপ্লয় (2026-12-01)
-- [ ] ৯. White-label + মডিউল ব্যবস্থা + ইনস্টলার (চলছে)
+- [x] ৯. White-label + মডিউল ব্যবস্থা + ইনস্টলার (2026-12-03)
 - [ ] ১০. Accounting
 - [ ] ১১. Inventory
 - [ ] ১২. Returns & Damage
@@ -40,6 +40,15 @@
 ---
 
 ## লগ
+
+### 2026-12-03 — ফেজ ৯: White-label + মডিউল ব্যবস্থা + ইনস্টলার ✅
+- **ব্র্যান্ড সেটিং থেকে:** নতুন `App\Support\Brand` (নাম, লোগো, ছোট লোগো, favicon)। Settings → General-এ "Logo & icon" (আপলোড) আর "Footer text" (About EN/BN)। স্টোরফ্রন্টে `BrandLogo` কম্পোনেন্ট (লোগো না থাকলে নাম লেখা হিসেবে)। সার্ভার `window.__BRAND__` পাঠায়, তাই API-র আগেই লোগো দেখা যায়। favicon, apple-touch-icon আর theme-color সার্ভারে বসে। ইনভয়েস, প্রিন্ট, অ্যাডমিনের ব্র্যান্ড, OTP SMS, ব্যাকআপ ইমেইল, CSV রিপোর্ট, SEO ডিফল্ট আর অর্ডারের WhatsApp লেখা সব `Brand::name()` থেকে আসে। কোডে কোনো দোকানের নাম নেই, টেস্ট দিয়ে যাচাই করা হয় (backend আর frontend/src)।
+- **ক্লায়েন্ট প্রোফাইল:** NokshiRong-এর তথ্য `SettingsSeeder` থেকে সরে `Database\Seeders\Clients\NokshiRongProfile`-এ গেছে। `SettingsSeeder` এখন সাধারণ। ডেমো ব্যানারের "NokshiRong" লেখাও সরানো হয়েছে।
+- **Platform owner + মডিউল:** `users.is_platform_owner`, কমান্ড `app:platform-owner`। Settings → Modules শুধু Platform owner দেখে; Staff তালিকায় owner লুকানো। `App\Support\Modules` (Landing pages, Purchase & suppliers, Expenses, Visitor analytics চালু/বন্ধ করা যায়; Accounting থেকে Multi-vendor "coming")। বন্ধ মডিউলে মেনু আর পেজ 403, ল্যান্ডিং API 404 (`module:` middleware), ভিজিট রেকর্ড হয় না।
+- **ইনস্টলার আর আপডেট:** `php artisan app:install` (সার্ভার যাচাই → DB → দোকান → অ্যাডমিন → owner → মডিউল → ডেমো)। `php artisan app:update` (down → migrate → assets → cache → up; টেস্টে ক্যাশ বানায় না)। `backend/VERSION` = 1.1.0, `CHANGELOG.md`।
+- **লক্ষ্য করা:** টেস্টে `optimize` চলায় একবার testing config ক্যাশ হয়ে গিয়েছিল। সেটা মুছে `app:update`-এ টেস্ট-গার্ড দেয়া হয়েছে।
+- অ্যাডমিন CSS asset-এর নাম `nokshirong-admin` থেকে `shop-admin` করা হয়েছে।
+- টেস্ট: `WhiteLabelTest` (৭) — মোট ১৬৪টা পাস। ব্রাউজারে NokshiRong আর লোগো ছাড়া একটা কাল্পনিক দোকান দুটোই দেখা হয়েছে।
 
 ### 2026-12-02 — উড়ে-কার্টে, গ্লাস বাটন, টপ বারে ভাষা, অ্যাডমিন থেকে ওয়েবসাইটের রং
 - **Add to Cart:** "Added to cart" লেখা আর সবুজ বোতাম বাদ। এখন প্রোডাক্টের ছবি বাঁকা পথে উড়ে হেডারের কার্ট আইকনে যায়, আইকন লাফায় (`lib/flyToCart.ts`, লক্ষ্য `[data-cart-target]`)। স্ক্রিন রিডারের জন্য লুকানো ঘোষণা থাকে। "কম অ্যানিমেশন" সেটিং-এ শুধু আইকন লাফায়। Buy Now-এ ছবি ওড়ে না।

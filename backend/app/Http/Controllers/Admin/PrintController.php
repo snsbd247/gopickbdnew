@@ -32,7 +32,8 @@ class PrintController extends Controller
         };
 
         return response()->view('print.doc', $doc + ['site' => [
-            'name' => $settings->get('general.site_name', 'NokshiRong'),
+            'name' => \App\Support\Brand::name(),
+                'logo' => \App\Support\Brand::logo(),
             'phone' => $settings->get('general.phone'),
             'email' => $settings->get('general.email'),
             'address' => $settings->get('general.address_en'),

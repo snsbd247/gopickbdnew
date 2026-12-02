@@ -3,7 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\PurchaseResource\Pages;
-use App\Filament\Support\CatalogAccess;
+use App\Filament\Support\ModuleAccess;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Purchase;
@@ -22,7 +22,9 @@ use Throwable;
 /** Purchase & Suppliers: সাপ্লায়ার থেকে মাল কেনা — Received করলে স্টক বাড়ে */
 class PurchaseResource extends Resource
 {
-    use CatalogAccess;
+    use ModuleAccess;
+
+    public const MODULE = 'purchases';
 
     protected static ?string $model = Purchase::class;
     protected static ?string $navigationIcon = 'heroicon-o-shopping-bag';

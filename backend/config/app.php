@@ -15,6 +15,9 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    // সফটওয়্যারের ভার্শন (ফেজ ৯) — backend/VERSION ফাইল থেকে; পরিবর্তনের তালিকা: CHANGELOG.md
+    'version' => trim((string) @file_get_contents(base_path('VERSION'))) ?: 'dev',
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

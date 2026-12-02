@@ -28,15 +28,16 @@ class MetaInjector
         }
         app()->setLocale($lang);
 
-        $site = (string) $this->settings->get('general.site_name', 'NokshiRong');
+        $site = \App\Support\Brand::name();
         $tagline = (string) $this->settings->get('general.tagline_'.$lang, '');
         $meta = [
             'lang' => $lang,
             'title' => $tagline ? "{$site} — {$tagline}" : $site,
-            'description' => $lang === 'bn'
-                ? 'নকশী কাঁথা, বিছানার চাদর, কসমেটিক্স, বাচ্চা ও মেয়েদের ড্রেস — সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।'
-                : 'Nakshi kantha, bed sheets, cosmetics, kids and women\'s dresses — cash on delivery all over Bangladesh.',
-            'image' => asset('images/logo-round.png'),
+            // White-label: দোকানের "About" লেখা (Settings → General), না থাকলে সাধারণ লেখা
+            'description' => (string) ($this->settings->get('general.about_'.$lang) ?: ($lang === 'bn'
+                ? 'অনলাইনে অর্ডার করুন — সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।'
+                : 'Shop online — cash on delivery all over Bangladesh.')),
+            'image' => \App\Support\Brand::logoRound(),
             'type' => 'website',
             'jsonld' => [],
         ];
@@ -159,7 +160,7 @@ class MetaInjector
             '<link rel="alternate" hreflang="bn" href="'.$e($meta['alternates']['bn']).'">',
             '<link rel="alternate" hreflang="x-default" href="'.$e($meta['alternates']['en']).'">',
             '<meta property="og:type" content="'.$e($meta['type']).'">',
-            '<meta property="og:site_name" content="'.$e($this->settings->get('general.site_name', 'NokshiRong')).'">',
+            '<meta property="og:site_name" content="'.$e(\App\Support\Brand::name()).'">',
             '<meta property="og:title" content="'.$e($meta['title']).'">',
             '<meta property="og:description" content="'.$e($meta['description']).'">',
             '<meta property="og:url" content="'.$e($meta['url']).'">',
@@ -174,6 +175,11 @@ class MetaInjector
         ]));
 
         $html = preg_replace('#<title>.*?</title>#s', '', $html, 1);
+        // White-label: favicon আর ব্রাউজার-বারের রং দোকানের সেটিং থেকে
+        $icon = $e(\App\Support\Brand::favicon());
+        $html = preg_replace('#<link rel="icon"[^>]*>#', '<link rel="icon" href="'.$icon.'">', $html, 1);
+        $html = preg_replace('#<link rel="apple-touch-icon"[^>]*>#', '<link rel="apple-touch-icon" href="'.$e(\App\Support\Brand::logoRound() ?? \App\Support\Brand::favicon()).'">', $html, 1);
+        $html = preg_replace('#<meta name="theme-color"[^>]*>#', '<meta name="theme-color" content="'.$e(app(\App\Services\Theme\ThemeColors::class)->all()['brand']).'">', $html, 1);
         $html = str_replace('<!--app-meta-->', $tags, $html);
 
         return preg_replace('#<html([^>]*)\slang="[^"]*"#', '<html$1 lang="'.$meta['lang'].'"', $html, 1);

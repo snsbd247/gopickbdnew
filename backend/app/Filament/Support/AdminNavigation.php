@@ -44,7 +44,7 @@ class AdminNavigation
     public static function build(NavigationBuilder $b): NavigationBuilder
     {
         $settingsRoutes = [
-            Pages\GeneralSettings::getRouteName(), Pages\IntegrationSettings::getRouteName(), Pages\HomepageSettings::getRouteName(), Pages\ThemeSettings::getRouteName(),
+            Pages\GeneralSettings::getRouteName(), Pages\IntegrationSettings::getRouteName(), Pages\HomepageSettings::getRouteName(), Pages\ThemeSettings::getRouteName(), Pages\ModuleSettings::getRouteName(),
             Resources\DeliveryZoneResource::getRouteBaseName().'.*', Resources\PageResource::getRouteBaseName().'.*',
             Resources\BlockedEntryResource::getRouteBaseName().'.*',
         ];

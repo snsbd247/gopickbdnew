@@ -27,6 +27,7 @@ class CatalogController extends Controller
     {
         return response()->json([
             'settings' => $settings->publicSettings(),
+            'brand' => \App\Support\Brand::forApi(),
             'categories' => CategoryResource::collection(
                 Category::active()->whereNull('parent_id')->with(['children' => fn ($q) => $q->active()])->orderBy('sort')->get()
             ),

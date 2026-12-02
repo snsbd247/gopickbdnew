@@ -86,7 +86,7 @@ class SeoController extends Controller
     public function facebookFeed(SettingsRepository $settings): StreamedResponse
     {
         $base = $this->base();
-        $site = (string) $settings->get('general.site_name', 'NokshiRong');
+        $site = \App\Support\Brand::name();
 
         return response()->streamDownload(function () use ($base, $site) {
             $out = fopen('php://output', 'w');

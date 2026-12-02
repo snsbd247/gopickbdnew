@@ -23,7 +23,7 @@ class SettingsRepository
         'general.phone', 'general.whatsapp_number', 'general.email',
         'general.address_en', 'general.address_bn',
         'general.facebook_url', 'general.messenger_url', 'general.instagram_url',
-        'general.youtube_url', 'general.tiktok_url', 'general.default_locale',
+        'general.youtube_url', 'general.tiktok_url', 'general.default_locale', 'general.about_en', 'general.about_bn',
         // মার্কেটিং (ব্রাউজারে লোড হয়; টোকেন নয়)
         'marketing.pixel_id', 'marketing.gtm_id', 'marketing.ga4_id', 'marketing.purchase_on',
     ];

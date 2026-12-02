@@ -6,7 +6,7 @@
     "whatsapp": "WhatsApp Order"
   },
   "header": {
-    "search_placeholder": "Search products... (e.g. bed sheet, nakshi kantha, dress)",
+    "search_placeholder": "Search products...",
     "search": "Search",
     "login": "Login / Register",
     "wishlist": "Wishlist",
@@ -97,7 +97,7 @@
     "error": "Please enter a valid email."
   },
   "footer": {
-    "about": "Combining local heritage and modern style — clothing, home textiles and care products. NokshiRong, your trusted online shop.",
+    "about": "Clothing, home textiles and care products — quality you can trust, delivered across Bangladesh.",
     "links": "Important Links",
     "about_us": "About Us",
     "contact": "Contact",

@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Services\Settings\SettingsRepository;
+use App\Support\Brand;
 use Filament\Forms;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
@@ -26,8 +27,11 @@ class GeneralSettings extends Page implements HasForms
     private const FIELDS = [
         'site_name', 'tagline_en', 'tagline_bn', 'phone', 'whatsapp_number', 'email',
         'address_en', 'address_bn', 'facebook_url', 'messenger_url', 'instagram_url',
-        'youtube_url', 'tiktok_url', 'default_locale',
+        'youtube_url', 'tiktok_url', 'default_locale', 'about_en', 'about_bn',
     ];
+
+    /** ফর্মের key → ব্র্যান্ড ছবির settings key (ফেজ ৯ — White-label) */
+    private const IMAGES = ['logo' => Brand::LOGO, 'logo_round' => Brand::LOGO_ROUND, 'favicon' => Brand::FAVICON];
 
     public ?array $data = [];
 
@@ -38,7 +42,13 @@ class GeneralSettings extends Page implements HasForms
 
     public function mount(SettingsRepository $settings): void
     {
-        $this->form->fill(collect(self::FIELDS)->mapWithKeys(fn ($f) => [$f => $settings->get('general.'.$f)])->all());
+        $data = collect(self::FIELDS)->mapWithKeys(fn ($f) => [$f => $settings->get('general.'.$f)])->all();
+        foreach (self::IMAGES as $f => $key) {
+            $v = (string) $settings->get($key);
+            // public/ ফোল্ডারের ফাইল (/images/...) আপলোড-বক্সে দেখানো যায় না — helper text-এ দেখায়
+            $data[$f] = $v !== '' && ! str_starts_with($v, '/') ? $v : null;
+        }
+        $this->form->fill($data);
     }
 
     public function form(Form $form): Form
@@ -53,10 +63,24 @@ class GeneralSettings extends Page implements HasForms
                 Forms\Components\Textarea::make('address_en')->label('Address (English)')->rows(2),
                 Forms\Components\Textarea::make('address_bn')->label('Address (বাংলা)')->rows(2),
             ]),
+            Forms\Components\Section::make('Logo & icon')->columns(3)
+                ->description('Shown on the website, landing pages, invoices and the admin panel. PNG or SVG with a transparent background works best.')
+                ->schema([
+                    Forms\Components\FileUpload::make('logo')->label('Main logo (wide)')->image()->disk('public')->directory('branding')->maxSize(2048)
+                        ->helperText(fn () => self::currentHint(Brand::LOGO, 'Header, landing pages, invoices. About 3:2, e.g. 300×200.')),
+                    Forms\Components\FileUpload::make('logo_round')->label('Small / round logo')->image()->disk('public')->directory('branding')->maxSize(2048)
+                        ->helperText(fn () => self::currentHint(Brand::LOGO_ROUND, 'Footer and admin panel. Square, e.g. 256×256.')),
+                    Forms\Components\FileUpload::make('favicon')->label('Browser icon (favicon)')->image()->disk('public')->directory('branding')->maxSize(512)
+                        ->helperText(fn () => self::currentHint(Brand::FAVICON, 'Square PNG, 64×64 or larger.')),
+                ]),
+            Forms\Components\Section::make('Footer text')->columns(2)->schema([
+                Forms\Components\Textarea::make('about_en')->label('About the shop (English)')->rows(2)->maxLength(300),
+                Forms\Components\Textarea::make('about_bn')->label('দোকান সম্পর্কে (বাংলা)')->rows(2)->maxLength(300),
+            ]),
             Forms\Components\Section::make('Contact')->columns(3)->schema([
                 Forms\Components\TextInput::make('phone')->tel()->required()->helperText('কল করার নম্বর'),
                 Forms\Components\TextInput::make('whatsapp_number')->tel()
-                    ->helperText('দেশের কোডসহ, যেমন 8801315556633'),
+                    ->helperText('দেশের কোডসহ, যেমন 8801XXXXXXXXX'),
                 Forms\Components\TextInput::make('email')->email(),
             ]),
             Forms\Components\Section::make('Social links')->columns(2)->schema([
@@ -69,12 +93,27 @@ class GeneralSettings extends Page implements HasForms
         ]);
     }
 
+    private static function currentHint(string $key, string $hint): string
+    {
+        $v = (string) app(SettingsRepository::class)->get($key);
+
+        return $hint.(str_starts_with($v, '/') ? ' Current: '.$v.' (upload a file to replace it).' : '');
+    }
+
     public function save(SettingsRepository $settings): void
     {
         $state = $this->form->getState();
 
         foreach (self::FIELDS as $field) {
             $settings->set('general.'.$field, $state[$field] ?? null);
+        }
+        foreach (self::IMAGES as $f => $key) {
+            $new = $state[$f] ?? null;
+            $old = (string) $settings->get($key);
+            // খালি রাখলে public/ ফোল্ডারের আগের লোগো থেকে যায়; আপলোড করা ফাইল মুছলে মুছে যায়
+            if ($new || ! str_starts_with($old, '/')) {
+                $settings->set($key, $new ?: null);
+            }
         }
 
         Notification::make()->title('Settings saved')->success()->send();

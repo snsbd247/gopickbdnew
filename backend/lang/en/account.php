@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'otp_sms' => 'NokshiRong verification code: :code (valid for :minutes minutes). Do not share it with anyone.',
+    'otp_sms' => ':site verification code: :code (valid for :minutes minutes). Do not share it with anyone.',
     'otp_too_many' => 'Too many codes requested. Please try again later.',
     'otp_invalid' => 'The code is wrong or expired.',
     'phone_taken' => 'An account with this mobile number already exists. Please log in.',
