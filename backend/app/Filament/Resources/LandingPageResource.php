@@ -17,6 +17,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use App\Filament\Support\Ui;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Support\Str;
 
@@ -159,39 +160,47 @@ class LandingPageResource extends Resource
         return $table
             ->defaultSort('created_at', 'desc')
             ->modifyQueryUsing(fn (EloquentBuilder $query) => $query
-                ->with('product')
+                ->with('product.mainImage')
                 ->withSum('visits as visits_total', 'visits')
                 ->withCount(['orders as orders_total' => fn ($q) => $q->where('status', '!=', Order::CANCELLED)]))
             ->columns([
-                Tables\Columns\TextColumn::make('title')->searchable()->weight('bold')
-                    ->description(fn (LandingPage $r) => '/lp/'.$r->slug),
-                Tables\Columns\TextColumn::make('product.name')->label('Product')->limit(30),
-                Tables\Columns\TextColumn::make('locale')->badge()->color('gray'),
-                Tables\Columns\TextColumn::make('status')->badge()->color(fn ($state) => $state === 'published' ? 'success' : 'gray'),
-                Tables\Columns\TextColumn::make('visits_total')->label('Visits')->numeric()->default(0)->alignCenter(),
-                Tables\Columns\TextColumn::make('orders_total')->label('Orders')->alignCenter(),
-                Tables\Columns\TextColumn::make('conversion')->label('Conversion')->alignCenter()
-                    ->state(fn (LandingPage $r) => $r->visits_total ? round($r->orders_total / $r->visits_total * 100, 1).'%' : '—'),
-            ])
-            ->filters([
-                Tables\Filters\SelectFilter::make('status')->options(['draft' => 'Draft', 'published' => 'Published']),
+                Tables\Columns\TextColumn::make('title')->label('Landing page')->html()
+                    ->formatStateUsing(fn ($state, LandingPage $r) => Ui::thumb($r->og_image ?: $r->product?->mainImage?->path, $r->title, '/lp/'.$r->slug)),
+                Tables\Columns\TextColumn::make('product_id')->label('Product')->html()->wrap()
+                    ->formatStateUsing(fn ($state, LandingPage $r) => Ui::two($r->product?->getTranslation('name', 'bn', false) ?: $r->product?->name, $r->product?->sku)),
+                Tables\Columns\TextColumn::make('locale')->label('Language')->html()->alignCenter()
+                    ->formatStateUsing(fn ($state) => Ui::pill($state === 'bn' ? 'বাংলা' : 'English', $state === 'bn' ? 'pink' : 'blue')),
+                Tables\Columns\TextColumn::make('status')->html()->alignCenter()
+                    ->formatStateUsing(fn ($state) => Ui::pill($state === LandingPage::PUBLISHED ? 'Published' : 'Draft', $state === LandingPage::PUBLISHED ? 'green' : 'gray')),
+                Tables\Columns\TextColumn::make('visits_total')->label('Visits')->alignCenter()->sortable()->default(0)
+                    ->formatStateUsing(fn ($state) => number_format((int) $state))->extraAttributes(['class' => 'nr-col-amt']),
+                Tables\Columns\TextColumn::make('orders_total')->label('Orders')->alignCenter()->sortable()->extraAttributes(['class' => 'nr-col-amt']),
+                Tables\Columns\TextColumn::make('conversion')->label('Conversion')->html()
+                    ->state(fn (LandingPage $r) => $r->visits_total ? new \Illuminate\Support\HtmlString('<span class="nr-conv">'.round($r->orders_total / $r->visits_total * 100, 1).'%</span>') : '—'),
+                Tables\Columns\TextColumn::make('created_at')->label('Created')->date('M j, Y')->sortable()->visibleFrom('2xl'),
             ])
             ->actions([
-                Tables\Actions\Action::make('open')->label(fn (LandingPage $r) => $r->status === 'published' ? 'Open' : 'Preview')
-                    ->icon('heroicon-o-arrow-top-right-on-square')->color('gray')
+                Tables\Actions\Action::make('open')->iconButton()->icon('heroicon-o-eye')->color('gray')
+                    ->tooltip(fn (LandingPage $r) => $r->status === 'published' ? 'Open page' : 'Preview')
                     ->url(fn (LandingPage $r) => url('/lp/'.$r->slug).($r->status === 'published' ? '' : '?preview='.$r->previewToken()))
                     ->openUrlInNewTab(),
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\Action::make('duplicate')->icon('heroicon-o-document-duplicate')->color('gray')
-                    ->requiresConfirmation()
+                Tables\Actions\EditAction::make()->iconButton()->icon('heroicon-o-pencil')->color('gray')->tooltip('Edit'),
+                Tables\Actions\Action::make('duplicate')->iconButton()->icon('heroicon-o-document-duplicate')->color('gray')->tooltip('Duplicate')
+                    ->requiresConfirmation()->modalHeading('Duplicate as draft?')
                     ->action(function (LandingPage $r) {
-                        $copy = $r->replicate(['published_at']);
+                        $copy = $r->replicate(['published_at', 'visits_total', 'orders_total']);
                         $copy->title = $r->title.' (copy)';
                         $copy->slug = $r->slug.'-copy-'.Str::lower(Str::random(4));
                         $copy->status = LandingPage::DRAFT;
                         $copy->save();
                         Notification::make()->title('Copied as draft: /lp/'.$copy->slug)->success()->send();
                     }),
+                Tables\Actions\DeleteAction::make()->iconButton()->icon('heroicon-o-trash')->color('danger')->tooltip('Delete')
+                    ->modalDescription('পেজটা আর খোলা যাবে না। আগের অর্ডারগুলো থেকে যাবে।'),
+            ], position: Tables\Enums\ActionsPosition::AfterColumns)
+            ->bulkActions([
+                Tables\Actions\BulkAction::make('unpublish')->label('Move to draft')->icon('heroicon-o-eye-slash')
+                    ->action(fn ($records) => LandingPage::whereKey($records->modelKeys())->update(['status' => LandingPage::DRAFT]))->deselectRecordsAfterCompletion(),
             ]);
     }
 

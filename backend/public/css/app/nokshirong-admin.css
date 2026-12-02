@@ -699,3 +699,21 @@
 }
 .nr-cl .nr-ol-filters .sel.date { flex: 0 0 11.2rem !important; }
 @media (max-width: 1500px) { .nr-cl .nr-ol-filters .sel.date { flex: 0 0 10rem !important; } }
+
+/* =================== সাধারণ তালিকা পেজ (NrListPage, UI.md §৩.চ) =================== */
+.nr-gl .fi-pagination-overview::after { content: var(--nr-unit) !important; }
+.nr-two { display: flex; flex-direction: column; white-space: normal; min-width: 8rem; }
+.nr-two b { font-weight: 600; font-size: .98rem; color: #1A1318; line-height: 1.3; }
+.nr-two small { font-size: .86rem; color: #4E4248; }
+.nr-mono .fi-ta-text-item-label { font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace !important; letter-spacing: .02em; }
+.nr-conv { display: inline-block; font-weight: 700; color: #1B8A49; background: #E2F5EA; border-radius: .4rem; padding: .2rem .55rem; }
+.nr-sort-input input { width: 4.2rem !important; text-align: center; }
+.nr-gl .nr-ol-filters .sel { flex: 0 1 11rem; }
+.nr-gl .nr-prod-cell { min-width: 15rem; }
+@media (max-width: 1500px) {
+    .nr-gl .nr-ol-filters .sel { flex: 0 1 9.5rem !important; }
+    .nr-two b { font-size: .9rem; } .nr-two small { font-size: .8rem; }
+}
+.nr-ol-stat .tx strong { white-space: nowrap; }
+.nr-sort-input .fi-input-wrp, .nr-sort-input > div { width: 4.8rem !important; max-width: 4.8rem; }
+@media (max-width: 1500px) { .nr-gl .nr-ol-stat .tx strong { font-size: 1.3rem; } }

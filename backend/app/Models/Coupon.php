@@ -39,4 +39,9 @@ class Coupon extends Model
 
         return round(min($d, $subtotal), 2);
     }
+
+    public function orders(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
 }

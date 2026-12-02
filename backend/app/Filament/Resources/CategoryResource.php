@@ -11,6 +11,7 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use App\Filament\Support\Ui;
 
 class CategoryResource extends Resource
 {
@@ -57,19 +58,35 @@ class CategoryResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->reorderable('sort')
             ->defaultSort('sort')
+            ->modifyQueryUsing(fn ($query) => $query->with('parent')->withCount(['products', 'children']))
             ->columns([
-                Tables\Columns\ImageColumn::make('image')->square(),
-                Tables\Columns\TextColumn::make('name')->searchable(query: fn ($query, string $search) => $query->where(fn ($w) => $w->where('name->en', 'like', "%{$search}%")->orWhere('name->bn', 'like', "%{$search}%"))),
-                Tables\Columns\TextColumn::make('slug')->color('gray'),
-                Tables\Columns\TextColumn::make('parent.name')->label('Parent'),
-                Tables\Columns\TextColumn::make('products_count')->counts('products')->label('Products'),
-                Tables\Columns\ToggleColumn::make('is_active'),
-                Tables\Columns\ToggleColumn::make('show_on_home')->label('Home'),
+                Tables\Columns\TextColumn::make('name')->label('Category')->html()
+                    ->formatStateUsing(fn ($state, Category $r) => Ui::thumb($r->image, $r->getTranslation('name', 'bn', false) ?: $r->name, $r->getTranslation('name', 'en', false).' · /'.$r->slug)),
+                Tables\Columns\TextColumn::make('parent_id')->label('Type')->html()->alignCenter()
+                    ->formatStateUsing(fn ($state, Category $r) => $r->parent ? Ui::pill('Sub · '.$r->parent->name, 'violet') : Ui::pill('Main', 'pink'))
+                    ->default(0),
+                Tables\Columns\TextColumn::make('products_count')->label('Products')->alignCenter()->sortable()->extraAttributes(['class' => 'nr-col-amt']),
+                Tables\Columns\TextColumn::make('children_count')->label('Subs')->visibleFrom('2xl')->alignCenter()->placeholder('—')
+                    ->formatStateUsing(fn ($state) => $state ?: '—'),
+                Tables\Columns\TextInputColumn::make('sort')->label('Order')->type('number')->rules(['integer', 'min:0'])->extraAttributes(['class' => 'nr-sort-input']),
+                Tables\Columns\ToggleColumn::make('show_on_home')->label('Home')->alignCenter()->onColor('primary'),
+                Tables\Columns\ToggleColumn::make('is_active')->label('Active')->alignCenter()->onColor('primary'),
             ])
-            ->actions([Tables\Actions\EditAction::make()])
-            ->bulkActions([Tables\Actions\DeleteBulkAction::make()]);
+            ->actions([
+                Tables\Actions\Action::make('view')->iconButton()->icon('heroicon-o-eye')->color('gray')->tooltip('View on site')
+                    ->url(fn (Category $r) => url('/category/'.$r->slug))->openUrlInNewTab(),
+                Tables\Actions\EditAction::make()->iconButton()->icon('heroicon-o-pencil')->color('gray')->tooltip('Edit'),
+                Tables\Actions\DeleteAction::make()->iconButton()->icon('heroicon-o-trash')->color('danger')->tooltip('Delete')
+                    ->disabled(fn (Category $r) => $r->products()->withTrashed()->exists() || $r->children()->exists())
+                    ->modalDescription('ক্যাটাগরিটা মুছে যাবে। প্রোডাক্ট বা সাব-ক্যাটাগরি থাকলে মোছা যায় না।'),
+            ], position: Tables\Enums\ActionsPosition::AfterColumns)
+            ->bulkActions([
+                Tables\Actions\BulkAction::make('hide')->label('Hide')->icon('heroicon-o-eye-slash')
+                    ->action(fn ($records) => Category::whereKey($records->modelKeys())->update(['is_active' => false]))->deselectRecordsAfterCompletion(),
+                Tables\Actions\BulkAction::make('show')->label('Show')->icon('heroicon-o-eye')
+                    ->action(fn ($records) => Category::whereKey($records->modelKeys())->update(['is_active' => true]))->deselectRecordsAfterCompletion(),
+            ]);
     }
 
     public static function getPages(): array
