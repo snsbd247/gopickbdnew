@@ -15,5 +15,5 @@
         @endif
         <span class="nr-brand-name">{{ \App\Support\Brand::name() }}</span>
     </div>
-    <span class="nr-brand-sub">Admin Panel</span>
+    <span class="nr-brand-sub">{{ filament()->getCurrentPanel()?->getId() === 'vendor' ? 'Seller Panel' : 'Admin Panel' }}</span>
 </div>

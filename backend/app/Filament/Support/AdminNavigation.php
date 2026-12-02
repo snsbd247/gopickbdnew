@@ -44,7 +44,7 @@ class AdminNavigation
     public static function build(NavigationBuilder $b): NavigationBuilder
     {
         $settingsRoutes = [
-            Pages\GeneralSettings::getRouteName(), Pages\IntegrationSettings::getRouteName(), Pages\HomepageSettings::getRouteName(), Pages\ThemeSettings::getRouteName(), Pages\ModuleSettings::getRouteName(),
+            Pages\GeneralSettings::getRouteName(), Pages\IntegrationSettings::getRouteName(), Pages\HomepageSettings::getRouteName(), Pages\ThemeSettings::getRouteName(), Pages\ModuleSettings::getRouteName(), Pages\MarketplaceSettings::getRouteName(),
             Resources\DeliveryZoneResource::getRouteBaseName().'.*', Resources\PageResource::getRouteBaseName().'.*',
             Resources\BlockedEntryResource::getRouteBaseName().'.*',
         ];
@@ -84,6 +84,17 @@ class AdminNavigation
                 self::res(Resources\WalletResource::class, 'Customer wallets'),
                 self::res(Resources\ShipmentResource::class, 'COD collection',
                     url: Resources\ShipmentResource::getUrl().'?tableFilters[delivered_unsettled][isActive]=true'),
+            ]),
+            // মাল্টি-ভেন্ডর (ফেজ ১৫) — মডিউল বন্ধ থাকলে পুরো গ্রুপ লুকানো (আইটেম canAccess)
+            NavigationGroup::make('Marketplace')->icon('heroicon-o-building-storefront')->collapsed()->items([
+                self::res(Resources\VendorResource::class, 'Vendors')
+                    ->badge(fn () => \App\Support\Modules::enabled('multivendor') ? (\App\Models\Vendor::where('status', 'pending')->count() ?: null) : null),
+                self::page(Pages\ProductApprovals::class, 'Vendor products')
+                    ->badge(fn () => \App\Support\Modules::enabled('multivendor') ? (\App\Models\Product::whereNotNull('vendor_id')->where('approval_status', 'pending')->count() ?: null) : null),
+                self::res(Resources\VendorEarningResource::class, 'Commission'),
+                self::res(Resources\VendorPayoutResource::class, 'Payouts')
+                    ->badge(fn () => \App\Support\Modules::enabled('multivendor') ? (\App\Models\VendorPayout::where('status', 'requested')->count() ?: null) : null),
+                self::page(Pages\MarketplaceSettings::class, 'Marketplace settings'),
             ]),
             NavigationGroup::make('Marketing')->icon('heroicon-o-megaphone')->collapsed()->items([
                 self::res(Resources\CouponResource::class, 'Coupons'),

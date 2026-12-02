@@ -103,6 +103,7 @@ export interface ProductFilters {
   cats?: string
   page?: string
   ids?: string
+  vendor?: string
 }
 
 export interface CartLineInput {

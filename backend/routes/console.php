@@ -35,3 +35,6 @@ Schedule::call(function () {
         ->whereNotIn('id', \Illuminate\Support\Facades\DB::table('orders')->whereNotNull('fraud_check_id')->select('fraud_check_id'))->delete();
 })->daily()->name('prune-logs');
 Schedule::command('queue:prune-failed --hours=720')->daily();
+
+// মাল্টি-ভেন্ডর (ফেজ ১৫): হোল্ডের দিন পার হওয়া আয় ভেন্ডরের ওয়ালেটে
+Schedule::command('marketplace:settle')->dailyAt('02:30')->withoutOverlapping();

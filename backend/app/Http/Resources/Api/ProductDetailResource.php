@@ -22,6 +22,8 @@ class ProductDetailResource extends ProductCardResource
             'stock' => $p->totalStock(),
             'require_advance' => $p->require_advance,
             'brand' => $p->brand ? ['name' => $p->brand->name, 'slug' => $p->brand->slug] : null,
+            // মাল্টি-ভেন্ডর (ফেজ ১৫): "Sold by" — শুধু ভেন্ডরের প্রোডাক্টে
+            'sold_by' => $p->vendor_id && $p->vendor ? ['name' => $p->vendor->shop_name, 'slug' => $p->vendor->slug] : null,
             'images' => $p->images->map(fn ($img) => [
                 'url' => Storage::disk('public')->url($img->path),
                 'alt' => $img->alt ?: $p->name,

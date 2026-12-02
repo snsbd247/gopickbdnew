@@ -14,7 +14,7 @@ class WalletTransaction extends Model
     public const TYPES = [
         'refund' => 'Refund (return)', 'cashback' => 'Cashback', 'cashback_reversal' => 'Cashback taken back',
         'admin_credit' => 'Added by shop', 'admin_debit' => 'Removed by shop', 'order_payment' => 'Paid for order',
-        'order_refund' => 'Order cancelled — money back', 'earning' => 'Sales earning', 'commission' => 'Commission',
+        'order_refund' => 'Order cancelled — money back', 'earning' => 'Sales earning', 'earning_reversal' => 'Returned sales taken back', 'commission' => 'Commission',
         'payout' => 'Paid out', 'payout_reversal' => 'Payout cancelled',
     ];
 

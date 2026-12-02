@@ -17,7 +17,7 @@ class Category extends Model
 
     protected $fillable = [
         'parent_id', 'name', 'slug', 'image', 'tile_color', 'sort', 'is_active', 'show_on_home',
-        'seo_title', 'seo_description',
+        'seo_title', 'seo_description', 'commission_type', 'commission_value',
     ];
 
     protected $casts = [

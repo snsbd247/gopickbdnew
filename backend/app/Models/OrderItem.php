@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class OrderItem extends Model
 {
     protected $fillable = [
-        'order_id', 'product_id', 'product_variant_id', 'product_name', 'variant_label', 'sku',
+        'order_id', 'product_id', 'product_variant_id', 'vendor_id', 'product_name', 'variant_label', 'sku',
         'unit_price', 'unit_cost', 'qty', 'line_total',
     ];
 
@@ -26,6 +26,11 @@ class OrderItem extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class)->withTrashed();
+    }
+
+    public function vendor(): BelongsTo
+    {
+        return $this->belongsTo(Vendor::class);
     }
 
     public function variant(): BelongsTo

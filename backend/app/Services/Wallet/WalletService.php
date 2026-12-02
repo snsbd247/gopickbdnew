@@ -54,18 +54,18 @@ class WalletService
      * লেনদেন: +জমা / −খরচ। খরচে ব্যালেন্সের বেশি নয় (allowNegative ছাড়া)।
      * $counterKey: হিসাবের অন্য দিক (system_key); null হলে হিসাবে এন্ট্রি নেই।
      */
-    public function move(Model $owner, float $amount, string $type, ?Model $ref = null, ?string $note = null, ?string $counterKey = null, ?User $by = null, string $liabilityKey = 'wallet_liability'): WalletTransaction
+    public function move(Model $owner, float $amount, string $type, ?Model $ref = null, ?string $note = null, ?string $counterKey = null, ?User $by = null, string $liabilityKey = 'wallet_liability', bool $allowNegative = false): WalletTransaction
     {
         $amount = round($amount, 2);
         if ($amount == 0.0) {
             throw new RuntimeException('Amount cannot be zero.');
         }
 
-        return DB::transaction(function () use ($owner, $amount, $type, $ref, $note, $counterKey, $by, $liabilityKey) {
+        return DB::transaction(function () use ($owner, $amount, $type, $ref, $note, $counterKey, $by, $liabilityKey, $allowNegative) {
             $w = $this->walletFor($owner);
             $w = Wallet::lockForUpdate()->findOrFail($w->id);
             $after = round((float) $w->balance + $amount, 2);
-            if ($after < 0) {
+            if ($after < 0 && ! ($allowNegative && $amount < 0)) {
                 throw new RuntimeException('Not enough wallet balance (has ৳'.number_format((float) $w->balance, 2).').');
             }
             $w->update(['balance' => $after]);

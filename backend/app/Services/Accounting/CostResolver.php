@@ -15,7 +15,11 @@ class CostResolver
         if (! $productId) {
             return null;
         }
-        $cost = Product::withTrashed()->whereKey($productId)->value('cost_price');
+        $p = Product::withTrashed()->whereKey($productId)->first(['cost_price', 'vendor_id']);
+        if ($p?->vendor_id) {
+            return 0.0; // ভেন্ডরের মাল (ফেজ ১৫) — দোকানের কেনা নয়; ভেন্ডরের ভাগ আলাদা এন্ট্রিতে (Vendors' share of sales)
+        }
+        $cost = $p?->cost_price;
 
         return $cost !== null ? round((float) $cost, 2) : null;
     }

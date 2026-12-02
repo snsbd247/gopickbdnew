@@ -72,6 +72,11 @@ class ProductQuery
             $q->whereIn('products.id', $ids ?: [0]);
         }
 
+        // একটা ভেন্ডরের সব প্রোডাক্ট ("Sold by" লিংক — ফেজ ১৫)
+        if (! empty($f['vendor'])) {
+            $q->whereIn('products.vendor_id', \App\Models\Vendor::where('slug', $f['vendor'])->where('status', 'approved')->select('id'));
+        }
+
         if (! empty($f['featured'])) {
             $q->where('is_featured', true);
         }

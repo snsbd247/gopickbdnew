@@ -363,10 +363,23 @@ supplier_id, purchase_id NULL, paid_on, amount, account_id (কোথা থে�
 - **payslips:** payroll_run_id + employee_id UNIQUE, basic, allowances, working_days, present_days, paid_leave_days, absent_days, overtime_hours/amount, bonus, absence_deduction, advance_deduction, other_deduction, gross, net, note।
 - সেটিং: `general.weekly_off` (কমা দিয়ে দিন, ডিফল্ট friday), `general.office_start` (ডিফল্ট 10:00)।
 
+## ১৬. মাল্টি-ভেন্ডর ও কমিশন (ফেজ ১৫)
+
+- **users.type:** `admin`, `customer`, `vendor` (ভেন্ডর লগইন — শুধু `/vendor` প্যানেল)।
+- **vendors:** user_id UNIQUE, shop_name, slug UNIQUE, phone, email, address, logo, description, nid, trade_license, status (pending/approved/suspended/rejected), commission_type (percent/fixed, NULL = ক্যাটাগরি/ডিফল্ট), commission_value, payout_method (bkash/nagad/bank), payout_account, payout_details, admin_note, approved_at, approved_by। ওয়ালেট: `wallets` (owner = Vendor)।
+- **products:** + vendor_id NULL (NULL = দোকানের নিজের), approval_status (ডিফল্ট approved; ভেন্ডরের প্রোডাক্ট pending → approved/rejected), approval_note, commission_type, commission_value। সাইটে দেখায় শুধু approved, ভেন্ডর approved আর মডিউল চালু থাকলে।
+- **categories:** + commission_type, commission_value।
+- **order_items:** + vendor_id (অর্ডারের সময়ের স্ন্যাপশট)।
+- **vendor_earnings:** vendor, order, order_item, type (sale/reversal), qty, sale_amount, commission_type, commission_rate, commission_source (product/category/vendor/default), commission, earning (= বিক্রি − কমিশন; reversal-এ সব −), status (pending/settled), settled_at, wallet_transaction_id। এক আইটেমে একটাই `sale`; ফেরত যতটা বিক্রি হয়েছিল তার বেশি নয়।
+- **vendor_payouts:** payout_no UNIQUE (VP-00001), vendor, amount, method, account, status (requested/paid/rejected), paid_from_account_id, reference (TrxID), note, decided_at, decided_by। অনুরোধেই ওয়ালেট থেকে টাকা আটকানো হয়; Reject হলে ফেরত।
+- সেটিং: `marketplace.commission_type`, `marketplace.commission_value` (ডিফল্ট কমিশন, কোডে কোনো হার নেই), `marketplace.settle_after_days` (ডিফল্ট ৭), `marketplace.min_payout`, `marketplace.registration_open`।
+- হিসাব: 2060 Vendor payable (`vendor_payable`), 5040 Vendors' share of sales (`vendor_cost`)।
+
 ## ১০. পরিবর্তনের লগ
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-03 | `create_multivendor_tables` (ফেজ ১৫): vendors, vendor_earnings, vendor_payouts; products/categories-এ কমিশন আর অনুমোদন, order_items.vendor_id, users.type-এ vendor। নতুন হিসাব 2060, 5040। |
 | 2026-12-03 | `create_hrm_tables` (ফেজ ১৪): departments, designations, employees, holidays, leave_types (+৪ ডিফল্ট), leave_requests, attendances, salary_advances, payroll_runs, payslips। নতুন হিসাব 1300 Staff advances & loans। |
 | 2026-12-03 | `create_wallet_tables` (ফেজ ১৩): wallets, wallet_transactions, orders.wallet_used। নতুন হিসাব 6040 Cashback & rewards। |
 | 2026-12-03 | `create_returns_damage_tables` (ফেজ ১২): return_requests, return_items, damage_records। |

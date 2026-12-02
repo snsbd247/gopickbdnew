@@ -103,6 +103,19 @@ class ProductResource extends Resource
                     Forms\Components\Toggle::make('require_advance')->label('Delivery charge advance required')
                         ->helperText('অর্ডারে ডেলিভারি চার্জ বিকাশে অগ্রিম নিতে হবে'),
                 ]),
+                // মাল্টি-ভেন্ডর (ফেজ ১৫): কার প্রোডাক্ট, অনুমোদন, নিজস্ব কমিশন
+                Forms\Components\Section::make('Vendor')->visible(fn () => \App\Support\Modules::enabled('multivendor'))->schema([
+                    Forms\Components\Select::make('vendor_id')->label('Sold by')->relationship('vendor', 'shop_name')
+                        ->searchable()->preload()->placeholder('Own product (not a vendor)')->live(),
+                    Forms\Components\Select::make('approval_status')->label('Approval')->default('approved')
+                        ->options(['pending' => 'Waiting', 'approved' => 'Approved', 'rejected' => 'Sent back'])
+                        ->visible(fn (Get $get) => filled($get('vendor_id'))),
+                    Forms\Components\Grid::make(2)->visible(fn (Get $get) => filled($get('vendor_id')))->schema([
+                        Forms\Components\Select::make('commission_type')->label('Commission')->options(\App\Services\Marketplace\CommissionService::TYPES)->placeholder('Category / vendor / default'),
+                        Forms\Components\TextInput::make('commission_value')->label('Rate')->numeric()->minValue(0)
+                            ->required(fn (Get $get) => filled($get('commission_type'))),
+                    ]),
+                ]),
                 Forms\Components\Section::make('Pricing & stock')->schema([
                     Forms\Components\TextInput::make('price')->required()->numeric()->minValue(0)->prefix('৳'),
                     Forms\Components\TextInput::make('sale_price')->numeric()->minValue(0)->prefix('৳')

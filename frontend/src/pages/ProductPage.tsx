@@ -165,6 +165,14 @@ export default function ProductPage() {
               </span>
             )}
             {p.sku && <span>SKU: {p.sku}</span>}
+            {p.sold_by && (
+              <span>
+                {t('product.sold_by')}{' '}
+                <Link to={lp(`/products?vendor=${encodeURIComponent(p.sold_by.slug)}`)} className="font-semibold text-brand">
+                  {p.sold_by.name}
+                </Link>
+              </span>
+            )}
           </div>
           <div className="flex flex-wrap items-baseline gap-3">
             <span className="text-[34px] font-bold text-brand">{formatPrice(finalPrice, lang)}</span>

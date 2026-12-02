@@ -19,11 +19,15 @@ Route::get('/admin/labels', \App\Http\Controllers\Admin\LabelController::class)-
 Route::get('/admin/print/{type}/{id}', \App\Http\Controllers\Admin\PrintController::class)
     ->whereIn('type', ['purchase', 'expense', 'payment', 'voucher', 'payslip', 'payroll'])->whereNumber('id')->name('admin.print');
 
+// ভেন্ডরের স্টেটমেন্ট (ফেজ ১৫) — অ্যাডমিন বা সেই ভেন্ডর নিজে
+Route::get('/marketplace/statement/{vendor}', \App\Http\Controllers\Admin\VendorStatementController::class)
+    ->whereNumber('vendor')->name('marketplace.statement');
+
 /*
 | /admin → Filament (প্যানেল প্রোভাইডার নিজে রাউট রেজিস্টার করে)
 | /api   → routes/api.php
 | বাকি সব পাথ → React স্টোরফ্রন্ট (SPA) + সার্ভার-সাইড meta tag
 */
 Route::get('/{path?}', SpaController::class)
-    ->where('path', '^(?!api|admin|livewire|filament|storage|payments/|sanctum|app/|build/|css/|js/|fonts/|images/|up$).*$')
+    ->where('path', '^(?!api|admin|vendor|marketplace/|livewire|filament|storage|payments/|sanctum|app/|build/|css/|js/|fonts/|images/|up$).*$')
     ->name('spa');

@@ -27,6 +27,7 @@ export default function ListingPage() {
     max_price: params.get('max_price') ?? undefined,
     in_stock: params.get('in_stock') ?? undefined,
     cats: params.get('cats') ?? undefined,
+    vendor: params.get('vendor') ?? undefined,
     page: params.get('page') ?? undefined,
   }
 
@@ -59,9 +60,12 @@ export default function ListingPage() {
     update({ min_price: minP || null, max_price: maxP || null })
   }
 
+  const shop = list.data?.vendor
   const title = slug
     ? category.data?.data.name ?? ''
-    : filters.q
+    : shop
+      ? t('listing.sold_by_shop', { name: shop.name })
+      : filters.q
       ? t('listing.search_results', { q: filters.q })
       : t('listing.all_products')
   const meta = list.data?.meta

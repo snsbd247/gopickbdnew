@@ -48,6 +48,15 @@ class CategoryResource extends Resource
                     ]),
                 ]),
             ]),
+            // মাল্টি-ভেন্ডর (ফেজ ১৫): এই ক্যাটাগরির ভেন্ডর-প্রোডাক্টে কমিশন
+            Forms\Components\Section::make('Vendor commission')->collapsed()->columns(2)
+                ->visible(fn () => \App\Support\Modules::enabled('multivendor'))
+                ->description('Empty = the vendor rate or the default. Sub-categories use the parent category rate when they have none.')
+                ->schema([
+                    Forms\Components\Select::make('commission_type')->options(\App\Services\Marketplace\CommissionService::TYPES)->placeholder('Not set'),
+                    Forms\Components\TextInput::make('commission_value')->numeric()->minValue(0)
+                        ->required(fn (Forms\Get $get) => filled($get('commission_type'))),
+                ]),
             Forms\Components\Section::make('SEO')->collapsed()->schema([
                 Bilingual::text('seo_title', 'SEO title'),
                 Bilingual::textarea('seo_description', 'SEO description', rows: 2),

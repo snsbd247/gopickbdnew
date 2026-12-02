@@ -18,6 +18,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasName
 
     public const TYPE_ADMIN = 'admin';
     public const TYPE_CUSTOMER = 'customer';
+    public const TYPE_VENDOR = 'vendor'; // ফেজ ১৫ — /vendor প্যানেল
 
     /** অ্যাডমিন প্যানেলের রোল */
     public const ROLE_SUPER_ADMIN = 'super_admin';
@@ -68,6 +69,16 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasName
         return $this->belongsToMany(Product::class, 'wishlists')->withPivot('created_at');
     }
 
+    public function vendor(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(Vendor::class);
+    }
+
+    public function isVendor(): bool
+    {
+        return $this->type === self::TYPE_VENDOR;
+    }
+
     public function isAdmin(): bool
     {
         return $this->type === self::TYPE_ADMIN;
@@ -86,7 +97,15 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasName
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->isAdmin() && $this->is_active;
+        if (! $this->is_active) {
+            return false;
+        }
+        // ভেন্ডর প্যানেল: ভেন্ডর-টাইপ ইউজার, মডিউল চালু থাকলে (অনুমোদনের আগেও ঢুকতে পারে — শুধু দেখার জন্য)
+        if ($panel->getId() === 'vendor') {
+            return $this->isVendor() && \App\Support\Modules::enabled('multivendor') && $this->vendor && in_array($this->vendor->status, ['pending', 'approved'], true);
+        }
+
+        return $this->isAdmin();
     }
 
     public function getFilamentName(): string

@@ -95,6 +95,16 @@ class OrderStatusService
             }, report: true);
         }
 
+        // মাল্টি-ভেন্ডর (ফেজ ১৫): ডেলিভারি → ভেন্ডরের আয়ের লাইন (কমিশন কেটে); ডেলিভারির পর ফেরত → উল্টো
+        if (\App\Services\Marketplace\VendorService::on()) {
+            $mv = app(\App\Services\Marketplace\VendorService::class);
+            rescue(fn () => match (true) {
+                $to === Order::DELIVERED => $mv->recordSale($updated),
+                $to === Order::RETURNED && in_array($from, [Order::DELIVERED, Order::PARTIAL_DELIVERED], true) => $mv->reverseOrder($updated),
+                default => null,
+            }, report: true);
+        }
+
         // অর্ডার Returned → রিটার্ন তৈরি (মাল গ্রহণের অপেক্ষায়) — ফেজ ১২
         if ($to === Order::RETURNED && \App\Support\Modules::enabled('returns')) {
             rescue(fn () => app(\App\Services\Returns\ReturnService::class)->fromOrderReturned($updated->load('items'), $from), report: true);

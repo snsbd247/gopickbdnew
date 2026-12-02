@@ -1,6 +1,6 @@
 # UI.md — UI ডিজাইন গাইড
 
-> **শেষ আপডেট:** 2026-12-03 (White-label লোগো, Modules পেজ; উড়ে-কার্টে, গ্লাস বাটন, টপ বারে ভাষা, Theme colors; Visitors লগ, অর্ডার পপ-আপ, ক্যাটাগরি টিক-মার্ক, সাইডবার অ্যাকর্ডিয়ন; অ্যাডমিন ড্যাশবোর্ড v3, Order Details, Orders তালিকা, Products তালিকা — মালিকের স্যাম্পল)
+> **শেষ আপডেট:** 2026-12-03 (Marketplace মেনু, ভেন্ডর প্যানেল, "Sold by"; White-label লোগো, Modules পেজ; উড়ে-কার্টে, গ্লাস বাটন, টপ বারে ভাষা, Theme colors; Visitors লগ, অর্ডার পপ-আপ, ক্যাটাগরি টিক-মার্ক, সাইডবার অ্যাকর্ডিয়ন; অ্যাডমিন ড্যাশবোর্ড v3, Order Details, Orders তালিকা, Products তালিকা — মালিকের স্যাম্পল)
 > **ডিজাইন ক্যানভাস:** https://claude.ai/artifact/8a4xDszXkqvCwCDZ4T3QyC
 > **মালিকের রেফারেন্স (চূড়ান্ত স্টাইল):** [design/reference-homepage.png](design/reference-homepage.png)
 >
@@ -331,6 +331,7 @@
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-03 | ফেজ ১৫: অ্যাডমিনে "Marketplace" মেনু — Vendors (অনুমোদন/সাসপেন্ড, কমিশন, ওয়ালেট, এখনই সেটেল, স্টেটমেন্ট), Vendor products (অনুমোদন / ফেরত পাঠানো), Commission, Payouts (Mark paid / Reject), Marketplace settings; Settings হাবে "Marketplace" কার্ড; প্রোডাক্ট ফর্মে "Vendor" অংশ, ক্যাটাগরি ফর্মে "Vendor commission"। নতুন ভেন্ডর প্যানেল `/vendor` (একই থিম, সাইডবারে "Seller Panel"): Dashboard, My products, Orders, Earnings, Wallet & withdraw, Shop profile; `/vendor/register`। স্টোরফ্রন্টে প্রোডাক্ট পেজে "Sold by" লিংক আর ভেন্ডরের প্রোডাক্ট তালিকা। |
 | 2026-12-03 | ফেজ ১৪: অ্যাডমিনে "HR" মেনু — My HR (লগইনের সাথে যুক্ত কর্মীর চেক-ইন/আউট, ছুটির আবেদন, payslip), Employees, Attendance (দিনের শিট — বদলালেই সেভ, সবাই উপস্থিত, CSV ইমপোর্ট), Leave, Payroll (মাসের পাতা: ঘরে ওভারটাইম/বোনাস/কাটা লিখলেই হিসাব, Approve, Mark as paid, Payslip প্রিন্ট A4), Salary advances, Holidays, Leave types, Departments। Settings → General → HR (সাপ্তাহিক ছুটি, অফিস শুরুর সময়)। |
 | 2026-12-03 | ফেজ ১৩: অ্যাডমিনে Payments → Customer wallets (কার্ড, ব্যালেন্স, লেনদেন, জমা/কাটা, "Give credit")। Settings → General → Wallet (ক্যাশব্যাক %)। স্টোরফ্রন্টে অ্যাকাউন্ট → Wallet পাতা (ব্যালেন্স কার্ড + লেনদেন) আর checkout-এ "Use wallet balance" চেকবক্স (লগইন আর ব্যালেন্স থাকলে)। |
 | 2026-12-03 | ফেজ ১২: অ্যাডমিনে "Returns" মেনু — Returns (তালিকা, নতুন রিটার্ন, রিটার্নের পাতা: ধাপ, ছবি, আইটেম; বাটন Approve / Reject / Receive & check items / Refund & complete), Damaged stock (Record damage, নিষ্পত্তি), Returns report। Settings → General-এ "Returns" (কত দিনের মধ্যে)। স্টোরফ্রন্টে অ্যাকাউন্ট → অর্ডারের পাতায় "Returns" বক্স: আগের অনুরোধের অবস্থা আর নতুন অনুরোধের ফর্ম (পণ্য, পরিমাণ, কারণ, ছবি)। |

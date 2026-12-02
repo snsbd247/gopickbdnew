@@ -42,6 +42,8 @@ export interface ProductDetail extends ProductCard {
   stock: number
   require_advance: boolean
   brand: { name: string; slug: string } | null
+  /** মাল্টি-ভেন্ডর (ফেজ ১৫): ভেন্ডরের প্রোডাক্টে */
+  sold_by: { name: string; slug: string } | null
   images: { url: string; alt: string }[]
   variants: Variant[]
   seo: { title: string; description: string }
@@ -118,6 +120,8 @@ export interface HomeData {
 export interface Paginated<T> {
   data: T[]
   meta: { current_page: number; last_page: number; per_page: number; total: number }
+  /** ?vendor= দিলে ভেন্ডরের দোকানের তথ্য */
+  vendor?: { name: string; slug: string; logo: string | null; description: string | null }
 }
 
 export interface DeliveryZone {

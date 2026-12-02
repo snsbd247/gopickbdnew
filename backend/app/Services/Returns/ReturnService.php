@@ -148,6 +148,10 @@ class ReturnService
                     $c = 'restock';
                 }
                 $item->update(['condition' => $c]);
+                // ভেন্ডরের মাল ফেরত (ফেজ ১৫): ডেলিভারির পর হলে ভেন্ডরের আয় থেকে উল্টো লাইন
+                if ($recognized && $item->order_item_id && ($oi = \App\Models\OrderItem::find($item->order_item_id))?->vendor_id) {
+                    app(\App\Services\Marketplace\VendorService::class)->reverseItem($oi, (int) $item->qty, $r->return_no);
+                }
                 $value = round($item->qty * (float) ($item->unit_cost ?? 0), 2);
 
                 if ($c === 'restock') {

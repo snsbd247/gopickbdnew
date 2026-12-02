@@ -24,7 +24,7 @@ class Product extends Model
     protected $fillable = [
         'category_id', 'brand_id', 'name', 'slug', 'sku', 'short_description', 'description',
         'price', 'sale_price', 'cost_price', 'stock', 'reorder_level', 'track_batches', 'has_variants', 'weight_grams',
-        'is_featured', 'require_advance', 'status', 'sort', 'seo_title', 'seo_description', 'og_image',
+        'is_featured', 'require_advance', 'status', 'sort', 'vendor_id', 'approval_status', 'approval_note', 'commission_type', 'commission_value', 'seo_title', 'seo_description', 'og_image',
     ];
 
     protected $casts = [
@@ -39,6 +39,11 @@ class Product extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function vendor(): BelongsTo
+    {
+        return $this->belongsTo(Vendor::class);
     }
 
     public function brand(): BelongsTo
@@ -71,11 +76,20 @@ class Product extends Model
         return $this->hasMany(Review::class)->where('status', Review::STATUS_APPROVED);
     }
 
-    /** স্টোরফ্রন্টে দেখানোর যোগ্য প্রোডাক্ট */
+    /**
+     * স্টোরফ্রন্টে দেখানোর যোগ্য প্রোডাক্ট।
+     * ভেন্ডরের প্রোডাক্ট (ফেজ ১৫): অনুমোদিত, ভেন্ডর অনুমোদিত, আর Multi-vendor মডিউল চালু থাকলেই।
+     */
     public function scopeVisible(Builder $q): Builder
     {
-        return $q->where('status', self::STATUS_ACTIVE)
+        $q->where('products.status', self::STATUS_ACTIVE)
+            ->where('products.approval_status', 'approved')
             ->whereHas('category', fn (Builder $c) => $c->where('is_active', true));
+
+        return \App\Support\Modules::enabled('multivendor')
+            ? $q->where(fn (Builder $v) => $v->whereNull('products.vendor_id')
+                ->orWhereIn('products.vendor_id', Vendor::where('status', 'approved')->select('id')))
+            : $q->whereNull('products.vendor_id');
     }
 
     /** কাস্টমার যে দাম দেবে (সেল দাম থাকলে সেটা) */

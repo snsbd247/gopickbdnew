@@ -70,11 +70,18 @@ class CatalogController extends Controller
             'sort' => ['nullable', Rule::in(ProductQuery::SORTS)],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:48'],
             'ids' => ['nullable', 'string', 'max:800'],
+            'vendor' => ['nullable', 'string', 'max:191'],
         ]);
 
         $page = ProductQuery::apply(ProductQuery::base(), $f)->paginate((int) ($f['per_page'] ?? 24))->withQueryString();
 
-        return ProductCardResource::collection($page);
+        $res = ProductCardResource::collection($page);
+        if (! empty($f['vendor']) && \App\Services\Marketplace\VendorService::on()
+            && ($v = \App\Models\Vendor::where('slug', $f['vendor'])->where('status', 'approved')->first())) {
+            $res->additional(['vendor' => ['name' => $v->shop_name, 'slug' => $v->slug, 'logo' => $v->logoUrl(), 'description' => $v->description]]);
+        }
+
+        return $res;
     }
 
     public function category(string $slug): CategoryResource
@@ -86,7 +93,7 @@ class CatalogController extends Controller
 
     public function product(string $slug): JsonResponse
     {
-        $product = ProductQuery::base()->where('slug', $slug)->with(['images', 'brand'])->firstOrFail();
+        $product = ProductQuery::base()->where('slug', $slug)->with(['images', 'brand', 'vendor'])->firstOrFail();
 
         $related = ProductQuery::base()
             ->where('category_id', $product->category_id)

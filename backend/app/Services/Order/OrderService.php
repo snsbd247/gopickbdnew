@@ -119,6 +119,8 @@ class OrderService
                 $order->items()->create([
                     'product_id' => $line['product_id'],
                     'product_variant_id' => $line['variant_id'],
+                    // কোন ভেন্ডরের মাল (ফেজ ১৫) — কমিশন আর ভেন্ডরের আয় এখান থেকে
+                    'vendor_id' => \App\Models\Product::withTrashed()->whereKey($line['product_id'])->value('vendor_id'),
                     'product_name' => $line['name'],
                     'variant_label' => $line['variant_label'],
                     'sku' => $line['sku'],

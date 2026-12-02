@@ -1,6 +1,10 @@
 @php($types = \App\Models\WalletTransaction::TYPES)
 <div class="space-y-3 text-sm">
-    <p>Balance: <b>{{ \App\Filament\Support\Ui::money($w->balance) }}</b></p>
+    <p>Balance: <b>{{ \App\Filament\Support\Ui::money($w->balance) }}</b>
+        @isset($statement)
+            · <a href="{{ $statement }}" target="_blank" style="color: #8F2252; text-decoration: underline">Print statement</a>
+        @endisset
+    </p>
     <table class="nr-table" style="width: 100%">
         <thead><tr><th>When</th><th>What</th><th class="r">Amount</th><th class="r">Balance</th></tr></thead>
         <tbody>

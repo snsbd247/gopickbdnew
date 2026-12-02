@@ -94,8 +94,9 @@ class WhiteLabelTest extends TestCase
             ->postJson('/api/visit', ['vid' => 'aaaaaaaa-1', 'sid' => 'bbbbbbbb-1', 'path' => '/'])->assertOk();
         $this->assertSame(0, \App\Models\PageView::count());
 
-        // তৈরি না হওয়া মডিউল চালু করা যায় না
-        Modules::save(['multivendor' => true]);
+        // অচেনা মডিউল চালু করা যায় না; Multi-vendor ডিফল্ট বন্ধ (ফেজ ১৫)
+        Modules::save(['not_a_module' => true]);
+        $this->assertFalse(Modules::enabled('not_a_module'));
         $this->assertFalse(Modules::enabled('multivendor'));
     }
 
