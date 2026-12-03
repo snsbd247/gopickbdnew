@@ -18,7 +18,7 @@ class MisReport
 {
     /** বিভাগ => [নাম, আইকন, [slug => শিরোনাম]] */
     public const CATALOG = [
-        'summary' => ['MIS summary', 'heroicon-o-presentation-chart-bar', ['overview' => 'One-page summary']],
+        'summary' => ['Summary', 'heroicon-o-presentation-chart-bar', ['overview' => 'One-page summary']],
         'sales' => ['Sales', 'heroicon-o-banknotes', [
             'daily' => 'Daily sales (POS vs online)', 'monthly' => 'Monthly sales (POS vs online)', 'hourly' => 'Sales by hour',
             'category' => 'Sales by category', 'product' => 'Sales by product', 'cashier' => 'Sales by cashier',
@@ -155,20 +155,21 @@ class MisReport
         $newC = DB::table('customers')->whereBetween('created_at', [$this->from, $this->to])->count();
         $payable = (float) DB::table('purchases')->where('status', 'received')->selectRaw('coalesce(sum(total - paid),0) d')->value('d');
 
+        // [নাম, মান, ধরন, ছোট লেখা, আইকন, রং] — ড্যাশবোর্ডের কার্ডের মতো
         $cards = [
-            ['Sales', (float) $s->sales, 'money', (int) $s->n.' bills / orders'],
-            ['Shop (POS)', (float) $s->pos, 'money', (int) $s->pos_n.' bills'],
-            ['Online', (float) $s->sales - (float) $s->pos, 'money', ((int) $s->n - (int) $s->pos_n).' orders'],
-            ['Average bill', $s->n ? round((float) $s->sales / (int) $s->n) : 0, 'money', 'Discount ৳'.number_format((float) $s->disc)],
-            ['Gross profit', round($gross, 2), 'money', 'Margin '.(self::pct($gross, (float) $s->sales) ?? 0).'%'],
-            ['Expenses', $exp, 'money', 'From Expenses menu'],
-            ['Net profit', round($gross - $exp, 2), 'money', 'Gross profit − expenses'],
-            ['Cancelled / returned', $lost, 'int', 'Orders in this period'],
-            ['Stock value (cost)', round((float) $stock->c, 2), 'money', 'Sale value ৳'.number_format((float) $stock->v)],
-            ['Low stock items', $low, 'int', 'At or below reorder level'],
-            ['Customer dues', round($dues, 2), 'money', 'Unpaid shop bills'],
-            ['Supplier payable', round($payable, 2), 'money', 'Received purchases not paid'],
-            ['New customers', $newC, 'int', 'Joined in this period'],
+            ['Sales', (float) $s->sales, 'money', (int) $s->n.' bills / orders', 'heroicon-o-banknotes', 'green'],
+            ['Shop (POS)', (float) $s->pos, 'money', (int) $s->pos_n.' bills', 'heroicon-o-calculator', 'blue'],
+            ['Online', (float) $s->sales - (float) $s->pos, 'money', ((int) $s->n - (int) $s->pos_n).' orders', 'heroicon-o-globe-alt', 'purple'],
+            ['Average bill', $s->n ? round((float) $s->sales / (int) $s->n) : 0, 'money', 'Discount ৳'.number_format((float) $s->disc), 'heroicon-o-receipt-percent', 'yellow'],
+            ['Gross profit', round($gross, 2), 'money', 'Margin '.(self::pct($gross, (float) $s->sales) ?? 0).'%', 'heroicon-o-arrow-trending-up', 'green'],
+            ['Expenses', $exp, 'money', 'From Expenses menu', 'heroicon-o-credit-card', 'pink'],
+            ['Net profit', round($gross - $exp, 2), 'money', 'Gross profit − expenses', 'heroicon-o-scale', $gross - $exp >= 0 ? 'green' : 'red'],
+            ['Cancelled / returned', $lost, 'int', 'Orders in this period', 'heroicon-o-x-circle', 'red'],
+            ['Stock value (cost)', round((float) $stock->c, 2), 'money', 'Sale value ৳'.number_format((float) $stock->v), 'heroicon-o-archive-box', 'blue'],
+            ['Low stock items', $low, 'int', 'At or below reorder level', 'heroicon-o-exclamation-triangle', 'yellow'],
+            ['Customer dues', round($dues, 2), 'money', 'Unpaid shop bills', 'heroicon-o-user-group', 'purple'],
+            ['Supplier payable', round($payable, 2), 'money', 'Received purchases not paid', 'heroicon-o-truck', 'pink'],
+            ['New customers', $newC, 'int', 'Joined in this period', 'heroicon-o-user-plus', 'blue'],
         ];
 
         $t = $this->salesCategory();
@@ -190,7 +191,7 @@ class MisReport
 
         return self::table(
             ['date' => $fmt === '%Y-%m' ? 'Month' : 'Date', 'pos_n' => 'Shop bills', 'pos' => 'Shop sales', 'web_n' => 'Online orders', 'web' => 'Online sales', 'total' => 'Total'],
-            $rows, ['pos_n' => 'int', 'pos' => 'money', 'web_n' => 'int', 'web' => 'money', 'total' => 'money'],
+            $rows, ['date' => $fmt === '%Y-%m' ? 'month' : 'date', 'pos_n' => 'int', 'pos' => 'money', 'web_n' => 'int', 'web' => 'money', 'total' => 'money'],
             self::sum($rows, ['pos_n', 'pos', 'web_n', 'web', 'total'], ['date' => 'Total']),
         );
     }
@@ -306,7 +307,7 @@ class MisReport
                 'customer' => trim($r->name.' '.$r->phone), 'total' => (float) $r->total, 'status' => Order::STATUSES[$r->status] ?? $r->status, 'note' => (string) $r->admin_note])->all();
 
         return self::table(['order' => 'Order', 'date' => 'Date', 'source' => 'Source', 'customer' => 'Customer', 'total' => 'Amount', 'status' => 'Status', 'note' => 'Note'], $rows,
-            ['total' => 'money'], self::sum($rows, ['total'], ['order' => count($rows).' orders']));
+            ['date' => 'date', 'total' => 'money', 'status' => 'badge'], self::sum($rows, ['total'], ['order' => count($rows).' orders']));
     }
 
     public function salesArea(): array
@@ -391,7 +392,7 @@ class MisReport
             })->all();
 
         return self::table(['product' => 'Product', 'batch' => 'Batch', 'expiry' => 'Expiry date', 'days' => 'Left', 'qty' => 'Qty left', 'value' => 'Value at cost'], $rows,
-            ['qty' => 'qty', 'value' => 'money'], self::sum($rows, ['value'], ['product' => 'Total', 'qty' => null]), 'Expired or expiring in the next 60 days.');
+            ['expiry' => 'date', 'days' => 'badge', 'qty' => 'qty', 'value' => 'money'], self::sum($rows, ['value'], ['product' => 'Total', 'qty' => null]), 'Expired or expiring in the next 60 days.');
     }
 
     private function moves(): Builder
@@ -408,7 +409,7 @@ class MisReport
                 'value' => round(abs((float) $r->qty) * (float) ($r->unit_cost ?? $r->cost_price), 2), 'note' => (string) $r->note])->all();
 
         return self::table(['date' => 'Date', 'product' => 'Product', 'type' => 'Type', 'qty' => 'Qty lost', 'unit' => 'Unit', 'value' => 'Loss at cost', 'note' => 'Note'], $rows,
-            ['qty' => 'qty', 'value' => 'money'], self::sum($rows, ['value'], ['date' => 'Total', 'qty' => null]));
+            ['date' => 'date', 'type' => 'badge', 'qty' => 'qty', 'value' => 'money'], self::sum($rows, ['value'], ['date' => 'Total', 'qty' => null]));
     }
 
     public function stockMovement(): array
@@ -475,7 +476,7 @@ class MisReport
         usort($rows, fn ($a, $b) => abs($b['pct'] ?? 0) <=> abs($a['pct'] ?? 0));
 
         return self::table(['product' => 'Product', 'unit' => 'Unit', 'first_date' => 'First buy', 'first' => 'Price then', 'last_date' => 'Last buy', 'last' => 'Price now', 'change' => 'Change', 'pct' => 'Change %'], $rows,
-            ['first' => 'money', 'last' => 'money', 'change' => 'money', 'pct' => 'pct'], null, 'Only products whose buying price changed in this period.');
+            ['first_date' => 'date', 'first' => 'money', 'last_date' => 'date', 'last' => 'money', 'change' => 'money', 'pct' => 'pct'], null, 'Only products whose buying price changed in this period.');
     }
 
     // ------------------------------------------------------------------ ঙ. কাস্টমার
@@ -489,7 +490,7 @@ class MisReport
             ->map(fn ($r) => ['customer' => $r->name, 'phone' => $r->phone, 'n' => (int) $r->n, 'sales' => (float) $r->s, 'avg' => round((float) $r->s / max(1, (int) $r->n)), 'last' => substr((string) $r->last, 0, 10)])->all();
 
         return self::table(['customer' => 'Customer', 'phone' => 'Phone', 'n' => 'Orders', 'sales' => 'Spent', 'avg' => 'Average order', 'last' => 'Last order'], $rows,
-            ['n' => 'int', 'sales' => 'money', 'avg' => 'money'], null, 'Top 100. Walk-in customers are not counted.');
+            ['n' => 'int', 'sales' => 'money', 'avg' => 'money', 'last' => 'date'], null, 'Top 100. Walk-in customers are not counted.');
     }
 
     public function customersNewrepeat(): array
@@ -548,7 +549,7 @@ class MisReport
                 'days' => (int) CarbonImmutable::parse($r->last)->diffInDays($this->to, true), 'n' => (int) $r->n, 'sales' => (float) $r->s])->all();
 
         return self::table(['customer' => 'Customer', 'phone' => 'Phone', 'last' => 'Last order', 'days' => 'Days since', 'n' => 'Orders (all time)', 'sales' => 'Spent (all time)'], $rows,
-            ['days' => 'int', 'n' => 'int', 'sales' => 'money'], null, 'No order in the 60 days before the end date — good list for an SMS offer.');
+            ['last' => 'date', 'days' => 'int', 'n' => 'int', 'sales' => 'money'], null, 'No order in the 60 days before the end date — good list for an SMS offer.');
     }
 
     // ------------------------------------------------------------------ চ. ডেলিভারি
@@ -614,7 +615,7 @@ class MisReport
             ->map(fn ($r) => $r + ['net' => round($r['sales'] + $r['in'] - $r['out'] - $r['exp'], 2)])->all();
 
         return self::table(['date' => 'Date', 'sales' => 'Cash from sales', 'in' => 'Cash in (drawer)', 'out' => 'Cash out (drawer)', 'exp' => 'Cash expenses', 'net' => 'Net cash'], $rows,
-            ['sales' => 'money', 'in' => 'money', 'out' => 'money', 'exp' => 'money', 'net' => 'money'], self::sum($rows, ['sales', 'in', 'out', 'exp', 'net'], ['date' => 'Total']));
+            ['date' => 'date', 'sales' => 'money', 'in' => 'money', 'out' => 'money', 'exp' => 'money', 'net' => 'money'], self::sum($rows, ['sales', 'in', 'out', 'exp', 'net'], ['date' => 'Total']));
     }
 
     public function moneyExpenses(): array
@@ -650,7 +651,7 @@ class MisReport
         $t['margin'] = self::pct($t['net'], $t['sales']);
 
         return self::table(['date' => $fmt === '%Y-%m' ? 'Month' : 'Date', 'sales' => 'Sales', 'cost' => 'Product cost', 'gross' => 'Gross profit', 'exp' => 'Expenses', 'net' => 'Net profit', 'margin' => 'Net margin %'], $rows,
-            ['sales' => 'money', 'cost' => 'money', 'gross' => 'money', 'exp' => 'money', 'net' => 'money', 'margin' => 'pct'], $t,
+            ['date' => $fmt === '%Y-%m' ? 'month' : 'date', 'sales' => 'money', 'cost' => 'money', 'gross' => 'money', 'exp' => 'money', 'net' => 'money', 'margin' => 'pct'], $t,
             'Cost = buying price saved on each sold item. Sales include delivery charge.');
     }
 

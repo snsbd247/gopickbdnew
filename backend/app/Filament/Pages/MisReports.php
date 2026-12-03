@@ -117,7 +117,17 @@ class MisReports extends Page
 
     public function getTitle(): string
     {
-        return 'MIS · '.MisReport::title($this->cat, $this->r);
+        return MisReport::title($this->cat, $this->r);
+    }
+
+    /** শিরোনামের নিচে: বিভাগ · তারিখ */
+    public function getSubheading(): ?string
+    {
+        $f = \Carbon\Carbon::parse($this->from);
+        $t = \Carbon\Carbon::parse($this->to);
+
+        return 'MIS · '.(MisReport::CATALOG[$this->cat][0] ?? '').' · '.$f->format('d M Y').($f->isSameDay($t) ? '' : ' – '.$t->format('d M Y'))
+            .(self::ownOnly() ? ' · your own sales only' : '');
     }
 
     private function fileName(string $ext): string

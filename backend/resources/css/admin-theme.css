@@ -919,61 +919,129 @@ input.nr-select { background-image: none; padding-right: .9rem; }
     .nr-legend { flex: 1 1 11rem; }
 }
 
-/* =================== MIS রিপোর্ট (v1.13.1) =================== */
+/* =================== MIS রিপোর্ট (v1.13.3 — ড্যাশবোর্ডের ডিজাইনে) =================== */
 .nr-mis-print-head { display: none; }
-.nr-mis-cats { display: flex; gap: .45rem; overflow-x: auto; padding-bottom: .2rem; }
-.nr-mis-cats button { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; border: 1px solid var(--nr-tint-5); background: #fff; border-radius: 999px; padding: .45rem .9rem; font-size: .88rem; font-weight: 600; color: var(--nr-text); }
-.nr-mis-cats button svg { width: 1.05rem; height: 1.05rem; color: var(--nr-primary); }
-.nr-mis-cats button.on { background: var(--nr-primary); border-color: var(--nr-primary); color: #fff; }
+.nr-mis .fi-header-subheading { font-size: .92rem; color: var(--nr-muted); margin-top: .15rem; }
+/* বিভাগ */
+.nr-mis-cats { display: flex; gap: .45rem; overflow-x: auto; padding-bottom: .15rem; scrollbar-width: none; }
+.nr-mis-cats::-webkit-scrollbar { display: none; }
+.nr-mis-cats button { display: inline-flex; align-items: center; gap: .45rem; white-space: nowrap; border: 1px solid var(--nr-tint-5); background: #fff; border-radius: 999px; padding: .5rem 1rem; font-size: .9rem; font-weight: 600; color: var(--nr-text); transition: background .15s, border-color .15s; }
+.nr-mis-cats button:hover { border-color: var(--nr-primary); }
+.nr-mis-cats button svg { width: 1.1rem; height: 1.1rem; color: var(--nr-primary); }
+.nr-mis-cats button.on { background: var(--nr-primary); border-color: var(--nr-primary); color: #fff; box-shadow: 0 4px 12px rgba(0, 0, 0, .12); }
 .nr-mis-cats button.on svg { color: #fff; }
-.nr-mis-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .9rem; }
-.nr-mis-bar label { display: inline-flex; align-items: center; gap: .4rem; font-size: .88rem; color: var(--nr-muted); }
-.nr-mis-bar input[type=date], .nr-mis-select { border: 1px solid var(--nr-tint-5); border-radius: .6rem; padding: .45rem .6rem; font-size: .92rem; background: #fff; color: var(--nr-text); }
-.nr-mis-select { min-width: 15rem; font-weight: 600; }
-.nr-mis-presets { display: inline-flex; flex-wrap: wrap; gap: .2rem .7rem; }
-.nr-mis-presets button { font-size: .85rem; font-weight: 600; color: var(--nr-primary); }
-.nr-mis-busy { opacity: .55; transition: opacity .15s; }
-.nr-mis-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .7rem; margin-bottom: 1rem; }
-.nr-mis-card { background: #fff; border: 1px solid var(--nr-card-border); border-radius: .9rem; padding: .8rem .9rem; display: flex; flex-direction: column; gap: .15rem; }
-.nr-mis-card span { font-size: .8rem; color: var(--nr-muted); }
-.nr-mis-card b { font-size: 1.3rem; color: var(--nr-text); }
-.nr-mis-card small { font-size: .72rem; color: var(--nr-muted); }
+/* রিপোর্ট আর তারিখ */
+.nr-mis-tools { display: flex; flex-direction: column; gap: .8rem; padding: .9rem 1rem !important; }
+.nr-mis-reports { display: flex; flex-wrap: wrap; gap: .4rem; padding-bottom: .8rem; border-bottom: 1px solid var(--nr-tint-3); }
+.nr-mis-reports button { border-radius: .6rem; padding: .42rem .8rem; font-size: .86rem; font-weight: 600; color: var(--nr-muted); background: var(--nr-tint-1); white-space: nowrap; }
+.nr-mis-reports button:hover { color: var(--nr-text); background: var(--nr-tint-2); }
+.nr-mis-reports button.on { background: var(--nr-pink-bg); color: var(--nr-primary); box-shadow: inset 0 0 0 1.5px var(--nr-primary); }
+.nr-mis-dates { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; }
+.nr-mis-range { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--nr-tint-5); border-radius: .7rem; padding: .25rem .6rem; background: #fff; }
+.nr-mis-range svg { width: 1.15rem; height: 1.15rem; color: var(--nr-primary); }
+.nr-mis-range input { border: 0 !important; box-shadow: none !important; padding: .3rem .2rem; font-size: .9rem; font-weight: 600; color: var(--nr-text); background: transparent; }
+.nr-mis-range span { color: var(--nr-muted); }
+.nr-mis-presets { display: inline-flex; flex-wrap: wrap; gap: .3rem; background: var(--nr-tint-1); border-radius: .7rem; padding: .25rem; }
+.nr-mis-presets button { border-radius: .5rem; padding: .35rem .7rem; font-size: .84rem; font-weight: 600; color: var(--nr-muted); }
+.nr-mis-presets button:hover { color: var(--nr-text); }
+.nr-mis-presets button.on { background: #fff; color: var(--nr-primary); box-shadow: 0 1px 4px rgba(0, 0, 0, .1); }
+.nr-mis-body { display: flex; flex-direction: column; gap: 1rem; transition: opacity .15s; }
+.nr-mis-busy { opacity: .5; }
+/* সারাংশের কার্ড (ড্যাশবোর্ডের .nr-stat) */
+.nr-mis-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .8rem; }
+.nr-mis-stats .nr-stat { min-height: 0; padding: .9rem 1rem; }
+.nr-mis-stats .nr-stat-value { font-size: 1.4rem; }
+.nr-mis-stats .nr-stat-hint { white-space: normal; font-size: .8rem; }
+.nr-tone-red { background: #FDECEE; } .nr-tone-red .nr-icon-box { background: #FBD5D8; color: #D9363E; }
 .nr-mis .neg { color: var(--nr-red) !important; }
-.nr-mis-sub { font-weight: 700; margin: .2rem 0 .6rem; }
-.nr-mis-table-card { padding: 0 !important; overflow-x: auto; }
-.nr-mis-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
-.nr-mis-table th { background: var(--nr-tint-2); text-align: left; padding: .6rem .8rem; font-weight: 600; white-space: nowrap; }
-.nr-mis-table td { padding: .55rem .8rem; border-top: 1px solid var(--nr-tint-3); }
+/* রিপোর্টের উপরের হিসাব */
+.nr-mis-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: .8rem; }
+.nr-mis-kpi { border-radius: .9rem; padding: .85rem 1rem; display: flex; flex-direction: column; gap: .2rem; }
+.nr-mis-kpi span { font-size: .85rem; font-weight: 500; color: #4E4248; }
+.nr-mis-kpi b { font-size: 1.4rem; color: var(--nr-text); font-variant-numeric: tabular-nums; }
+/* বার চার্ট */
+.nr-mis-chart .nr-card-head h3, .nr-mis-table-head h3 { font-size: 1.05rem; }
+.nr-mis-count { font-size: .8rem; font-weight: 600; color: var(--nr-muted); background: var(--nr-tint-1); border-radius: 999px; padding: .2rem .65rem; }
+.nr-mis-bars { display: flex; align-items: flex-end; gap: 3px; height: 150px; padding-top: .4rem; border-bottom: 1px solid var(--nr-tint-4); }
+.nr-mis-bars .bar { flex: 1; height: 100%; display: flex; align-items: flex-end; min-width: 2px; }
+.nr-mis-bars i { display: block; width: 100%; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, var(--nr-brand-3), var(--nr-primary)); opacity: .85; transition: opacity .1s; }
+.nr-mis-bars .bar:hover i { opacity: 1; }
+.nr-mis-bars i.neg { background: var(--nr-red); }
+.nr-mis-axis { display: flex; justify-content: space-between; font-size: .75rem; color: var(--nr-muted); margin-top: .35rem; }
+/* টেবিল */
+.nr-mis-table-card { padding: 0 !important; overflow: hidden; }
+.nr-mis-table-head { padding: .9rem 1rem .7rem; margin: 0 !important; }
+.nr-mis-scroll { overflow-x: auto; max-height: 70vh; overflow-y: auto; }
+.nr-mis-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .9rem; }
+.nr-mis-table th { position: sticky; top: 0; z-index: 1; background: var(--nr-tint-2); text-align: left; padding: .65rem 1rem; font-weight: 600; font-size: .84rem; color: var(--nr-text); white-space: nowrap; }
+.nr-mis-table td { padding: .6rem 1rem; border-top: 1px solid var(--nr-tint-3); color: #2A2026; }
+.nr-mis-table tbody tr:nth-child(even) td { background: #FCFDFC; }
+.nr-mis-table tbody tr:hover td { background: var(--nr-tint-1); }
+.nr-mis-table td:first-child { font-weight: 600; }
 .nr-mis-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.nr-mis-table tfoot td { font-weight: 700; background: var(--nr-tint-1); border-top: 2px solid var(--nr-tint-5); }
-.nr-mis-note { font-size: .8rem; color: var(--nr-muted); padding: .6rem .8rem; }
-.nr-mis-table-card .nr-empty { padding: 1.2rem; }
+.nr-mis-table tfoot td { position: sticky; bottom: 0; font-weight: 700; background: var(--nr-tint-2); border-top: 2px solid var(--nr-tint-5); }
+.nr-mis-badge { display: inline-block; border-radius: .45rem; padding: .15rem .55rem; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+.nr-mis-badge.b-red { background: #FDE1E3; color: #C62832; }
+.nr-mis-badge.b-amber { background: #FFF1D6; color: #A86A00; }
+.nr-mis-badge.b-green { background: #DFF5E6; color: #1B8A49; }
+.nr-mis-badge.b-gray { background: #F1EFEF; color: #5B4A53; }
+.nr-mis-note { display: flex; align-items: center; gap: .4rem; font-size: .82rem; color: var(--nr-muted); padding: .7rem 1rem; border-top: 1px solid var(--nr-tint-3); margin: 0; }
+.nr-mis-note svg { width: 1rem; height: 1rem; flex: none; color: var(--nr-primary); }
+.nr-mis-empty { display: flex; flex-direction: column; align-items: center; gap: .3rem; padding: 2.5rem 1rem; text-align: center; color: var(--nr-muted); }
+.nr-mis-empty svg { width: 2.6rem; height: 2.6rem; color: var(--nr-tint-5); }
+.nr-mis-empty p { font-weight: 600; color: var(--nr-text); margin: 0; }
 @media (max-width: 767px) {
-    .nr-mis .fi-header .fi-ac { flex-wrap: wrap; }
-    .nr-mis-select { min-width: 0; width: 100%; }
-    .nr-mis-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .nr-mis .fi-header { gap: .6rem; }
+    .nr-mis .fi-header .fi-ac { flex-wrap: wrap; gap: .4rem; }
+    .nr-mis .fi-header .fi-btn { min-height: 2.2rem; padding-inline: .7rem !important; }
+    .nr-mis-reports { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -1rem; padding: 0 1rem .8rem; }
+    .nr-mis-reports::-webkit-scrollbar { display: none; }
+    .nr-mis-dates { flex-direction: column; align-items: stretch; }
+    .nr-mis-range { justify-content: space-between; }
+    .nr-mis-range input { min-width: 0; flex: 1; font-size: .85rem; }
+    .nr-mis-presets { overflow-x: auto; flex-wrap: nowrap; }
+    .nr-mis-presets button { white-space: nowrap; }
+    .nr-mis-stats, .nr-mis-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+    .nr-mis-stats .nr-stat { flex-direction: column; gap: .45rem; padding: .7rem; }
+    .nr-mis-stats .nr-stat .nr-icon-box { width: 2rem; height: 2rem; }
+    .nr-mis-stats .nr-stat .nr-icon-box svg { width: 1.15rem; height: 1.15rem; }
+    .nr-mis-stats .nr-stat-value, .nr-mis-kpi b { font-size: 1.1rem !important; }
+    .nr-mis-kpi { padding: .7rem; }
+    .nr-mis-kpi span { font-size: .75rem; }
+    .nr-mis-bars { height: 110px; gap: 2px; }
     /* টেবিল → কার্ড */
-    .nr-mis-table-card { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+    .nr-mis-table-card { background: transparent !important; border: 0 !important; box-shadow: none !important; overflow: visible; }
+    .nr-mis-table-head { padding: 0 .1rem .5rem; }
+    .nr-mis-scroll { max-height: none; overflow: visible; }
+    .nr-mis-table { min-width: 0 !important; }
     .nr-mis-table thead { display: none; }
     .nr-mis-table, .nr-mis-table tbody, .nr-mis-table tfoot { display: block; }
-    .nr-mis-table tr { display: block; background: #fff; border: 1px solid var(--nr-card-border); border-radius: .8rem; padding: .5rem .8rem; margin-bottom: .55rem; }
-    .nr-mis-table td { display: flex; justify-content: space-between; gap: 1rem; border: 0; padding: .22rem 0; text-align: right; }
-    .nr-mis-table td::before { content: attr(data-label); color: var(--nr-muted); font-weight: 500; text-align: left; }
-    .nr-mis-table td:first-child { font-weight: 700; }
+    .nr-mis-table tr { display: block; background: #fff; border: 1px solid var(--nr-card-border); border-radius: .85rem; padding: .55rem .85rem; margin-bottom: .55rem; box-shadow: 0 1px 3px rgba(0, 0, 0, .03); }
+    .nr-mis-table td, .nr-mis-table tbody tr:nth-child(even) td, .nr-mis-table tbody tr:hover td { display: flex; justify-content: space-between; align-items: center; gap: 1rem; border: 0; padding: .22rem 0; text-align: right; background: transparent; word-break: break-word; }
+    .nr-mis-table td::before { content: attr(data-label); color: var(--nr-muted); font-weight: 500; font-size: .82rem; text-align: left; flex: none; max-width: 50%; }
+    .nr-mis-table td:first-child { font-size: .98rem; padding-bottom: .4rem; margin-bottom: .2rem; border-bottom: 1px dashed var(--nr-tint-4); }
     .nr-mis-table td.blank { display: none; }
-    .nr-mis-table tfoot tr { background: var(--nr-tint-1); border: 2px solid var(--nr-tint-5); }
-    .nr-mis-table tfoot td { border: 0; background: transparent; }
+    .nr-mis-table tfoot td { position: static; }
+    .nr-mis-table tfoot tr { background: var(--nr-tint-2); border: 2px solid var(--nr-tint-5); }
+    .nr-mis-note { border: 0; padding: .3rem .1rem; }
 }
 @media print {
-    .fi-sidebar, .fi-topbar, .nr-mis-cats, .nr-mis-bar, .nr-mis .fi-header .fi-ac, .nr-mtabs { display: none !important; }
+    .fi-sidebar, .fi-topbar, .nr-mis-cats, .nr-mis-tools, .nr-mis .fi-header .fi-ac, .nr-mtabs { display: none !important; }
     .fi-main-ctn, .fi-main { padding: 0 !important; margin: 0 !important; max-width: none !important; }
     .nr-mis-print-head { display: flex; flex-direction: column; gap: .1rem; margin-bottom: .5rem; }
     .nr-mis-print-head strong { font-size: 16px; }
+    .nr-mis-scroll { max-height: none; overflow: visible; }
     .nr-mis-table { font-size: 11px; }
-    .nr-mis-table th, .nr-mis-table td { padding: 4px 6px; }
-    .nr-mis-table-card { border: 0 !important; box-shadow: none !important; }
-    .nr-mis-card { padding: 6px 8px; }
-    .nr-mis-card b { font-size: 14px; }
+    .nr-mis-table th, .nr-mis-table td { padding: 4px 6px; position: static; }
+    .nr-mis-table-card, .nr-mis-chart { border: 0 !important; box-shadow: none !important; }
+    .nr-mis-stats .nr-stat { padding: 6px 8px; } .nr-mis-stats .nr-stat-value { font-size: 14px; }
+    .nr-mis-bars i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
-.nr-mis-select { background-repeat: no-repeat !important; background-position: right .6rem center !important; background-size: 1.1rem !important; padding-right: 2.2rem !important; }
-@media (max-width: 767px) { .nr-mis-table { min-width: 0 !important; } .nr-mis-table td { word-break: break-word; } }
+.nr-mis-bars { justify-content: space-around; }
+.nr-mis-bars .bar { max-width: 56px; }
+@media (max-width: 767px) {
+    .nr-mis-tools { overflow: hidden; }
+    .nr-mis-range { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); width: 100%; }
+    .nr-mis-range input { width: 100%; min-width: 0; padding: .3rem 0; font-size: .82rem; }
+    .nr-mis-presets { margin: 0; }
+}
