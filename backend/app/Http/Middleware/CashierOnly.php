@@ -14,7 +14,8 @@ class CashierOnly
     public function handle(Request $request, Closure $next): Response
     {
         if (AdminNavigation::cashierOnly() && ! $request->routeIs(PointOfSale::getRouteName(), 'filament.admin.auth.*',
-            \App\Filament\Pages\Account\MyProfile::getRouteName(), \App\Filament\Pages\Account\ChangePassword::getRouteName())) {
+            \App\Filament\Pages\Account\MyProfile::getRouteName(), \App\Filament\Pages\Account\ChangePassword::getRouteName(),
+            \App\Filament\Pages\MisReports::getRouteName())) { // নিজের বিক্রির রিপোর্ট
             return redirect()->to(PointOfSale::getUrl());
         }
 

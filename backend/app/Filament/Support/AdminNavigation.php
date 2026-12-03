@@ -51,6 +51,18 @@ class AdminNavigation
             && ! $u->hasAnyRole([\App\Models\User::ROLE_SUPER_ADMIN, \App\Models\User::ROLE_MANAGER, \App\Models\User::ROLE_ORDER_STAFF]);
     }
 
+    /** MIS Reports⌄: প্রতিটা বিভাগ এক লাইন (Summary, Sales, Stock, ...) */
+    private static function misItems(): array
+    {
+        $current = request()->routeIs(Pages\MisReports::getRouteName()) ? (string) request()->query('cat', 'summary') : null;
+
+        return collect(\App\Services\Report\MisReport::CATALOG)->map(fn ($c, $cat) => NavigationItem::make($c[0])
+            ->url(Pages\MisReports::getUrl(['cat' => $cat]))
+            ->isActiveWhen(fn () => $current === $cat)
+            ->visible(fn () => Pages\MisReports::canAccess() && ! Pages\MisReports::ownOnly())
+        )->values()->all();
+    }
+
     public static function build(NavigationBuilder $b): NavigationBuilder
     {
         $settingsRoutes = [
@@ -63,6 +75,8 @@ class AdminNavigation
         if (self::cashierOnly()) {
             return $b->groups([NavigationGroup::make()->items([
                 self::page(Pages\Pos\PointOfSale::class, 'POS', 'heroicon-o-calculator', 1),
+                // নিজের বিক্রির রিপোর্ট (শুধু নিজের বিল)
+                self::page(Pages\MisReports::class, 'My sales report', 'heroicon-o-chart-bar', 2, Pages\MisReports::getUrl(['cat' => 'sales'])),
             ])]);
         }
 
@@ -139,6 +153,7 @@ class AdminNavigation
                 self::page(Pages\Reports::class, 'Sales & profit'),
                 self::page(Pages\Visitors::class, 'Visitors'),
             ]),
+            NavigationGroup::make('MIS Reports')->icon('heroicon-o-document-chart-bar')->collapsed()->items(self::misItems()),
             NavigationGroup::make('Purchases')->icon('heroicon-o-shopping-bag')->collapsed()->items([
                 self::res(Resources\PurchaseResource::class, 'Purchases'),
                 self::res(Resources\SupplierResource::class, 'Suppliers'),
