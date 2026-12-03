@@ -43,10 +43,10 @@ class LiveDemoSeeder extends Seeder
     /** টেস্টে ছোট করে চালাতে (১ = পুরো) */
     public static float $scale = 1.0;
 
-    private const DIR = 'demo';
+    protected const DIR = 'demo';
 
     /** মূল ক্যাটাগরি: [slug, en, bn, টাইল রং, ছবির গ্রুপ, দাম min-max, ভ্যারিয়েন্ট] */
-    private const PARENTS = [
+    protected const PARENTS = [
         ['cosmetics', 'Cosmetics', 'কসমেটিক্স', '#FCE6EE', 'cosmetics', [250, 2800], null],
         ['bed-sheets', 'Bed Sheets', 'বিছানার চাদর', '#E3F1EE', 'bedsheet', [900, 3800], ['size', ['Single', 'Double', 'King']]],
         ['nakshi-kantha', 'Nakshi Kantha', 'নকশী কাঁথা', '#FDEEDD', 'kantha', [1500, 9000], null],
@@ -56,7 +56,7 @@ class LiveDemoSeeder extends Seeder
     ];
 
     /** সাব-ক্যাটাগরি: parent => [[slug, en, bn, [[noun_en, noun_bn], ...]], ...] */
-    private const CHILDREN = [
+    protected const CHILDREN = [
         'cosmetics' => [
             ['face-care', 'Face Care', 'ফেস কেয়ার', [['Face Wash', 'ফেস ওয়াশ'], ['Face Serum', 'ফেস সিরাম'], ['Face Cream', 'ফেস ক্রিম'], ['Toner', 'টোনার']]],
             ['skin-care', 'Skin Care', 'স্কিন কেয়ার', [['Body Lotion', 'বডি লোশন'], ['Sunscreen', 'সানস্ক্রিন'], ['Night Cream', 'নাইট ক্রিম']]],
@@ -124,7 +124,7 @@ class LiveDemoSeeder extends Seeder
     ];
 
     /** ছবির গ্রুপ → database/seeders/demo-এর আসল ছবি (রং বদলে অনেকগুলো ভার্সন হবে) */
-    private const IMAGES = [
+    protected const IMAGES = [
         'cosmetics' => ['promo2.jpg', 'cat1.jpg'],
         'bedsheet' => ['p1.jpg', 'p2.jpg', 'p3.jpg', 'p4.jpg', 'hero.jpg', 'cat2.jpg'],
         'kantha' => ['n5.jpg', 'promo1.jpg', 'cat3.jpg'],
@@ -133,24 +133,24 @@ class LiveDemoSeeder extends Seeder
         'home' => ['cat2.jpg', 'p2.jpg', 'promo1.jpg', 'cat3.jpg'],
     ];
 
-    private const DESC = [['Premium', 'প্রিমিয়াম'], ['Classic', 'ক্লাসিক'], ['Elegant', 'এলিগ্যান্ট'], ['Royal', 'রয়্যাল'], ['Comfort', 'কমফোর্ট'],
+    protected const DESC = [['Premium', 'প্রিমিয়াম'], ['Classic', 'ক্লাসিক'], ['Elegant', 'এলিগ্যান্ট'], ['Royal', 'রয়্যাল'], ['Comfort', 'কমফোর্ট'],
         ['Floral', 'ফ্লোরাল'], ['Handmade', 'হ্যান্ডমেড'], ['Deluxe', 'ডিলাক্স'], ['Everyday', 'এভরিডে'], ['Festive', 'উৎসবের'],
         ['Luxury', 'লাক্সারি'], ['Soft', 'নরম'], ['Trendy', 'ট্রেন্ডি'], ['Traditional', 'ঐতিহ্যবাহী'], ['Signature', 'সিগনেচার']];
-    private const COLORS = [['Red', 'লাল'], ['Blue', 'নীল'], ['Green', 'সবুজ'], ['Pink', 'গোলাপি'], ['Maroon', 'মেরুন'], ['Yellow', 'হলুদ'],
+    protected const COLORS = [['Red', 'লাল'], ['Blue', 'নীল'], ['Green', 'সবুজ'], ['Pink', 'গোলাপি'], ['Maroon', 'মেরুন'], ['Yellow', 'হলুদ'],
         ['Purple', 'বেগুনি'], ['White', 'সাদা'], ['Black', 'কালো'], ['Orange', 'কমলা'], ['Sky Blue', 'আকাশি'], ['Cream', 'ক্রিম']];
-    private const VOLUMES = [['50ml', '৫০ মিলি'], ['100ml', '১০০ মিলি'], ['150ml', '১৫০ মিলি'], ['200ml', '২০০ মিলি'], ['30g', '৩০ গ্রাম'], ['75g', '৭৫ গ্রাম']];
+    protected const VOLUMES = [['50ml', '৫০ মিলি'], ['100ml', '১০০ মিলি'], ['150ml', '১৫০ মিলি'], ['200ml', '২০০ মিলি'], ['30g', '৩০ গ্রাম'], ['75g', '৭৫ গ্রাম']];
 
-    private const FIRST_F = ['Nusrat', 'Sabiha', 'Rezwana', 'Farzana', 'Tahmina', 'Sumaiya', 'Jannatul', 'Mehjabin', 'Sharmin', 'Afroza', 'Tania', 'Rumana',
+    protected const FIRST_F = ['Nusrat', 'Sabiha', 'Rezwana', 'Farzana', 'Tahmina', 'Sumaiya', 'Jannatul', 'Mehjabin', 'Sharmin', 'Afroza', 'Tania', 'Rumana',
         'Shirin', 'Nasrin', 'Lamia', 'Anika', 'Tasnim', 'Rokeya', 'Moushumi', 'Sadia', 'Fatema', 'Ayesha', 'Rabeya', 'Khadija', 'Israt'];
-    private const FIRST_M = ['Rahim', 'Karim', 'Tanvir', 'Shakil', 'Imran', 'Mahmud', 'Arif', 'Sohel', 'Rakib', 'Hasan', 'Fahim', 'Nayeem',
+    protected const FIRST_M = ['Rahim', 'Karim', 'Tanvir', 'Shakil', 'Imran', 'Mahmud', 'Arif', 'Sohel', 'Rakib', 'Hasan', 'Fahim', 'Nayeem',
         'Rafiq', 'Jamal', 'Sabbir', 'Masud', 'Ashik', 'Rubel', 'Saiful', 'Mizan'];
-    private const LAST = ['Akter', 'Islam', 'Rahman', 'Hossain', 'Ahmed', 'Chowdhury', 'Khan', 'Sarker', 'Begum', 'Uddin', 'Mia', 'Sultana',
+    protected const LAST = ['Akter', 'Islam', 'Rahman', 'Hossain', 'Ahmed', 'Chowdhury', 'Khan', 'Sarker', 'Begum', 'Uddin', 'Mia', 'Sultana',
         'Haque', 'Karim', 'Alam', 'Biswas', 'Das', 'Roy', 'Talukder', 'Molla'];
-    private const DHAKA = ['Dhanmondi', 'Mirpur 10', 'Uttara Sector 7', 'Gulshan 1', 'Banani', 'Mohammadpur', 'Bashundhara R/A', 'Badda', 'Rampura',
+    protected const DHAKA = ['Dhanmondi', 'Mirpur 10', 'Uttara Sector 7', 'Gulshan 1', 'Banani', 'Mohammadpur', 'Bashundhara R/A', 'Badda', 'Rampura',
         'Motijheel', 'Lalbagh', 'Khilgaon', 'Shyamoli', 'Farmgate', 'Tejgaon', 'Malibagh', 'Jatrabari', 'Mohakhali'];
-    private const OUTSIDE = ['Chattogram', 'Sylhet', 'Rajshahi', 'Khulna', 'Barishal', 'Rangpur', 'Mymensingh', 'Cumilla', 'Gazipur', 'Narayanganj',
+    protected const OUTSIDE = ['Chattogram', 'Sylhet', 'Rajshahi', 'Khulna', 'Barishal', 'Rangpur', 'Mymensingh', 'Cumilla', 'Gazipur', 'Narayanganj',
         'Bogura', 'Jashore', 'Noakhali', 'Feni', 'Cox\'s Bazar', 'Tangail', 'Pabna', 'Dinajpur'];
-    private const REVIEWS = [
+    protected const REVIEWS = [
         [5, 'Excellent quality, exactly like the picture. Fast delivery too!'], [5, 'খুবই ভালো মানের, ছবির মতোই পেয়েছি। ধন্যবাদ!'],
         [4, 'Good product for the price. Packaging was nice.'], [5, 'কাপড়ের মান অসাধারণ, আবার কিনব।'],
         [4, 'রং সুন্দর, ডেলিভারি একটু দেরি হয়েছে কিন্তু প্রোডাক্ট ভালো।'], [5, 'My family loved it. Highly recommended.'],
@@ -159,12 +159,12 @@ class LiveDemoSeeder extends Seeder
     ];
 
     /** @var array<string, array<int, string>> গ্রুপ → তৈরি করা ছবির পাথ */
-    private array $pics = [];
+    protected array $pics = [];
     private int $skuSeq = 0;
     /** @var array<int, array{string, string}> কাস্টমার → [এলাকা, ঠিকানা] */
-    private array $areas = [];
+    protected array $areas = [];
 
-    private function n(int $count): int
+    protected function n(int $count): int
     {
         return max(1, (int) round($count * self::$scale));
     }
@@ -179,7 +179,9 @@ class LiveDemoSeeder extends Seeder
         $this->makeImages();
         // এক transaction-এ: অনেক দ্রুত, আর মাঝপথে এরর হলে অর্ধেক ডাটা থাকে না
         DB::transaction(fn () => $this->seedData());
+        HomepageDemoSeeder::$sections = $this->homeSections();
         $this->call(HomepageDemoSeeder::class);
+        $this->afterSeed();
 
         $this->command?->info(sprintf(
             'Demo: %d categories, %d products, %d customers, %d orders.',
@@ -188,7 +190,16 @@ class LiveDemoSeeder extends Seeder
         ));
     }
 
-    private function seedData(): void
+    /** হোমপেজের ক্যাটাগরি সেকশন (slug) */
+    protected function homeSections(): array
+    {
+        return HomepageDemoSeeder::SECTION_SLUGS;
+    }
+
+    /** ক্যাটালগ তৈরির পরে বাড়তি ডেমো (child class) */
+    protected function afterSeed(): void {}
+
+    protected function seedData(): void
     {
         $zones = $this->zones();
         $staff = $this->staff();
@@ -206,12 +217,12 @@ class LiveDemoSeeder extends Seeder
     }
 
     // ---------- ছবি ----------
-    private function makeImages(): void
+    protected function makeImages(): void
     {
         $disk = Storage::disk('public');
         $tints = [[0, 0, 0], [40, -10, -10], [-15, 25, -5], [-10, -5, 35], [30, 15, -25], [20, -20, 30]];
         $per = self::$scale < 1 ? 1 : count($tints);
-        foreach (self::IMAGES as $group => $files) {
+        foreach (static::IMAGES as $group => $files) {
             foreach ($files as $fi => $file) {
                 $src = @imagecreatefromstring(File::get(database_path('seeders/demo/'.$file)));
                 if (! $src) {
@@ -248,7 +259,7 @@ class LiveDemoSeeder extends Seeder
         }
     }
 
-    private function pic(string $group, int $i): string
+    protected function pic(string $group, int $i): string
     {
         $list = $this->pics[$group];
 
@@ -257,7 +268,7 @@ class LiveDemoSeeder extends Seeder
 
     // ---------- ডেলিভারি, স্টাফ ----------
     /** ডেলিভারি জোন: না থাকলে তৈরি; চার্জ ০/বন্ধ থাকলে ডেমোর জন্য নমুনা চার্জ দিয়ে চালু (মালিক অ্যাডমিন থেকে বদলাবেন) */
-    private function zones(): array
+    protected function zones(): array
     {
         $out = [];
         foreach ([DeliveryZone::INSIDE_DHAKA => ['Inside Dhaka', 'ঢাকার ভিতরে', 70], DeliveryZone::OUTSIDE_DHAKA => ['Outside Dhaka', 'ঢাকার বাইরে', 130]] as $type => [$en, $bn, $charge]) {
@@ -272,10 +283,10 @@ class LiveDemoSeeder extends Seeder
     }
 
     /** ডেমো স্টাফ (রিপোর্টের জন্য) — র‍্যান্ডম পাসওয়ার্ড, কেউ লগইন করতে পারবে না */
-    private function staff(): array
+    protected function staff(): array
     {
         $out = [];
-        foreach ([['Demo Staff Rina', 'demo.staff1@nokshirong.com'], ['Demo Staff Kamal', 'demo.staff2@nokshirong.com']] as [$name, $email]) {
+        foreach ([['Demo Staff Rina', 'demo.staff1@example.com'], ['Demo Staff Kamal', 'demo.staff2@example.com']] as [$name, $email]) {
             $u = User::create(['name' => $name, 'email' => $email, 'password' => Hash::make(Str::random(40)), 'type' => User::TYPE_ADMIN, 'is_active' => false]);
             $u->assignRole(User::ROLE_ORDER_STAFF);
             DemoRecord::tag($u);
@@ -286,11 +297,11 @@ class LiveDemoSeeder extends Seeder
     }
 
     // ---------- ক্যাটাগরি, প্রোডাক্ট ----------
-    private function categories(): array
+    protected function categories(): array
     {
         $parents = [];
         $children = [];
-        foreach (self::PARENTS as $i => [$slug, $en, $bn, $color, $group, $range, $variant]) {
+        foreach (static::PARENTS as $i => [$slug, $en, $bn, $color, $group, $range, $variant]) {
             $p = Category::where('slug', $slug)->first() ?? Category::create([
                 'slug' => $slug, 'name' => ['en' => $en, 'bn' => $bn], 'image' => $this->pic($group, 0),
                 'tile_color' => $color, 'sort' => $i, 'is_active' => true, 'show_on_home' => true,
@@ -299,7 +310,7 @@ class LiveDemoSeeder extends Seeder
                 DemoRecord::tag($p);
             }
             $parents[$slug] = $p;
-            foreach (self::CHILDREN[$slug] as $j => [$cslug, $cen, $cbn, $nouns]) {
+            foreach (static::CHILDREN[$slug] as $j => [$cslug, $cen, $cbn, $nouns]) {
                 $c = Category::create([
                     'parent_id' => $p->id, 'slug' => $cslug, 'name' => ['en' => $cen, 'bn' => $cbn],
                     'image' => $this->pic($group, $j + 1), 'tile_color' => $color, 'sort' => $j,
@@ -313,7 +324,7 @@ class LiveDemoSeeder extends Seeder
         return [$parents, $children];
     }
 
-    private function products(array $children): array
+    protected function products(array $children): array
     {
         $all = [];
         foreach ($children as $ci => $c) {
@@ -347,8 +358,8 @@ class LiveDemoSeeder extends Seeder
                         'bn' => "{$bn} — যত্ন করে বাছাই করা মানসম্মত পণ্য। সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।",
                     ],
                     'description' => [
-                        'en' => "<p><strong>{$en}</strong> from NokshiRong.</p><ul><li>Quality checked before dispatch</li><li>Colour stays bright after wash</li><li>Easy return &amp; exchange</li><li>Cash on delivery</li></ul>",
-                        'bn' => "<p>নকশীরঙের <strong>{$bn}</strong>।</p><ul><li>পাঠানোর আগে মান যাচাই করা</li><li>ধোয়ার পরও রং উজ্জ্বল থাকে</li><li>সহজ রিটার্ন ও এক্সচেঞ্জ</li><li>ক্যাশ অন ডেলিভারি</li></ul>",
+                        'en' => "<p><strong>{$en}</strong> from {$this->shop()}.</p><ul><li>Quality checked before dispatch</li><li>Colour stays bright after wash</li><li>Easy return &amp; exchange</li><li>Cash on delivery</li></ul>",
+                        'bn' => "<p>{$this->shop()}-এর <strong>{$bn}</strong>।</p><ul><li>পাঠানোর আগে মান যাচাই করা</li><li>ধোয়ার পরও রং উজ্জ্বল থাকে</li><li>সহজ রিটার্ন ও এক্সচেঞ্জ</li><li>ক্যাশ অন ডেলিভারি</li></ul>",
                     ],
                     'price' => $price,
                     'sale_price' => $sale,
@@ -388,7 +399,7 @@ class LiveDemoSeeder extends Seeder
     }
 
     // ---------- ব্যানার, ল্যান্ডিং, কুপন ----------
-    private function banners(): void
+    protected function banners(): void
     {
         $rows = [
             [Banner::POSITION_HERO, 0, null, ['Beautify your home', 'ঘরের সৌন্দর্য বাড়ুক'], ["NokshiRong\nBed Sheets", "নকশীরঙের\nবিছানার চাদর"], ["Modern design, premium fabric\nand the comfort of a good sleep", "আধুনিক ডিজাইন, প্রিমিয়াম কাপড়\nআর আরামদায়ক ঘুমের নিশ্চয়তা"], ['Shop Now', 'এখনই কিনুন'], null, '/category/bed-sheets', 'bedsheet', 4],
@@ -407,7 +418,7 @@ class LiveDemoSeeder extends Seeder
         }
     }
 
-    private function landingPages(array $products): array
+    protected function landingPages(array $products): array
     {
         $find = fn (string $parentSlug) => collect($products)->first(fn ($p) => $p->category->parent?->slug === $parentSlug && ! $p->has_variants)
             ?? collect($products)->first(fn ($p) => $p->category->parent?->slug === $parentSlug);
@@ -459,7 +470,7 @@ class LiveDemoSeeder extends Seeder
         return $out;
     }
 
-    private function coupons(): array
+    protected function coupons(): array
     {
         $out = [];
         foreach ([
@@ -476,7 +487,7 @@ class LiveDemoSeeder extends Seeder
     }
 
     // ---------- কাস্টমার, রিভিউ ----------
-    private function customers(): array
+    protected function customers(): array
     {
         $out = [];
         $phones = [];
@@ -514,7 +525,7 @@ class LiveDemoSeeder extends Seeder
         return $out;
     }
 
-    private function reviews(array $products, array $customers): void
+    protected function reviews(array $products, array $customers): void
     {
         $rows = [];
         foreach ($products as $i => $p) {
@@ -523,7 +534,7 @@ class LiveDemoSeeder extends Seeder
             }
             for ($k = 0, $n = mt_rand(1, 4); $k < $n; $k++) {
                 $c = $customers[mt_rand(0, count($customers) - 1)];
-                [$rating, $text] = self::REVIEWS[mt_rand(0, count(self::REVIEWS) - 1)];
+                [$rating, $text] = static::REVIEWS[mt_rand(0, count(static::REVIEWS) - 1)];
                 $rows[] = Review::create([
                     'product_id' => $p->id, 'customer_id' => $c->id, 'name' => $c->name,
                     'avatar' => mt_rand(1, 100) <= 30 ? $this->pic('avatar', $i + $k) : null,
@@ -537,7 +548,7 @@ class LiveDemoSeeder extends Seeder
     }
 
     // ---------- অর্ডার ----------
-    private function orders(array $customers, array $products, array $zones, array $staff, array $landings, array $coupons): void
+    protected function orders(array $customers, array $products, array $zones, array $staff, array $landings, array $coupons): void
     {
         $count = $this->n(160);
         $seq = [];
@@ -560,16 +571,17 @@ class LiveDemoSeeder extends Seeder
 
             // আইটেম
             $lines = [];
-            $picks = $lp ? [$lp->product] : array_map(fn () => $products[mt_rand(0, count($products) - 1)], range(1, mt_rand(1, 3)));
+            $picks = $lp ? [$lp->product] : array_values(array_unique(array_map(fn () => $products[mt_rand(0, count($products) - 1)], range(1, $this->lineCount())), SORT_REGULAR));
             foreach ($picks as $p) {
                 $variant = $p->has_variants ? $p->variants()->inRandomOrder()->first() : null;
                 $unit = (float) ($variant ? ($variant->sale_price ?? $variant->price ?? $p->effectivePrice()) : $p->effectivePrice());
-                $qty = $lp ? mt_rand(1, 2) : (mt_rand(1, 100) <= 80 ? 1 : 2);
+                $qty = $lp ? mt_rand(1, 2) : $this->lineQty($p);
                 $lines[] = [
                     'product_id' => $p->id, 'product_variant_id' => $variant?->id,
                     'product_name' => $p->getTranslation('name', $lp?->locale ?? 'en'),
                     'variant_label' => $variant ? collect($variant->options)->filter()->implode(' / ') : null,
-                    'sku' => $variant?->sku ?? $p->sku, 'unit_price' => $unit, 'qty' => $qty, 'line_total' => $unit * $qty,
+                    'sku' => $variant?->sku ?? $p->sku, 'unit_price' => $unit, 'qty' => $qty, 'line_total' => round($unit * $qty, 2),
+                    'unit' => $p->isWeighed() ? $p->unit : null,
                 ];
             }
             $subtotal = array_sum(array_column($lines, 'line_total'));
@@ -606,7 +618,7 @@ class LiveDemoSeeder extends Seeder
             $t = fn (int $h) => $created->addHours($h);
 
             $order = Order::create([
-                'order_no' => 'NR-'.$day.'-'.str_pad((string) (500 + $seq[$day]), 4, '0', STR_PAD_LEFT),
+                'order_no' => 'DM-'.$day.'-'.str_pad((string) (500 + $seq[$day]), 4, '0', STR_PAD_LEFT),
                 'customer_id' => $c->id, 'user_id' => $c->user_id, 'source' => $source, 'landing_page_id' => $lp?->id,
                 'created_by' => $manual ? $actor->id : null, 'assigned_to' => mt_rand(1, 100) <= 50 ? $actor->id : null,
                 'name' => $c->name, 'phone' => $c->phone, 'email' => $c->email, 'address' => $address,
@@ -685,6 +697,24 @@ class LiveDemoSeeder extends Seeder
         DemoRecord::tag(Order::whereIn('id', $byDayOrders)->get(['id']));
     }
 
+    /** একটা অর্ডারে কয়টা আলাদা পণ্য */
+    protected function lineCount(): int
+    {
+        return mt_rand(1, 3);
+    }
+
+    /** এক লাইনের পরিমাণ */
+    protected function lineQty(Product $p): float|int
+    {
+        return mt_rand(1, 100) <= 80 ? 1 : 2;
+    }
+
+    /** দোকানের নাম (সেটিং থেকে — কোডে কোনো দোকানের নাম নেই) */
+    protected function shop(): string
+    {
+        return (string) (app(\App\Services\Settings\SettingsRepository::class)->get('general.site_name') ?: config('app.name'));
+    }
+
     /** ডেমো ঠিকানা থেকে District / Upazila / Area (Order Details-এ দেখায়) */
     public static function addressParts(string $areaType, string $address): array
     {
@@ -696,7 +726,7 @@ class LiveDemoSeeder extends Seeder
         return ['district' => $district, 'upazila' => $upazila ?: null, 'area' => $area];
     }
 
-    private function incomplete(array $products, array $landings): void
+    protected function incomplete(array $products, array $landings): void
     {
         $rows = [];
         for ($i = 0, $n = $this->n(18); $i < $n; $i++) {
@@ -715,7 +745,7 @@ class LiveDemoSeeder extends Seeder
     }
 
     /** কাস্টমারের কাউন্টার আর ফ্রড চেক (শুধু নিজস্ব হিস্ট্রি থেকে — বাইরের কোনো API কল নয়) */
-    private function fraudAndStats(array $customers): void
+    protected function fraudAndStats(array $customers): void
     {
         $threshold = 50;
         $checks = [];
@@ -749,7 +779,7 @@ class LiveDemoSeeder extends Seeder
     }
 
     /** স্ট্যাটিক পেজ (না থাকলে) — ডেমো নয়, মালিক লেখা বদলাবেন */
-    private function pages(): void
+    protected function pages(): void
     {
         foreach ([['about-us', 'About Us', 'আমাদের সম্পর্কে'], ['contact', 'Contact', 'যোগাযোগ'], ['return-policy', 'Return & Exchange Policy', 'রিটার্ন ও এক্সচেঞ্জ নীতি'],
             ['privacy-policy', 'Privacy Policy', 'গোপনীয়তা নীতি'], ['terms', 'Terms & Conditions', 'শর্তাবলী'], ['faq', 'FAQ', 'সাধারণ প্রশ্ন']] as [$slug, $en, $bn]) {

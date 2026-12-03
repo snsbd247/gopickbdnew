@@ -16,6 +16,9 @@ class HomepageDemoSeeder extends Seeder
 {
     public const SECTION_SLUGS = ['cosmetics', 'bed-sheets', 'nakshi-kantha', 'kids-dress', 'womens-dress'];
 
+    /** কোন ক্যাটাগরিগুলো সেকশন হবে (ডেমো সিডার বদলায়) */
+    public static array $sections = self::SECTION_SLUGS;
+
     public function run(): void
     {
         $mains = Category::active()->whereNull('parent_id')->orderBy('sort')->with(['children' => fn ($q) => $q->active()->orderBy('sort')])->get();
@@ -36,10 +39,10 @@ class HomepageDemoSeeder extends Seeder
             Category::whereKey($id)->update(['show_on_home' => true, 'sort' => $i]);
         }
 
-        app(HomeSections::class)->save(Category::whereIn('slug', self::SECTION_SLUGS)->get()
-            ->sortBy(fn ($c) => array_search($c->slug, self::SECTION_SLUGS, true))
+        app(HomeSections::class)->save(Category::whereIn('slug', static::$sections)->get()
+            ->sortBy(fn ($c) => array_search($c->slug, static::$sections, true))
             ->map(fn ($c) => ['category_id' => $c->id, 'enabled' => true])->values()->all());
 
-        $this->command?->info('Homepage: '.count($picked).' categories, '.count(self::SECTION_SLUGS).' sections.');
+        $this->command?->info('Homepage: '.count($picked).' categories, '.count(static::$sections).' sections.');
     }
 }

@@ -43,6 +43,9 @@ class DemoPurge extends Command
             foreach (array_chunk($ids(Order::class), 500) as $chunk) {
                 Order::withTrashed()->whereIn('id', $chunk)->forceDelete();
             }
+            // মুদি ডেমোর POS শিফট আর কাউন্টার (অর্ডার মোছার পরে)
+            \App\Models\PosSession::whereIn('id', $ids(\App\Models\PosSession::class))->delete();
+            \App\Models\PosTerminal::whereIn('id', $ids(\App\Models\PosTerminal::class))->doesntHave('sessions')->delete();
             IncompleteOrder::whereIn('id', $ids(IncompleteOrder::class))->delete();
             FraudCheck::whereIn('id', $ids(FraudCheck::class))->delete();
             Review::whereIn('id', $ids(Review::class))->delete();
