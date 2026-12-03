@@ -280,11 +280,14 @@ class GroceryDemoSeeder extends LiveDemoSeeder
             }
             $parents[$slug] = $p;
             foreach (static::CHILDREN[$slug] as $j => [$cslug, $cen, $cbn, $items]) {
-                $c = \App\Models\Category::create([
+                // আগের (আসল অর্ডারে থাকা) ক্যাটাগরি থাকলে সেটাই, নতুন হলে ডেমো হিসেবে চিহ্ন
+                $c = \App\Models\Category::where('slug', $cslug)->first() ?? \App\Models\Category::create([
                     'parent_id' => $p->id, 'slug' => $cslug, 'name' => ['en' => $cen, 'bn' => $cbn],
                     'image' => $this->firstPhoto($items, $cslug), 'tile_color' => $color, 'sort' => $j, 'is_active' => true, 'show_on_home' => false,
                 ]);
-                DemoRecord::tag($c);
+                if ($c->wasRecentlyCreated) {
+                    DemoRecord::tag($c);
+                }
                 $children[] = ['model' => $c, 'items' => $items, 'slug' => $cslug];
             }
         }
@@ -308,6 +311,12 @@ class GroceryDemoSeeder extends LiveDemoSeeder
                     ? ($roll <= 4 ? 0 : round(mt_rand(80, 1200) / 10, 1))  // ৮–১২০ কেজি
                     : ($roll <= 4 ? 0 : ($roll <= 10 ? mt_rand(1, 4) : mt_rand(12, 120)));
                 $sku = 'GR-'.str_pad((string) ++$this->sku, 4, '0', STR_PAD_LEFT);
+                // demo:purge আসল অর্ডারে থাকা ডেমো পণ্য রেখে দেয় — আবার বানালে সেটাই ব্যবহার
+                if ($old = Product::where('sku', $sku)->first()) {
+                    $old->images()->exists() || $old->images()->create(['path' => $this->photo($en, $c['slug']), 'alt' => $en, 'sort' => 0]);
+                    $old->images()->orderBy('sort')->first()?->update(['path' => $this->photo($en, $c['slug'])]);
+                    continue;
+                }
                 $per = $weighed ? ' per '.$unit : '';
                 $perBn = $weighed ? ' (প্রতি '.($unit === 'kg' ? 'কেজি' : 'লিটার').')' : '';
 

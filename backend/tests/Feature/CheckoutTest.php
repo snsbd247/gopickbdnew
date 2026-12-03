@@ -46,7 +46,7 @@ class CheckoutTest extends TestCase
         ]))->assertCreated();
 
         $order = Order::where('order_no', $res->json('order_no'))->firstOrFail();
-        $this->assertMatchesRegularExpression('/^NR-\d{6}-0001$/', $order->order_no);
+        $this->assertMatchesRegularExpression('/^ORD-\d{6}-0001$/', $order->order_no);
         $this->assertSame(Order::SOURCE_WEBSITE, $order->source);
         $this->assertSame(Order::PENDING, $order->status);
         $this->assertEquals(2560, $order->subtotal);
@@ -162,7 +162,7 @@ class CheckoutTest extends TestCase
         $this->postJson('/api/checkout', $this->payload([['product_id' => $p->id, 'qty' => 1]]))->assertCreated();
 
         $this->assertEquals([false, true], Order::orderBy('id')->pluck('is_duplicate_suspect')->all());
-        $this->assertSame(['NR-'.now()->format('ymd').'-0001', 'NR-'.now()->format('ymd').'-0002'], Order::orderBy('id')->pluck('order_no')->all());
+        $this->assertSame(['ORD-'.now()->format('ymd').'-0001', 'ORD-'.now()->format('ymd').'-0002'], Order::orderBy('id')->pluck('order_no')->all());
     }
 
     public function test_honeypot_rejects_bots(): void

@@ -98,6 +98,11 @@ class GroceryTest extends TestCase
         // অ্যাডমিনের যেকোনো পেজ (রিপোর্ট) প্রিন্টে প্রতি পাতার নিচে
         $this->get(Reports::getUrl())->assertOk()->assertSee('nr-powered-by', false)->assertSee($text, false);
 
+        // অর্ডার নম্বরের শুরু সেটিং থেকে
+        $this->assertStringStartsWith('ORD-', $order->order_no);
+        app(\App\Services\Settings\SettingsRepository::class)->set(\App\Services\Order\OrderNumberGenerator::PREFIX, 'gs');
+        $this->assertStringStartsWith('GS-', app(\App\Services\Order\OrderNumberGenerator::class)->next());
+
         config(['app.powered_by' => '']);
         $this->get(route('admin.pos.receipt', $order))->assertOk()->assertDontSee('Powered by', false);
     }

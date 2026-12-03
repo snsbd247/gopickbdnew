@@ -50,6 +50,7 @@ class GeneralSettings extends Page implements HasForms
             $data[$f] = $v !== '' && ! str_starts_with($v, '/') ? $v : null;
         }
         $data['min_order'] = $settings->get(\App\Services\Order\PriceCalculator::MIN_ORDER);
+        $data['order_prefix'] = $settings->get(\App\Services\Order\OrderNumberGenerator::PREFIX);
         $data['free_over'] = $settings->get(\App\Services\Order\PriceCalculator::FREE_OVER);
         $this->form->fill($data);
     }
@@ -85,6 +86,10 @@ class GeneralSettings extends Page implements HasForms
                     Forms\Components\TextInput::make('free_over')->label('Free delivery from')->numeric()->minValue(0)->prefix('৳')->placeholder('Off')
                         ->helperText('Delivery charge becomes ৳0 when the products total reaches this. Empty = off.'),
                 ]),
+            Forms\Components\Section::make('Order numbers')->columns(2)->schema([
+                Forms\Components\TextInput::make('order_prefix')->label('Order number starts with')->maxLength(6)->placeholder(\App\Services\Order\OrderNumberGenerator::DEFAULT_PREFIX)
+                    ->rule('regex:/^[A-Za-z0-9]*$/')->helperText(fn ($state) => 'Letters/numbers only. Next order: '.(strtoupper((string) $state) ?: \App\Services\Order\OrderNumberGenerator::DEFAULT_PREFIX).'-'.now()->format('ymd').'-0001'),
+            ]),
             Forms\Components\Section::make('Returns')->columns(3)->visible(fn () => \App\Support\Modules::enabled('returns'))->schema([
                 Forms\Components\TextInput::make('returns_window')->label('Customers can ask for a return within (days after delivery)')
                     ->numeric()->minValue(0)->maxValue(90)->placeholder('7')->helperText('0 = customers cannot request returns from their account (you can still create returns).'),
@@ -151,6 +156,9 @@ class GeneralSettings extends Page implements HasForms
             $v = $state[$f] ?? null;
             $settings->set($key, $v !== null && $v !== '' && (float) $v > 0 ? (string) round((float) $v, 2) : null);
         }
+
+        $prefix = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) ($state['order_prefix'] ?? '')));
+        $settings->set(\App\Services\Order\OrderNumberGenerator::PREFIX, $prefix !== '' ? substr($prefix, 0, 6) : null);
 
         Notification::make()->title('Settings saved')->success()->send();
     }

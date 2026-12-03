@@ -72,4 +72,21 @@ class GroceryDemoTest extends TestCase
         $this->assertSame(0, PosTerminal::count());
         $this->assertSame(0, DemoRecord::query()->count());
     }
+
+    public function test_reseeding_after_purge_keeps_real_sales_and_reuses_their_products(): void
+    {
+        $this->seed(GroceryDemoSeeder::class);
+        // মালিক ডেমো পণ্যে আসল POS বিক্রি করেছেন (ডেমো হিসেবে চিহ্ন নেই)
+        $real = Order::where('source', Order::SOURCE_POS)->first();
+        \App\Models\DemoRecord::where('record_type', $real->getMorphClass())->where('record_id', $real->id)->delete();
+        $productId = $real->items()->value('product_id');
+
+        $this->artisan('demo:purge', ['--force' => true])->assertSuccessful();
+        $this->assertNotNull(Order::find($real->id));
+        $this->assertNotNull(Product::find($productId));
+
+        $this->seed(GroceryDemoSeeder::class);
+        $this->assertSame(1, Product::where('sku', Product::find($productId)->sku)->count());
+        $this->assertGreaterThan(150, Product::count());
+    }
 }
