@@ -725,3 +725,39 @@
 /* হিসাবের রিপোর্ট (ফেজ ১০) */
 .nr-field { display: flex; flex-direction: column; gap: .25rem; }
 input.nr-select { background-image: none; padding-right: .9rem; }
+
+/* ---------- প্রোফাইল মেনু (টপবারের অবতার) ---------- */
+/* dropdown body-তে teleport হয়, তাই :has দিয়ে চেনা */
+.fi-dropdown-panel:has(.nr-um-head) { width: 17rem !important; max-width: calc(100vw - 1.5rem) !important; border-radius: 1rem !important; overflow: hidden; box-shadow: 0 14px 40px rgba(94, 10, 47, .16) !important; border: 1px solid #F1DCE5 !important; }
+.fi-dropdown-panel:has(.nr-um-head) .fi-dropdown-list { padding: .4rem !important; }
+.fi-dropdown-panel:has(.nr-um-head) .fi-dropdown-list-item { border-radius: .6rem !important; padding: .6rem .7rem !important; gap: .7rem !important; }
+.fi-dropdown-panel:has(.nr-um-head) .fi-dropdown-list-item:hover { background: var(--nr-pink-bg) !important; }
+.fi-dropdown-panel:has(.nr-um-head) .fi-dropdown-list-item-label { font-size: .92rem !important; font-weight: 500 !important; color: #2A2026; }
+.fi-dropdown-panel:has(.nr-um-head) .fi-dropdown-list-item-icon { color: var(--nr-primary) !important; width: 1.2rem !important; height: 1.2rem !important; }
+.fi-dropdown-panel:has(.nr-um-head) .fi-color-danger .fi-dropdown-list-item-label,
+.fi-dropdown-panel:has(.nr-um-head) .fi-color-danger .fi-dropdown-list-item-icon { color: #C0263D !important; }
+.fi-dropdown-panel:has(.nr-um-head) .fi-color-danger:hover { background: #FDECEE !important; }
+.nr-um-head { display: flex; gap: .8rem; align-items: center; padding: 1rem 1rem .9rem; background: linear-gradient(135deg, #FBE6EE, #FFF6F9); border-bottom: 1px solid #F1DCE5; }
+.nr-um-avatar { width: 3rem; height: 3rem; border-radius: 999px; object-fit: cover; flex-shrink: 0; box-shadow: 0 0 0 3px #fff; }
+.nr-um-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.nr-um-who strong { font-size: .98rem; color: #1F1720; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nr-um-who span { font-size: .8rem; color: #6B5A63; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nr-um-who em { font-style: normal; align-self: flex-start; margin-top: .3rem; font-size: .72rem; font-weight: 600; color: var(--nr-primary); background: #fff; border: 1px solid #EFCFDC; border-radius: 999px; padding: .1rem .55rem; }
+
+/* পাসওয়ার্ডের শক্তি */
+.nr-pw-meter { display: flex; align-items: center; gap: .7rem; }
+.nr-pw-meter .bar { flex: 1; height: .4rem; background: #F1E4EA; border-radius: 999px; overflow: hidden; }
+.nr-pw-meter .bar i { display: block; height: 100%; transition: width .2s; background: #C0263D; }
+.nr-pw-meter .bar i.s2 { background: #E0A100; }
+.nr-pw-meter .bar i.s3, .nr-pw-meter .bar i.s4 { background: #12805C; }
+.nr-pw-meter span { font-size: .8rem; color: #6B5A63; min-width: 4.5rem; }
+
+/* মোবাইল টপবার: প্রোফাইল বাটন যেন স্ক্রিনের ভেতরে থাকে */
+@media (max-width: 767px) {
+    .nr-user-meta, .nr-help { display: none !important; }
+    .fi-topbar > nav > div.ms-auto { gap: .6rem !important; }
+    .fi-topbar > nav { gap: .5rem !important; padding-left: .75rem !important; padding-right: .75rem !important; }
+    .fi-topbar .fi-global-search-field { max-width: 9.5rem; }
+    .nr-topbar-title { min-width: 0; }
+    .nr-topbar-title h1, .nr-topbar-title span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}

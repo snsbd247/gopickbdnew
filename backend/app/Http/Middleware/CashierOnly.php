@@ -13,7 +13,8 @@ class CashierOnly
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (AdminNavigation::cashierOnly() && ! $request->routeIs(PointOfSale::getRouteName(), 'filament.admin.auth.*')) {
+        if (AdminNavigation::cashierOnly() && ! $request->routeIs(PointOfSale::getRouteName(), 'filament.admin.auth.*',
+            \App\Filament\Pages\Account\MyProfile::getRouteName(), \App\Filament\Pages\Account\ChangePassword::getRouteName())) {
             return redirect()->to(PointOfSale::getUrl());
         }
 

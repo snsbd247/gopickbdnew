@@ -27,7 +27,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasName
     public const ROLE_CASHIER = 'cashier'; // শুধু POS (মালিকের অনুরোধ 2026-12-03)
 
     protected $fillable = [
-        'name', 'email', 'phone', 'password', 'type', 'is_active',
+        'name', 'email', 'phone', 'avatar', 'password', 'type', 'is_active',
         'email_verified_at', 'phone_verified_at',
     ];
 
@@ -86,12 +86,15 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasName
     }
 
     /** শুধু সক্রিয় অ্যাডমিন-টাইপ ইউজার Filament প্যানেলে ঢুকতে পারবে */
+    /** টপবার/মেনুর ছবি: আপলোড করা ছবি, না থাকলে নামের প্রথম অক্ষর (থিমের মেরুন গোল) */
     public function getFilamentAvatarUrl(): ?string
     {
+        if ($this->avatar) {
+            return \Illuminate\Support\Facades\Storage::disk('public')->url($this->avatar);
+        }
+        $letter = htmlspecialchars(mb_strtoupper(mb_substr(trim((string) $this->name) ?: '?', 0, 1)), ENT_QUOTES | ENT_XML1);
         $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#8F1D4F"/>'
-            .'<g fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M14 36 C20 28 26 20 34 12"/></g>'
-            .'<g fill="#fff"><path d="M19 30c-4-1-6-4-6-8 4 1 6 4 6 8z"/><path d="M23 25c-3-3-3-7-1-10 3 2 3 6 1 10z"/>'
-            .'<path d="M27 20c0-4 2-7 5-8 1 3-1 6-5 8z"/><path d="M22 28c4 0 7-2 8-5-4-1-7 1-8 5z"/></g></svg>';
+            .'<text x="24" y="31" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="21" font-weight="700" fill="#fff">'.$letter.'</text></svg>';
 
         return 'data:image/svg+xml;base64,'.base64_encode($svg);
     }

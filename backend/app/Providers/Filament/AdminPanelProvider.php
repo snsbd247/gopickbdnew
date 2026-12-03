@@ -54,6 +54,19 @@ class AdminPanelProvider extends PanelProvider
                 return view('filament.hooks.topbar-title', ['title' => $title, 'icon' => $icon]);
             })
             ->renderHook(\Filament\View\PanelsRenderHook::USER_MENU_BEFORE, fn () => view('filament.hooks.topbar-help').view('filament.hooks.user-meta'))
+            // প্রোফাইল মেনু: উপরে কার্ড (ছবি, নাম, ইমেইল, রোল), তারপর লিংক, শেষে লাল Sign out
+            ->renderHook(\Filament\View\PanelsRenderHook::USER_MENU_PROFILE_BEFORE, fn () => view('filament.hooks.user-menu-header'))
+            ->userMenuItems([
+                'profile' => \Filament\Navigation\MenuItem::make()->label('My profile')->icon('heroicon-o-user-circle')
+                    ->url(fn () => \App\Filament\Pages\Account\MyProfile::getUrl()),
+                'password' => \Filament\Navigation\MenuItem::make()->label('Change password')->icon('heroicon-o-key')
+                    ->url(fn () => \App\Filament\Pages\Account\ChangePassword::getUrl()),
+                'hr' => \Filament\Navigation\MenuItem::make()->label('My HR')->icon('heroicon-o-calendar-days')
+                    ->url(fn () => \App\Filament\Pages\MyHr::getUrl())->visible(fn () => \App\Filament\Pages\MyHr::canAccess()),
+                'website' => \Filament\Navigation\MenuItem::make()->label('Visit website')->icon('heroicon-o-globe-alt')
+                    ->url(fn () => url('/'))->openUrlInNewTab(),
+                'logout' => \Filament\Navigation\MenuItem::make()->label('Sign out')->color('danger'),
+            ])
             ->renderHook(\Filament\View\PanelsRenderHook::SIDEBAR_FOOTER, fn () => view('filament.hooks.visit-website'))
             ->renderHook(\Filament\View\PanelsRenderHook::SIDEBAR_NAV_START, fn () => view('filament.hooks.sidebar-accordion'))
             // নতুন অর্ডারের পপ-আপ (সব অ্যাডমিন পেজে)

@@ -46,6 +46,17 @@ class VendorPanelProvider extends PanelProvider
                 'gray' => Color::Stone,
             ])
             ->sidebarCollapsibleOnDesktop()
+            // প্রোফাইল মেনু: উপরে কার্ড (ছবি, নাম, ইমেইল, রোল), তারপর লিংক, শেষে লাল Sign out
+            ->renderHook(\Filament\View\PanelsRenderHook::USER_MENU_PROFILE_BEFORE, fn () => view('filament.hooks.user-menu-header'))
+            ->userMenuItems([
+                'profile' => \Filament\Navigation\MenuItem::make()->label('My profile')->icon('heroicon-o-user-circle')
+                    ->url(fn () => \App\Filament\Vendor\Pages\Account\MyProfile::getUrl()),
+                'password' => \Filament\Navigation\MenuItem::make()->label('Change password')->icon('heroicon-o-key')
+                    ->url(fn () => \App\Filament\Vendor\Pages\Account\ChangePassword::getUrl()),
+                'website' => \Filament\Navigation\MenuItem::make()->label('Visit website')->icon('heroicon-o-globe-alt')
+                    ->url(fn () => url('/'))->openUrlInNewTab(),
+                'logout' => \Filament\Navigation\MenuItem::make()->label('Sign out')->color('danger'),
+            ])
             ->discoverResources(in: app_path('Filament/Vendor/Resources'), for: 'App\\Filament\\Vendor\\Resources')
             ->discoverPages(in: app_path('Filament/Vendor/Pages'), for: 'App\\Filament\\Vendor\\Pages')
             ->pages([\App\Filament\Vendor\Pages\Dashboard::class])
