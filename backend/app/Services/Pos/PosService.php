@@ -44,6 +44,15 @@ class PosService
 
     public const FOOTER = 'pos.receipt_footer';
 
+    // রসিদ প্রিন্ট (plan.md §১৪.ঘ)
+    public const AUTO_PRINT = 'pos.auto_print';               // বিক্রি শেষে নিজে থেকে প্রিন্ট (ডিফল্ট চালু)
+
+    public const COPIES = 'pos.copies';                       // ১ বা ২
+
+    public const SHOW_LOGO = 'pos.receipt_logo';              // রসিদে লোগো (ডিফল্ট চালু)
+
+    public const SOUND = 'pos.scan_sound';                    // স্ক্যানের বিপ (ডিফল্ট চালু)
+
     public function __construct(
         private PriceCalculator $calculator,
         private StockService $stock,
@@ -400,18 +409,36 @@ class PosService
 
     // ---------- খোঁজা ----------
 
-    /** বারকোড/SKU হুবহু মিললে [product_id, variant_id] */
+    /**
+     * স্ক্যান করা কোড → [product_id, variant_id] (plan.md §১৪.ঘ)।
+     * ক্রম: ভ্যারিয়েন্টের barcode → প্রোডাক্টের barcode → ভ্যারিয়েন্টের SKU → প্রোডাক্টের SKU →
+     * লেবেলের নিজস্ব কোড `P{id}` / `P{id}-{variant}` (SKU না থাকলে লেবেলে এটা ছাপা হয়)।
+     * ভ্যারিয়েন্টওয়ালা প্রোডাক্টের কোড মিললে variant_id null — স্ক্রিন তখন অপশন বাছতে দেয়।
+     */
     public function findByCode(string $code): ?array
     {
         $code = trim($code);
         if ($code === '') {
             return null;
         }
-        if ($v = ProductVariant::where('sku', $code)->whereHas('product', fn ($q) => $q->visible())->first()) {
-            return [$v->product_id, $v->id];
+        $visible = fn ($q) => $q->visible();
+        foreach (['barcode', 'sku'] as $col) {
+            if ($v = ProductVariant::where($col, $code)->whereHas('product', $visible)->first()) {
+                return [$v->product_id, $v->id];
+            }
+            if ($p = Product::visible()->where($col, $code)->first()) {
+                return [$p->id, null];
+            }
         }
-        if ($p = Product::visible()->where('sku', $code)->first()) {
-            return [$p->id, null];
+        if (preg_match('/^P(\d+)(?:-(\d+))?$/i', $code, $m)) {
+            $p = Product::visible()->find((int) $m[1]);
+            if ($p && isset($m[2])) {
+                $v = ProductVariant::where('product_id', $p->id)->find((int) $m[2]);
+
+                return $v ? [$p->id, $v->id] : null;
+            }
+
+            return $p ? [$p->id, null] : null;
         }
 
         return null;

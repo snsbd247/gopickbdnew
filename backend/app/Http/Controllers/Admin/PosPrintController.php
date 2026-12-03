@@ -26,7 +26,8 @@ class PosPrintController extends Controller
     private function shop(SettingsRepository $s): array
     {
         return [
-            'name' => \App\Support\Brand::name(), 'logo' => \App\Support\Brand::logo(),
+            'name' => \App\Support\Brand::name(),
+            'logo' => (string) $s->get(PosService::SHOW_LOGO, '1') !== '0' ? \App\Support\Brand::logo() : null,
             'address' => $s->get('general.address_en'), 'phone' => $s->get('general.phone'),
             'paper' => (string) $s->get(PosService::PAPER, '80') === '58' ? 58 : 80,
             'footer' => (string) $s->get(PosService::FOOTER, 'Thank you for shopping with us!'),
@@ -41,7 +42,13 @@ class PosPrintController extends Controller
         abort_unless($u->canManageCatalog() || $order->created_by === $u->id, 403);
         $order->load(['items', 'orderPayments', 'posSession.terminal', 'creator']);
 
-        return response()->view('print.pos-receipt', ['o' => $order, 'shop' => $this->shop($s), 'walkIn' => $order->phone === PosService::WALK_IN_PHONE]);
+        return response()->view('print.pos-receipt', [
+            'o' => $order, 'shop' => $this->shop($s), 'walkIn' => $order->phone === PosService::WALK_IN_PHONE,
+            // ?auto=1 — POS স্ক্রিনের লুকানো ফ্রেম থেকে: সেটিং অনুযায়ী কপি, প্রিন্ট শেষে কিছু দেখায় না
+            'auto' => $r->boolean('auto'),
+            'copies' => $r->boolean('auto') && (string) $s->get(PosService::COPIES, '1') === '2' ? 2 : 1,
+            'barcode' => \App\Support\Barcode128::svg($order->order_no, 40, 2),
+        ]);
     }
 
     public function shift(Request $r, SettingsRepository $s, PosSession $session)

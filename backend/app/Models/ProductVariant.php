@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ProductVariant extends Model
 {
-    protected $fillable = ['product_id', 'sku', 'options', 'price', 'sale_price', 'stock', 'sort'];
+    protected $fillable = ['product_id', 'sku', 'barcode', 'options', 'price', 'sale_price', 'stock', 'sort'];
 
     protected $casts = [
         'options' => 'array',

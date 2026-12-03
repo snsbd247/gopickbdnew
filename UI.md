@@ -1,6 +1,6 @@
 # UI.md — UI ডিজাইন গাইড
 
-> **শেষ আপডেট:** 2026-12-03 (ব্যবসার ধরন: Modules পেজে "Business type", দোকানের পরিচয় পাতা, শুধু-দোকানের ড্যাশবোর্ড; POS স্ক্রিন, রসিদ, শিফট; Purchases ⌄ আর Customers ⌄ গ্রুপ, Supplier/Customer ledger; Marketplace মেনু, ভেন্ডর প্যানেল, "Sold by"; White-label লোগো, Modules পেজ; উড়ে-কার্টে, গ্লাস বাটন, টপ বারে ভাষা, Theme colors; Visitors লগ, অর্ডার পপ-আপ, ক্যাটাগরি টিক-মার্ক, সাইডবার অ্যাকর্ডিয়ন; অ্যাডমিন ড্যাশবোর্ড v3, Order Details, Orders তালিকা, Products তালিকা — মালিকের স্যাম্পল)
+> **শেষ আপডেট:** 2026-12-03 (POS স্ক্যান: বিপ, হাইলাইট, `5*`, Reprint; থার্মাল রসিদে বিলের বারকোড; প্রোডাক্টে Barcode ঘর; ব্যবসার ধরন: Modules পেজে "Business type", দোকানের পরিচয় পাতা, শুধু-দোকানের ড্যাশবোর্ড; POS স্ক্রিন, রসিদ, শিফট; Purchases ⌄ আর Customers ⌄ গ্রুপ, Supplier/Customer ledger; Marketplace মেনু, ভেন্ডর প্যানেল, "Sold by"; White-label লোগো, Modules পেজ; উড়ে-কার্টে, গ্লাস বাটন, টপ বারে ভাষা, Theme colors; Visitors লগ, অর্ডার পপ-আপ, ক্যাটাগরি টিক-মার্ক, সাইডবার অ্যাকর্ডিয়ন; অ্যাডমিন ড্যাশবোর্ড v3, Order Details, Orders তালিকা, Products তালিকা — মালিকের স্যাম্পল)
 > **ডিজাইন ক্যানভাস:** https://claude.ai/artifact/8a4xDszXkqvCwCDZ4T3QyC
 > **মালিকের রেফারেন্স (চূড়ান্ত স্টাইল):** [design/reference-homepage.png](design/reference-homepage.png)
 >
@@ -333,6 +333,19 @@
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-03 | **POS স্ক্যান আর রসিদ (v1.10.0):**
+- **POS স্ক্রিন:**
+  - সার্চ বক্সের নিচে ছোট নির্দেশনা ("Scan the same item again… Type 5* …")।
+  - ভুল কোড স্ক্যান করলে বক্সের বর্ডার এক মুহূর্ত লাল হয়।
+  - শেষ যোগ হওয়া লাইন হলুদ ঝিলিক দিয়ে কার্টের উপরে আসে।
+  - উপরের বারে "🖨 Reprint last receipt" বাটন।
+- **রসিদ:**
+  - ৮০mm কাগজে ৭২mm চওড়া। কালো লেখা, ধূসর রং নেই। লোগো সাদা-কালো, সর্বোচ্চ ৪০mm।
+  - নিচে বিল নম্বরের বারকোড (৫২mm)।
+  - ২ কপি দিলে আলাদা পাতায় ছাপা হয়।
+- **Products → Edit:** SKU-র পাশে "Barcode" ঘর। ভ্যারিয়েন্টের সারিতেও Barcode।
+- **POS settings:** Copies, Auto print, Logo, Scan beep।
+- **Order Details:** POS অর্ডারে "Print POS receipt" বাটন। |
 | 2026-12-03 | **ব্যবসার ধরন (v1.9.0):**
 - **Settings → Modules:**
   - উপরে "Business type" রেডিও (৫টা ধরন + Custom)। বাছলে নিচের ৪টা সুইচ নিজে থেকে বসে যায়।

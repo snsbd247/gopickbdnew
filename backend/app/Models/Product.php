@@ -22,7 +22,7 @@ class Product extends Model
     public array $translatable = ['name', 'short_description', 'description', 'seo_title', 'seo_description'];
 
     protected $fillable = [
-        'category_id', 'brand_id', 'name', 'slug', 'sku', 'short_description', 'description',
+        'category_id', 'brand_id', 'name', 'slug', 'sku', 'barcode', 'short_description', 'description',
         'price', 'sale_price', 'cost_price', 'stock', 'reorder_level', 'track_batches', 'has_variants', 'weight_grams',
         'is_featured', 'require_advance', 'status', 'sort', 'vendor_id', 'approval_status', 'approval_note', 'commission_type', 'commission_value', 'seo_title', 'seo_description', 'og_image',
     ];

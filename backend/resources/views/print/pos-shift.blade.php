@@ -8,7 +8,8 @@
     <style>
         @page { size: {{ $w }}mm auto; margin: 0; }
         body { margin: 0; font-family: Arial, sans-serif; color: #000; }
-        .r { width: {{ $w }}mm; padding: 3mm 4mm; font-size: 12px; }
+        html, body { width: {{ $w }}mm; }
+        .r { width: {{ $w === 58 ? 48 : 72 }}mm; margin: 0 auto; padding: 2mm 0 4mm; font-size: {{ $w === 58 ? 11 : 12 }}px; }
         .c { text-align: center; }
         h1 { font-size: 16px; margin: 2px 0; }
         hr { border: 0; border-top: 1px dashed #000; margin: 5px 0; }

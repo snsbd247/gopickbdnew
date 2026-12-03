@@ -61,6 +61,9 @@ class PointOfSale extends Page
 
     public ?int $lastOrderId = null;
 
+    // শেষ স্ক্যান/যোগ করা লাইন (হাইলাইট)
+    public ?string $lastKey = null;
+
     public static function canAccess(): bool
     {
         return PosService::on() && (bool) auth()->user()?->hasAnyRole([\App\Models\User::ROLE_SUPER_ADMIN, \App\Models\User::ROLE_MANAGER, \App\Models\User::ROLE_CASHIER]);
@@ -134,29 +137,70 @@ class PointOfSale extends Page
         return $products->each(fn (Product $p) => $p->setAttribute('shop_stock', (int) ($stock[$p->id] ?? 0)));
     }
 
-    /** সার্চ বক্সে Enter: বারকোড/SKU হুবহু মিললে সরাসরি কার্টে */
-    public function scan(): void
+    /**
+     * স্ক্যান (plan.md §১৪.ঘ): বারকোড স্ক্যানার কোড লিখে Enter চাপে।
+     * - হুবহু মিললে কার্টে; একই কোড আবার স্ক্যান করলে QTY +১।
+     * - `5*CODE` → একসাথে ৫টা।
+     * - বিলের বারকোড (রসিদ) → ম্যানেজার হলে অর্ডার খোলে।
+     * - কোড না মিললে নাম/SKU দিয়ে খোঁজে; একটাই ফল হলে সেটা যোগ হয়।
+     * স্ক্রিন `pos-scan` ইভেন্ট পায় (ok/fail) — বিপ শব্দের জন্য।
+     */
+    public function scan(?string $code = null): void
     {
-        $code = trim($this->search);
+        $code = trim((string) ($code ?? $this->search));
         if ($code === '') {
             return;
         }
+        $qty = 1;
+        if (preg_match('/^(\d{1,3})\s*[*xX×]\s*(.+)$/u', $code, $m)) {
+            $qty = max(1, min(PosService::MAX_QTY, (int) $m[1]));
+            $code = trim($m[2]);
+        }
+
         if ($hit = $this->pos()->findByCode($code)) {
-            $this->addLine($hit[0], $hit[1]);
             $this->search = '';
+            [$productId, $variantId] = $hit;
+            if ($variantId === null && Product::whereKey($productId)->value('has_variants')) {
+                $this->pickProduct = $productId; // কোন সাইজ/কালার — বাছতে হবে
+
+                $this->dispatch('pos-scan', ok: true);
+
+                return;
+            }
+            $this->addLine($productId, $variantId, $qty);
+            $this->dispatch('pos-scan', ok: true);
 
             return;
         }
+
+        // রসিদের বারকোড (বিল নম্বর)
+        if ($order = \App\Models\Order::where('order_no', $code)->first()) {
+            $this->search = '';
+            if (auth()->user()?->canManageCatalog()) {
+                $this->redirect(\App\Filament\Resources\OrderResource::getUrl('view', ['record' => $order]));
+
+                return;
+            }
+            Notification::make()->title('That is a receipt ('.$order->order_no.'). Ask a manager for returns.')->warning()->send();
+            $this->dispatch('pos-scan', ok: false);
+
+            return;
+        }
+
+        $this->search = $code;
         $list = $this->products();
         if ($list->count() === 1) {
-            $this->add($list->first()->id);
             $this->search = '';
+            $this->add($list->first()->id, $qty);
+            $this->dispatch('pos-scan', ok: true);
         } elseif ($list->isEmpty()) {
-            Notification::make()->title('No product found for “'.$code.'”')->warning()->send();
+            $this->search = '';
+            Notification::make()->title('No product found for “'.$code.'”')->danger()->send();
+            $this->dispatch('pos-scan', ok: false);
         }
     }
 
-    public function add(int $productId): void
+    public function add(int $productId, int $qty = 1): void
     {
         $p = Product::visible()->find($productId);
         if (! $p) {
@@ -167,7 +211,7 @@ class PointOfSale extends Page
 
             return;
         }
-        $this->addLine($p->id, null);
+        $this->addLine($p->id, null, $qty);
     }
 
     public function pickVariant(int $variantId): void
@@ -191,15 +235,24 @@ class PointOfSale extends Page
             ->each(fn (ProductVariant $v) => $v->setAttribute('shop_stock', $s ? $stock->qtyIn($s->terminal->warehouse_id, $v->product_id, $v->id) : null));
     }
 
-    private function addLine(int $productId, ?int $variantId): void
+    private function addLine(int $productId, ?int $variantId, int $qty = 1): void
     {
         $key = $productId.'-'.($variantId ?? 0);
-        if (isset($this->cart[$key])) {
-            $this->cart[$key]['qty'] = min(PosService::MAX_QTY, (int) $this->cart[$key]['qty'] + 1);
-        } else {
-            $this->cart[$key] = ['product_id' => $productId, 'variant_id' => $variantId, 'qty' => 1];
-        }
+        $line = $this->cart[$key] ?? ['product_id' => $productId, 'variant_id' => $variantId, 'qty' => 0];
+        $line['qty'] = min(PosService::MAX_QTY, (int) $line['qty'] + max(1, $qty));
+        // শেষ যোগ হওয়া লাইন তালিকার উপরে
+        unset($this->cart[$key]);
+        $this->cart = [$key => $line] + $this->cart;
+        $this->lastKey = $key;
         $this->paying = false;
+
+        // দোকানের স্টকের বেশি হলে সাথে সাথে সতর্ক
+        if ($s = $this->session()) {
+            $have = app(StockService::class)->qtyIn($s->terminal->warehouse_id, $productId, $variantId);
+            if ($line['qty'] > $have) {
+                Notification::make()->title('Only '.$have.' in stock at this shop')->warning()->send();
+            }
+        }
     }
 
     public function setQty(string $key, $qty): void
@@ -224,7 +277,7 @@ class PointOfSale extends Page
 
     public function clearCart(): void
     {
-        $this->reset(['cart', 'phone', 'customerName', 'discount', 'coupon', 'note', 'paying', 'payments', 'pickProduct']);
+        $this->reset(['cart', 'phone', 'customerName', 'discount', 'coupon', 'note', 'paying', 'payments', 'pickProduct', 'lastKey']);
     }
 
     // ---------- হিসাব ----------
@@ -311,7 +364,23 @@ class PointOfSale extends Page
         $this->lastOrderId = $order->id;
         $this->clearCart();
         Notification::make()->title('Sale '.$order->order_no.' done')->success()->send();
-        $this->js('window.open('.json_encode(route('admin.pos.receipt', $order)).', "_blank", "width=420,height=640")');
+        if ((string) app(\App\Services\Settings\SettingsRepository::class)->get(PosService::AUTO_PRINT, '1') !== '0') {
+            $this->printReceipt();
+        }
+    }
+
+    /** রসিদ প্রিন্ট: স্ক্রিনের লুকানো ফ্রেমে খোলে আর প্রিন্টারে পাঠায় (pos-print ইভেন্ট) */
+    public function printReceipt(?int $orderId = null): void
+    {
+        $id = $orderId ?? $this->lastOrderId;
+        if ($id) {
+            $this->dispatch('pos-print', url: route('admin.pos.receipt', ['order' => $id, 'auto' => 1]));
+        }
+    }
+
+    public function scanSound(): bool
+    {
+        return (string) app(\App\Services\Settings\SettingsRepository::class)->get(PosService::SOUND, '1') !== '0';
     }
 
     // ---------- Hold / Recall ----------

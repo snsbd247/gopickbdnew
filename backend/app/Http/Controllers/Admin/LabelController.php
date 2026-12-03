@@ -33,7 +33,10 @@ class LabelController extends Controller
                 continue;
             }
             $v = $vid ? ProductVariant::where('product_id', $p->id)->find((int) $vid) : null;
-            $code = ($v?->sku ?: $p->sku) ?: 'P'.$p->id.($v ? '-'.$v->id : '');
+            // POS-এ স্ক্যান করলে ঠিক এই ভ্যারিয়েন্টটা আসে: নিজের barcode → নিজের SKU → P{id}-{variant}
+            $code = $v
+                ? ($v->barcode ?: $v->sku ?: 'P'.$p->id.'-'.$v->id)
+                : ($p->barcode ?: $p->sku ?: 'P'.$p->id);
             $price = $v ? ((float) ($v->sale_price ?: $v->price) ?: $p->effectivePrice()) : $p->effectivePrice();
             for ($i = 0; $i < max(1, min(200, (int) $copies)); $i++) {
                 $labels[] = [

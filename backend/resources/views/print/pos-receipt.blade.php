@@ -1,4 +1,11 @@
-@php $m = fn ($v) => number_format((float) $v, 2); $w = $shop['paper']; @endphp
+@php
+    $m = fn ($v) => number_format((float) $v, 2);
+    $w = $shop['paper'];
+    // থার্মাল প্রিন্টার কাগজের মাঝের অংশেই ছাপে: ৮০mm → ৭২mm (৫৭৬ ডট), ৫৮mm → ৪৮mm (৩৮৪ ডট) @ 203dpi
+    $pw = $w === 58 ? 48 : 72;
+    $copies = $copies ?? 1;
+    $auto = $auto ?? false;
+@endphp
 <!doctype html>
 <html lang="en">
 <head>
@@ -9,22 +16,27 @@
         @page { size: {{ $w }}mm auto; margin: 0; }
         * { box-sizing: border-box; }
         body { margin: 0; font-family: 'Hind Siliguri', Arial, sans-serif; color: #000; }
-        .r { width: {{ $w }}mm; padding: 3mm {{ $w === 58 ? 2 : 4 }}mm; font-size: {{ $w === 58 ? 11 : 12 }}px; }
+        html, body { width: {{ $w }}mm; }
+        .r { width: {{ $pw }}mm; margin: 0 auto; padding: 2mm 0 4mm; font-size: {{ $w === 58 ? 11 : 13 }}px; line-height: 1.3; }
+        .r + .r { page-break-before: always; break-before: page; }
+        .bc svg { width: {{ $w === 58 ? 46 : 52 }}mm; height: 10mm; display: block; margin: 4px auto 1px; }
+        .bc small { font-family: monospace; letter-spacing: 1px; font-size: .9em; }
         .c { text-align: center; }
         h1 { font-size: {{ $w === 58 ? 15 : 17 }}px; margin: 2px 0; }
-        img.logo { max-height: 42px; max-width: 70%; filter: grayscale(1); }
+        img.logo { max-height: 14mm; max-width: 40mm; filter: grayscale(1) contrast(1.4); }
         hr { border: 0; border-top: 1px dashed #000; margin: 5px 0; }
         table { width: 100%; border-collapse: collapse; }
         td { padding: 1px 0; vertical-align: top; }
         td.n { text-align: right; white-space: nowrap; padding-left: 4px; }
         tr.t td { font-size: 1.25em; font-weight: 700; border-top: 1px solid #000; padding-top: 3px; }
-        .muted { color: #333; font-size: .92em; }
+        .muted { color: #000; font-size: .92em; }
         .noprint { margin: 10px; text-align: center; }
         .noprint button { padding: 8px 16px; font-size: 14px; }
         @media print { .noprint { display: none; } }
     </style>
 </head>
 <body>
+@for ($copy = 1; $copy <= $copies; $copy++)
 <div class="r">
     <div class="c">
         @if ($shop['logo'])<img class="logo" src="{{ $shop['logo'] }}" alt=""><br>@endif
@@ -63,12 +75,18 @@
         @if (($due = $o->posDue()) > 0)<tr class="t"><td>DUE ৳</td><td class="n">{{ $m($due) }}</td></tr>@endif
     </table>
     <hr>
-    <div class="c">
-        <div style="font-family: monospace; letter-spacing: 2px">{{ $o->order_no }}</div>
+    <div class="c bc">
+        {{-- বিল নম্বরের বারকোড: ফেরত/আবার প্রিন্টে স্ক্যান করলে অর্ডার খোলে --}}
+        {!! $barcode !!}
+        <small>{{ $o->order_no }}</small>
         @if ($shop['footer'])<div style="margin-top: 4px">{{ $shop['footer'] }}</div>@endif
     </div>
 </div>
+@endfor
+@unless ($auto)
 <div class="noprint"><button onclick="window.print()">🖨 Print</button> <button onclick="window.close()">Close</button></div>
-<script>window.addEventListener('load', () => setTimeout(() => window.print(), 250));</script>
+@endunless
+{{-- লোগো লোড হওয়ার পরে প্রিন্ট; ?auto=1 হলে POS স্ক্রিনের লুকানো ফ্রেম থেকে চলে --}}
+<script>window.addEventListener('load', () => setTimeout(() => window.print(), {{ $auto ? 100 : 250 }}));</script>
 </body>
 </html>

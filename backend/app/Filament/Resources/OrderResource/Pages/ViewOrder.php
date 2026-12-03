@@ -78,6 +78,10 @@ class ViewOrder extends ViewRecord
             ->action(fn (array $data) => $this->applyStatus($status, $data['note'] ?? null)))->values()->all();
 
         return [
+            // POS বিক্রি: থার্মাল রসিদ আবার প্রিন্ট (plan.md §১৪.ঘ)
+            Actions\Action::make('printReceipt')->label('Print POS receipt')->icon('heroicon-o-receipt-percent')->color('gray')
+                ->visible(fn () => $this->record->source === Order::SOURCE_POS && \App\Services\Pos\PosService::on())
+                ->url(fn () => route('admin.pos.receipt', $this->record))->openUrlInNewTab(),
             Actions\Action::make('printInvoice')->label('Print Invoice')->icon('heroicon-o-printer')->color('gray')
                 ->url(fn () => route('admin.invoices', ['ids' => $this->record->id]))->openUrlInNewTab(),
             Actions\Action::make('printSlip')->label('Print Packing Slip')->icon('heroicon-o-cube')->color('gray')

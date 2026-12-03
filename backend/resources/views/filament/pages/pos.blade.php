@@ -44,7 +44,81 @@
         .pos-chip { padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid #ecdbe3; font-size: 13px; white-space: nowrap; }
         .pos-chip.on { background: #9C1C4E; color: #fff; border-color: #9C1C4E; }
         .pos-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-top: 10px; }
+        .pos-line.hit { animation: posHit 1.2s ease-out; }
+        @keyframes posHit { 0% { background: #fde68a; } 100% { background: transparent; } }
+        .pos-scanhint { font-size: 12px; color: #6b7280; margin-top: 6px; }
+        .pos-search.bad { border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, .15); }
     </style>
+
+    {{--
+        বারকোড স্ক্যানার (plan.md §১৪.ঘ):
+        - স্ক্যানার কিবোর্ডের মতো খুব দ্রুত কোড লিখে Enter চাপে। সার্চ বক্সে থাকলে সরাসরি, অন্য ঘরে থাকলেও দ্রুত-টাইপ দেখে চিনে নেয়।
+        - প্রতিটা স্ক্যান সারিতে যায় (await), তাই দ্রুত পরপর ৫ বার স্ক্যান = QTY ৫, কোনোটা হারায় না।
+        - রসিদ: লুকানো iframe-এ খুলে প্রিন্ট (popup blocker নেই)। Chrome --kiosk-printing হলে ডায়ালগও আসে না।
+    --}}
+    <div x-data="{
+            chain: Promise.resolve(),
+            buf: '', last: 0, times: [],
+            sound: @js($this->scanSound()),
+            bad: false,
+            ctx: null,
+            beep(ok) {
+                if (! this.sound) return;
+                try {
+                    this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
+                    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+                    o.type = ok ? 'sine' : 'square';
+                    o.frequency.value = ok ? 1250 : 220;
+                    g.gain.value = 0.08;
+                    o.connect(g); g.connect(this.ctx.destination);
+                    o.start(); o.stop(this.ctx.currentTime + (ok ? 0.08 : 0.3));
+                } catch (e) {}
+            },
+            send(code) {
+                code = (code || '').trim();
+                if (! code) return;
+                this.chain = this.chain.then(() => $wire.scan(code)).then(() => {
+                    {{-- নামে খুঁজে একাধিক ফল হলে লেখাটা বক্সে ফিরিয়ে দেয় --}}
+                    const el = this.$refs.search;
+                    if (el && ! el.value && $wire.search) el.value = $wire.search;
+                }).catch(() => {});
+            },
+            {{-- সার্চ বক্সের বাইরে স্ক্যান: দ্রুত (<৪০ms/অক্ষর) টাইপ হওয়া ≥৪ অক্ষর + Enter --}}
+            key(e) {
+                const search = this.$refs.search;
+                if (! search || e.target === search) return;
+                const now = performance.now();
+                if (e.key === 'Enter') {
+                    const fast = this.buf.length >= 4 && this.times.length >= 3 && this.times.reduce((a, b) => a + b, 0) / this.times.length < 40;
+                    if (fast) {
+                        e.preventDefault(); e.stopPropagation();
+                        const t = e.target;
+                        if (t && 'value' in t && typeof t.value === 'string' && t.value.endsWith(this.buf)) {
+                            t.value = t.value.slice(0, -this.buf.length);
+                            t.dispatchEvent(new Event('input', { bubbles: true }));
+                        }
+                        this.send(this.buf);
+                    }
+                    this.buf = ''; this.times = [];
+                    return;
+                }
+                if (e.key.length !== 1) return;
+                if (now - this.last > 100) { this.buf = ''; this.times = []; } else { this.times.push(now - this.last); }
+                this.last = now;
+                this.buf += e.key;
+            },
+            print(url) {
+                const f = document.createElement('iframe');
+                f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+                f.src = url;
+                document.body.appendChild(f);
+                setTimeout(() => f.remove(), 60000);
+                this.$nextTick(() => this.$refs.search?.focus());
+            },
+        }"
+        x-on:keydown.window.capture="key($event)"
+        x-on:pos-scan.window="beep($event.detail.ok); bad = ! $event.detail.ok; setTimeout(() => bad = false, 900); $refs.search?.focus()"
+        x-on:pos-print.window="print($event.detail.url)">
 
     @unless ($s)
         {{-- শিফট খোলা --}}
@@ -74,7 +148,7 @@
             <span class="nr-empty">Shift opened {{ $s->opened_at->format('h:i A') }}</span>
             <span style="flex: 1"></span>
             @if ($lastOrderId)
-                <a href="{{ route('admin.pos.receipt', $lastOrderId) }}" target="_blank" class="pos-chip">🖨 Last receipt</a>
+                <button type="button" wire:click="printReceipt" class="pos-chip" title="Print the last sale's receipt again">🖨 Reprint last receipt</button>
             @endif
             {{ $this->dueAction }}
             {{ $this->cashAction }}
@@ -86,10 +160,14 @@
             {{-- বাম: প্রোডাক্ট --}}
             <div class="nr-card">
                 <div class="pos-bar">
-                    <input type="search" class="pos-search" autofocus x-init="$el.focus()" x-on:pos-focus.window="$el.focus()"
+                    {{-- wire:model নয়: সার্ভারের উত্তর এসে চলমান স্ক্যানের লেখা মুছে না দেয় --}}
+                    <input type="search" class="pos-search" x-ref="search" autofocus autocomplete="off" x-init="$el.focus()" x-on:pos-focus.window="$el.focus()"
+                        :class="bad && 'bad'"
                         placeholder="Scan barcode or search name / SKU — Enter to add"
-                        wire:model.live.debounce.300ms="search" wire:keydown.enter.prevent="scan">
+                        x-on:input.debounce.300ms="$wire.set('search', $el.value)"
+                        x-on:keydown.enter.prevent="const c = $el.value; $el.value = ''; send(c)">
                 </div>
+                <p class="pos-scanhint">Scan the same item again to add one more. Type <b>5*</b> then scan to add 5 at once.</p>
                 <div class="pos-chips">
                     <button type="button" wire:click="$set('category', null)" class="pos-chip {{ ! $category ? 'on' : '' }}">All</button>
                     @foreach ($this->categories() as $c)
@@ -130,7 +208,7 @@
 
                 @forelse ($q['lines'] as $i => $line)
                     @php $key = ($line['product_id'] ?? 0).'-'.($line['variant_id'] ?? 0); @endphp
-                    <div class="pos-line">
+                    <div class="pos-line {{ $key === $lastKey ? 'hit' : '' }}" wire:key="line-{{ $key }}-{{ $line['qty'] ?? 1 }}">
                         <div>
                             <div class="nm">{{ $line['name'] ?? 'Item' }}</div>
                             <div class="sub">{{ $line['variant_label'] ?? '' }} @isset($line['unit_price']) {{ $m($line['unit_price']) }} @endisset</div>
@@ -247,4 +325,5 @@
             </div>
         @endif
     @endunless
+    </div>
 </x-filament-panels::page>

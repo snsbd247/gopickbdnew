@@ -1,6 +1,6 @@
 # deploy.md — nokshirong.com লাইভ করার গাইড (cPanel শেয়ার্ড হোস্টিং)
 
-> **শেষ আপডেট:** 2026-12-01 (ফেজ ৮)
+> **শেষ আপডেট:** 2026-12-03 (§১৪ POS কাউন্টার: থার্মাল প্রিন্টার, ক্যাশ ড্রয়ার, Chrome kiosk printing, বারকোড স্ক্যানার; আগে: ফেজ ৮)
 >
 > ⚠️ এই রিপো **পাবলিক**। সার্ভারের IP, ইউজারনেম, পাসওয়ার্ড বা কোনো key এই ফাইলে লিখবেন না। সেগুলো থাকবে শুধু `deploy/hosting.local.md`-এ (gitignored) আর সার্ভারের `.env`-এ।
 > নিচে `CPUSER` মানে আপনার cPanel ইউজারনেম।
@@ -210,3 +210,45 @@ $PHP artisan app:live-check
 | SMS/WhatsApp/কুরিয়ার যায় না | cron চলছে কিনা (`app:live-check` → Cron), অ্যাডমিন → Message log, Shipments & COD; ডাটাবেজের `courier_logs` টেবিল |
 | CSS/JS পুরনো দেখায় | ব্রাউজার হার্ড রিফ্রেশ; `optimize:clear` |
 | লগইন হয় না (419) | `APP_URL`, `SESSION_DOMAIN`, `SANCTUM_STATEFUL_DOMAINS` ঠিক ডোমেইনে কিনা, HTTPS চালু কিনা |
+
+## ১৪. POS কাউন্টারের কম্পিউটার: থার্মাল প্রিন্টার, ক্যাশ ড্রয়ার, বারকোড স্ক্যানার
+
+উদাহরণ হিসেবে Xprinter XP-Q807K (৮০mm, 203dpi, অটো কাটার, ড্রয়ার 24V) ধরা হয়েছে। অন্য ESC/POS প্রিন্টারেও ধাপগুলো একই।
+
+**ক. প্রিন্টার ইনস্টল (Windows)**
+1. প্রিন্টারের সাথে আসা CD থেকে, বা Xprinter-এর ওয়েবসাইট থেকে "Xprinter Driver (58/76/80mm)" নামিয়ে ইনস্টল করুন। USB দিয়ে লাগান।
+2. Settings → Printers → XP-Q807K → **Set as default** (ডিফল্ট প্রিন্টার বানান)।
+3. Printer properties → **Printing preferences** → Paper/Advanced-এ যান:
+   - Paper size: **80mm × 3276mm** (রোল)। ৫৮mm কাগজ হলে 58mm × 3276mm।
+   - Margins: শূন্য।
+4. Printer properties → **Device Settings** (মডেল অনুযায়ী "Cash Drawer" বা "Advanced" ট্যাব):
+   - **Cash Drawer #1 → Open before printing** (বা "Open drawer at start of document")। প্রতিটা রসিদের সাথে ড্রয়ার খুলবে।
+   - **Paper cut → Cut at end of document / each page**। ২ কপি দিলে প্রতিটা কপি আলাদা কাটা হবে।
+5. ক্যাশ ড্রয়ার: ড্রয়ারের RJ11 তার প্রিন্টারের পেছনে **"DK" / "Cash Drawer"** পোর্টে লাগান। ড্রয়ার হতে হবে 24V, প্রিন্টার-চালিত (USB ড্রয়ার এভাবে চলে না)।
+6. প্রিন্টারের "Print test page" দিয়ে দেখুন: কাগজ ছাপা হয়, কাটে আর ড্রয়ার খোলে কিনা।
+
+**খ. ডায়ালগ ছাড়া প্রিন্ট: Chrome "kiosk printing" শর্টকাট**
+1. ডেস্কটপে Chrome-এর শর্টকাট কপি করুন। নাম দিন "POS"।
+2. শর্টকাটে রাইট-ক্লিক → Properties → **Target**-এর শেষে একটা স্পেস দিয়ে যোগ করুন:
+   `--kiosk-printing --app=https://YOUR-DOMAIN/admin/pos`
+   উদাহরণ: `"C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk-printing --app=https://YOUR-DOMAIN/admin/pos`
+3. সব Chrome উইন্ডো বন্ধ করে (টাস্কবারের নিচের কোণেও যেন Chrome চালু না থাকে) এই শর্টকাট দিয়ে খুলুন, তারপর লগইন করুন।
+4. এবার বিক্রি শেষ করলেই রসিদ সরাসরি ডিফল্ট প্রিন্টারে যাবে, প্রিন্ট ডায়ালগ আসবে না।
+5. প্রথমবার একবার সাধারণভাবে Ctrl+P দিয়ে দেখে নিন: Destination = XP-Q807K, Margins = None, Scale = 100%, "Headers and footers" বন্ধ। Chrome এই সেটিং মনে রাখে।
+6. অ্যাডমিনে **POS settings** দেখে নিন:
+   - Printer paper: 80mm।
+   - Copies: ১।
+   - "Print the receipt automatically after each sale" চালু।
+
+**গ. বারকোড স্ক্যানার**
+1. USB স্ক্যানার লাগালেই কিবোর্ডের মতো কাজ করে, কোনো ড্রাইভার লাগে না।
+2. স্ক্যানারের ম্যানুয়ালের সেটআপ-বারকোড দিয়ে দেখে নিন: স্ক্যানের শেষে **Enter (CR suffix)** যায় কিনা। বেশিরভাগ স্ক্যানারে এটা ডিফল্টে চালু থাকে।
+3. কিবোর্ড ভাষা **English** রাখুন। বাংলা কিবোর্ড (Avro/Bijoy) চালু থাকলে স্ক্যানের অক্ষর ভুল আসবে।
+4. **POS স্ক্রিনে:**
+   - একই প্রোডাক্ট আবার স্ক্যান করলে QTY ১ করে বাড়ে।
+   - `5*` লিখে স্ক্যান করলে একসাথে ৫টা যোগ হয়।
+   - কার্সর অন্য ঘরে থাকলেও স্ক্যান কার্টে যায়।
+   - রসিদের বারকোড স্ক্যান করলে (ম্যানেজার হলে) সেই অর্ডার খোলে।
+5. **প্রোডাক্টে বারকোড বসানো:** Products → Edit → **Barcode** ঘরে ক্লিক করে প্যাকেটের বারকোড স্ক্যান করুন।
+   - বারকোড না থাকলে Inventory থেকে লেবেল প্রিন্ট করে প্রোডাক্টে লাগান। লেবেলে Barcode, না থাকলে SKU, না থাকলে `P{id}` ছাপা হয়।
+

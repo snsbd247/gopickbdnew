@@ -47,6 +47,10 @@ class ProductResource extends Resource
                         Forms\Components\TextInput::make('slug')->required()->maxLength(191)->alphaDash()
                             ->unique(ignoreRecord: true)->helperText('/product/{slug}'),
                         Forms\Components\TextInput::make('sku')->label('SKU')->maxLength(64)->unique(ignoreRecord: true),
+                        Forms\Components\TextInput::make('barcode')->label('Barcode')->maxLength(64)
+                            ->rule(fn (?Product $record) => new \App\Rules\UniqueBarcode('product', $record?->id))
+                            ->dehydrateStateUsing(fn ($state) => filled($state) ? trim($state) : null)
+                            ->helperText('Code printed on the pack (EAN-13/UPC). Click here and scan it. Empty = SKU is used.'),
                     ]),
                     Bilingual::textarea('short_description', 'Short description', rows: 2),
                     Bilingual::rich('description', 'Description'),
@@ -68,11 +72,14 @@ class ProductResource extends Resource
                     ->visible(fn (Get $get) => (bool) $get('has_variants'))
                     ->schema([
                         Forms\Components\Repeater::make('variants')->relationship()->orderColumn('sort')
-                            ->hiddenLabel()->defaultItems(0)->columns(6)->addActionLabel('Add variant')
+                            ->hiddenLabel()->defaultItems(0)->columns(7)->addActionLabel('Add variant')
                             ->schema([
                                 Forms\Components\TextInput::make('options.size')->label('Size'),
                                 Forms\Components\TextInput::make('options.color')->label('Color'),
                                 Forms\Components\TextInput::make('sku')->label('SKU')->distinct(),
+                                Forms\Components\TextInput::make('barcode')->label('Barcode')->maxLength(64)->distinct()
+                                    ->rule(fn (?\App\Models\ProductVariant $record) => new \App\Rules\UniqueBarcode('variant', $record?->id))
+                                    ->dehydrateStateUsing(fn ($state) => filled($state) ? trim($state) : null),
                                 Forms\Components\TextInput::make('price')->numeric()->prefix('৳'),
                                 Forms\Components\TextInput::make('sale_price')->numeric()->prefix('৳'),
                                 Forms\Components\TextInput::make('stock')->numeric()->required()->default(0),
