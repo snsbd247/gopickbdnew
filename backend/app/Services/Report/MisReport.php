@@ -404,7 +404,7 @@ class MisReport
         $types = ['damage' => 'Damaged', 'adjustment' => 'Adjustment', 'count' => 'Stock count (weight loss)'];
         $rows = $this->moves()->whereIn('m.type', array_keys($types))->where('m.qty', '<', 0)->orderByDesc('m.created_at')->limit(1000)
             ->get(['m.created_at', 'p.name', 'p.unit', 'm.type', 'm.qty', 'm.unit_cost', 'p.cost_price', 'm.note'])
-            ->map(fn ($r) => ['date' => substr((string) $r->created_at, 0, 10), 'product' => $r->name, 'type' => $types[$r->type], 'qty' => abs((float) $r->qty), 'unit' => $r->unit ?: 'pcs',
+            ->map(fn ($r) => ['date' => substr((string) $r->created_at, 0, 10), 'product' => self::name($r->name), 'type' => $types[$r->type], 'qty' => abs((float) $r->qty), 'unit' => $r->unit ?: 'pcs',
                 'value' => round(abs((float) $r->qty) * (float) ($r->unit_cost ?? $r->cost_price), 2), 'note' => (string) $r->note])->all();
 
         return self::table(['date' => 'Date', 'product' => 'Product', 'type' => 'Type', 'qty' => 'Qty lost', 'unit' => 'Unit', 'value' => 'Loss at cost', 'note' => 'Note'], $rows,

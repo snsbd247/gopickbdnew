@@ -38,6 +38,23 @@ class DemoPurge extends Command
 
         DB::transaction(function () {
             $ids = fn (string $class) => DemoRecord::idsOf($class);
+            $journals = function (string $class, array $ids) {
+                foreach (array_chunk($ids, 500) as $chunk) {
+                    \App\Models\JournalEntry::where('source_type', (new $class)->getMorphClass())->whereIn('source_id', $chunk)->delete(); // লাইন cascade
+                }
+            };
+
+            // ভেতরের কাজের ডেমো (GroceryOpsDemoSeeder): হিসাবের এন্ট্রিসহ
+            foreach ([\App\Models\SupplierPayment::class, \App\Models\Purchase::class, \App\Models\Expense::class] as $class) {
+                $journals($class, $ids($class));
+            }
+            \App\Models\SupplierPayment::whereIn('id', $ids(\App\Models\SupplierPayment::class))->delete();
+            \App\Models\ProductBatch::whereIn('purchase_id', $ids(\App\Models\Purchase::class))->delete();
+            \App\Models\Purchase::whereIn('id', $ids(\App\Models\Purchase::class))->delete(); // আইটেম cascade
+            \App\Models\Supplier::whereIn('id', $ids(\App\Models\Supplier::class))->doesntHave('purchases')->delete();
+            \Illuminate\Support\Facades\DB::table('expenses')->whereIn('id', $ids(\App\Models\Expense::class))->delete(); // উল্টো এন্ট্রি না বানিয়ে
+            \App\Models\Employee::whereIn('id', $ids(\App\Models\Employee::class))->delete(); // হাজিরা cascade
+            \App\Models\PosCashMovement::whereIn('id', $ids(\App\Models\PosCashMovement::class))->delete();
 
             // অর্ডার আগে (আইটেম, হিস্ট্রি, শিপমেন্ট, কল cascade হয়)
             foreach (array_chunk($ids(Order::class), 500) as $chunk) {
@@ -66,6 +83,10 @@ class DemoPurge extends Command
             Banner::whereIn('id', $ids(Banner::class))->delete();
             Coupon::whereIn('id', $ids(Coupon::class))->delete();
             User::whereIn('id', $ids(User::class))->delete();
+
+            // মুছে যাওয়া প্রোডাক্টের স্টক বদলের (নষ্ট/ওজন কমা) হিসাবের এন্ট্রি
+            \App\Models\JournalEntry::where('source_type', (new \App\Models\StockMovement)->getMorphClass())
+                ->whereNotIn('source_id', DB::table('stock_movements')->select('id'))->delete();
 
             DB::table('demo_records')->delete();
         });

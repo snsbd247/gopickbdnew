@@ -89,4 +89,43 @@ class GroceryDemoTest extends TestCase
         $this->assertSame(1, Product::where('sku', Product::find($productId)->sku)->count());
         $this->assertGreaterThan(150, Product::count());
     }
+
+    public function test_ops_demo_fills_purchases_expenses_staff_and_purges_with_accounts(): void
+    {
+        Queue::fake();
+        Http::fake();
+        Modules::save(['hrm' => true, 'purchases' => true, 'expenses' => true, 'accounting' => true]);
+        \Database\Seeders\GroceryOpsDemoSeeder::$scale = 0.3;
+        try {
+            $this->seed(GroceryDemoSeeder::class);
+            $this->seed(\Database\Seeders\GroceryOpsDemoSeeder::class);
+            $this->seed(\Database\Seeders\GroceryOpsDemoSeeder::class); // আবার চালালে কিছু করে না
+        } finally {
+            \Database\Seeders\GroceryOpsDemoSeeder::$scale = 1.0;
+        }
+
+        $this->assertSame(5, \App\Models\Supplier::count());
+        $this->assertTrue(\App\Models\Purchase::where('status', 'received')->exists());
+        $this->assertTrue(\App\Models\ProductBatch::whereNotNull('expiry_date')->exists());
+        $this->assertTrue(\App\Models\Expense::exists());
+        $this->assertTrue(\App\Models\Attendance::exists());
+        $this->assertSame(2, \App\Models\User::role(\App\Models\User::ROLE_SHAREHOLDER)->count());
+        $this->assertFalse(\App\Models\User::role(\App\Models\User::ROLE_SHAREHOLDER)->where('is_active', true)->exists()); // লগইন বন্ধ
+        $this->assertTrue(\App\Models\StockMovement::whereIn('type', ['damage', 'count'])->exists());
+        $this->assertSame('1', (string) app(\App\Services\Settings\SettingsRepository::class)->get(\App\Services\Pos\PosService::SCALE_ON));
+
+        $r = new \App\Services\Report\MisReport(now()->subDays(60)->toDateString(), now()->toDateString());
+        foreach ([['purchase', 'supplier'], ['money', 'expenses'], ['staff', 'attendance'], ['stock', 'damage']] as [$c, $slug]) {
+            $this->assertNotEmpty($r->run($c, $slug)['rows'], "$c.$slug");
+        }
+
+        $this->artisan('demo:purge', ['--force' => true])->assertSuccessful();
+        $this->assertSame(0, \App\Models\Supplier::count());
+        $this->assertSame(0, \App\Models\Purchase::count());
+        $this->assertSame(0, \App\Models\Expense::count());
+        $this->assertSame(0, \App\Models\Employee::count());
+        $this->assertSame(0, \App\Models\PosCashMovement::count());
+        $this->assertSame(0, \App\Models\User::role(\App\Models\User::ROLE_SHAREHOLDER)->count());
+        $this->assertSame(0, \App\Models\JournalEntry::whereIn('source_type', [(new \App\Models\Purchase)->getMorphClass(), (new \App\Models\Expense)->getMorphClass(), (new \App\Models\SupplierPayment)->getMorphClass()])->count());
+    }
 }
