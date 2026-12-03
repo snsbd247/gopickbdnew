@@ -8,7 +8,9 @@
 <x-filament-panels::page>
     <style>
         .pos-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 14px; align-items: start; }
-        @media (max-width: 1100px) { .pos-wrap { grid-template-columns: 1fr; } }
+        @media (max-width: 1100px) { .pos-wrap { grid-template-columns: minmax(0, 1fr); } .pos-wrap > * { min-width: 0; } .pos-cart { position: static; } }
+        /* মোবাইলে প্রোডাক্টের তালিকা নিজের ভেতরে স্ক্রল করবে, যাতে কার্ট নিচে খুঁজতে না হয় */
+        @media (max-width: 767px) { .pos-grid { max-height: 52vh; overflow-y: auto; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); padding-right: 2px; } .pos-row2 { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } }
         .pos-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
         .pos-search { flex: 1; min-width: 220px; font-size: 16px; padding: 10px 14px; border-radius: 12px; border: 1px solid #e7d7df; }
         .pos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 12px; }

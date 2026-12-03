@@ -13,6 +13,8 @@
         document.addEventListener('alpine:initialized', () => {
             const s = window.Alpine.store('sidebar');
             if (!s) return;
+            // মোবাইল/ট্যাবলেটে (<1024px) পেজ খুললে সাইডবার বন্ধ থাকবে — নইলে পুরো স্ক্রিন ঢেকে রাখে
+            if (window.innerWidth < 1024 && s.isOpen) s.close();
             s.collapsedGroups = JSON.parse(localStorage.getItem('collapsedGroups') || '[]');
             const toggle = s.toggleCollapsedGroup.bind(s);
             s.toggleCollapsedGroup = function (group) {

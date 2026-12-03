@@ -761,3 +761,64 @@ input.nr-select { background-image: none; padding-right: .9rem; }
     .nr-topbar-title { min-width: 0; }
     .nr-topbar-title h1, .nr-topbar-title span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* =================== মোবাইল লেআউট (<৭৬৮px) — পেজ যেন স্ক্রিনের বাইরে না যায় =================== */
+@media (max-width: 767px) {
+    .fi-main { padding: .6rem .7rem 1.2rem !important; }
+    /* Filament-এর নিজের ☰ আছে, আমাদেরটা মোবাইলে দরকার নেই */
+    .nr-topbar-menu { display: none !important; }
+    .nr-hero-art { display: none; }
+    .nr-hero { padding: 1rem 1.1rem; }
+    /* তালিকার হেডারের বাটনগুলো নিচে নেমে যাবে */
+    .nr-ol-header { align-items: flex-start; }
+    .nr-ol-actions { flex-wrap: wrap; gap: .5rem; }
+    .nr-ol-btn { height: 2.4rem; padding: 0 .8rem; font-size: .92rem; }
+    .nr-ol-title h1 { font-size: 1.45rem; }
+    /* পেজিনেশন: জায়গা না হলে পাশে স্ক্রল */
+    .fi-pagination { flex-wrap: wrap; row-gap: .5rem; }
+    .fi-pagination-items { max-width: 100%; overflow-x: auto; }
+    /* অর্ডার ডিটেইলের স্টেপার পাশে স্ক্রল হবে */
+    .nr-od-steps { overflow-x: auto; justify-content: flex-start; }
+    .nr-step { flex: 0 0 6.2rem; }
+    .nr-od-status { margin-left: 0; align-items: flex-start; }
+    .nr-od-head { gap: .9rem; padding: .9rem; }
+    /* কার্ডের ভেতরের টেবিল পাশে স্ক্রল হবে */
+    .nr-card:has(table), .nr-table-wrap { overflow-x: auto; }
+    .nr-card table { min-width: 34rem; }
+}
+/* মোবাইল ড্যাশবোর্ড */
+@media (max-width: 767px) {
+    .nr-hero { flex-wrap: wrap; }
+    .nr-range, .nr-range select { max-width: 100%; }
+    .nr-dash-grid, .nr-dash-bottom { grid-template-columns: minmax(0, 1fr) !important; }
+    .nr-dash-grid > *, .nr-dash-bottom > * { min-width: 0; }
+    .nr-stat { gap: .7rem; padding: .85rem; min-width: 0; }
+    .nr-stat > * { min-width: 0; }
+    .nr-qa { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) { .nr-stats, .nr-stats-4 { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 767px) {
+    .nr-donut-wrap { flex-direction: column; align-items: stretch; gap: 1rem; }
+    .nr-donut { margin: 0 auto; }
+    .nr-od-grid, .nr-od-two, .nr-od-bottom, .nr-od-extra { grid-template-columns: minmax(0, 1fr) !important; }
+    .nr-od-grid > *, .nr-od-two > *, .nr-od-grid section { min-width: 0; }
+}
+@media (max-width: 767px) { .nr-od .fi-header { align-items: flex-start; } .nr-od .fi-header .fi-btn { min-height: 2.3rem; padding-inline: .7rem !important; } }
+/* ট্যাবলেট (<১০২৪px): টপবার, ড্যাশবোর্ড grid আর অর্ডারের হেডার */
+@media (max-width: 1023px) {
+    .nr-user-meta, .nr-help { display: none !important; }
+    .fi-topbar > nav > div.ms-auto { gap: .8rem !important; }
+    .nr-topbar-title { min-width: 0; }
+    .nr-topbar-title h1, .nr-topbar-title span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .nr-od .fi-header .fi-ac { flex-wrap: wrap; }
+    .fi-header > div:last-child { min-width: 0; max-width: 100%; }
+}
+@media (max-width: 1280px) {
+    .nr-dash-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .nr-dash-grid > *, .nr-dash-bottom > * { min-width: 0; }
+}
+@media (max-width: 1023px) {
+    .fi-header > div.shrink-0 { flex-shrink: 1; min-width: 0; max-width: 100%; flex-wrap: wrap; }
+    .nr-donut-wrap { flex-direction: column; align-items: stretch; gap: 1rem; }
+    .nr-donut { margin: 0 auto; }
+}
