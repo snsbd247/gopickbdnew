@@ -19,6 +19,7 @@ class ChartOfAccounts
         ['1010', 'Cash in hand', 'asset', 'cash', '1000', false, true],
         ['1020', 'bKash', 'asset', 'bkash', '1000', false, true],
         ['1030', 'Bank', 'asset', 'bank', '1000', false, true],
+        ['1040', 'Nagad', 'asset', 'nagad', '1000', false, true],
         ['1100', 'Courier receivable (COD)', 'asset', 'courier_receivable', '1000', false, false],
         ['1110', 'Customer receivable', 'asset', 'customer_receivable', '1000', false, false],
         ['1200', 'Inventory', 'asset', 'inventory', '1000', false, false],
@@ -109,6 +110,7 @@ class ChartOfAccounts
     {
         return $this->get(match ($method) {
             'bkash' => 'bkash',
+            'nagad' => 'nagad',
             'bank', 'card' => 'bank',
             default => 'cash',
         });

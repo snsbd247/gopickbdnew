@@ -19,6 +19,10 @@ Route::get('/admin/labels', \App\Http\Controllers\Admin\LabelController::class)-
 Route::get('/admin/print/{type}/{id}', \App\Http\Controllers\Admin\PrintController::class)
     ->whereIn('type', ['purchase', 'expense', 'payment', 'voucher', 'payslip', 'payroll'])->whereNumber('id')->name('admin.print');
 
+// POS (মালিকের অনুরোধ 2026-12-03): রসিদ আর শিফটের Z-রিপোর্ট
+Route::get('/admin/pos/receipt/{order}', [\App\Http\Controllers\Admin\PosPrintController::class, 'receipt'])->whereNumber('order')->name('admin.pos.receipt');
+Route::get('/admin/pos/shift/{session}/print', [\App\Http\Controllers\Admin\PosPrintController::class, 'shift'])->whereNumber('session')->name('admin.pos.shift');
+
 // ভেন্ডরের স্টেটমেন্ট (ফেজ ১৫) — অ্যাডমিন বা সেই ভেন্ডর নিজে
 Route::get('/marketplace/statement/{vendor}', \App\Http\Controllers\Admin\VendorStatementController::class)
     ->whereNumber('vendor')->name('marketplace.statement');

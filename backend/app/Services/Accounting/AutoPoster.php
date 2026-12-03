@@ -131,6 +131,19 @@ class AutoPoster
         ], ['type' => 'auto', 'source' => $p, 'event' => 'purchase.received', 'narration' => 'Purchase '.$p->purchase_no.' received — '.$p->supplier?->name]));
     }
 
+    /** POS/ম্যানুয়াল টাকা পাওয়া: Cash/Bank/বিকাশ/নগদ ← Customer receivable (ওয়ালেটের এন্ট্রি WalletService নিজে দেয়) */
+    public function orderPaymentReceived(\App\Models\OrderPayment $p): void
+    {
+        if ($p->method === 'wallet') {
+            return;
+        }
+        $this->safely(fn () => $this->ledger->post($p->created_at ?? now(), [
+            ['account' => $this->coa->forMethod($p->method), 'debit' => (float) $p->amount, 'memo' => $p->reference],
+            ['account' => $this->coa->get('customer_receivable'), 'credit' => (float) $p->amount, 'customer_id' => $p->order?->customer_id],
+        ], ['type' => 'auto', 'source' => $p, 'event' => 'order.payment',
+            'narration' => ($p->is_due_collection ? 'Due collected' : 'POS payment').' ('.(\App\Models\OrderPayment::METHODS[$p->method] ?? $p->method).') — order '.$p->order?->order_no]));
+    }
+
     public function supplierPaid(SupplierPayment $sp): void
     {
         $this->safely(fn () => $this->ledger->post($sp->paid_on ?? now(), [

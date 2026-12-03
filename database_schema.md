@@ -1,6 +1,6 @@
 # database_schema.md — ডাটাবেজ স্কিমা
 
-> **শেষ আপডেট:** 2026-12-03 · **স্ট্যাটাস:** সব মাইগ্রেশন লেখা হয়েছে (ফেজ ১–৮ + v3)
+> **শেষ আপডেট:** 2026-12-03 (POS টেবিল §১৭) · **স্ট্যাটাস:** সব মাইগ্রেশন লেখা হয়েছে (ফেজ ১–৮ + v3)
 > **নিয়ম:**
 > - কোনো মাইগ্রেশন যোগ বা পরিবর্তন করলে এই ফাইল আপডেট করতে হবে।
 > - নিচের "পরিবর্তনের লগ"-এ এন্ট্রি দিতে হবে।
@@ -375,10 +375,27 @@ supplier_id, purchase_id NULL, paid_on, amount, account_id (কোথা থে�
 - সেটিং: `marketplace.commission_type`, `marketplace.commission_value` (ডিফল্ট কমিশন, কোডে কোনো হার নেই), `marketplace.settle_after_days` (ডিফল্ট ৭), `marketplace.min_payout`, `marketplace.registration_open`।
 - হিসাব: 2060 Vendor payable (`vendor_payable`), 5040 Vendors' share of sales (`vendor_cost`)।
 
+## ১৭. POS (ফেজ ১১-এর সম্প্রসারণ, 2026-12-03)
+
+- **orders:**
+  - `source`-এ `pos`, `payment_method`-এ `pos`।
+  - `area_type` এখন NULL হতে পারে (দোকানের বিক্রিতে ডেলিভারি নেই)।
+  - নতুন কলাম: `pos_session_id`, `warehouse_id` (স্টক এই গুদাম থেকে কমে; NULL = অনলাইন, ডিফল্ট গুদাম আগে)।
+  - Walk-in কাস্টমারের ফোন `00000000000`।
+- **pos_terminals:** name, warehouse_id (কোন দোকানের স্টক), is_active।
+- **pos_sessions:** pos_terminal_id, user_id (ক্যাশিয়ার), opened_at, opening_cash, closed_at, expected_cash, closing_cash (গোনা), difference, note। একজনের একসাথে একটাই খোলা শিফট, একটা কাউন্টারে একটাই।
+- **pos_cash_movements:** pos_session_id, type (in/out), amount, reason, user_id।
+- **pos_holds:** pos_terminal_id, user_id, label, cart (JSON)।
+- **order_payments:** order_id, pos_session_id, method (cash/card/bkash/nagad/bank/wallet), amount, tendered (ক্যাশে কাস্টমার কত দিল), reference, is_due_collection, received_by। অনলাইনের বিকাশ PGW আগের মতো `payments`-এ। ওয়ালেট থেকে দেয়া টাকা `orders.wallet_used`-এও থাকে।
+- **রোল:** `cashier` (spatie)।
+- **সেটিং:** `pos.paper` (80/58), `pos.receipt_footer`, `pos.max_discount_percent` (ডিফল্ট ১০), `pos.allow_due` (ডিফল্ট চালু)।
+- **হিসাব:** 1040 Nagad (`nagad`)। POS বিক্রি → Customer receivable; প্রতিটা `order_payments` → পদ্ধতির হিসাব ডেবিট, receivable ক্রেডিট।
+
 ## ১০. পরিবর্তনের লগ
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-03 | `create_pos_tables` (POS): pos_terminals, pos_sessions, pos_cash_movements, pos_holds, order_payments; orders-এ pos_session_id, warehouse_id, source/payment_method-এ `pos`, area_type NULL হতে পারে; রোল `cashier`; নতুন হিসাব 1040 Nagad। |
 | 2026-12-03 | `security_hardening` (নিরাপত্তা অডিট): vendors.nid/payout_account/payout_details আর employees.nid/salary_account → text + encrypted (মডেলে `encrypted` cast, পুরনো মান encrypt); অ্যাকাউন্টের যাচাই করা ফোনের সাথে না মেলা customers.user_id মুছে ফেলা। |
 | 2026-12-03 | `create_multivendor_tables` (ফেজ ১৫): vendors, vendor_earnings, vendor_payouts; products/categories-এ কমিশন আর অনুমোদন, order_items.vendor_id, users.type-এ vendor। নতুন হিসাব 2060, 5040। |
 | 2026-12-03 | `create_hrm_tables` (ফেজ ১৪): departments, designations, employees, holidays, leave_types (+৪ ডিফল্ট), leave_requests, attendances, salary_advances, payroll_runs, payslips। নতুন হিসাব 1300 Staff advances & loans। |

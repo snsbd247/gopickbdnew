@@ -88,7 +88,8 @@ class StockService
     /** অর্ডারের মাল: আগে ডিফল্ট গুদাম, তারপর যেখানে আছে; ব্যাচ থাকলে আগে-মেয়াদ-শেষ আগে (FEFO) */
     public function sellOrder(Order $o): void
     {
-        $default = $this->defaultWarehouse();
+        // POS: কাউন্টারের দোকান আগে; অনলাইন: ডিফল্ট গুদাম আগে
+        $default = ($o->warehouse_id ? Warehouse::find($o->warehouse_id) : null) ?? $this->defaultWarehouse();
         foreach ($o->items as $item) {
             if (! $item->product_id) {
                 continue;

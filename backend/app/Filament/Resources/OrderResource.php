@@ -111,6 +111,9 @@ class OrderResource extends Resource
 
     public static function paymentHtml(Order $r): HtmlString
     {
+        if ($r->payment_method === 'pos') {
+            return new HtmlString('<span class="nr-pill nr-pill-cod">'.($r->payment_status === 'paid' ? 'POS' : 'POS · Due').'</span>');
+        }
         if ($r->payment_method === 'bkash') {
             return new HtmlString('<span class="nr-bkash">bKash<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M1 1 L11 4 L6 6 L8 11 Z" fill="#E2136E"/></svg></span>');
         }

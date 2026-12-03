@@ -152,6 +152,7 @@ class ListOrders extends ListRecords
             Order::SOURCE_FACEBOOK => $tab(Order::SOURCE_FACEBOOK, 'Facebook', 'heroicon-o-hand-thumb-up'),
             Order::SOURCE_PHONE => $tab(Order::SOURCE_PHONE, 'Phone', 'heroicon-o-phone'),
             Order::SOURCE_ADMIN => $tab(Order::SOURCE_ADMIN, 'Admin', 'heroicon-o-user'),
+            ...(\App\Support\Modules::enabled('pos') || ($counts[Order::SOURCE_POS] ?? 0) ? [Order::SOURCE_POS => $tab(Order::SOURCE_POS, 'POS', 'heroicon-o-calculator')] : []),
         ];
     }
 

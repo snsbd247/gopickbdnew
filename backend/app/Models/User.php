@@ -24,6 +24,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasName
     public const ROLE_SUPER_ADMIN = 'super_admin';
     public const ROLE_MANAGER = 'manager';
     public const ROLE_ORDER_STAFF = 'order_staff';
+    public const ROLE_CASHIER = 'cashier'; // শুধু POS (মালিকের অনুরোধ 2026-12-03)
 
     protected $fillable = [
         'name', 'email', 'phone', 'password', 'type', 'is_active',

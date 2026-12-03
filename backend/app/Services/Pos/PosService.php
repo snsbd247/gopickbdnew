@@ -1,0 +1,412 @@
+<?php
+
+namespace App\Services\Pos;
+
+use App\Models\Customer;
+use App\Models\Order;
+use App\Models\OrderPayment;
+use App\Models\PosCashMovement;
+use App\Models\PosSession;
+use App\Models\PosTerminal;
+use App\Models\Product;
+use App\Models\ProductVariant;
+use App\Models\User;
+use App\Services\Inventory\StockService;
+use App\Services\Order\CheckoutException;
+use App\Services\Order\OrderNumberGenerator;
+use App\Services\Order\PriceCalculator;
+use App\Services\Settings\SettingsRepository;
+use App\Support\Modules;
+use App\Support\Phone;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+
+/**
+ * POS (দোকানের কাউন্টার) — plan.md §১৪.খ।
+ * - বিক্রি একই `orders` টেবিলে (`source = pos`), সাথে সাথে Delivered (হাতে দেয়া)।
+ * - দাম সবসময় সার্ভারে (PriceCalculator); কাউন্টার শুধু প্রোডাক্ট/পরিমাণ/ছাড় পাঠায়।
+ * - স্টক কাউন্টারের দোকান (গুদাম) থেকে কমে।
+ * - টাকা `order_payments`-এ (একাধিক পদ্ধতি); বাকি থাকলে কাস্টমার লাগবে, পরে "Due collection"।
+ * - হিসাব (Accounting চালু থাকলে): ডেলিভারিতে বিক্রি + Customer receivable, প্রতিটা পেমেন্টে Cash/Bank/বিকাশ ← receivable।
+ */
+class PosService
+{
+    public const WALK_IN_PHONE = '00000000000';
+
+    public const MAX_QTY = 999;
+
+    // সেটিং
+    public const MAX_DISCOUNT = 'pos.max_discount_percent';   // ক্যাশিয়ার সর্বোচ্চ কত % ছাড় দিতে পারে (ম্যানেজারের সীমা নেই)
+
+    public const ALLOW_DUE = 'pos.allow_due';                // বাকিতে বিক্রি
+
+    public const PAPER = 'pos.paper';                         // 80 / 58 mm
+
+    public const FOOTER = 'pos.receipt_footer';
+
+    public function __construct(
+        private PriceCalculator $calculator,
+        private StockService $stock,
+        private SettingsRepository $settings,
+    ) {}
+
+    public static function on(): bool
+    {
+        return Modules::enabled('pos');
+    }
+
+    // ---------- শিফট ----------
+
+    public function currentSession(User $u): ?PosSession
+    {
+        return PosSession::with('terminal.warehouse')->where('user_id', $u->id)->whereNull('closed_at')->latest('id')->first();
+    }
+
+    public function openSession(PosTerminal $t, User $u, float $openingCash): PosSession
+    {
+        if (! $t->is_active) {
+            throw new RuntimeException('This counter is not active.');
+        }
+
+        return DB::transaction(function () use ($t, $u, $openingCash) {
+            PosTerminal::whereKey($t->id)->lockForUpdate()->first();
+            if ($s = $t->openSession()) {
+                if ($s->user_id !== $u->id) {
+                    throw new RuntimeException('This counter is already open by '.($s->user?->name ?? 'another user').'.');
+                }
+
+                return $s;
+            }
+            if ($this->currentSession($u)) {
+                throw new RuntimeException('You already have an open shift on another counter. Close it first.');
+            }
+
+            return PosSession::create(['pos_terminal_id' => $t->id, 'user_id' => $u->id, 'opened_at' => now(), 'opening_cash' => round(max(0, $openingCash), 2)]);
+        });
+    }
+
+    /** @return array{opening:float,cash_sales:float,cash_in:float,cash_out:float,expected:float,by_method:array,orders:int,sales:float,discount:float,due:float} */
+    public function summary(PosSession $s): array
+    {
+        $pays = OrderPayment::where('pos_session_id', $s->id)->get();
+        $byMethod = $pays->groupBy('method')->map(fn ($g) => round($g->sum(fn ($p) => (float) $p->amount), 2))->all();
+        $orders = Order::where('pos_session_id', $s->id)->get(['id', 'total', 'discount', 'wallet_used']);
+        $moves = PosCashMovement::where('pos_session_id', $s->id)->get();
+        $cashIn = round($moves->where('type', 'in')->sum(fn ($m) => (float) $m->amount), 2);
+        $cashOut = round($moves->where('type', 'out')->sum(fn ($m) => (float) $m->amount), 2);
+        $cash = (float) ($byMethod['cash'] ?? 0);
+        $paidForOrders = OrderPayment::whereIn('order_id', $orders->pluck('id'))->where('method', '!=', 'wallet')->sum('amount');
+
+        return [
+            'opening' => (float) $s->opening_cash,
+            'cash_sales' => $cash,
+            'cash_in' => $cashIn,
+            'cash_out' => $cashOut,
+            'expected' => round((float) $s->opening_cash + $cash + $cashIn - $cashOut, 2),
+            'by_method' => $byMethod,
+            'orders' => $orders->count(),
+            'sales' => round($orders->sum(fn ($o) => (float) $o->total), 2),
+            'discount' => round($orders->sum(fn ($o) => (float) $o->discount), 2),
+            'due' => max(0, round($orders->sum(fn ($o) => (float) $o->total - (float) $o->wallet_used) - (float) $paidForOrders, 2)),
+            'due_collected' => round($pays->where('is_due_collection', true)->sum(fn ($p) => (float) $p->amount), 2),
+        ];
+    }
+
+    public function closeSession(PosSession $s, float $countedCash, ?string $note = null): PosSession
+    {
+        return DB::transaction(function () use ($s, $countedCash, $note) {
+            $s = PosSession::lockForUpdate()->findOrFail($s->id);
+            if (! $s->isOpen()) {
+                throw new RuntimeException('This shift is already closed.');
+            }
+            $expected = $this->summary($s)['expected'];
+            $counted = round(max(0, $countedCash), 2);
+            $s->update(['closed_at' => now(), 'expected_cash' => $expected, 'closing_cash' => $counted,
+                'difference' => round($counted - $expected, 2), 'note' => $note ? mb_substr($note, 0, 255) : null]);
+
+            return $s;
+        });
+    }
+
+    public function cashMovement(PosSession $s, string $type, float $amount, string $reason, User $u): PosCashMovement
+    {
+        if (! $s->isOpen() || ! in_array($type, ['in', 'out'], true) || $amount <= 0) {
+            throw new RuntimeException('Invalid cash entry.');
+        }
+
+        return PosCashMovement::create(['pos_session_id' => $s->id, 'type' => $type, 'amount' => round($amount, 2), 'reason' => mb_substr($reason, 0, 191), 'user_id' => $u->id]);
+    }
+
+    // ---------- দাম ----------
+
+    /**
+     * কার্টের হিসাব (দেখানোর জন্য আর বিক্রির সময় একই ফাংশন)।
+     * @param  array<int, array{product_id:int, variant_id?:?int, qty:int}>  $items
+     */
+    public function quote(PosSession $s, array $items, float $discount = 0, ?string $coupon = null, ?string $phone = null, bool $lock = false, ?User $by = null): array
+    {
+        $discount = round(max(0, $discount), 2);
+        $q = $this->calculator->quote($items, null, $coupon ?: null, $phone, $lock, maxQty: self::MAX_QTY, extraDiscount: $discount);
+        // ক্যাশিয়ারের ছাড়ের সীমা: কুপনের পরের দামের সর্বোচ্চ X% (ম্যানেজার/সুপার অ্যাডমিনের সীমা নেই)
+        if ($discount > 0 && ! $by?->canManageCatalog()) {
+            $couponPart = max(0, (float) $q['discount'] - $discount);
+            $base = max(0, (float) $q['subtotal'] - $couponPart);
+            $maxPct = (float) $this->settings->get(self::MAX_DISCOUNT, 10);
+            if ($discount > round($base * $maxPct / 100, 2)) {
+                $q['errors']['discount'] = 'Discount is more than '.rtrim(rtrim(number_format($maxPct, 2), '0'), '.').'% — ask a manager.';
+            }
+        }
+        $q['manual_discount'] = $discount;
+
+        // দোকানের স্টক (কাউন্টারের গুদাম) — অন্য গুদামের মাল এখান থেকে বিক্রি নয়
+        $whId = $s->terminal->warehouse_id;
+        foreach ($q['lines'] as $k => $line) {
+            if (! isset($line['unit_price'])) { // পাওয়া যায়নি / ভ্যারিয়েন্ট বাছাই হয়নি — calculator আগেই error দিয়েছে
+                continue;
+            }
+            $have = $this->stock->qtyIn($whId, (int) $line['product_id'], $line['variant_id'] ?? null);
+            $q['lines'][$k]['shop_stock'] = $have;
+            if ($have < (int) $line['qty']) {
+                $q['errors']["items.$k"] = $have > 0
+                    ? 'Only '.$have.' of '.$line['name'].' in this shop.'
+                    : $line['name'].' is out of stock in this shop.';
+            }
+        }
+
+        return $q;
+    }
+
+    // ---------- বিক্রি ----------
+
+    /**
+     * @param  array{items:array, discount?:float, coupon?:?string, phone?:?string, name?:?string, note?:?string,
+     *               payments:array<int, array{method:string, amount:float, tendered?:?float, reference?:?string}>}  $data
+     */
+    public function checkout(PosSession $s, array $data, User $by): Order
+    {
+        if (! self::on()) {
+            throw new CheckoutException('pos', 'POS is turned off.');
+        }
+        if (! $s->isOpen() || $s->user_id !== $by->id) {
+            throw new CheckoutException('session', 'Open your shift first.');
+        }
+        $phone = ! empty($data['phone']) ? Phone::normalize((string) $data['phone']) : null;
+        if (! empty($data['phone']) && ! $phone) {
+            throw new CheckoutException('phone', 'Invalid phone number.');
+        }
+
+        return OrderNumberGenerator::retryOnDuplicate(fn () => DB::transaction(function () use ($s, $data, $by, $phone) {
+            $s = PosSession::with('terminal.warehouse')->lockForUpdate()->findOrFail($s->id);
+            if (! $s->isOpen()) {
+                throw new CheckoutException('session', 'This shift is closed.');
+            }
+            $q = $this->quote($s, $data['items'] ?? [], (float) ($data['discount'] ?? 0), $data['coupon'] ?? null, $phone, lock: true, by: $by);
+            if ($q['errors']) {
+                $f = array_key_first($q['errors']);
+                throw new CheckoutException($f, $q['errors'][$f]);
+            }
+            if (! $q['lines']) {
+                throw new CheckoutException('items', 'The cart is empty.');
+            }
+            $total = round((float) $q['total'], 2);
+
+            // কাস্টমার: ফোন দিলে নিজের রেকর্ড, না দিলে "Walk-in"
+            if ($phone) {
+                $customer = Customer::firstOrNew(['phone' => $phone]);
+                if ($customer->exists && $customer->is_blocked) {
+                    throw new CheckoutException('phone', 'This customer is blocked.');
+                }
+                $customer->fill(['name' => trim((string) ($data['name'] ?? '')) ?: ($customer->name ?: 'Customer')])->save();
+            } else {
+                $customer = Customer::firstOrCreate(['phone' => self::WALK_IN_PHONE], ['name' => 'Walk-in customer']);
+            }
+
+            // পেমেন্ট যাচাই
+            $payments = [];
+            $paid = 0.0;
+            $wallet = 0.0;
+            foreach ($data['payments'] ?? [] as $p) {
+                $m = (string) ($p['method'] ?? '');
+                $amt = round((float) ($p['amount'] ?? 0), 2);
+                if ($amt <= 0) {
+                    continue;
+                }
+                if (! array_key_exists($m, OrderPayment::METHODS)) {
+                    throw new CheckoutException('payments', 'Unknown payment method.');
+                }
+                if ($m === 'wallet') {
+                    if (! $phone || ! \App\Services\Wallet\WalletService::on()) {
+                        throw new CheckoutException('payments', 'Wallet needs the customer\'s phone.');
+                    }
+                    $wallet += $amt;
+                }
+                $tendered = $m === 'cash' && isset($p['tendered']) && $p['tendered'] !== '' ? round((float) $p['tendered'], 2) : null;
+                if ($tendered !== null && $tendered < $amt) {
+                    throw new CheckoutException('payments', 'Cash given is less than the cash amount.');
+                }
+                $payments[] = ['method' => $m, 'amount' => $amt, 'tendered' => $tendered, 'reference' => isset($p['reference']) ? mb_substr(trim((string) $p['reference']), 0, 100) ?: null : null];
+                $paid += $amt;
+            }
+            $paid = round($paid, 2);
+            if ($paid > $total + 0.001) {
+                throw new CheckoutException('payments', 'Payment is more than the bill. Put the extra cash in "Cash given" to show the change.');
+            }
+            $due = round($total - $paid, 2);
+            if ($due > 0) {
+                if (! $phone) {
+                    throw new CheckoutException('payments', 'For a due (credit) sale, enter the customer\'s phone.');
+                }
+                if (! (bool) $this->settings->get(self::ALLOW_DUE, true)) {
+                    throw new CheckoutException('payments', 'Due sales are turned off. Take full payment.');
+                }
+            }
+
+            $order = Order::create([
+                'order_no' => app(OrderNumberGenerator::class)->next(),
+                'customer_id' => $customer->id,
+                'source' => Order::SOURCE_POS,
+                'pos_session_id' => $s->id,
+                'warehouse_id' => $s->terminal->warehouse_id,
+                'created_by' => $by->id,
+                'assigned_to' => $by->id,
+                'name' => $customer->name,
+                'phone' => $phone ?? self::WALK_IN_PHONE,
+                'address' => 'In-store — '.($s->terminal->warehouse?->name ?? $s->terminal->name),
+                'delivery_zone_id' => null,
+                'area_type' => null,
+                'subtotal' => $q['subtotal'],
+                'delivery_charge' => 0,
+                'discount' => $q['discount'],
+                'vat_amount' => $q['vat'] ?? 0,
+                'total' => $total,
+                'advance_paid' => 0,
+                'cod_amount' => 0,
+                'payment_method' => 'pos',
+                'payment_status' => $due <= 0 ? 'paid' : ($paid > 0 ? 'partial' : 'unpaid'),
+                'status' => Order::PENDING,
+                'coupon_id' => $q['coupon']?->id,
+                'coupon_code' => $q['coupon']?->code,
+                'customer_note' => $data['note'] ?? null,
+                'locale' => app()->getLocale(),
+            ]);
+
+            foreach ($q['lines'] as $line) {
+                $order->items()->create([
+                    'product_id' => $line['product_id'],
+                    'product_variant_id' => $line['variant_id'],
+                    'vendor_id' => Product::withTrashed()->whereKey($line['product_id'])->value('vendor_id'),
+                    'product_name' => $line['name'],
+                    'variant_label' => $line['variant_label'],
+                    'sku' => $line['sku'],
+                    'unit_price' => $line['unit_price'],
+                    'unit_cost' => \App\Services\Accounting\CostResolver::unitCost($line['product_id'], $line['variant_id']),
+                    'qty' => $line['qty'],
+                    'line_total' => $line['line_total'],
+                ]);
+            }
+            $this->stock->sellOrder($order->load('items'));
+
+            if ($c = $q['coupon']) {
+                $ok = \App\Models\Coupon::whereKey($c->id)
+                    ->where(fn ($w) => $w->whereNull('usage_limit')->orWhereColumn('used_count', '<', 'usage_limit'))
+                    ->increment('used_count');
+                if (! $ok) {
+                    throw new CheckoutException('coupon', 'This coupon is used up.');
+                }
+            }
+
+            // ওয়ালেট: ব্যালান্স থেকে কাটা (হিসাব: ওয়ালেট দেনা ↓, কাস্টমারের পাওনা ↓)
+            if ($wallet > 0) {
+                app(\App\Services\Wallet\WalletService::class)->move($customer, -$wallet, 'order_payment', $order, 'POS '.$order->order_no, 'customer_receivable', $by);
+                $order->forceFill(['wallet_used' => $wallet])->save();
+            }
+
+            // হাতে দেয়া = Delivered (হিসাবের অটো-এন্ট্রি observer থেকে)
+            $order->forceFill(['status' => Order::DELIVERED, 'confirmed_at' => now(), 'delivered_at' => now()])->save();
+            $customer->forceFill([
+                'total_orders' => $customer->total_orders + 1,
+                'delivered_orders' => $customer->delivered_orders + 1,
+                'total_spent' => (float) $customer->total_spent + $total,
+            ])->save();
+            $order->histories()->create(['from_status' => null, 'to_status' => Order::DELIVERED,
+                'note' => 'POS sale — '.$s->terminal->name, 'changed_by' => $by->id, 'source' => 'admin']);
+
+            foreach ($payments as $p) {
+                OrderPayment::create($p + ['order_id' => $order->id, 'pos_session_id' => $s->id, 'received_by' => $by->id]);
+            }
+
+            DB::afterCommit(function () use ($order) {
+                if (\App\Services\Wallet\WalletService::on() && $order->phone !== self::WALK_IN_PHONE) {
+                    rescue(fn () => app(\App\Services\Wallet\WalletService::class)->cashbackOnDelivered($order->fresh()), report: true);
+                }
+                if (\App\Services\Marketplace\VendorService::on()) {
+                    rescue(fn () => app(\App\Services\Marketplace\VendorService::class)->recordSale($order->fresh()), report: true);
+                }
+            });
+
+            return $order->load('items', 'orderPayments');
+        }));
+    }
+
+    // ---------- বাকি আদায় ----------
+
+    /** কাস্টমারের বাকি POS অর্ডারগুলোতে (পুরনোটা আগে) টাকা বসানো; ফেরত: কত বসল */
+    public function collectDue(Customer $c, float $amount, string $method, ?string $reference, User $by, ?PosSession $s = null): float
+    {
+        if ($amount <= 0 || ! array_key_exists($method, OrderPayment::METHODS) || $method === 'wallet') {
+            throw new RuntimeException('Invalid payment.');
+        }
+
+        return DB::transaction(function () use ($c, $amount, $method, $reference, $by, $s) {
+            $left = round($amount, 2);
+            $orders = Order::where('customer_id', $c->id)->where('source', Order::SOURCE_POS)
+                ->whereIn('payment_status', ['unpaid', 'partial'])->where('status', Order::DELIVERED)
+                ->orderBy('id')->lockForUpdate()->get();
+            foreach ($orders as $o) {
+                if ($left <= 0) {
+                    break;
+                }
+                $due = $o->posDue();
+                if ($due <= 0) {
+                    continue;
+                }
+                $take = min($due, $left);
+                OrderPayment::create(['order_id' => $o->id, 'pos_session_id' => $s?->id, 'method' => $method, 'amount' => $take,
+                    'reference' => $reference ? mb_substr($reference, 0, 100) : null, 'is_due_collection' => true, 'received_by' => $by->id]);
+                $o->forceFill(['payment_status' => $take >= $due ? 'paid' : 'partial'])->save();
+                $left = round($left - $take, 2);
+            }
+            if ($left >= $amount) {
+                throw new RuntimeException('This customer has no POS due.');
+            }
+
+            return round($amount - $left, 2);
+        });
+    }
+
+    public static function customerDue(Customer $c): float
+    {
+        return round(Order::where('customer_id', $c->id)->where('source', Order::SOURCE_POS)
+            ->whereIn('payment_status', ['unpaid', 'partial'])->where('status', Order::DELIVERED)->get()
+            ->sum(fn (Order $o) => $o->posDue()), 2);
+    }
+
+    // ---------- খোঁজা ----------
+
+    /** বারকোড/SKU হুবহু মিললে [product_id, variant_id] */
+    public function findByCode(string $code): ?array
+    {
+        $code = trim($code);
+        if ($code === '') {
+            return null;
+        }
+        if ($v = ProductVariant::where('sku', $code)->whereHas('product', fn ($q) => $q->visible())->first()) {
+            return [$v->product_id, $v->id];
+        }
+        if ($p = Product::visible()->where('sku', $code)->first()) {
+            return [$p->id, null];
+        }
+
+        return null;
+    }
+}

@@ -50,6 +50,7 @@ class PartyLedger
         $rows = collect();
         $orders = Order::where('customer_id', $c->id)->get();
         $payments = Payment::whereIn('order_id', $orders->pluck('id'))->whereIn('status', ['completed', 'refunded'])->get()->groupBy('order_id');
+        $received = \App\Models\OrderPayment::whereIn('order_id', $orders->pluck('id'))->where('method', '!=', 'wallet')->get()->groupBy('order_id');
 
         foreach ($orders as $o) {
             $no = $o->order_no;
@@ -65,8 +66,19 @@ class PartyLedger
                 }
             }
 
+            // POS/ম্যানুয়াল পেমেন্ট (একাধিক পদ্ধতি, পরে বাকি আদায়)
+            foreach ($received->get($o->id, collect()) as $rp) {
+                $label = (\App\Models\OrderPayment::METHODS[$rp->method] ?? $rp->method).($rp->reference ? ' ('.$rp->reference.')' : '');
+                $rows->push($this->row($rp->created_at, ($rp->is_due_collection ? 'Due collected — ' : 'Paid — ').$label, $no, 0, (float) $rp->amount, $o->id));
+            }
+
             $wasDelivered = $o->delivered_at !== null;
-            if (in_array($o->status, [Order::DELIVERED, Order::PARTIAL_DELIVERED], true)) {
+            if ($o->source === Order::SOURCE_POS) {
+                // POS: টাকা উপরের পেমেন্ট লাইনে; ফেরত হলে বিল উল্টো
+                if ($o->status === Order::RETURNED) {
+                    $rows->push($this->row($o->updated_at, 'Order returned', $no, 0, (float) $o->total, $o->id));
+                }
+            } elseif (in_array($o->status, [Order::DELIVERED, Order::PARTIAL_DELIVERED], true)) {
                 $cod = round((float) $o->total - (float) $o->advance_paid, 2);
                 if ($cod > 0) {
                     $rows->push($this->row($o->delivered_at ?? $o->updated_at, 'Collected on delivery', $no, 0, $cod, $o->id));

@@ -33,7 +33,7 @@ class AppServiceProvider extends ServiceProvider
 
         // হিসাবের অটো-এন্ট্রি (ফেজ ১০)
         foreach ([\App\Models\Order::class, \App\Models\Payment::class, \App\Models\Shipment::class, \App\Models\Purchase::class,
-            \App\Models\SupplierPayment::class, \App\Models\Expense::class] as $model) {
+            \App\Models\SupplierPayment::class, \App\Models\Expense::class, \App\Models\OrderPayment::class] as $model) {
             $model::observe(\App\Observers\AccountingObserver::class);
         }
         // স্টক লেজার (ফেজ ১১): ফর্ম/CSV থেকে সরাসরি স্টক বদল

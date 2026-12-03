@@ -22,6 +22,7 @@ class DashboardData
     public const SOURCE_COLORS = [
         Order::SOURCE_WEBSITE => '#9C1C4E', Order::SOURCE_LANDING => '#F4719E', Order::SOURCE_WHATSAPP => '#6FD58E',
         Order::SOURCE_FACEBOOK => '#2F86F0', Order::SOURCE_PHONE => '#F8C84E', Order::SOURCE_ADMIN => '#A882F3',
+        Order::SOURCE_POS => '#14B8A6',
     ];
 
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable, 2: CarbonImmutable, 3: CarbonImmutable} [from, to, prevFrom, prevTo] */
@@ -140,6 +141,10 @@ class DashboardData
         $rows = [];
         foreach (Order::SOURCES as $key => $label) {
             $c = (int) ($counts[$key] ?? 0);
+            // POS: শুধু মডিউল চালু থাকলে বা বিক্রি থাকলে
+            if ($key === Order::SOURCE_POS && ! $c && ! \App\Support\Modules::enabled('pos')) {
+                continue;
+            }
             $rows[] = ['key' => $key, 'label' => $key === Order::SOURCE_PHONE ? 'Phone' : ($key === Order::SOURCE_LANDING ? 'Landing Page' : $label),
                 'count' => $c, 'pct' => $total ? round($c / $total * 100) : 0, 'color' => self::SOURCE_COLORS[$key]];
         }

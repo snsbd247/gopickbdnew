@@ -25,7 +25,8 @@ class PriceCalculator
      *         কখনো ক্লায়েন্টের ইনপুট থেকে আসবে না।
      * @param  bool  $freeDelivery  ল্যান্ডিং পেজের ফ্রি ডেলিভারি অফার
      */
-    public function quote(array $items, ?int $zoneId, ?string $couponCode = null, ?string $phone = null, bool $lock = false, array $overrides = [], bool $freeDelivery = false): array
+    public function quote(array $items, ?int $zoneId, ?string $couponCode = null, ?string $phone = null, bool $lock = false, array $overrides = [], bool $freeDelivery = false,
+        int $maxQty = self::MAX_QTY_PER_LINE, float $extraDiscount = 0): array
     {
         $items = $this->mergeDuplicates($items);
         $productIds = array_unique(array_column($items, 'product_id'));
@@ -49,7 +50,7 @@ class PriceCalculator
 
         foreach ($items as $k => $item) {
             $product = $products->get($item['product_id']);
-            $qty = max(1, min(self::MAX_QTY_PER_LINE, (int) $item['qty']));
+            $qty = max(1, min($maxQty, (int) $item['qty']));
             $variantId = $item['variant_id'] ?? null;
 
             if (! $product) {
@@ -110,6 +111,8 @@ class PriceCalculator
         $delivery = $zone && ! $freeDelivery ? $zone->chargeFor($subtotal) : 0.0;
 
         [$coupon, $discount, $couponMessage] = $this->applyCoupon($couponCode, $subtotal, $phone);
+        // POS: ক্যাশিয়ারের দেয়া ছাড় (সার্ভারে সীমা যাচাই হয় PosService-এ)
+        $discount = round(min($subtotal, $discount + max(0, $extraDiscount)), 2);
         if ($couponCode && ! $coupon) {
             $errors['coupon'] = $couponMessage;
         }

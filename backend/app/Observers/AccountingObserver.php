@@ -43,6 +43,7 @@ class AccountingObserver
         }
         match (true) {
             $model instanceof SupplierPayment => $this->poster()->supplierPaid($model),
+            $model instanceof \App\Models\OrderPayment => $this->poster()->orderPaymentReceived($model),
             $model instanceof Expense => $this->poster()->expenseSaved($model),
             $model instanceof Payment && $model->status === Payment::COMPLETED => $this->poster()->paymentCompleted($model),
             $model instanceof \App\Models\StockMovement => $this->poster()->stockMoved($model),

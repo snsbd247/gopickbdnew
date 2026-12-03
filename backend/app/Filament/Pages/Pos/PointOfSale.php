@@ -1,0 +1,429 @@
+<?php
+
+namespace App\Filament\Pages\Pos;
+
+use App\Models\Category;
+use App\Models\Customer;
+use App\Models\OrderPayment;
+use App\Models\PosHold;
+use App\Models\PosSession;
+use App\Models\PosTerminal;
+use App\Models\Product;
+use App\Models\ProductVariant;
+use App\Services\Inventory\StockService;
+use App\Services\Order\CheckoutException;
+use App\Services\Pos\PosService;
+use App\Support\Phone;
+use Filament\Actions\Action;
+use Filament\Forms;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Filament\Support\Enums\MaxWidth;
+use Illuminate\Support\Collection;
+
+/** POS — দোকানের কাউন্টারে বিক্রি (plan.md §১৪.খ) */
+class PointOfSale extends Page
+{
+    protected static ?string $navigationIcon = 'heroicon-o-calculator';
+    protected static ?string $title = 'POS';
+    protected static ?string $slug = 'pos';
+    protected static string $view = 'filament.pages.pos';
+    protected static bool $shouldRegisterNavigation = false;
+
+    // শিফট খোলা
+    public ?int $terminalId = null;
+
+    public $openingCash = 0;
+
+    // কার্ট: [{product_id, variant_id, qty}]
+    public array $cart = [];
+
+    public string $search = '';
+
+    public ?int $category = null;
+
+    public ?int $pickProduct = null; // ভ্যারিয়েন্ট বাছাইয়ের জন্য
+
+    public string $phone = '';
+
+    public string $customerName = '';
+
+    public $discount = null;
+
+    public string $coupon = '';
+
+    public string $note = '';
+
+    // পেমেন্ট
+    public bool $paying = false;
+
+    public array $payments = [];
+
+    public ?int $lastOrderId = null;
+
+    public static function canAccess(): bool
+    {
+        return PosService::on() && (bool) auth()->user()?->hasAnyRole([\App\Models\User::ROLE_SUPER_ADMIN, \App\Models\User::ROLE_MANAGER, \App\Models\User::ROLE_CASHIER]);
+    }
+
+    public function getMaxContentWidth(): MaxWidth
+    {
+        return MaxWidth::Full;
+    }
+
+    public function mount(): void
+    {
+        $this->terminalId = PosTerminal::where('is_active', true)->orderBy('id')->value('id');
+    }
+
+    private function pos(): PosService
+    {
+        return app(PosService::class);
+    }
+
+    public function session(): ?PosSession
+    {
+        return $this->pos()->currentSession(auth()->user());
+    }
+
+    // ---------- শিফট ----------
+
+    public function openShift(): void
+    {
+        $this->validate(['terminalId' => 'required|integer|exists:pos_terminals,id', 'openingCash' => 'required|numeric|min:0|max:100000000']);
+        try {
+            $this->pos()->openSession(PosTerminal::findOrFail($this->terminalId), auth()->user(), (float) $this->openingCash);
+        } catch (\RuntimeException $e) {
+            Notification::make()->title($e->getMessage())->danger()->send();
+        }
+    }
+
+    public function terminals(): array
+    {
+        return PosTerminal::with('warehouse')->where('is_active', true)->orderBy('name')->get()
+            ->mapWithKeys(fn (PosTerminal $t) => [$t->id => $t->name.' — '.$t->warehouse?->name])->all();
+    }
+
+    // ---------- প্রোডাক্ট ----------
+
+    public function categories(): Collection
+    {
+        return Category::active()->whereNull('parent_id')->orderBy('sort')->get(['id', 'name']);
+    }
+
+    public function products(): Collection
+    {
+        $s = $this->session();
+        $term = trim($this->search);
+        $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $term).'%';
+        $products = Product::visible()->with(['mainImage', 'variants'])
+            ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('name->en', 'like', $like)->orWhere('name->bn', 'like', $like)->orWhere('sku', 'like', $like)
+                ->orWhereHas('variants', fn ($v) => $v->where('sku', 'like', $like))))
+            ->when($this->category, function ($q) {
+                $ids = Category::where('id', $this->category)->orWhere('parent_id', $this->category)->pluck('id');
+                $q->whereIn('category_id', $ids);
+            })
+            ->orderBy('name->en')->limit(36)->get();
+        if (! $s) {
+            return $products;
+        }
+        $wh = $s->terminal->warehouse_id;
+        $stock = \App\Models\WarehouseStock::where('warehouse_id', $wh)->whereIn('product_id', $products->pluck('id'))
+            ->get()->groupBy('product_id')->map(fn ($g) => (int) $g->sum('qty'));
+
+        return $products->each(fn (Product $p) => $p->setAttribute('shop_stock', (int) ($stock[$p->id] ?? 0)));
+    }
+
+    /** সার্চ বক্সে Enter: বারকোড/SKU হুবহু মিললে সরাসরি কার্টে */
+    public function scan(): void
+    {
+        $code = trim($this->search);
+        if ($code === '') {
+            return;
+        }
+        if ($hit = $this->pos()->findByCode($code)) {
+            $this->addLine($hit[0], $hit[1]);
+            $this->search = '';
+
+            return;
+        }
+        $list = $this->products();
+        if ($list->count() === 1) {
+            $this->add($list->first()->id);
+            $this->search = '';
+        } elseif ($list->isEmpty()) {
+            Notification::make()->title('No product found for “'.$code.'”')->warning()->send();
+        }
+    }
+
+    public function add(int $productId): void
+    {
+        $p = Product::visible()->find($productId);
+        if (! $p) {
+            return;
+        }
+        if ($p->has_variants) {
+            $this->pickProduct = $p->id;
+
+            return;
+        }
+        $this->addLine($p->id, null);
+    }
+
+    public function pickVariant(int $variantId): void
+    {
+        $v = ProductVariant::where('product_id', $this->pickProduct)->find($variantId);
+        if ($v) {
+            $this->addLine($v->product_id, $v->id);
+        }
+        $this->pickProduct = null;
+    }
+
+    public function variantChoices(): Collection
+    {
+        if (! $this->pickProduct) {
+            return collect();
+        }
+        $s = $this->session();
+        $stock = app(StockService::class);
+
+        return ProductVariant::where('product_id', $this->pickProduct)->orderBy('sort')->get()
+            ->each(fn (ProductVariant $v) => $v->setAttribute('shop_stock', $s ? $stock->qtyIn($s->terminal->warehouse_id, $v->product_id, $v->id) : null));
+    }
+
+    private function addLine(int $productId, ?int $variantId): void
+    {
+        $key = $productId.'-'.($variantId ?? 0);
+        if (isset($this->cart[$key])) {
+            $this->cart[$key]['qty'] = min(PosService::MAX_QTY, (int) $this->cart[$key]['qty'] + 1);
+        } else {
+            $this->cart[$key] = ['product_id' => $productId, 'variant_id' => $variantId, 'qty' => 1];
+        }
+        $this->paying = false;
+    }
+
+    public function setQty(string $key, $qty): void
+    {
+        if (! isset($this->cart[$key])) {
+            return;
+        }
+        $qty = (int) $qty;
+        if ($qty <= 0) {
+            unset($this->cart[$key]);
+        } else {
+            $this->cart[$key]['qty'] = min(PosService::MAX_QTY, $qty);
+        }
+        $this->paying = false;
+    }
+
+    public function remove(string $key): void
+    {
+        unset($this->cart[$key]);
+        $this->paying = false;
+    }
+
+    public function clearCart(): void
+    {
+        $this->reset(['cart', 'phone', 'customerName', 'discount', 'coupon', 'note', 'paying', 'payments', 'pickProduct']);
+    }
+
+    // ---------- হিসাব ----------
+
+    public function quote(): array
+    {
+        $s = $this->session();
+        if (! $s || ! $this->cart) {
+            return ['lines' => [], 'subtotal' => 0, 'discount' => 0, 'vat' => 0, 'vat_inclusive' => false, 'total' => 0, 'errors' => [], 'coupon' => null];
+        }
+
+        return $this->pos()->quote($s, array_values($this->cart), (float) $this->discount ?: 0, $this->coupon ?: null,
+            Phone::normalize($this->phone) ?: null, by: auth()->user());
+    }
+
+    public function customer(): ?Customer
+    {
+        $p = Phone::normalize($this->phone);
+
+        return $p ? Customer::where('phone', $p)->first() : null;
+    }
+
+    public function updatedPhone(): void
+    {
+        if (($c = $this->customer()) && $this->customerName === '') {
+            $this->customerName = (string) $c->name;
+        }
+    }
+
+    // ---------- পেমেন্ট ----------
+
+    public function startPay(): void
+    {
+        $q = $this->quote();
+        if (! $q['lines']) {
+            return;
+        }
+        if ($q['errors']) {
+            Notification::make()->title(reset($q['errors']))->danger()->send();
+
+            return;
+        }
+        $this->payments = [['method' => 'cash', 'amount' => (float) $q['total'], 'tendered' => null, 'reference' => '']];
+        $this->paying = true;
+    }
+
+    public function addPaymentRow(): void
+    {
+        $left = max(0, round((float) $this->quote()['total'] - collect($this->payments)->sum(fn ($p) => (float) ($p['amount'] ?? 0)), 2));
+        $this->payments[] = ['method' => 'card', 'amount' => $left, 'tendered' => null, 'reference' => ''];
+    }
+
+    public function removePaymentRow(int $i): void
+    {
+        unset($this->payments[$i]);
+        $this->payments = array_values($this->payments);
+    }
+
+    public function complete(): void
+    {
+        $s = $this->session();
+        if (! $s) {
+            return;
+        }
+        try {
+            $order = $this->pos()->checkout($s, [
+                'items' => array_values($this->cart),
+                'discount' => (float) $this->discount ?: 0,
+                'coupon' => $this->coupon ?: null,
+                'phone' => trim($this->phone) ?: null,
+                'name' => trim($this->customerName) ?: null,
+                'note' => trim($this->note) ?: null,
+                'payments' => $this->payments,
+            ], auth()->user());
+        } catch (CheckoutException $e) {
+            Notification::make()->title($e->getMessage())->danger()->send();
+
+            return;
+        } catch (\RuntimeException $e) {
+            Notification::make()->title($e->getMessage())->danger()->send();
+
+            return;
+        }
+        $this->lastOrderId = $order->id;
+        $this->clearCart();
+        Notification::make()->title('Sale '.$order->order_no.' done')->success()->send();
+        $this->js('window.open('.json_encode(route('admin.pos.receipt', $order)).', "_blank", "width=420,height=640")');
+    }
+
+    // ---------- Hold / Recall ----------
+
+    public function hold(): void
+    {
+        $s = $this->session();
+        if (! $s || ! $this->cart) {
+            return;
+        }
+        PosHold::create(['pos_terminal_id' => $s->pos_terminal_id, 'user_id' => auth()->id(),
+            'label' => trim($this->customerName ?: $this->phone) ?: 'Cart '.now()->format('h:i A'),
+            'cart' => ['items' => $this->cart, 'phone' => $this->phone, 'name' => $this->customerName, 'discount' => $this->discount, 'coupon' => $this->coupon, 'note' => $this->note]]);
+        $this->clearCart();
+        Notification::make()->title('Cart held')->success()->send();
+    }
+
+    public function holds(): Collection
+    {
+        $s = $this->session();
+
+        return $s ? PosHold::where('pos_terminal_id', $s->pos_terminal_id)->latest('id')->get() : collect();
+    }
+
+    public function recall(int $id): void
+    {
+        $s = $this->session();
+        $h = $s ? PosHold::where('pos_terminal_id', $s->pos_terminal_id)->find($id) : null;
+        if (! $h) {
+            return;
+        }
+        if ($this->cart) {
+            $this->hold();
+        }
+        $c = $h->cart;
+        $this->cart = $c['items'] ?? [];
+        $this->phone = (string) ($c['phone'] ?? '');
+        $this->customerName = (string) ($c['name'] ?? '');
+        $this->discount = $c['discount'] ?? null;
+        $this->coupon = (string) ($c['coupon'] ?? '');
+        $this->note = (string) ($c['note'] ?? '');
+        $h->delete();
+    }
+
+    // ---------- শিফটের কাজ (মোডাল) ----------
+
+    public function cashAction(): Action
+    {
+        return Action::make('cash')->label('Cash in / out')->icon('heroicon-o-banknotes')->color('gray')
+            ->form([
+                Forms\Components\Radio::make('type')->options(['in' => 'Put cash in the drawer', 'out' => 'Take cash out'])->default('out')->required(),
+                Forms\Components\TextInput::make('amount')->numeric()->minValue(0.01)->prefix('৳')->required(),
+                Forms\Components\TextInput::make('reason')->required()->maxLength(191)->placeholder('e.g. Change from bank, Paid to supplier'),
+            ])
+            ->action(function (array $data) {
+                $this->pos()->cashMovement($this->session(), $data['type'], (float) $data['amount'], $data['reason'], auth()->user());
+                Notification::make()->title('Saved')->success()->send();
+            });
+    }
+
+    public function dueAction(): Action
+    {
+        return Action::make('due')->label('Due collection')->icon('heroicon-o-receipt-refund')->color('gray')
+            ->form([
+                Forms\Components\TextInput::make('phone')->tel()->required()->live(onBlur: true)
+                    ->helperText(function (Forms\Get $get) {
+                        $c = ($p = Phone::normalize((string) $get('phone'))) ? Customer::where('phone', $p)->first() : null;
+
+                        return $c ? $c->name.' — due ৳'.number_format(PosService::customerDue($c), 2) : 'Customer\'s phone';
+                    }),
+                Forms\Components\TextInput::make('amount')->numeric()->minValue(0.01)->prefix('৳')->required(),
+                Forms\Components\Select::make('method')->options(collect(OrderPayment::METHODS)->except('wallet')->all())->default('cash')->required(),
+                Forms\Components\TextInput::make('reference')->maxLength(100)->placeholder('TrxID / card last 4'),
+            ])
+            ->action(function (array $data) {
+                $c = ($p = Phone::normalize((string) $data['phone'])) ? Customer::where('phone', $p)->first() : null;
+                if (! $c) {
+                    Notification::make()->title('Customer not found')->danger()->send();
+
+                    return;
+                }
+                try {
+                    $got = $this->pos()->collectDue($c, (float) $data['amount'], $data['method'], $data['reference'] ?? null, auth()->user(), $this->session());
+                    Notification::make()->title('৳'.number_format($got, 2).' collected from '.$c->name)->success()->send();
+                } catch (\RuntimeException $e) {
+                    Notification::make()->title($e->getMessage())->danger()->send();
+                }
+            });
+    }
+
+    public function closeAction(): Action
+    {
+        return Action::make('close')->label('Close shift')->icon('heroicon-o-lock-closed')->color('danger')
+            ->modalDescription(function () {
+                $s = $this->session();
+                $x = $s ? $this->pos()->summary($s) : null;
+
+                return $x ? 'Cash expected in the drawer: ৳'.number_format($x['expected'], 2).' (opening ৳'.number_format($x['opening'], 2).' + cash sales ৳'.number_format($x['cash_sales'], 2).' + in ৳'.number_format($x['cash_in'], 2).' − out ৳'.number_format($x['cash_out'], 2).')' : null;
+            })
+            ->form([
+                Forms\Components\TextInput::make('counted')->label('Cash counted in the drawer')->numeric()->minValue(0)->prefix('৳')->required(),
+                Forms\Components\TextInput::make('note')->maxLength(255),
+            ])
+            ->action(function (array $data) {
+                $s = $this->session();
+                if (! $s) {
+                    return;
+                }
+                $s = $this->pos()->closeSession($s, (float) $data['counted'], $data['note'] ?? null);
+                $this->clearCart();
+                Notification::make()->title('Shift closed. Difference: ৳'.number_format((float) $s->difference, 2))->success()->send();
+                $this->js('window.open('.json_encode(route('admin.pos.shift', $s)).', "_blank", "width=420,height=700")');
+            });
+    }
+}

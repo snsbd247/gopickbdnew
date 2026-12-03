@@ -18,6 +18,7 @@ class Order extends Model
     public const SOURCE_FACEBOOK = 'facebook';
     public const SOURCE_PHONE = 'phone';
     public const SOURCE_ADMIN = 'admin'; // অ্যাডমিন থেকে সরাসরি (দোকান/অন্যভাবে আসা)
+    public const SOURCE_POS = 'pos'; // দোকানের কাউন্টারে বিক্রি (POS মডিউল)
 
     public const SOURCES = [
         self::SOURCE_WEBSITE => 'Website',
@@ -26,6 +27,7 @@ class Order extends Model
         self::SOURCE_FACEBOOK => 'Facebook',
         self::SOURCE_PHONE => 'Phone call',
         self::SOURCE_ADMIN => 'Admin',
+        self::SOURCE_POS => 'POS',
     ];
 
     // স্ট্যাটাস
@@ -118,6 +120,23 @@ class Order extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class)->latest('id');
+    }
+
+    /** POS/ম্যানুয়াল টাকা পাওয়া (একাধিক পদ্ধতি, বাকি আদায়) */
+    public function orderPayments(): HasMany
+    {
+        return $this->hasMany(OrderPayment::class);
+    }
+
+    public function posSession(): BelongsTo
+    {
+        return $this->belongsTo(PosSession::class);
+    }
+
+    /** POS অর্ডারের বাকি (মোট − পাওয়া টাকা − ওয়ালেট) */
+    public function posDue(): float
+    {
+        return max(0, round((float) $this->total - (float) $this->orderPayments()->where('method', '!=', 'wallet')->sum('amount') - (float) $this->wallet_used, 2));
     }
 
     public function calls(): HasMany

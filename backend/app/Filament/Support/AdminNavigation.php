@@ -13,7 +13,7 @@ use Filament\Navigation\NavigationItem;
  * সাইডবার — মালিকের স্যাম্পলের ক্রম (UI.md §৩.ক):
  * Dashboard · Orders · Products · Categories · Landing Pages · Customers⌄ (+ ledger) ·
  * Inventory⌄ · Couriers⌄ · Payments⌄ · Marketing⌄ · Notifications⌄ · Reports⌄ ·
- * Purchases⌄ (Purchases · Suppliers · Supplier ledger) · Expenses⌄ · Staff & Roles⌄ · Settings
+ * POS⌄ (মডিউল চালু থাকলে) · Purchases⌄ (Purchases · Suppliers · Supplier ledger) · Expenses⌄ · Staff & Roles⌄ · Settings
  */
 class AdminNavigation
 {
@@ -41,6 +41,15 @@ class AdminNavigation
             ->sort($sort);
     }
 
+    /** শুধু Cashier রোল (অন্য কোনো রোল নেই) — POS ছাড়া কিছু দেখবে না */
+    public static function cashierOnly(): bool
+    {
+        $u = auth()->user();
+
+        return $u && $u->hasRole(\App\Models\User::ROLE_CASHIER)
+            && ! $u->hasAnyRole([\App\Models\User::ROLE_SUPER_ADMIN, \App\Models\User::ROLE_MANAGER, \App\Models\User::ROLE_ORDER_STAFF]);
+    }
+
     public static function build(NavigationBuilder $b): NavigationBuilder
     {
         $settingsRoutes = [
@@ -48,6 +57,13 @@ class AdminNavigation
             Resources\DeliveryZoneResource::getRouteBaseName().'.*', Resources\PageResource::getRouteBaseName().'.*',
             Resources\BlockedEntryResource::getRouteBaseName().'.*',
         ];
+
+        // ক্যাশিয়ার (শুধু Cashier রোল): শুধু POS
+        if (self::cashierOnly()) {
+            return $b->groups([NavigationGroup::make()->items([
+                self::page(Pages\Pos\PointOfSale::class, 'POS', 'heroicon-o-calculator', 1),
+            ])]);
+        }
 
         return $b->groups([
             NavigationGroup::make()->items([
@@ -57,6 +73,13 @@ class AdminNavigation
                 self::res(Resources\ProductResource::class, 'Products', 'heroicon-o-cube', 3),
                 self::res(Resources\CategoryResource::class, 'Categories', 'heroicon-o-squares-2x2', 4),
                 self::res(Resources\LandingPageResource::class, 'Landing Pages', 'heroicon-o-document-text', 5),
+            ]),
+            NavigationGroup::make('POS')->icon('heroicon-o-calculator')->collapsed()->items([
+                self::page(Pages\Pos\PointOfSale::class, 'Sell (POS)'),
+                self::res(Resources\PosSessionResource::class, 'Shifts'),
+                self::page(Pages\Pos\PosReport::class, 'POS report'),
+                self::res(Resources\PosTerminalResource::class, 'Counters'),
+                self::page(Pages\Pos\PosSettings::class, 'POS settings'),
             ]),
             NavigationGroup::make('Customers')->icon('heroicon-o-user-group')->collapsed()->items([
                 self::res(Resources\CustomerResource::class, 'Customers'),
