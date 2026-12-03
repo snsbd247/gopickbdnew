@@ -10,7 +10,7 @@
         .pos-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 14px; align-items: start; }
         @media (max-width: 1100px) { .pos-wrap { grid-template-columns: minmax(0, 1fr); } .pos-wrap > * { min-width: 0; } .pos-cart { position: static; } }
         /* মোবাইলে প্রোডাক্টের তালিকা নিজের ভেতরে স্ক্রল করবে, যাতে কার্ট নিচে খুঁজতে না হয় */
-        @media (max-width: 767px) { .pos-grid { max-height: 52vh; overflow-y: auto; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); padding-right: 2px; } .pos-row2 { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } }
+        @media (max-width: 767px) { .pos-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); padding-right: 2px; } .pos-row2 { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } }
         .pos-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
         .pos-search { flex: 1; min-width: 220px; font-size: 16px; padding: 10px 14px; border-radius: 12px; border: 1px solid #e7d7df; }
         .pos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 12px; }
@@ -50,6 +50,45 @@
         @keyframes posHit { 0% { background: #fde68a; } 100% { background: transparent; } }
         .pos-scanhint { font-size: 12px; color: #6b7280; margin-top: 6px; }
         .pos-search.bad { border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, .15); }
+
+        /*
+            স্থির স্ক্রিন (মালিকের অনুরোধ 2026-12-03): বড় স্ক্রিনে (≥১১০০px চওড়া, ≥৫৬০px উঁচু) পুরো পেজ নড়বে না।
+            শুধু প্রোডাক্টের গ্রিড আর কার্টের আইটেম তালিকা নিজের ভেতরে স্ক্রল করবে। উচ্চতা JS (fit) মেপে দেয়।
+        */
+        html.nr-pos-fixed, html.nr-pos-fixed body { overflow: hidden; }
+        html.nr-pos-fixed .pos-wrap { align-items: stretch; height: var(--pos-h, 70vh); }
+        html.nr-pos-fixed .pos-wrap > .nr-card { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+        html.nr-pos-fixed .pos-grid { flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; padding: 2px 4px 4px 2px; }
+        html.nr-pos-fixed .pos-wrap > .nr-card > :not(.pos-grid):not(.pos-lines) { flex: none; }
+        html.nr-pos-fixed .pos-cart { position: static; }
+        html.nr-pos-fixed .pos-lines { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 4px; }
+        html.nr-pos-fixed .pos-foot { flex: none; border-top: 1px solid #f1e4ea; margin-top: 4px; }
+        html.nr-pos-fixed .pos-holds .pos-bar { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+        .pos-holds { margin-top: 10px; }
+        /* শিফট চালু থাকলে পেজের "POS" শিরোনাম লাগে না (টপবারে আছে) */
+        .fi-page:has(.pos-wrap) .fi-header { display: none; }
+        .fi-page:has(.pos-wrap) > section { padding-top: .5rem !important; }
+        .pos-act { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 8px; margin-top: 10px; }
+        .pos-act .pos-ghost { padding-inline: 12px; }
+        .pos-act .pos-pay { margin: 0; }
+
+        /* ফুল স্ক্রিন: সাইড মেনু, টপবার আর পেজের শিরোনাম লুকায় */
+        html.nr-pos-full .fi-sidebar, html.nr-pos-full .fi-topbar, html.nr-pos-full .fi-header,
+        html.nr-pos-full .fi-sidebar-close-overlay { display: none !important; }
+        html.nr-pos-full .fi-main-ctn { padding-inline-start: 0 !important; margin-inline-start: 0 !important; }
+        html.nr-pos-full .fi-main { max-width: none !important; padding-top: .6rem !important; }
+        html.nr-pos-full .fi-page > section { padding-top: 0 !important; }
+
+        /* ছোট স্ক্রিন: উপর-নিচে, প্রোডাক্ট নিজের ভেতরে স্ক্রল, নিচে কার্টের বার */
+        @media (max-width: 1099px) {
+            .pos-grid { max-height: 55vh; overflow-y: auto; align-content: start; }
+            .pos-wrap.has-cart { padding-bottom: 64px; }
+        }
+        .pos-mbar { display: none; }
+        @media (max-width: 1099px) {
+            .pos-mbar { display: flex; position: fixed; left: 10px; right: 10px; bottom: 10px; z-index: 30; align-items: center; justify-content: space-between; gap: 10px;
+                background: #9C1C4E; color: #fff; border-radius: 14px; padding: 12px 16px; font-weight: 700; box-shadow: 0 8px 24px rgba(90, 10, 40, .35); }
+        }
     </style>
 
     {{--
@@ -109,6 +148,44 @@
                 this.last = now;
                 this.buf += e.key;
             },
+            full: false,
+            {{-- স্থির স্ক্রিন: pos-wrap-এর উচ্চতা = জানালার নিচ পর্যন্ত বাকি জায়গা --}}
+            fit() {
+                const w = this.$refs.wrap, html = document.documentElement;
+                const on = !! w && window.innerWidth >= 1100 && window.innerHeight >= 560;
+                html.classList.toggle('nr-pos-fixed', on);
+                if (! on) { if (w) w.style.removeProperty('--pos-h'); return; }
+                const top = w.getBoundingClientRect().top + window.scrollY;
+                w.style.setProperty('--pos-h', Math.max(380, window.innerHeight - top - 14) + 'px');
+            },
+            {{-- ফুল স্ক্রিন: সাইড মেনু আর টপবার লুকায়। পছন্দটা এই ব্রাউজারে মনে থাকে (kiosk কম্পিউটারে একবার চাপলেই হয়) --}}
+            syncFull() {
+                this.full = !! document.fullscreenElement || localStorage.getItem('nr-pos-full') === '1';
+                document.documentElement.classList.toggle('nr-pos-full', this.full);
+                requestAnimationFrame(() => this.fit());
+            },
+            toggleFull() {
+                if (this.full) {
+                    localStorage.removeItem('nr-pos-full');
+                    if (document.fullscreenElement) document.exitFullscreen?.();
+                } else {
+                    localStorage.setItem('nr-pos-full', '1');
+                    document.documentElement.requestFullscreen?.().catch(() => {});
+                }
+                this.syncFull();
+            },
+            init() {
+                this.syncFull();
+                document.addEventListener('fullscreenchange', () => {
+                    {{-- Esc চেপে ফুল স্ক্রিন থেকে বের হলে সাইড মেনুও ফিরে আসে --}}
+                    if (! document.fullscreenElement) localStorage.removeItem('nr-pos-full');
+                    this.syncFull();
+                });
+                window.addEventListener('resize', () => this.fit());
+                {{-- Livewire আপডেটে উপরের বার বদলাতে পারে, তাই আবার মাপা --}}
+                Livewire.hook('commit', ({ succeed }) => succeed(() => requestAnimationFrame(() => this.fit())));
+            },
+            destroy() { document.documentElement.classList.remove('nr-pos-fixed', 'nr-pos-full'); },
             print(url) {
                 const f = document.createElement('iframe');
                 f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
@@ -155,10 +232,10 @@
             {{ $this->dueAction }}
             {{ $this->cashAction }}
             {{ $this->closeAction }}
-            <button type="button" class="pos-chip" onclick="document.documentElement.requestFullscreen?.()">⛶ Full screen</button>
+            <button type="button" class="pos-chip" x-on:click="toggleFull()" x-text="full ? '✕ Exit full screen' : '⛶ Full screen'">⛶ Full screen</button>
         </div>
 
-        <div class="pos-wrap">
+        <div class="pos-wrap {{ $cart ? 'has-cart' : '' }}" x-ref="wrap">
             {{-- বাম: প্রোডাক্ট --}}
             <div class="nr-card">
                 <div class="pos-bar">
@@ -208,9 +285,10 @@
                     </p>
                 @endif
 
+                <div class="pos-lines">
                 @forelse ($q['lines'] as $i => $line)
                     @php $key = ($line['product_id'] ?? 0).'-'.($line['variant_id'] ?? 0); @endphp
-                    <div class="pos-line {{ $key === $lastKey ? 'hit' : '' }}" wire:key="line-{{ $key }}-{{ $line['qty'] ?? 1 }}">
+                    <div class="pos-line {{ $key === $lastKey ? 'hit' : '' }}" wire:key="line-{{ $key }}-{{ $line['qty'] ?? 1 }}" @if ($key === $lastKey) x-init="$el.scrollIntoView({ block: 'nearest' })" @endif>
                         <div>
                             <div class="nm">{{ $line['name'] ?? 'Item' }}</div>
                             <div class="sub">{{ $line['variant_label'] ?? '' }} @isset($line['unit_price']) {{ $m($line['unit_price']) }} @endisset</div>
@@ -229,7 +307,9 @@
                 @empty
                     <p class="nr-empty" style="padding: 24px 0; text-align: center">Scan or tap a product to start.</p>
                 @endforelse
+                </div>
 
+                <div class="pos-foot">
                 @if ($cart)
                     <div class="pos-row2" style="margin: 10px 0">
                         <input type="number" step="0.01" min="0" class="pos-in" placeholder="Discount ৳" wire:model.live.debounce.500ms="discount">
@@ -244,15 +324,15 @@
                         @if ((float) ($q['vat'] ?? 0) > 0)<tr><td>VAT {{ $q['vat_inclusive'] ? '(included)' : '' }}</td><td class="r">{{ $m($q['vat']) }}</td></tr>@endif
                         <tr class="g"><td>Total</td><td class="r">{{ $m($q['total']) }}</td></tr>
                     </table>
-                    <div class="pos-row2" style="margin-top: 10px">
-                        <button type="button" wire:click="hold" class="pos-btn pos-ghost">⏸ Hold</button>
-                        <button type="button" wire:click="clearCart" wire:confirm="Clear this cart?" class="pos-btn pos-ghost">✕ Clear</button>
+                    <div class="pos-act">
+                        <button type="button" wire:click="hold" class="pos-btn pos-ghost" title="Hold this cart">⏸ Hold</button>
+                        <button type="button" wire:click="clearCart" wire:confirm="Clear this cart?" class="pos-btn pos-ghost" title="Clear this cart">✕ Clear</button>
+                        <button type="button" wire:click="startPay" class="pos-btn pos-pay" @disabled($q['errors'])>Pay {{ $m($q['total']) }}</button>
                     </div>
-                    <button type="button" wire:click="startPay" class="pos-btn pos-pay" style="margin-top: 10px" @disabled($q['errors'])>Pay {{ $m($q['total']) }}</button>
                 @endif
 
                 @if ($this->holds()->isNotEmpty())
-                    <div style="margin-top: 14px">
+                    <div class="pos-holds">
                         <p class="nr-empty" style="margin-bottom: 6px">Held carts</p>
                         <div class="pos-bar">
                             @foreach ($this->holds() as $h)
@@ -261,8 +341,17 @@
                         </div>
                     </div>
                 @endif
+                </div>
             </div>
         </div>
+
+        {{-- ছোট স্ক্রিন: নিচে কার্টের বার, চাপলে কার্টে যায় --}}
+        @if ($cart && $q['lines'])
+            <button type="button" class="pos-mbar" x-on:click="document.querySelector('.pos-cart')?.scrollIntoView({ behavior: 'smooth' })">
+                <span>🛒 {{ collect($q['lines'])->sum(fn ($l) => (int) ($l['qty'] ?? 1)) }} items · {{ $m($q['total']) }}</span>
+                <span>Pay →</span>
+            </button>
+        @endif
 
         {{-- ভ্যারিয়েন্ট বাছাই --}}
         @if ($pickProduct)

@@ -1,6 +1,6 @@
 # deploy.md — nokshirong.com লাইভ করার গাইড (cPanel শেয়ার্ড হোস্টিং)
 
-> **শেষ আপডেট:** 2026-12-03 (§১৪ POS কাউন্টার: থার্মাল প্রিন্টার, ক্যাশ ড্রয়ার, Chrome kiosk printing, বারকোড স্ক্যানার; আগে: ফেজ ৮)
+> **শেষ আপডেট:** 2026-12-03 (§১৪ POS ফুল স্ক্রিন বাটন; POS কাউন্টার: থার্মাল প্রিন্টার, ক্যাশ ড্রয়ার, Chrome kiosk printing, বারকোড স্ক্যানার; আগে: ফেজ ৮)
 >
 > ⚠️ এই রিপো **পাবলিক**। সার্ভারের IP, ইউজারনেম, পাসওয়ার্ড বা কোনো key এই ফাইলে লিখবেন না। সেগুলো থাকবে শুধু `deploy/hosting.local.md`-এ (gitignored) আর সার্ভারের `.env`-এ।
 > নিচে `CPUSER` মানে আপনার cPanel ইউজারনেম।
@@ -234,6 +234,7 @@ $PHP artisan app:live-check
    উদাহরণ: `"C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk-printing --app=https://YOUR-DOMAIN/admin/pos`
 3. সব Chrome উইন্ডো বন্ধ করে (টাস্কবারের নিচের কোণেও যেন Chrome চালু না থাকে) এই শর্টকাট দিয়ে খুলুন, তারপর লগইন করুন।
 4. এবার বিক্রি শেষ করলেই রসিদ সরাসরি ডিফল্ট প্রিন্টারে যাবে, প্রিন্ট ডায়ালগ আসবে না।
+   - POS পেজে একবার **⛶ Full screen** চাপুন। সাইড মেনু আর টপবার লুকিয়ে যাবে, আর এই কম্পিউটারে সেটা মনে থাকবে। ফিরিয়ে আনতে "✕ Exit full screen" চাপুন বা Esc দিন।
 5. প্রথমবার একবার সাধারণভাবে Ctrl+P দিয়ে দেখে নিন: Destination = XP-Q807K, Margins = None, Scale = 100%, "Headers and footers" বন্ধ। Chrome এই সেটিং মনে রাখে।
 6. অ্যাডমিনে **POS settings** দেখে নিন:
    - Printer paper: 80mm।
