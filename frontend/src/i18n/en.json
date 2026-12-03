@@ -136,7 +136,10 @@
     "checkout": "Proceed to Checkout",
     "item_total": "Total",
     "unavailable": "Not available",
-    "update_note": "Prices are checked again at checkout."
+    "update_note": "Prices are checked again at checkout.",
+    "min_order": "Minimum order is {{amount}}. Add {{more}} more.",
+    "free_delivery_more": "Buy {{more}} more for free delivery.",
+    "free_delivery_got": "You get free delivery!"
   },
   "checkout": {
     "title": "Checkout",

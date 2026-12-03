@@ -136,7 +136,7 @@ class ReportService
             ->groupBy('order_items.product_id', 'order_items.product_name')
             ->selectRaw('order_items.product_id, order_items.product_name, sum(order_items.qty) as qty, sum(order_items.line_total) as sales, count(distinct orders.id) as orders')
             ->orderByDesc('qty')->limit($limit)->get()
-            ->map(fn ($r) => ['product' => $r->product_name, 'qty' => (int) $r->qty, 'orders' => (int) $r->orders, 'sales' => (float) $r->sales]);
+            ->map(fn ($r) => ['product' => $r->product_name, 'qty' => \App\Support\Qty::of($r->qty), 'orders' => (int) $r->orders, 'sales' => (float) $r->sales]);
     }
 
     /** কুরিয়ার: পাঠানো, ডেলিভারড, রিটার্ন, COD (পাঠানোর তারিখ অনুযায়ী) */

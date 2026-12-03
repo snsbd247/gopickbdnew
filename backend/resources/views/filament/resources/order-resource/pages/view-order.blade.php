@@ -149,7 +149,7 @@
                                     </div>
                                 </td>
                                 <td class="r strong">{{ $money($it->unit_price) }}</td>
-                                <td class="c"><span class="nr-od-qty">{{ $it->qty }}</span></td>
+                                <td class="c"><span class="nr-od-qty">{{ $it->qtyLabel() }}</span></td>
                                 <td class="r strong">{{ $money($it->line_total) }}</td>
                             </tr>
                         @endforeach

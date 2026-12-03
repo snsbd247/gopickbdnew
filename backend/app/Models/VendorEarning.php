@@ -17,7 +17,7 @@ class VendorEarning extends Model
 
     protected $casts = [
         'sale_amount' => 'decimal:2', 'commission_rate' => 'decimal:2', 'commission' => 'decimal:2', 'earning' => 'decimal:2',
-        'settled_at' => 'datetime', 'qty' => 'integer',
+        'settled_at' => 'datetime', 'qty' => 'float',
     ];
 
     protected $attributes = ['status' => 'pending'];

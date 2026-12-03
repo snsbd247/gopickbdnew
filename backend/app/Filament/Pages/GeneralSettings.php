@@ -49,6 +49,8 @@ class GeneralSettings extends Page implements HasForms
             // public/ ফোল্ডারের ফাইল (/images/...) আপলোড-বক্সে দেখানো যায় না — helper text-এ দেখায়
             $data[$f] = $v !== '' && ! str_starts_with($v, '/') ? $v : null;
         }
+        $data['min_order'] = $settings->get(\App\Services\Order\PriceCalculator::MIN_ORDER);
+        $data['free_over'] = $settings->get(\App\Services\Order\PriceCalculator::FREE_OVER);
         $this->form->fill($data);
     }
 
@@ -73,6 +75,15 @@ class GeneralSettings extends Page implements HasForms
                         ->helperText(fn () => self::currentHint(Brand::LOGO_ROUND, 'Footer and admin panel. Square, e.g. 256×256.')),
                     Forms\Components\FileUpload::make('favicon')->label('Browser icon (favicon)')->image()->disk('public')->directory('branding')->maxSize(512)
                         ->helperText(fn () => self::currentHint(Brand::FAVICON, 'Square PNG, 64×64 or larger.')),
+                ]),
+            // হোম ডেলিভারি (plan.md §১৪.ঙ-ঘ) — টাকা অ্যাডমিন থেকে, কোডে হার্ডকোড নয়
+            Forms\Components\Section::make('Home delivery')->columns(2)->visible(fn () => \App\Support\Modules::enabled('storefront'))
+                ->description('Delivery areas and charges are in Settings → Delivery zones.')
+                ->schema([
+                    Forms\Components\TextInput::make('min_order')->label('Minimum order (website)')->numeric()->minValue(0)->prefix('৳')->placeholder('No minimum')
+                        ->helperText('Website orders below this amount (before delivery) cannot be placed. Empty = no minimum.'),
+                    Forms\Components\TextInput::make('free_over')->label('Free delivery from')->numeric()->minValue(0)->prefix('৳')->placeholder('Off')
+                        ->helperText('Delivery charge becomes ৳0 when the products total reaches this. Empty = off.'),
                 ]),
             Forms\Components\Section::make('Returns')->columns(3)->visible(fn () => \App\Support\Modules::enabled('returns'))->schema([
                 Forms\Components\TextInput::make('returns_window')->label('Customers can ask for a return within (days after delivery)')
@@ -134,6 +145,11 @@ class GeneralSettings extends Page implements HasForms
             if ($new || ! str_starts_with($old, '/')) {
                 $settings->set($key, $new ?: null);
             }
+        }
+
+        foreach (['min_order' => \App\Services\Order\PriceCalculator::MIN_ORDER, 'free_over' => \App\Services\Order\PriceCalculator::FREE_OVER] as $f => $key) {
+            $v = $state[$f] ?? null;
+            $settings->set($key, $v !== null && $v !== '' && (float) $v > 0 ? (string) round((float) $v, 2) : null);
         }
 
         Notification::make()->title('Settings saved')->success()->send();

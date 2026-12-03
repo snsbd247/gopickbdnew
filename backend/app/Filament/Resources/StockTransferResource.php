@@ -45,7 +45,7 @@ class StockTransferResource extends Resource
             Forms\Components\Repeater::make('lines')->label('Products')->required()->minItems(1)->columns(6)->addActionLabel('Add product')
                 ->schema([
                     StockItemSelect::make('item')->columnSpan(5)->distinct(),
-                    Forms\Components\TextInput::make('qty')->integer()->required()->minValue(1)->default(1),
+                    Forms\Components\TextInput::make('qty')->numeric()->step('any')->required()->minValue(0.001)->default(1),
                 ]),
         ]);
     }
@@ -91,8 +91,9 @@ class StockTransferResource extends Resource
         $t->items()->delete();
         foreach ($lines as $l) {
             [$pid, $vid] = StockItemSelect::parse($l['item'] ?? null);
-            if ($pid && (int) ($l['qty'] ?? 0) > 0) {
-                $t->items()->create(['product_id' => $pid, 'product_variant_id' => $vid, 'qty' => (int) $l['qty']]);
+            $q = \App\Support\Qty::forProduct(\App\Models\Product::find($pid), $l['qty'] ?? 0);
+            if ($pid && $q > 0) {
+                $t->items()->create(['product_id' => $pid, 'product_variant_id' => $vid, 'qty' => $q]);
             }
         }
     }

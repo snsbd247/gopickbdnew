@@ -10,7 +10,7 @@ class ProductBatch extends Model
 {
     protected $fillable = ['product_id', 'product_variant_id', 'warehouse_id', 'batch_no', 'expiry_date', 'qty_received', 'qty_left', 'unit_cost', 'purchase_id'];
 
-    protected $casts = ['expiry_date' => 'date', 'unit_cost' => 'decimal:2'];
+    protected $casts = ['qty_received' => 'float', 'qty_left' => 'float', 'expiry_date' => 'date', 'unit_cost' => 'decimal:2'];
 
     public function product(): BelongsTo
     {

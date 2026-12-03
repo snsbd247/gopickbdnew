@@ -97,7 +97,7 @@ class DamageRecordResource extends Resource
             StockItemSelect::make('item'),
             Forms\Components\Select::make('warehouse_id')->label('Warehouse')->options(fn () => \App\Models\Warehouse::options())->required()
                 ->default(fn () => app(\App\Services\Inventory\StockService::class)->defaultWarehouse()->id),
-            Forms\Components\TextInput::make('qty')->integer()->minValue(1)->required()->default(1),
+            Forms\Components\TextInput::make('qty')->numeric()->minValue(0.001)->step('any')->required()->default(1),
             Forms\Components\Select::make('reason')->options(collect(DamageRecord::REASONS)->except('customer_return')->all())->required(),
             Forms\Components\Select::make('status')->label('What now')->required()->default('written_off')
                 ->options(['written_off' => 'Write off (loss)', 'repair' => 'Send for repair', 'to_supplier' => 'Return to supplier']),

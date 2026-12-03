@@ -77,9 +77,9 @@ class ProductListPageTest extends TestCase
 
         Livewire::test(ListProducts::class)->callTableAction('duplicate', $p);
         $copy = Product::where('sku', 'NK-2018-COPY')->firstOrFail();
-        $this->assertSame([Product::STATUS_DRAFT, 0, 1, 1, 'Kantha (copy)'],
+        $this->assertSame([Product::STATUS_DRAFT, 0.0, 1, 1, 'Kantha (copy)'],
             [$copy->status, $copy->stock, $copy->images()->count(), $copy->variants()->count(), $copy->getTranslation('name', 'en')]);
-        $this->assertSame(0, $copy->variants()->first()->stock);
+        $this->assertSame(0.0, $copy->variants()->first()->stock);
 
         Livewire::test(ListProducts::class)->call('updateTableColumnState', 'is_featured', (string) $p->getKey(), true);
         $this->assertTrue($p->fresh()->is_featured);
@@ -106,7 +106,7 @@ class ProductListPageTest extends TestCase
         $r = app(ProductCsv::class)->import($csv);
         $this->assertSame([1, 1, 3], [$r['created'], $r['updated'], count($r['errors'])]);
         $existing->refresh();
-        $this->assertSame(['Updated sheet', 'আপডেট চাদর', 1500.0, 1200.0, 7, true],
+        $this->assertSame(['Updated sheet', 'আপডেট চাদর', 1500.0, 1200.0, 7.0, true],
             [$existing->getTranslation('name', 'en'), $existing->getTranslation('name', 'bn'), (float) $existing->price, (float) $existing->sale_price, $existing->stock, $existing->is_featured]);
         $this->assertSame(Product::STATUS_DRAFT, Product::where('sku', 'BS-9')->value('status'));
         $this->assertStringContainsString('no-such-cat', $r['errors'][4]);

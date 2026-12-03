@@ -156,7 +156,7 @@ class MultivendorTest extends TestCase
         $r = $rs->create($o, [['order_item_id' => $o->items->first()->id, 'qty' => 1]], 'quality');
         $rs->receive($r, app(StockService::class)->defaultWarehouse()->id, []);
         $rev = VendorEarning::where('type', 'reversal')->firstOrFail();
-        $this->assertSame([-1, -1000.0, -200.0, -800.0], [$rev->qty, (float) $rev->sale_amount, (float) $rev->commission, (float) $rev->earning]);
+        $this->assertSame([-1.0, -1000.0, -200.0, -800.0], [$rev->qty, (float) $rev->sale_amount, (float) $rev->commission, (float) $rev->earning]);
         $this->artisan('marketplace:settle', ['--all' => true])->assertSuccessful();
         $this->assertSame(800.0, $this->mv->available($v));
         $this->assertSame(800.0, $this->bal('vendor_payable'));

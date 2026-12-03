@@ -55,7 +55,7 @@ class ManualOrderAndTrackingTest extends TestCase
         $this->assertSame('01799000111', $o->phone);
         $this->assertEquals(3060, $o->total);
         $this->assertSame('Customer asked for gift wrap', $o->admin_note);
-        $this->assertSame(3, $p->fresh()->stock);
+        $this->assertSame(3.0, $p->fresh()->stock);
     }
 
     public function test_manual_order_respects_stock(): void

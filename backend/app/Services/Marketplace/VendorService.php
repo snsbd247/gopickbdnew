@@ -140,9 +140,9 @@ class VendorService
                 }
                 $sale = round((float) $item->line_total, 2);
                 [$type, $rate, $source] = $this->commission->rateFor($item->product, $vendor);
-                $commission = CommissionService::compute($sale, (int) $item->qty, $type, $rate);
+                $commission = CommissionService::compute($sale, \App\Support\Qty::of($item->qty), $type, $rate);
                 $e = VendorEarning::create([
-                    'vendor_id' => $vendor->id, 'order_id' => $o->id, 'order_item_id' => $item->id, 'type' => 'sale', 'qty' => (int) $item->qty,
+                    'vendor_id' => $vendor->id, 'order_id' => $o->id, 'order_item_id' => $item->id, 'type' => 'sale', 'qty' => \App\Support\Qty::of($item->qty),
                     'sale_amount' => $sale, 'commission_type' => $type, 'commission_rate' => $rate, 'commission_source' => $source,
                     'commission' => $commission, 'earning' => round($sale - $commission, 2),
                 ]);
@@ -158,19 +158,19 @@ class VendorService
     }
 
     /** একটা আইটেমের কিছু/সব পিস ফেরত (ডেলিভারির পর) — আনুপাতিক উল্টো লাইন; যতটা বিক্রি হয়েছিল তার বেশি নয় */
-    public function reverseItem(OrderItem $item, int $qty, ?string $why = null): ?VendorEarning
+    public function reverseItem(OrderItem $item, float $qty, ?string $why = null): ?VendorEarning
     {
         return DB::transaction(function () use ($item, $qty, $why) {
             $sale = VendorEarning::where('order_item_id', $item->id)->where('type', 'sale')->lockForUpdate()->first();
             if (! $sale || $qty <= 0) {
                 return null;
             }
-            $done = (int) -VendorEarning::where('order_item_id', $item->id)->where('type', 'reversal')->sum('qty');
+            $done = -(float) VendorEarning::where('order_item_id', $item->id)->where('type', 'reversal')->sum('qty');
             $q = min($qty, $sale->qty - $done);
             if ($q <= 0) {
                 return null;
             }
-            $last = $done + $q === $sale->qty; // শেষ পিস: বাকি পুরোটা (পয়সার গরমিল না রাখতে)
+            $last = abs($done + $q - $sale->qty) < 0.0005; // শেষ পিস: বাকি পুরোটা (পয়সার গরমিল না রাখতে)
             $part = fn (string $col) => $last
                 ? -round((float) $sale->{$col} + (float) VendorEarning::where('order_item_id', $item->id)->where('type', 'reversal')->sum($col), 2)
                 : -round((float) $sale->{$col} * $q / $sale->qty, 2);
@@ -189,7 +189,7 @@ class VendorService
     public function reverseOrder(Order $o): void
     {
         foreach ($o->loadMissing('items')->items->whereNotNull('vendor_id') as $item) {
-            $this->reverseItem($item, (int) $item->qty, 'order returned');
+            $this->reverseItem($item, \App\Support\Qty::of($item->qty), 'order returned');
         }
     }
 

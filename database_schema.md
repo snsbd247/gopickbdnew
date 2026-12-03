@@ -1,6 +1,6 @@
 # database_schema.md — ডাটাবেজ স্কিমা
 
-> **শেষ আপডেট:** 2026-12-03 (users.avatar; products/product_variants.barcode §১৭; POS টেবিল §১৭) · **স্ট্যাটাস:** সব মাইগ্রেশন লেখা হয়েছে (ফেজ ১–৮ + v3)
+> **শেষ আপডেট:** 2026-12-03 (ওজনে বিক্রি: পরিমাণ/স্টক decimal(12,3), products.unit/sold_by_weight/qty_min/qty_step/scale_code, order_items.unit; users.avatar; products/product_variants.barcode §১৭; POS টেবিল §১৭) · **স্ট্যাটাস:** সব মাইগ্রেশন লেখা হয়েছে (ফেজ ১–৮ + v3)
 > **নিয়ম:**
 > - কোনো মাইগ্রেশন যোগ বা পরিবর্তন করলে এই ফাইল আপডেট করতে হবে।
 > - নিচের "পরিবর্তনের লগ"-এ এন্ট্রি দিতে হবে।
@@ -401,6 +401,17 @@ supplier_id, purchase_id NULL, paid_on, amount, account_id (কোথা থে�
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-03 | `weighed_items_decimal_qty` (মুদি দোকান, ওজনে বিক্রি §১৪.ঙ):
+- **decimal(12,3)-এ বদলানো:**
+  - products.stock, products.reorder_level, product_variants.stock
+  - order_items.qty, purchase_items.qty
+  - warehouse_stocks.qty, stock_movements.qty/stock_after
+  - stock_transfer_items.qty, stock_count_items.system_qty/counted_qty
+  - product_batches.qty_received/qty_left
+  - return_items.qty, damage_records.qty, vendor_earnings.qty
+- **নতুন কলাম:**
+  - products.unit (string 10, ডিফল্ট 'pcs'), sold_by_weight (bool), qty_min/qty_step (decimal 10,3, nullable), scale_code (string 10, nullable, index)।
+  - order_items.unit (string 10, nullable — বিক্রির সময়ের একক)। |
 | 2026-12-03 | `add_avatar_to_users` (My profile): users.avatar (string, nullable) — public disk-এ `avatars/`। |
 | 2026-12-03 | `add_barcode_to_products` (POS স্ক্যান): products.barcode আর product_variants.barcode (nullable, unique)। নতুন সেটিং pos.auto_print, pos.copies, pos.receipt_logo, pos.scan_sound। |
 | 2026-12-03 | `create_pos_tables` (POS): pos_terminals, pos_sessions, pos_cash_movements, pos_holds, order_payments; orders-এ pos_session_id, warehouse_id, source/payment_method-এ `pos`, area_type NULL হতে পারে; রোল `cashier`; নতুন হিসাব 1040 Nagad। |

@@ -31,7 +31,7 @@ class Reports extends Page implements HasForms
     {
         $u = auth()->user();
 
-        return (bool) ($u?->isSuperAdmin() || $u?->hasAnyRole([User::ROLE_MANAGER]));
+        return (bool) $u?->canViewBusiness(); // Shareholder-ও দেখে
     }
 
     public function mount(): void

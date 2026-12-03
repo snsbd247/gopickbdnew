@@ -39,7 +39,7 @@ class ListDamageRecords extends ListRecords
             ->action(function (array $data) {
                 [$pid, $vid] = StockItemSelect::parse($data['item'] ?? null);
                 try {
-                    app(ReturnService::class)->recordDamage($pid, $vid, (int) $data['warehouse_id'], (int) $data['qty'], $data['reason'],
+                    app(ReturnService::class)->recordDamage($pid, $vid, (int) $data['warehouse_id'], \App\Support\Qty::forProduct(\App\Models\Product::find($pid), $data['qty']), $data['reason'],
                         $data['note'] ?? null, $data['photo'] ?? null, $data['status'], auth()->user());
                     Notification::make()->title('Damage recorded — removed from stock')->success()->send();
                 } catch (Throwable $e) {

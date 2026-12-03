@@ -64,7 +64,7 @@ class ReturnRequestResource extends Resource
 
                             return $o->items->filter(fn ($i) => isset($left[$i->id]))->mapWithKeys(fn ($i) => [$i->id => $i->product_name.($i->variant_label ? ' — '.$i->variant_label : '').' (up to '.$left[$i->id].')'])->all();
                         }),
-                    Forms\Components\TextInput::make('qty')->integer()->required()->minValue(1)->default(1),
+                    Forms\Components\TextInput::make('qty')->numeric()->step('any')->required()->minValue(0.001)->default(1),
                 ]),
         ]);
     }

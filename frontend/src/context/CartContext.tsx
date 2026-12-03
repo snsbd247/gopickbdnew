@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { addToCart as trackAddToCart } from '../lib/analytics'
+import { qClamp } from '../lib/qty'
 
 /**
  * গেস্ট কার্ট — localStorage-এ থাকে।
@@ -15,6 +16,11 @@ export interface CartItem {
   variantLabel: string | null
   price: number
   qty: number
+  /** ওজনের পণ্য (plan.md §১৪.ঙ-ক) */
+  unit?: string | null
+  weighed?: boolean
+  step?: number | null
+  min?: number | null
 }
 
 interface CartState {
@@ -54,9 +60,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setItems((prev) => {
       const found = prev.find((i) => same(i, item.productId, item.variantId))
       if (found) {
-        return prev.map((i) => (same(i, item.productId, item.variantId) ? { ...i, qty: Math.min(99, i.qty + qty) } : i))
+        return prev.map((i) => (same(i, item.productId, item.variantId) ? { ...i, qty: qClamp(i, i.qty + qty) } : i))
       }
-      return [...prev, { ...item, qty }]
+      return [...prev, { ...item, qty: qClamp(item, qty) }]
     })
   }, [])
 
@@ -66,14 +72,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const setQty = useCallback((productId: number, variantId: number | null, qty: number) => {
     setItems((prev) =>
-      prev.map((i) => (same(i, productId, variantId) ? { ...i, qty: Math.max(1, Math.min(99, qty)) } : i)),
+      prev.map((i) => (same(i, productId, variantId) ? { ...i, qty: qClamp(i, qty) } : i)),
     )
   }, [])
 
   const clear = useCallback(() => setItems([]), [])
 
   const value = useMemo<CartState>(
-    () => ({ items, count: items.reduce((s, i) => s + i.qty, 0), add, remove, setQty, clear }),
+    () => ({ items, count: items.reduce((s, i) => s + (i.weighed ? 1 : i.qty), 0), add, remove, setQty, clear }),
     [items, add, remove, setQty, clear],
   )
 

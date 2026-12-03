@@ -93,7 +93,7 @@ class ListProducts extends ListRecords
                         '<span class="nr-pcard"><img src="'.e($r->mainImage ? Storage::disk('public')->url($r->mainImage->path) : asset('images/logo-round.png')).'" alt="" loading="lazy">'
                         .'<b class="nr-bn">'.e($r->getTranslation('name', 'bn', false) ?: $r->name).'</b>'
                         .'<small>'.e($r->sku ?: '—').' · '.ProductResource::categoryPill($r).'</small>'
-                        .'<span class="nr-pcard-row">'.ProductResource::priceHtml($r).'<span>'.ProductResource::stockPill((int) $r->total_stock).' '.ProductResource::statusPill($r, (int) $r->total_stock).'</span></span></span>')),
+                        .'<span class="nr-pcard-row">'.ProductResource::priceHtml($r).'<span>'.ProductResource::stockPill((float) $r->total_stock, $r->unitLabel()).' '.ProductResource::statusPill($r, (float) $r->total_stock).'</span></span></span>')),
                 ]),
             ])->contentGrid(['md' => 2, 'xl' => 4]);
         }

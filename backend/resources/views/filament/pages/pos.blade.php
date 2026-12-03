@@ -49,6 +49,7 @@
         .pos-line.hit { animation: posHit 1.2s ease-out; }
         @keyframes posHit { 0% { background: #fde68a; } 100% { background: transparent; } }
         .pos-scanhint { font-size: 12px; color: #6b7280; margin-top: 6px; }
+        .pos-wt { display: inline-block; margin-top: 3px; font-size: 11px; font-weight: 700; color: #0f766e; background: #ccfbf1; border-radius: 999px; padding: 1px 8px; }
         .pos-search.bad { border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, .15); }
 
         /*
@@ -262,8 +263,9 @@
                                 <div class="ph"></div>
                             @endif
                             <b>{{ $p->name }}</b>
-                            <span class="pr">{{ $m($p->effectivePrice()) }}</span>
-                            <small> · {{ $p->has_variants ? $p->variants->count().' options' : 'Stock '.$p->shop_stock }}</small>
+                            <span class="pr">{{ $m($p->effectivePrice()) }}@if ($p->unitLabel())<small>/{{ $p->unitLabel() }}</small>@endif</span>
+                            <small> · {{ $p->has_variants ? $p->variants->count().' options' : 'Stock '.\App\Support\Qty::label($p->shop_stock, $p->unitLabel()) }}</small>
+                            @if ($p->isWeighed())<span class="pos-wt">⚖ by weight</span>@endif
                         </button>
                     @empty
                         <p class="nr-empty">No products.</p>
@@ -288,17 +290,25 @@
                 <div class="pos-lines">
                 @forelse ($q['lines'] as $i => $line)
                     @php $key = ($line['product_id'] ?? 0).'-'.($line['variant_id'] ?? 0); @endphp
-                    <div class="pos-line {{ $key === $lastKey ? 'hit' : '' }}" wire:key="line-{{ $key }}-{{ $line['qty'] ?? 1 }}" @if ($key === $lastKey) x-init="$el.scrollIntoView({ block: 'nearest' })" @endif>
+                    <div class="pos-line {{ $key === $lastKey ? 'hit' : '' }}" wire:key="line-{{ $key }}-{{ \App\Support\Qty::fmt($line['qty'] ?? 1) }}" @if ($key === $lastKey) x-init="$el.scrollIntoView({ block: 'nearest' })" @endif>
                         <div>
                             <div class="nm">{{ $line['name'] ?? 'Item' }}</div>
-                            <div class="sub">{{ $line['variant_label'] ?? '' }} @isset($line['unit_price']) {{ $m($line['unit_price']) }} @endisset</div>
+                            <div class="sub">{{ $line['variant_label'] ?? '' }} @isset($line['unit_price']) {{ $m($line['unit_price']) }}@if (! empty($line['unit']))/{{ $line['unit'] }}@endif @endisset</div>
                             @isset($q['errors']['items.'.$i])<div class="err">{{ $q['errors']['items.'.$i] }}</div>@endisset
                         </div>
-                        <div class="pos-qty">
-                            <button type="button" wire:click="setQty('{{ $key }}', {{ (int) ($line['qty'] ?? 1) - 1 }})">−</button>
-                            <input type="number" min="0" value="{{ $line['qty'] ?? 1 }}" wire:change="setQty('{{ $key }}', $event.target.value)">
-                            <button type="button" wire:click="setQty('{{ $key }}', {{ (int) ($line['qty'] ?? 1) + 1 }})">+</button>
-                        </div>
+                        @if (! empty($line['weighed']))
+                            {{-- ওজনের পণ্য: দশমিক ঘর, +/− নেই --}}
+                            <div class="pos-qty">
+                                <input type="number" min="0" step="0.001" inputmode="decimal" style="width: 78px" value="{{ \App\Support\Qty::fmt($line['qty'] ?? 0) }}" wire:change="setQty('{{ $key }}', $event.target.value)">
+                                <span class="sub">{{ $line['unit'] ?? '' }}</span>
+                            </div>
+                        @else
+                            <div class="pos-qty">
+                                <button type="button" wire:click="setQty('{{ $key }}', {{ (int) ($line['qty'] ?? 1) - 1 }})">−</button>
+                                <input type="number" min="0" value="{{ \App\Support\Qty::fmt($line['qty'] ?? 1) }}" wire:change="setQty('{{ $key }}', $event.target.value)">
+                                <button type="button" wire:click="setQty('{{ $key }}', {{ (int) ($line['qty'] ?? 1) + 1 }})">+</button>
+                            </div>
+                        @endif
                         <div style="text-align: right; min-width: 74px">
                             <b>{{ isset($line['line_total']) ? $m($line['line_total']) : '—' }}</b>
                             <button type="button" wire:click="remove('{{ $key }}')" title="Remove" style="color: #b91c1c; margin-left: 4px">✕</button>
@@ -348,9 +358,29 @@
         {{-- ছোট স্ক্রিন: নিচে কার্টের বার, চাপলে কার্টে যায় --}}
         @if ($cart && $q['lines'])
             <button type="button" class="pos-mbar" x-on:click="document.querySelector('.pos-cart')?.scrollIntoView({ behavior: 'smooth' })">
-                <span>🛒 {{ collect($q['lines'])->sum(fn ($l) => (int) ($l['qty'] ?? 1)) }} items · {{ $m($q['total']) }}</span>
+                <span>🛒 {{ count($q['lines']) }} items · {{ $m($q['total']) }}</span>
                 <span>Pay →</span>
             </button>
+        @endif
+
+        {{-- ওজনের বক্স (plan.md §১৪.ঙ-ক): পাল্লা দেখে ওজন লিখে Enter --}}
+        @if ($weighKey && ($wp = $this->weighProduct()))
+            <div class="pos-modal" wire:click.self="cancelWeight">
+                <div style="width: min(380px, 94vw)">
+                    <h3 style="font-weight: 800; font-size: 18px">⚖ {{ $wp->name }}</h3>
+                    <p class="nr-empty" style="margin: 2px 0 12px">{{ $m($wp->effectivePrice()) }} / {{ $wp->unitLabel() ?? 'unit' }} — enter the weight from the scale.</p>
+                    <div style="display: flex; gap: 8px; align-items: center">
+                        <input type="number" step="0.001" min="0" inputmode="decimal" class="pos-in" style="font-size: 22px; font-weight: 700"
+                            placeholder="0.000" wire:model="weight" x-init="setTimeout(() => $el.focus(), 80)" x-on:keydown.enter.prevent="$wire.confirmWeight()" x-on:keydown.escape.prevent="$wire.cancelWeight()">
+                        <b style="font-size: 18px">{{ $wp->unitLabel() ?? '' }}</b>
+                    </div>
+                    @error('weight')<p class="nr-empty" style="color: #b91c1c; margin-top: 6px">{{ $message }}</p>@enderror
+                    <div class="pos-row2" style="margin-top: 14px">
+                        <button type="button" wire:click="cancelWeight" class="pos-btn pos-ghost">Cancel</button>
+                        <button type="button" wire:click="confirmWeight" class="pos-btn pos-pay" style="font-size: 16px; padding: 10px">Add</button>
+                    </div>
+                </div>
+            </div>
         @endif
 
         {{-- ভ্যারিয়েন্ট বাছাই --}}

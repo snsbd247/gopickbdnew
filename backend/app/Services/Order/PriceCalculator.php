@@ -7,6 +7,8 @@ use App\Models\DeliveryZone;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Services\Settings\SettingsRepository;
+use App\Support\Qty;
 use Illuminate\Support\Collection;
 
 /**
@@ -17,6 +19,13 @@ class PriceCalculator
 {
     public const MAX_QTY_PER_LINE = 20;
 
+    // হোম ডেলিভারির সেটিং (plan.md §১৪.ঘ-ঘ) — অ্যাডমিন থেকে টাকা, ফাঁকা = বন্ধ
+    public const MIN_ORDER = 'delivery.min_order';          // ওয়েবসাইটের অর্ডারে সর্বনিম্ন সাবটোটাল
+
+    public const FREE_OVER = 'delivery.free_over';          // সাবটোটাল এর সমান/বেশি হলে ডেলিভারি চার্জ ০
+
+    public const ROUND_DOWN = 'sales.round_down_total';     // মোট বিলের পয়সা বাদ (ওজনের পণ্যে ৳93.75 → ৳93)
+
     /**
      * @param  array<int, array{product_id:int, variant_id?:int|null, qty:int}>  $items
      * @param  bool  $lock  চেকআউটের transaction-এর ভেতরে true (স্টক row lock)
@@ -24,9 +33,10 @@ class PriceCalculator
      *         সার্ভার-সাইড দাম (ল্যান্ডিং পেজের অফার/প্যাকেজ), key "{product_id}-{variant_id|0}"।
      *         কখনো ক্লায়েন্টের ইনপুট থেকে আসবে না।
      * @param  bool  $freeDelivery  ল্যান্ডিং পেজের ফ্রি ডেলিভারি অফার
+     * @param  bool  $online  ওয়েবসাইটের কাস্টমার: ওজনের পণ্যের সর্বনিম্ন/ধাপ আর সর্বনিম্ন অর্ডার যাচাই হয়
      */
     public function quote(array $items, ?int $zoneId, ?string $couponCode = null, ?string $phone = null, bool $lock = false, array $overrides = [], bool $freeDelivery = false,
-        int $maxQty = self::MAX_QTY_PER_LINE, float $extraDiscount = 0): array
+        int $maxQty = self::MAX_QTY_PER_LINE, float $extraDiscount = 0, bool $online = false): array
     {
         $items = $this->mergeDuplicates($items);
         $productIds = array_unique(array_column($items, 'product_id'));
@@ -50,7 +60,10 @@ class PriceCalculator
 
         foreach ($items as $k => $item) {
             $product = $products->get($item['product_id']);
-            $qty = max(1, min($maxQty, (int) $item['qty']));
+            // পিসে পূর্ণসংখ্যা, ওজনের পণ্যে ৩ ঘর দশমিক (plan.md §১৪.ঙ-ক)
+            $qty = Qty::weighed($product)
+                ? max(0.001, min($maxQty, Qty::of($item['qty'])))
+                : max(1, min($maxQty, Qty::forProduct($product, $item['qty'])));
             $variantId = $item['variant_id'] ?? null;
 
             if (! $product) {
@@ -72,7 +85,17 @@ class PriceCalculator
                 $variant->setRelation('product', $product);
             }
 
-            $stock = $variant ? (int) $variant->stock : (int) $product->stock;
+            $stock = Qty::of($variant ? $variant->stock : $product->stock);
+            $unitLabel = $product->unitLabel();
+            if ($online && $product->isWeighed()) {
+                $min = (float) ($product->qty_min ?: 0);
+                $step = (float) ($product->qty_step ?: 0);
+                if ($min > 0 && $qty + 0.0005 < $min) {
+                    $errors["items.$k"] = __('checkout.min_qty', ['name' => $product->name, 'n' => Qty::label($min, $unitLabel)]);
+                } elseif ($step > 0 && abs($qty / $step - round($qty / $step)) > 0.001) {
+                    $errors["items.$k"] = __('checkout.qty_step', ['name' => $product->name, 'n' => Qty::label($step, $unitLabel)]);
+                }
+            }
             $unit = $variant ? $variant->effectivePrice() : $product->effectivePrice();
             $lineTotal = round($unit * $qty, 2);
             $ov = $overrides[$product->id.'-'.($variant?->id ?? 0)] ?? null;
@@ -81,9 +104,9 @@ class PriceCalculator
                 $lineTotal = round((float) ($ov['line_total'] ?? $unit * $qty), 2);
             }
 
-            if ($stock < $qty) {
+            if ($stock + 0.0005 < $qty) {
                 $errors["items.$k"] = $stock > 0
-                    ? __('checkout.only_left', ['name' => $product->name, 'n' => $stock])
+                    ? __('checkout.only_left', ['name' => $product->name, 'n' => Qty::label($stock, $unitLabel)])
                     : __('checkout.out_of_stock', ['name' => $product->name]);
             }
 
@@ -99,16 +122,31 @@ class PriceCalculator
                 'image' => $product->mainImage ? \Storage::disk('public')->url($product->mainImage->path) : null,
                 'unit_price' => $unit,
                 'qty' => $qty,
+                'unit' => $unitLabel,
+                'weighed' => $product->isWeighed(),
+                'qty_min' => $product->isWeighed() ? ($product->qty_min ?: null) : null,
+                'qty_step' => $product->isWeighed() ? ($product->qty_step ?: null) : null,
                 'line_total' => $lineTotal,
                 'stock' => $stock,
-                'available' => $stock >= $qty,
+                'available' => $stock + 0.0005 >= $qty,
             ];
         }
 
         $subtotal = round($subtotal, 2);
 
+        $settings = app(SettingsRepository::class);
+        $minOrder = (float) $settings->get(self::MIN_ORDER, 0);
+        $freeOver = (float) $settings->get(self::FREE_OVER, 0);
+        // ফ্রি ডেলিভারি: সাবটোটাল সীমা ছুঁলে (ডেলিভারির সব অর্ডারে)
+        $freeByAmount = $freeOver > 0 && $subtotal + 0.001 >= $freeOver;
+
         $zone = $zoneId ? DeliveryZone::active()->find($zoneId) : null;
-        $delivery = $zone && ! $freeDelivery ? $zone->chargeFor($subtotal) : 0.0;
+        $delivery = $zone && ! $freeDelivery && ! $freeByAmount ? $zone->chargeFor($subtotal) : 0.0;
+
+        // সর্বনিম্ন অর্ডার: শুধু ওয়েবসাইটের কাস্টমারের অর্ডারে
+        if ($online && $minOrder > 0 && $lines && $subtotal + 0.001 < $minOrder) {
+            $errors['min_order'] = __('checkout.min_order', ['amount' => number_format($minOrder), 'more' => number_format($minOrder - $subtotal, 2)]);
+        }
 
         [$coupon, $discount, $couponMessage] = $this->applyCoupon($couponCode, $subtotal, $phone);
         // POS: ক্যাশিয়ারের দেয়া ছাড় (সার্ভারে সীমা যাচাই হয় PosService-এ)
@@ -120,6 +158,12 @@ class PriceCalculator
         // VAT (ফেজ ১০): দাম VAT-সহ হলে মোট বদলায় না, নইলে যোগ হয়
         [$vat, $vatInclusive] = app(\App\Services\Accounting\Vat::class)->on(max(0, $subtotal - $discount));
         $total = round(max(0, $subtotal - $discount) + $delivery + ($vatInclusive ? 0 : $vat), 2);
+        // পয়সা বাদ (সেটিং চালু থাকলে): বাদ যাওয়া অংশ ছাড় হিসেবে ধরা হয়, তাই হিসাবের খাতা মেলে
+        if ((bool) $settings->get(self::ROUND_DOWN, false) && $total - floor($total) > 0.004) {
+            $cut = round($total - floor($total), 2);
+            $discount = round($discount + $cut, 2);
+            $total = round($total - $cut, 2);
+        }
 
         return [
             'lines' => $lines,
@@ -133,6 +177,10 @@ class PriceCalculator
             'coupon' => $coupon,
             'coupon_message' => $couponMessage,
             'require_advance' => $requireAdvance,
+            'min_order' => $minOrder > 0 ? $minOrder : null,
+            'min_order_short' => $minOrder > 0 && $subtotal < $minOrder ? round($minOrder - $subtotal, 2) : 0.0,
+            'free_delivery_over' => $freeOver > 0 ? $freeOver : null,
+            'free_delivery_short' => $freeOver > 0 && ! $freeByAmount ? round($freeOver - $subtotal, 2) : 0.0,
             'errors' => $errors,
         ];
     }
@@ -144,9 +192,9 @@ class PriceCalculator
         foreach ($items as $i) {
             $key = (int) $i['product_id'].'-'.(int) ($i['variant_id'] ?? 0);
             if (isset($merged[$key])) {
-                $merged[$key]['qty'] += (int) $i['qty'];
+                $merged[$key]['qty'] = Qty::of($merged[$key]['qty'] + Qty::of($i['qty']));
             } else {
-                $merged[$key] = ['product_id' => (int) $i['product_id'], 'variant_id' => isset($i['variant_id']) ? (int) $i['variant_id'] : null, 'qty' => (int) $i['qty']];
+                $merged[$key] = ['product_id' => (int) $i['product_id'], 'variant_id' => isset($i['variant_id']) ? (int) $i['variant_id'] : null, 'qty' => Qty::of($i['qty'])];
             }
         }
 

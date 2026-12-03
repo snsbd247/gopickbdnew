@@ -19,6 +19,20 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Shareholder (শুধু দেখা) — plan.md §১৪.ঙ-খ
+        $readOnly = \App\Support\ReadOnlyAccess::class;
+        \Illuminate\Support\Facades\Gate::before(fn ($user, string $ability) => $user instanceof \App\Models\User && $readOnly::isReadOnly($user)
+            && ! in_array($ability, $readOnly::VIEW_ABILITIES, true) ? false : null);
+        foreach ([\Filament\Actions\Action::class, \Filament\Tables\Actions\Action::class, \Filament\Tables\Actions\BulkAction::class] as $actionClass) {
+            $actionClass::configureUsing(function ($action) use ($readOnly) {
+                if ($readOnly::active() && ! $readOnly::safeAction($action->getName())) {
+                    $action->authorize(fn () => false);
+                }
+            });
+        }
+        \Illuminate\Support\Facades\Event::listen(['eloquent.saving: *', 'eloquent.deleting: *'],
+            fn (string $event, array $models) => isset($models[0]) && $models[0] instanceof \Illuminate\Database\Eloquent\Model ? $readOnly::guard($models[0]) : null);
+
         // নিরাপত্তা লগ: লগইন সফল/ব্যর্থ/লক — storage/logs/security-*.log (পাসওয়ার্ড কখনো লেখা হয় না)
         $sec = fn (string $what, array $ctx = []) => \Illuminate\Support\Facades\Log::channel('security')->info($what, $ctx + [
             'ip' => request()->ip(), 'path' => request()->path(), 'ua' => mb_substr((string) request()->userAgent(), 0, 120),

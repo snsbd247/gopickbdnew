@@ -14,6 +14,7 @@ use App\Services\Inventory\StockService;
 use App\Services\Order\CheckoutException;
 use App\Services\Pos\PosService;
 use App\Support\Phone;
+use App\Support\Qty;
 use Filament\Actions\Action;
 use Filament\Forms;
 use Filament\Notifications\Notification;
@@ -43,6 +44,11 @@ class PointOfSale extends Page
     public ?int $category = null;
 
     public ?int $pickProduct = null; // ভ্যারিয়েন্ট বাছাইয়ের জন্য
+
+    /** ওজনের বক্স (plan.md §১৪.ঙ-ক): কোন পণ্য মাপা হচ্ছে আর কত */
+    public ?string $weighKey = null;
+
+    public $weight = null;
 
     public string $phone = '';
 
@@ -132,9 +138,9 @@ class PointOfSale extends Page
         }
         $wh = $s->terminal->warehouse_id;
         $stock = \App\Models\WarehouseStock::where('warehouse_id', $wh)->whereIn('product_id', $products->pluck('id'))
-            ->get()->groupBy('product_id')->map(fn ($g) => (int) $g->sum('qty'));
+            ->get()->groupBy('product_id')->map(fn ($g) => Qty::of($g->sum('qty')));
 
-        return $products->each(fn (Product $p) => $p->setAttribute('shop_stock', (int) ($stock[$p->id] ?? 0)));
+        return $products->each(fn (Product $p) => $p->setAttribute('shop_stock', Qty::of($stock[$p->id] ?? 0)));
     }
 
     /**
@@ -151,15 +157,16 @@ class PointOfSale extends Page
         if ($code === '') {
             return;
         }
-        $qty = 1;
-        if (preg_match('/^(\d{1,3})\s*[*xX×]\s*(.+)$/u', $code, $m)) {
-            $qty = max(1, min(PosService::MAX_QTY, (int) $m[1]));
+        $qty = null; // null = ১টা (পিস) বা ওজনের বক্স (ওজনের পণ্য)
+        if (preg_match('/^(\d{1,3}(?:\.\d{1,3})?)\s*[*xX×]\s*(.+)$/u', $code, $m)) {
+            $qty = max(0.001, min(PosService::MAX_QTY, (float) $m[1])); // ওজনের পণ্যে 1.5*CODE = ১.৫ কেজি
             $code = trim($m[2]);
         }
 
         if ($hit = $this->pos()->findByCode($code)) {
             $this->search = '';
             [$productId, $variantId] = $hit;
+            $qty = $hit[2] ?? $qty; // ওজন-লেবেলের বারকোডে ওজন থাকে
             if ($variantId === null && Product::whereKey($productId)->value('has_variants')) {
                 $this->pickProduct = $productId; // কোন সাইজ/কালার — বাছতে হবে
 
@@ -167,7 +174,7 @@ class PointOfSale extends Page
 
                 return;
             }
-            $this->addLine($productId, $variantId, $qty);
+            $this->addOrWeigh($productId, $variantId, $qty);
             $this->dispatch('pos-scan', ok: true);
 
             return;
@@ -191,7 +198,7 @@ class PointOfSale extends Page
         $list = $this->products();
         if ($list->count() === 1) {
             $this->search = '';
-            $this->add($list->first()->id, $qty);
+            $this->add($list->first()->id, $qty ?? 1);
             $this->dispatch('pos-scan', ok: true);
         } elseif ($list->isEmpty()) {
             $this->search = '';
@@ -200,7 +207,7 @@ class PointOfSale extends Page
         }
     }
 
-    public function add(int $productId, int $qty = 1): void
+    public function add(int $productId, $qty = null): void
     {
         $p = Product::visible()->find($productId);
         if (! $p) {
@@ -211,14 +218,59 @@ class PointOfSale extends Page
 
             return;
         }
-        $this->addLine($p->id, null, $qty);
+        $this->addOrWeigh($p->id, null, $qty);
+    }
+
+    /** ওজনের পণ্যে পরিমাণ না থাকলে ওজনের বক্স খোলে; নইলে সরাসরি কার্টে */
+    private function addOrWeigh(int $productId, ?int $variantId, $qty = null): void
+    {
+        $p = Product::find($productId);
+        if (Qty::weighed($p) && $qty === null) {
+            $this->weighKey = $productId.'-'.($variantId ?? 0);
+            $this->weight = null;
+            $this->dispatch('pos-weigh');
+
+            return;
+        }
+        $this->addLine($productId, $variantId, $qty ?? 1);
+    }
+
+    /** ওজনের বক্সে "Add" — ওজন যাচাই করে কার্টে */
+    public function confirmWeight(): void
+    {
+        if (! $this->weighKey) {
+            return;
+        }
+        [$pid, $vid] = array_map('intval', explode('-', $this->weighKey));
+        $w = Qty::of(str_replace(',', '.', (string) $this->weight));
+        if ($w <= 0 || $w > PosService::MAX_QTY) {
+            $this->addError('weight', 'Enter the weight from the scale, e.g. 1.250');
+
+            return;
+        }
+        $this->weighKey = null;
+        $this->weight = null;
+        $this->addLine($pid, $vid ?: null, $w);
+        $this->dispatch('pos-focus');
+    }
+
+    public function cancelWeight(): void
+    {
+        $this->weighKey = null;
+        $this->weight = null;
+        $this->dispatch('pos-focus');
+    }
+
+    public function weighProduct(): ?Product
+    {
+        return $this->weighKey ? Product::find((int) explode('-', $this->weighKey)[0]) : null;
     }
 
     public function pickVariant(int $variantId): void
     {
         $v = ProductVariant::where('product_id', $this->pickProduct)->find($variantId);
         if ($v) {
-            $this->addLine($v->product_id, $v->id);
+            $this->addOrWeigh($v->product_id, $v->id);
         }
         $this->pickProduct = null;
     }
@@ -235,11 +287,13 @@ class PointOfSale extends Page
             ->each(fn (ProductVariant $v) => $v->setAttribute('shop_stock', $s ? $stock->qtyIn($s->terminal->warehouse_id, $v->product_id, $v->id) : null));
     }
 
-    private function addLine(int $productId, ?int $variantId, int $qty = 1): void
+    private function addLine(int $productId, ?int $variantId, $qty = 1): void
     {
         $key = $productId.'-'.($variantId ?? 0);
         $line = $this->cart[$key] ?? ['product_id' => $productId, 'variant_id' => $variantId, 'qty' => 0];
-        $line['qty'] = min(PosService::MAX_QTY, (int) $line['qty'] + max(1, $qty));
+        $p = Product::find($productId);
+        $add = Qty::weighed($p) ? max(0.001, Qty::of($qty)) : max(1, Qty::forProduct($p, $qty));
+        $line['qty'] = min(PosService::MAX_QTY, Qty::of($line['qty'] + $add));
         // শেষ যোগ হওয়া লাইন তালিকার উপরে
         unset($this->cart[$key]);
         $this->cart = [$key => $line] + $this->cart;
@@ -249,8 +303,8 @@ class PointOfSale extends Page
         // দোকানের স্টকের বেশি হলে সাথে সাথে সতর্ক
         if ($s = $this->session()) {
             $have = app(StockService::class)->qtyIn($s->terminal->warehouse_id, $productId, $variantId);
-            if ($line['qty'] > $have) {
-                Notification::make()->title('Only '.$have.' in stock at this shop')->warning()->send();
+            if ($line['qty'] > $have + 0.0005) {
+                Notification::make()->title('Only '.Qty::label($have, $p?->unitLabel()).' in stock at this shop')->warning()->send();
             }
         }
     }
@@ -260,7 +314,8 @@ class PointOfSale extends Page
         if (! isset($this->cart[$key])) {
             return;
         }
-        $qty = (int) $qty;
+        $p = Product::find((int) $this->cart[$key]['product_id']);
+        $qty = Qty::forProduct($p, str_replace(',', '.', (string) $qty));
         if ($qty <= 0) {
             unset($this->cart[$key]);
         } else {
@@ -277,7 +332,7 @@ class PointOfSale extends Page
 
     public function clearCart(): void
     {
-        $this->reset(['cart', 'phone', 'customerName', 'discount', 'coupon', 'note', 'paying', 'payments', 'pickProduct', 'lastKey']);
+        $this->reset(['cart', 'phone', 'customerName', 'discount', 'coupon', 'note', 'paying', 'payments', 'pickProduct', 'lastKey', 'weighKey', 'weight']);
     }
 
     // ---------- হিসাব ----------

@@ -152,17 +152,17 @@ class CourierAndFraudTest extends TestCase
         ]);
         $order = $this->order('01722000116', Order::CONFIRMED, 5, $p);
         app(CourierManager::class)->send($order, 'pathao', ['city_id' => 1, 'zone_id' => 2]);
-        $this->assertSame(4, $p->fresh()->stock);
+        $this->assertSame(4.0, $p->fresh()->stock);
 
         $this->artisan('couriers:sync')->assertSuccessful();
 
         $this->assertSame(Order::RETURNED, $order->fresh()->status);
         // ফেজ ১২: কুরিয়ার রিটার্ন (RTO) তৈরি হয়; মাল হাতে পেয়ে QC-র পরে স্টকে ঢোকে
-        $this->assertSame(4, $p->fresh()->stock);
+        $this->assertSame(4.0, $p->fresh()->stock);
         $rto = \App\Models\ReturnRequest::where('order_id', $order->id)->firstOrFail();
         $this->assertSame('courier_rto', $rto->type);
         app(\App\Services\Returns\ReturnService::class)->receive($rto, app(\App\Services\Inventory\StockService::class)->defaultWarehouse()->id, []);
-        $this->assertSame(5, $p->fresh()->stock);
+        $this->assertSame(5.0, $p->fresh()->stock);
     }
 
     public function test_bulk_send_skips_ineligible_orders_with_reason(): void

@@ -4,7 +4,8 @@ import { IconArrowRight, IconCart, IconClose } from '../components/Icons'
 import { useCart } from '../context/CartContext'
 import { useLang, useLp } from '../hooks/useLang'
 import { useQuote } from '../hooks/useQuote'
-import { formatNumber, formatPrice } from '../lib/format'
+import { qFmt, qStep } from '../lib/qty'
+import { formatPrice } from '../lib/format'
 
 export default function CartPage() {
   const { t } = useTranslation()
@@ -69,11 +70,11 @@ export default function CartPage() {
                   )}
                   <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center rounded-full border border-line-strong" role="group" aria-label={t('product.quantity')}>
-                      <button type="button" aria-label={t('product.decrease')} onClick={() => cart.setQty(i.productId, i.variantId, i.qty - 1)} className="h-10 w-10 text-xl text-brand">
+                      <button type="button" aria-label={t('product.decrease')} onClick={() => cart.setQty(i.productId, i.variantId, i.qty - qStep(i))} className="h-10 w-10 text-xl text-brand">
                         −
                       </button>
-                      <span className="w-8 text-center font-bold">{formatNumber(i.qty, lang)}</span>
-                      <button type="button" aria-label={t('product.increase')} onClick={() => cart.setQty(i.productId, i.variantId, i.qty + 1)} className="h-10 w-10 text-xl text-brand">
+                      <span className={`${i.weighed ? 'min-w-16 px-1' : 'w-8'} text-center font-bold`}>{qFmt(i.qty, i.weighed ? i.unit : null, lang)}</span>
+                      <button type="button" aria-label={t('product.increase')} onClick={() => cart.setQty(i.productId, i.variantId, i.qty + qStep(i))} className="h-10 w-10 text-xl text-brand">
                         +
                       </button>
                     </div>
@@ -91,6 +92,19 @@ export default function CartPage() {
             <span className="font-bold">{formatPrice(quote.data?.subtotal ?? cart.items.reduce((s, i) => s + i.price * i.qty, 0), lang)}</span>
           </div>
           <p className="mt-1 text-xs text-muted">{t('cart.update_note')}</p>
+          {/* সর্বনিম্ন অর্ডার আর ফ্রি ডেলিভারি (plan.md §১৪.ঙ-ঘ) */}
+          {!!quote.data?.min_order_short && quote.data.min_order_short > 0 && (
+            <p role="alert" className="mt-3 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-hero">
+              {t('cart.min_order', { amount: formatPrice(quote.data.min_order ?? 0, lang), more: formatPrice(quote.data.min_order_short, lang) })}
+            </p>
+          )}
+          {!!quote.data?.free_delivery_over && (
+            <p className="mt-3 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-brand">
+              {(quote.data.free_delivery_short ?? 0) > 0
+                ? t('cart.free_delivery_more', { more: formatPrice(quote.data.free_delivery_short ?? 0, lang) })
+                : t('cart.free_delivery_got')}
+            </p>
+          )}
           <Link
             to={lp('/checkout')}
             aria-disabled={hasErrors}

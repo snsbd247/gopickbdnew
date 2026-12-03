@@ -69,8 +69,8 @@ class PosTest extends TestCase
         $this->assertSame(Order::DELIVERED, $o->fresh()->status);
         $this->assertSame('paid', $o->payment_status);
         $this->assertEquals(1000, $o->total);
-        $this->assertSame(8, $p->fresh()->stock);
-        $this->assertSame(8, app(StockService::class)->qtyIn($this->shop->id, $p->id));
+        $this->assertSame(8.0, $p->fresh()->stock);
+        $this->assertSame(8.0, app(StockService::class)->qtyIn($this->shop->id, $p->id));
         $this->assertEquals(500, $o->orderPayments->first()->change());
         $this->assertSame(PosService::WALK_IN_PHONE, $o->phone);
 

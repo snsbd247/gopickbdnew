@@ -3,6 +3,9 @@
 return [
     'product_unavailable' => 'This product is no longer available.',
     'choose_variant' => 'Please choose a size/option for :name.',
+    'min_qty' => 'Minimum for :name is :n.',
+    'qty_step' => ':name is sold in steps of :n.',
+    'min_order' => 'Minimum order is ৳:amount. Add ৳:more more.',
     'only_left' => 'Only :n left of :name.',
     'out_of_stock' => ':name is out of stock.',
     'coupon_invalid' => 'This coupon code is not valid.',

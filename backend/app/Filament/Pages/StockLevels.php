@@ -33,7 +33,7 @@ class StockLevels extends Page implements HasTable
 
     public static function canAccess(): bool
     {
-        return (bool) auth()->user()?->canManageCatalog();
+        return (bool) auth()->user()?->canViewBusiness();
     }
 
     /** স্টক (ভ্যারিয়েন্ট থাকলে যোগফল) — SQL-এ, যাতে সর্ট/ফিল্টার চলে */
@@ -140,7 +140,7 @@ class StockLevels extends Page implements HasTable
                     ->formatStateUsing(fn ($state, Product $r) => Ui::thumb($r->mainImage?->path, $r->getTranslation('name', 'bn', false) ?: $r->name, $r->sku)),
                 Tables\Columns\TextColumn::make('category.name')->label('Category')->placeholder('—'),
                 Tables\Columns\TextColumn::make('total_stock')->label('Stock')->sortable()->html()->alignCenter()
-                    ->formatStateUsing(fn ($state) => ProductResource::stockPill((int) $state)),
+                    ->formatStateUsing(fn ($state, $record) => ProductResource::stockPill((float) $state, $record?->unitLabel())),
                 Tables\Columns\TextColumn::make('variant_stock')->label('By variant')->placeholder('—')->wrap()
                     ->state(fn (Product $r) => $r->has_variants ? $r->variants->map(fn ($v) => collect($v->options)->filter()->implode('/').': '.$v->stock)->implode(', ') : null),
                 Tables\Columns\TextColumn::make('by_warehouse')->label('By warehouse')->wrap()->visibleFrom('2xl')
@@ -149,7 +149,7 @@ class StockLevels extends Page implements HasTable
                         ->groupBy('warehouse_id')->map(fn ($g) => ($g->first()->warehouse?->code ?? '?').': '.$g->sum('qty'))->implode(', ') ?: '—'),
                 Tables\Columns\TextColumn::make('cost_price')->label('Cost')->formatStateUsing(fn ($state) => Ui::money($state))->placeholder('—'),
                 Tables\Columns\TextColumn::make('stock_value')->label('Value')
-                    ->state(fn (Product $r) => Ui::money((float) $r->cost_price * max(0, (int) $r->total_stock))),
+                    ->state(fn (Product $r) => Ui::money((float) $r->cost_price * max(0, (float) $r->total_stock))),
             ])
             ->actions([
                 Tables\Actions\Action::make('edit')->iconButton()->icon('heroicon-o-pencil')->color('gray')->tooltip('Edit product')
@@ -164,13 +164,14 @@ class StockLevels extends Page implements HasTable
                             ->options(fn () => \App\Models\Warehouse::options())
                             ->default(fn () => app(\App\Services\Inventory\StockService::class)->defaultWarehouse()->id)
                             ->visible(fn () => count(\App\Models\Warehouse::options()) > 1),
-                        Forms\Components\TextInput::make('change')->label('Add (+) or remove (−) units')->integer()->required()
+                        Forms\Components\TextInput::make('change')->label('Add (+) or remove (−) '.($r->unitLabel() ?? 'units'))->numeric()->required()
+                            ->rule($r->isWeighed() ? 'numeric' : 'integer')
                             ->helperText('যেমন 10 = ১০টা যোগ, -3 = ৩টা বাদ। নতুন মাল কিনলে Purchase থেকে Receive করা ভালো — কেনা দামও আপডেট হয়।')
                             ->rule('not_in:0'),
                         Forms\Components\TextInput::make('note')->label('Reason')->maxLength(200)->placeholder('e.g. found in store, gift, lost'),
                     ])
                     ->action(function (Product $r, array $data) {
-                        $change = (int) $data['change'];
+                        $change = \App\Support\Qty::forProduct($r, $data['change'] < 0 ? -$data['change'] : $data['change']) * ($data['change'] < 0 ? -1 : 1);
                         $s = app(\App\Services\Inventory\StockService::class);
                         try {
                             $s->adjust($r->id, $r->has_variants ? (int) $data['variant_id'] : null, (int) ($data['warehouse_id'] ?? $s->defaultWarehouse()->id), $change, $data['note'] ?? null);

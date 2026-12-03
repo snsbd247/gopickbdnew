@@ -31,7 +31,7 @@
                         <tr>
                             <td>{{ $i->order?->order_no }}<span class="nr-sub-line muted">{{ $i->created_at?->format('d M Y') }}</span></td>
                             <td>{{ $i->product_name }}@if ($i->variant_label)<span class="nr-sub-line muted">{{ $i->variant_label }}</span>@endif</td>
-                            <td class="r">{{ $i->qty }}</td>
+                            <td class="r">{{ method_exists($i, 'qtyLabel') ? $i->qtyLabel() : $i->qty }}</td>
                             <td class="r">{{ \App\Filament\Support\Ui::money($i->line_total) }}</td>
                             <td>{{ $statuses[$i->order?->status] ?? $i->order?->status }}</td>
                         </tr>

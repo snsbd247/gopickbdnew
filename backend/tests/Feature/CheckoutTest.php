@@ -53,7 +53,7 @@ class CheckoutTest extends TestCase
         $this->assertEquals(70, $order->delivery_charge);
         $this->assertEquals(2630, $order->total);
         $this->assertEquals(2630, $order->cod_amount);
-        $this->assertSame(3, $p->fresh()->stock); // স্টক কমেছে
+        $this->assertSame(3.0, $p->fresh()->stock); // স্টক কমেছে
         $this->assertSame(1, Customer::where('phone', '01712345678')->value('total_orders'));
         $this->assertCount(1, $order->histories);
     }
@@ -83,7 +83,7 @@ class CheckoutTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('items.0');
 
         $this->assertDatabaseCount('orders', 0);
-        $this->assertSame(1, $p->fresh()->stock);
+        $this->assertSame(1.0, $p->fresh()->stock);
     }
 
     public function test_variant_product_requires_a_valid_variant_and_uses_its_stock(): void
@@ -97,7 +97,7 @@ class CheckoutTest extends TestCase
         $this->postJson('/api/checkout', $this->payload([['product_id' => $p->id, 'variant_id' => $foreign->id, 'qty' => 1]]))->assertUnprocessable();
 
         $this->postJson('/api/checkout', $this->payload([['product_id' => $p->id, 'variant_id' => $v->id, 'qty' => 2]]))->assertCreated();
-        $this->assertSame(1, $v->fresh()->stock);
+        $this->assertSame(1.0, $v->fresh()->stock);
         $this->assertDatabaseHas('order_items', ['product_variant_id' => $v->id, 'unit_price' => 1200, 'variant_label' => 'XL']);
     }
 
@@ -191,10 +191,10 @@ class CheckoutTest extends TestCase
         $order = Order::where('order_no', $no)->firstOrFail();
         $svc = app(OrderStatusService::class);
 
-        $this->assertSame(3, $p->fresh()->stock);
+        $this->assertSame(3.0, $p->fresh()->stock);
 
         $svc->change($order, Order::CANCELLED, 'customer changed mind');
-        $this->assertSame(5, $p->fresh()->stock);
+        $this->assertSame(5.0, $p->fresh()->stock);
         $this->assertSame(1, $order->customer->fresh()->cancelled_orders);
 
         $this->expectException(InvalidArgumentException::class);
@@ -216,7 +216,7 @@ class CheckoutTest extends TestCase
         $this->assertNotNull($order->shipped_at);
         $this->assertNotNull($order->delivered_at);
         $this->assertEquals(1070, $order->customer->fresh()->total_spent);
-        $this->assertSame(4, $p->fresh()->stock); // ডেলিভারিতে স্টক ফেরত আসে না
+        $this->assertSame(4.0, $p->fresh()->stock); // ডেলিভারিতে স্টক ফেরত আসে না
         $this->assertCount(4, $order->histories()->get());
     }
 }

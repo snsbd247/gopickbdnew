@@ -26,6 +26,7 @@ class Modules
         'wallet' => ['Wallet', 'Customer store credit: refunds, cashback, shop credit — spend at checkout.', true, null],
         'hrm' => ['HRM', 'Employees, attendance, leave, salary advances and monthly payroll with payslips.', true, null],
         'pos' => ['POS (point of sale)', 'Sell in the shop: barcode scan, cash/card/bKash/split/due payments, receipts, shifts & cash register, hold carts.', false, null],
+        'loose' => ['Sell by weight (loose items)', 'Products sold by kg/litre with decimals (1.250 kg): weight box in POS, weight-label scale barcodes, step-wise quantity on the website, real weight at packing.', false, null],
         'multivendor' => ['Multi-vendor & commission', 'Vendors with their own panel (/vendor), product approval, commission, vendor wallet and payouts.', false, null],
     ];
 

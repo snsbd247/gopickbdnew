@@ -79,4 +79,10 @@ class BannerResource extends Resource
             'edit' => Pages\EditBanner::route('/{record}/edit'),
         ];
     }
+
+    /** সেটিংস-ধরনের: Shareholder (শুধু দেখা) দেখবে না — plan.md §১৪.ঙ-খ */
+    protected static function managersOnly(): bool
+    {
+        return true;
+    }
 }

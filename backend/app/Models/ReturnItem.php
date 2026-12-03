@@ -16,7 +16,7 @@ class ReturnItem extends Model
 
     protected $fillable = ['return_request_id', 'order_item_id', 'product_id', 'product_variant_id', 'product_name', 'qty', 'unit_price', 'unit_cost', 'condition'];
 
-    protected $casts = ['unit_price' => 'decimal:2', 'unit_cost' => 'decimal:2'];
+    protected $casts = ['qty' => 'float', 'unit_price' => 'decimal:2', 'unit_cost' => 'decimal:2'];
 
     public function request(): BelongsTo
     {

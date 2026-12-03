@@ -11,6 +11,8 @@ class StockTransferItem extends Model
 
     protected $fillable = ['stock_transfer_id', 'product_id', 'product_variant_id', 'qty'];
 
+    protected $casts = ['qty' => 'float'];
+
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class)->withTrashed();

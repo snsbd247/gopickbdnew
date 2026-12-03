@@ -55,7 +55,7 @@
     <table>
         @foreach ($o->items as $i)
             <tr><td colspan="2">{{ $i->product_name }}@if ($i->variant_label) ({{ $i->variant_label }})@endif</td></tr>
-            <tr><td class="muted">&nbsp; {{ $i->qty }} × {{ $m($i->unit_price) }}</td><td class="n">{{ $m($i->line_total) }}</td></tr>
+            <tr><td class="muted">&nbsp; {{ $i->qtyLabel() }} × {{ $m($i->unit_price) }}{{ $i->unit ? "/".$i->unit : "" }}</td><td class="n">{{ $m($i->line_total) }}</td></tr>
         @endforeach
     </table>
     <hr>

@@ -33,7 +33,7 @@ class ListStockMovements extends ListRecords
     public function nrCards(): array
     {
         $today = now()->startOfDay();
-        $sum = fn (array $types) => (int) StockMovement::where('created_at', '>=', $today)->whereIn('type', $types)->sum('qty');
+        $sum = fn (array $types) => \App\Support\Qty::of(StockMovement::where('created_at', '>=', $today)->whereIn('type', $types)->sum('qty'));
 
         return [
             ['Moves today', StockMovement::where('created_at', '>=', $today)->count(), 'pink', 'heroicon-o-queue-list', 'today'],

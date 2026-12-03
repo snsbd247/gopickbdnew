@@ -11,7 +11,7 @@ class PurchaseItem extends Model
 
     protected $fillable = ['purchase_id', 'product_id', 'product_variant_id', 'description', 'qty', 'unit_cost', 'line_total', 'batch_no', 'expiry_date'];
 
-    protected $casts = ['unit_cost' => 'decimal:2', 'line_total' => 'decimal:2', 'expiry_date' => 'date'];
+    protected $casts = ['qty' => 'float', 'unit_cost' => 'decimal:2', 'line_total' => 'decimal:2', 'expiry_date' => 'date'];
 
     public function purchase(): BelongsTo
     {

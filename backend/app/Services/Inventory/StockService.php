@@ -13,6 +13,7 @@ use App\Models\StockMovement;
 use App\Models\StockTransfer;
 use App\Models\Warehouse;
 use App\Models\WarehouseStock;
+use App\Support\Qty;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -38,10 +39,11 @@ class StockService
     /**
      * এক গুদামে +/− পরিমাণ, লেজারে লাইন, আর (চাইলে) মোট স্টক।
      */
-    public function move(int $productId, ?int $variantId, int $warehouseId, int $qty, string $type, ?Model $ref = null,
+    public function move(int $productId, ?int $variantId, int $warehouseId, float $qty, string $type, ?Model $ref = null,
         ?float $cost = null, ?string $note = null, bool $updateTotal = true): ?StockMovement
     {
-        if ($qty === 0) {
+        $qty = Qty::of($qty); // ওজনের পণ্যে দশমিক (plan.md §১৪.ঙ-ক)
+        if (abs($qty) < 0.0005) {
             return null;
         }
 
@@ -49,7 +51,7 @@ class StockService
             $keys = ['warehouse_id' => $warehouseId, 'product_id' => $productId, 'vkey' => $variantId ?? 0];
             WarehouseStock::firstOrCreate($keys, ['product_variant_id' => $variantId, 'qty' => 0]);
             $row = WarehouseStock::where($keys)->lockForUpdate()->first();
-            $row->qty += $qty;
+            $row->qty = Qty::of($row->qty + $qty);
             $row->save();
 
             if ($updateTotal) {
@@ -80,9 +82,9 @@ class StockService
         return $c !== null ? (float) $c : null;
     }
 
-    public function qtyIn(int $warehouseId, int $productId, ?int $variantId = null): int
+    public function qtyIn(int $warehouseId, int $productId, ?int $variantId = null): float
     {
-        return (int) WarehouseStock::where(['warehouse_id' => $warehouseId, 'product_id' => $productId, 'vkey' => $variantId ?? 0])->value('qty');
+        return Qty::of(WarehouseStock::where(['warehouse_id' => $warehouseId, 'product_id' => $productId, 'vkey' => $variantId ?? 0])->value('qty'));
     }
 
     /** অর্ডারের মাল: আগে ডিফল্ট গুদাম, তারপর যেখানে আছে; ব্যাচ থাকলে আগে-মেয়াদ-শেষ আগে (FEFO) */
@@ -94,19 +96,19 @@ class StockService
             if (! $item->product_id) {
                 continue;
             }
-            $left = (int) $item->qty;
+            $left = Qty::of($item->qty);
             $rows = WarehouseStock::where('product_id', $item->product_id)->where('vkey', $item->product_variant_id ?? 0)->where('qty', '>', 0)
                 ->get()->sortByDesc(fn ($r) => [$r->warehouse_id === $default->id ? 1 : 0, $r->qty]);
             foreach ($rows as $r) {
-                if ($left <= 0) {
+                if ($left <= 0.0005) {
                     break;
                 }
-                $take = min($left, (int) $r->qty);
+                $take = Qty::of(min($left, $r->qty));
                 $this->move($item->product_id, $item->product_variant_id, $r->warehouse_id, -$take, 'sale', $item, $item->unit_cost !== null ? (float) $item->unit_cost : null, 'Order '.$o->order_no);
                 $this->consumeBatches($item->product_id, $item->product_variant_id, $r->warehouse_id, $take);
-                $left -= $take;
+                $left = Qty::of($left - $take);
             }
-            if ($left > 0) { // কোনো গুদামে যথেষ্ট নেই (মোট স্টক আগে থেকেই ঠিক নেই) — ডিফল্ট থেকে ঋণাত্মক
+            if ($left > 0.0005) { // কোনো গুদামে যথেষ্ট নেই (মোট স্টক আগে থেকেই ঠিক নেই) — ডিফল্ট থেকে ঋণাত্মক
                 $this->move($item->product_id, $item->product_variant_id, $default->id, -$left, 'sale', $item, null, 'Order '.$o->order_no);
             }
         }
@@ -121,7 +123,7 @@ class StockService
             }
             $sold = StockMovement::where('reference_type', $item->getMorphClass())->where('reference_id', $item->id)->where('type', 'sale')->get();
             if ($sold->isEmpty()) {
-                $this->move($item->product_id, $item->product_variant_id, $this->defaultWarehouse()->id, (int) $item->qty, $type, $item, null, 'Order '.$o->order_no);
+                $this->move($item->product_id, $item->product_variant_id, $this->defaultWarehouse()->id, Qty::of($item->qty), $type, $item, null, 'Order '.$o->order_no);
                 continue;
             }
             foreach ($sold as $m) {
@@ -144,14 +146,14 @@ class StockService
                 continue;
             }
             $landed = round((float) $item->unit_cost * $factor, 2);
-            $before = $product->has_variants ? (int) $product->variants->sum('stock') : (int) $product->stock;
+            $before = Qty::of($product->has_variants ? $product->variants->sum('stock') : $product->stock);
             $oldCost = $product->cost_price !== null ? (float) $product->cost_price : null;
             $newCost = $before > 0 && $oldCost !== null
                 ? round(($before * $oldCost + $item->qty * $landed) / ($before + $item->qty), 2)
                 : $landed;
 
             $variantId = $item->product_variant_id && ProductVariant::whereKey($item->product_variant_id)->exists() ? $item->product_variant_id : null;
-            $this->move($product->id, $variantId, $whId, (int) $item->qty, 'purchase', $p, $landed, 'Purchase '.$p->purchase_no);
+            $this->move($product->id, $variantId, $whId, Qty::of($item->qty), 'purchase', $p, $landed, 'Purchase '.$p->purchase_no);
             self::$silent++;
             try {
                 $product->forceFill(['cost_price' => $newCost])->saveQuietly();
@@ -168,25 +170,25 @@ class StockService
         }
     }
 
-    private function consumeBatches(int $productId, ?int $variantId, int $warehouseId, int $qty): void
+    private function consumeBatches(int $productId, ?int $variantId, int $warehouseId, float $qty): void
     {
         $batches = ProductBatch::where('product_id', $productId)->where('product_variant_id', $variantId)->where('warehouse_id', $warehouseId)
             ->where('qty_left', '>', 0)->orderByRaw('expiry_date is null')->orderBy('expiry_date')->orderBy('id')->lockForUpdate()->get();
         foreach ($batches as $b) {
-            if ($qty <= 0) {
+            if ($qty <= 0.0005) {
                 break;
             }
-            $take = min($qty, (int) $b->qty_left);
+            $take = Qty::of(min($qty, $b->qty_left));
             $b->decrement('qty_left', $take);
-            $qty -= $take;
+            $qty = Qty::of($qty - $take);
         }
     }
 
     /** হাতে যোগ/বাদ (Stock levels → Adjust) */
-    public function adjust(int $productId, ?int $variantId, int $warehouseId, int $change, ?string $note = null, string $type = 'adjustment', ?Model $ref = null): ?StockMovement
+    public function adjust(int $productId, ?int $variantId, int $warehouseId, float $change, ?string $note = null, string $type = 'adjustment', ?Model $ref = null): ?StockMovement
     {
-        if ($change < 0 && $this->qtyIn($warehouseId, $productId, $variantId) + $change < 0) {
-            throw new RuntimeException('Not enough stock in this warehouse (has '.$this->qtyIn($warehouseId, $productId, $variantId).').');
+        if ($change < 0 && Qty::of($this->qtyIn($warehouseId, $productId, $variantId) + $change) < 0) {
+            throw new RuntimeException('Not enough stock in this warehouse (has '.Qty::fmt($this->qtyIn($warehouseId, $productId, $variantId)).').');
         }
 
         return $this->move($productId, $variantId, $warehouseId, $change, $type, $ref, null, $note);
@@ -207,8 +209,8 @@ class StockService
             }
             foreach ($t->items as $i) {
                 $has = $this->qtyIn($t->from_warehouse_id, $i->product_id, $i->product_variant_id);
-                if ($has < $i->qty) {
-                    throw new RuntimeException(($i->product?->name ?? 'Product').': only '.$has.' in the sending warehouse.');
+                if ($has + 0.0005 < $i->qty) {
+                    throw new RuntimeException(($i->product?->name ?? 'Product').': only '.Qty::fmt($has).' in the sending warehouse.');
                 }
                 $this->move($i->product_id, $i->product_variant_id, $t->from_warehouse_id, -$i->qty, 'transfer_out', $t, null, $t->transfer_no, false);
                 $this->move($i->product_id, $i->product_variant_id, $t->to_warehouse_id, $i->qty, 'transfer_in', $t, null, $t->transfer_no, false);
@@ -243,9 +245,9 @@ class StockService
                 }
                 // গণনার মাঝে বিক্রি হলে: এখনকার পরিমাণের সাথে মিলিয়ে নেয়া
                 $now = $this->qtyIn($c->warehouse_id, $i->product_id, $i->product_variant_id);
-                $diff = (int) $i->counted_qty - $now;
-                if ($diff !== 0) {
-                    $this->move($i->product_id, $i->product_variant_id, $c->warehouse_id, $diff, 'count', $c, null, $c->count_no.' (counted '.$i->counted_qty.', system '.$now.')');
+                $diff = Qty::of($i->counted_qty - $now);
+                if (abs($diff) >= 0.0005) {
+                    $this->move($i->product_id, $i->product_variant_id, $c->warehouse_id, $diff, 'count', $c, null, $c->count_no.' (counted '.Qty::fmt($i->counted_qty).', system '.Qty::fmt($now).')');
                 }
             }
             $c->update(['status' => 'completed', 'completed_at' => now()]);

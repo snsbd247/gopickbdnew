@@ -14,6 +14,7 @@ import { api, ApiError } from '../lib/api'
 import { formatNumber, formatPrice, toLocaleDigits, waLink } from '../lib/format'
 import { announce, flyToCart } from '../lib/flyToCart'
 import type { Variant } from '../lib/types'
+import { qClamp, qFmt, qMin, qStep } from '../lib/qty'
 import NotFoundPage from './NotFoundPage'
 
 type Tab = 'desc' | 'reviews' | 'delivery'
@@ -47,7 +48,7 @@ export default function ProductPage() {
   if (p && shownId !== p.id) {
     setShownId(p.id)
     setImgIdx(0)
-    setQty(1)
+    setQty(qMin({ weighed: !!p.weighed, step: p.qty_step, min: p.qty_min }))
     setTab('desc')
     setVariant(p.variants.find((v) => v.in_stock) ?? p.variants[0] ?? null)
   }
@@ -70,6 +71,7 @@ export default function ProductPage() {
   const price = variant?.price ?? p.price
   const finalPrice = variant?.final_price ?? p.final_price
   const inStock = variant ? variant.in_stock : p.in_stock
+  const rule = { weighed: !!p.weighed, step: p.qty_step, min: p.qty_min }
   const images = p.images.length ? p.images : p.image ? [{ url: p.image, alt: p.name }] : []
   const pageUrl = window.location.href
   const s = site.data?.settings
@@ -86,6 +88,10 @@ export default function ProductPage() {
         image: images[0]?.url ?? null,
         variantLabel: variant?.label ?? null,
         price: finalPrice,
+        unit: p.unit ?? null,
+        weighed: !!p.weighed,
+        step: p.qty_step ?? null,
+        min: p.qty_min ?? null,
       },
       qty,
     )
@@ -175,7 +181,7 @@ export default function ProductPage() {
             )}
           </div>
           <div className="flex flex-wrap items-baseline gap-3">
-            <span className="text-[34px] font-bold text-brand">{formatPrice(finalPrice, lang)}</span>
+            <span className="text-[34px] font-bold text-brand">{formatPrice(finalPrice, lang)}{p.unit && <small className="text-lg font-semibold"> / {p.unit}</small>}</span>
             {finalPrice < price && (
               <>
                 <span className="text-lg text-muted-2 line-through">{formatPrice(price, lang)}</span>
@@ -214,11 +220,11 @@ export default function ProductPage() {
           {/* পরিমাণ + কার্ট */}
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center rounded-full border-[1.5px] border-line-strong" role="group" aria-label={t('product.quantity')}>
-              <button type="button" aria-label={t('product.decrease')} onClick={() => setQty((v) => Math.max(1, v - 1))} className="h-[50px] w-12 text-2xl text-brand">
+              <button type="button" aria-label={t('product.decrease')} onClick={() => setQty((v) => qClamp(rule, v - qStep(rule)))} className="h-[50px] w-12 text-2xl text-brand">
                 −
               </button>
-              <span className="w-9 text-center text-lg font-bold" aria-live="polite">{formatNumber(qty, lang)}</span>
-              <button type="button" aria-label={t('product.increase')} onClick={() => setQty((v) => Math.min(99, v + 1))} className="h-[50px] w-12 text-2xl text-brand">
+              <span className={`${p.weighed ? 'min-w-20 px-1' : 'w-9'} text-center text-lg font-bold`} aria-live="polite">{qFmt(qty, p.weighed ? p.unit : null, lang)}</span>
+              <button type="button" aria-label={t('product.increase')} onClick={() => setQty((v) => qClamp(rule, v + qStep(rule)))} className="h-[50px] w-12 text-2xl text-brand">
                 +
               </button>
             </div>

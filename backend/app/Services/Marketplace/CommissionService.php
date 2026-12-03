@@ -43,7 +43,7 @@ class CommissionService
     }
 
     /** প্ল্যাটফর্মের কমিশন (০ থেকে বিক্রির টাকা পর্যন্ত) */
-    public static function compute(float $sale, int $qty, string $type, float $rate): float
+    public static function compute(float $sale, float $qty, string $type, float $rate): float
     {
         $c = $type === 'fixed' ? $rate * $qty : $sale * $rate / 100;
 

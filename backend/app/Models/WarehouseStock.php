@@ -10,6 +10,8 @@ class WarehouseStock extends Model
 {
     protected $fillable = ['warehouse_id', 'product_id', 'product_variant_id', 'vkey', 'qty'];
 
+    protected $casts = ['qty' => 'float'];
+
     public function warehouse(): BelongsTo
     {
         return $this->belongsTo(Warehouse::class);

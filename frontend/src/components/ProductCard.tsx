@@ -7,6 +7,7 @@ import { useLang, useLp } from '../hooks/useLang'
 import { announce, flyToCart } from '../lib/flyToCart'
 import { formatNumber, formatPrice, toLocaleDigits } from '../lib/format'
 import type { ProductCard as P } from '../lib/types'
+import { qMin } from '../lib/qty'
 import { IconCart, IconHeart, IconStar } from './Icons'
 
 export default function ProductCard({ product }: { product: P }) {
@@ -34,7 +35,11 @@ export default function ProductCard({ product }: { product: P }) {
       image: product.image,
       variantLabel: null,
       price: product.final_price,
-    })
+      unit: product.unit ?? null,
+      weighed: !!product.weighed,
+      step: product.qty_step ?? null,
+      min: product.qty_min ?? null,
+    }, qMin({ weighed: !!product.weighed, step: product.qty_step, min: product.qty_min }))
     flyToCart(imgBox.current, product.image)
     announce(t('product.added'))
   }
@@ -76,7 +81,7 @@ export default function ProductCard({ product }: { product: P }) {
         <div className="mt-auto flex items-end justify-between gap-2">
           <div className="flex min-w-0 flex-col gap-1">
             <div className="flex flex-wrap items-baseline gap-x-2">
-              <span className="text-lg font-bold text-brand sm:text-[19px]">{formatPrice(product.final_price, lang)}</span>
+              <span className="text-lg font-bold text-brand sm:text-[19px]">{formatPrice(product.final_price, lang)}{product.unit && <small className="text-sm font-semibold">/{product.unit}</small>}</span>
               {product.discount_percent > 0 && (
                 <span className="text-sm text-muted-2 line-through">{formatPrice(product.price, lang)}</span>
               )}

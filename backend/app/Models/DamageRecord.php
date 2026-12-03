@@ -23,7 +23,7 @@ class DamageRecord extends Model
         'note', 'photo', 'status', 'supplier_id', 'recovered', 'resolved_at', 'created_by',
     ];
 
-    protected $casts = ['unit_cost' => 'decimal:2', 'recovered' => 'decimal:2', 'resolved_at' => 'datetime'];
+    protected $casts = ['qty' => 'float', 'unit_cost' => 'decimal:2', 'recovered' => 'decimal:2', 'resolved_at' => 'datetime'];
 
     public function product(): BelongsTo
     {

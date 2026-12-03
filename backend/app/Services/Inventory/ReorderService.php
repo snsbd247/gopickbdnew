@@ -34,8 +34,8 @@ class ReorderService
             foreach ($products as $p) {
                 $p->loadMissing('variants');
                 $rows = $p->has_variants
-                    ? $p->variants->map(fn ($v) => [$v->id, (int) $v->stock, $p->name.' — '.collect($v->options)->filter()->implode(' / ')])
-                    : collect([[null, (int) $p->stock, $p->name]]);
+                    ? $p->variants->map(fn ($v) => [$v->id, \App\Support\Qty::of($v->stock), $p->name.' — '.collect($v->options)->filter()->implode(' / ')])
+                    : collect([[null, \App\Support\Qty::of($p->stock), $p->name]]);
                 foreach ($rows as [$vid, $stock, $name]) {
                     if ($p->has_variants && $stock > ($p->reorder_level ?? StockLevels::LOW)) {
                         continue; // ভ্যারিয়েন্টে যথেষ্ট আছে

@@ -50,7 +50,7 @@ class CountSheet extends Page
         abort_unless($this->editable(), 403);
         $item = StockCountItem::where('stock_count_id', $this->record->id)->findOrFail((int) $key);
         $v = trim((string) $value);
-        $item->update(['counted_qty' => $v === '' ? null : max(0, (int) $v)]);
+        $item->update(['counted_qty' => $v === '' ? null : max(0, \App\Support\Qty::forProduct($item->product, $v))]);
     }
 
     public function updatedQ(): void

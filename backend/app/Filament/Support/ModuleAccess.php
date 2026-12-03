@@ -12,6 +12,6 @@ trait ModuleAccess
 {
     public static function canAccess(): bool
     {
-        return Modules::enabled(static::MODULE) && (bool) auth()->user()?->canManageCatalog();
+        return Modules::enabled(static::MODULE) && (bool) auth()->user()?->canViewBusiness(); // Shareholder দেখে, বদলাতে পারে না
     }
 }

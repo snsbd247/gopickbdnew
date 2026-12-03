@@ -11,6 +11,8 @@ class StockCountItem extends Model
 
     protected $fillable = ['stock_count_id', 'product_id', 'product_variant_id', 'system_qty', 'counted_qty'];
 
+    protected $casts = ['system_qty' => 'float', 'counted_qty' => 'float'];
+
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class)->withTrashed();
@@ -21,8 +23,8 @@ class StockCountItem extends Model
         return $this->belongsTo(ProductVariant::class, 'product_variant_id');
     }
 
-    public function difference(): ?int
+    public function difference(): ?float
     {
-        return $this->counted_qty === null ? null : (int) $this->counted_qty - (int) $this->system_qty;
+        return $this->counted_qty === null ? null : \App\Support\Qty::of($this->counted_qty - $this->system_qty);
     }
 }

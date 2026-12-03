@@ -26,6 +26,11 @@ class ProductCardResource extends JsonResource
             'discount_percent' => $p->discountPercent(),
             'in_stock' => $p->totalStock() > 0,
             'has_variants' => $p->has_variants,
+            // ওজনে বিক্রি (plan.md §১৪.ঙ-ক): দাম প্রতি এককে, ধাপে ধাপে পরিমাণ
+            'unit' => $p->unitLabel(),
+            'weighed' => $p->isWeighed(),
+            'qty_min' => $p->isWeighed() && $p->qty_min ? (float) $p->qty_min : null,
+            'qty_step' => $p->isWeighed() && $p->qty_step ? (float) $p->qty_step : null,
             'rating' => isset($p->approved_reviews_avg_rating) ? round((float) $p->approved_reviews_avg_rating, 1) : null,
             'reviews_count' => (int) ($p->approved_reviews_count ?? 0),
             'category' => $p->relationLoaded('category') && $p->category

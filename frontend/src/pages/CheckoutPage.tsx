@@ -11,7 +11,8 @@ import { useQuote } from '../hooks/useQuote'
 import { useSite } from '../hooks/useSite'
 import { beginCheckout } from '../lib/analytics'
 import { accountApi, api, ApiError, getUtm, normalizePhone } from '../lib/api'
-import { formatNumber, formatPrice, waLink } from '../lib/format'
+import { qFmt } from '../lib/qty'
+import { formatPrice, waLink } from '../lib/format'
 
 const SAVED = 'nr_checkout_info_v1'
 
@@ -365,7 +366,7 @@ export default function CheckoutPage() {
                   <span className="min-w-0 flex-1">
                     <span className="line-clamp-2">{line?.name ?? i.name}</span>
                     <span className="text-muted">
-                      {i.variantLabel ? `${i.variantLabel} · ` : ''}×{formatNumber(i.qty, lang)}
+                      {i.variantLabel ? `${i.variantLabel} · ` : ''}×{qFmt(i.qty, i.weighed ? i.unit : null, lang)}
                     </span>
                   </span>
                   <span className="font-semibold">{formatPrice(line?.line_total ?? i.price * i.qty, lang)}</span>

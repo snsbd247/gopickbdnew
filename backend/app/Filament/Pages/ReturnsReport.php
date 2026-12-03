@@ -23,7 +23,7 @@ class ReturnsReport extends Page
 
     public static function canAccess(): bool
     {
-        return Modules::enabled('returns') && (bool) auth()->user()?->canManageCatalog();
+        return Modules::enabled('returns') && (bool) auth()->user()?->canViewBusiness();
     }
 
     public function from(): string

@@ -75,7 +75,7 @@
                     <td>{{ $item->product_name }}@if($item->variant_label) <span class="muted">({{ $item->variant_label }})</span>@endif
                         @if($item->sku)<div class="muted" style="font-size:11px">SKU: {{ $item->sku }}</div>@endif</td>
                     @unless($slip)<td class="r">৳{{ number_format((float) $item->unit_price) }}</td>@endunless
-                    <td class="r">{{ $item->qty }}</td>
+                    <td class="r">{{ $item->qtyLabel() }}</td>
                     @unless($slip)<td class="r">৳{{ number_format((float) $item->line_total) }}</td>@endunless
                 </tr>
             @endforeach

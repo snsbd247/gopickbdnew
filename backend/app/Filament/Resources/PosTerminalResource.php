@@ -59,4 +59,10 @@ class PosTerminalResource extends Resource
     {
         return ['index' => Pages\ManagePosTerminals::route('/')];
     }
+
+    /** সেটিংস-ধরনের: Shareholder (শুধু দেখা) দেখবে না — plan.md §১৪.ঙ-খ */
+    protected static function managersOnly(): bool
+    {
+        return true;
+    }
 }

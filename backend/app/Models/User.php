@@ -24,6 +24,8 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasName
     public const ROLE_SUPER_ADMIN = 'super_admin';
     public const ROLE_MANAGER = 'manager';
     public const ROLE_ORDER_STAFF = 'order_staff';
+    public const ROLE_SHAREHOLDER = 'shareholder'; // শুধু দেখবে, কিছু বদলাতে পারবে না (plan.md §১৪.ঙ-খ)
+
     public const ROLE_CASHIER = 'cashier'; // শুধু POS (মালিকের অনুরোধ 2026-12-03)
 
     protected $fillable = [
@@ -121,6 +123,12 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasName
     public function canManageCatalog(): bool
     {
         return $this->hasAnyRole([self::ROLE_SUPER_ADMIN, self::ROLE_MANAGER]);
+    }
+
+    /** ব্যবসার পেজ (রিপোর্ট, স্টক, হিসাব, ক্যাটালগ…) দেখতে পারবে কিনা — ম্যানেজাররা আর Shareholder (শুধু দেখা) */
+    public function canViewBusiness(): bool
+    {
+        return $this->canManageCatalog() || $this->hasRole(self::ROLE_SHAREHOLDER);
     }
 
     /** সফটওয়্যারের মালিক (ক্লায়েন্টের Super Admin-এর উপরে) — মডিউল চালু/বন্ধ করে। fillable নয়। */

@@ -32,7 +32,7 @@ class ProductCsv
                         fputcsv($out, array_map([OrderCsvExporter::class, 'safe'], [
                             $p->sku, $p->getTranslation('name', 'en', false), $p->getTranslation('name', 'bn', false), $p->category?->slug,
                             (float) $p->price, $p->sale_price !== null ? (float) $p->sale_price : '', $p->cost_price !== null ? (float) $p->cost_price : '',
-                            (int) $p->stock, $p->status, $p->is_featured ? 1 : 0,
+                            \App\Support\Qty::fmt($p->stock), $p->status, $p->is_featured ? 1 : 0,
                             $p->getTranslation('short_description', 'en', false), $p->getTranslation('short_description', 'bn', false),
                         ]));
                     }
@@ -93,7 +93,7 @@ class ProductCsv
                     'price' => (float) $price,
                     'sale_price' => $sale,
                     'cost_price' => is_numeric($r['cost_price'] ?? null) ? (float) $r['cost_price'] : null,
-                    'stock' => max(0, (int) ($r['stock'] ?? 0)),
+                    'stock' => max(0, \App\Support\Qty::of($r['stock'] ?? 0)),
                     'status' => $status,
                     'is_featured' => in_array(strtolower((string) ($r['is_featured'] ?? '')), ['1', 'yes', 'true'], true),
                 ];

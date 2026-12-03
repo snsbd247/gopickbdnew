@@ -7,15 +7,21 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class OrderItem extends Model
 {
+    /** "2" বা "1.25 kg" (plan.md §১৪.ঙ-ক) */
+    public function qtyLabel(): string
+    {
+        return \App\Support\Qty::label($this->qty, $this->unit);
+    }
+
     protected $fillable = [
         'order_id', 'product_id', 'product_variant_id', 'vendor_id', 'product_name', 'variant_label', 'sku',
-        'unit_price', 'unit_cost', 'qty', 'line_total',
+        'unit_price', 'unit_cost', 'qty', 'unit', 'line_total',
     ];
 
     protected $casts = [
         'unit_price' => 'decimal:2',
         'line_total' => 'decimal:2',
-        'qty' => 'integer',
+        'qty' => 'float',
     ];
 
     public function order(): BelongsTo

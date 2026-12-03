@@ -46,7 +46,8 @@ class UserResource extends Resource
                     ->dehydrated(fn (?string $state) => filled($state))
                     ->helperText('এডিটের সময় খালি রাখলে পাসওয়ার্ড বদলাবে না'),
                 Forms\Components\Select::make('roles')->relationship('roles', 'name')->multiple()->preload()->required()
-                    ->getOptionLabelFromRecordUsing(fn ($record) => str($record->name)->replace('_', ' ')->title()),
+                    ->getOptionLabelFromRecordUsing(fn ($record) => str($record->name)->replace('_', ' ')->title())
+                    ->helperText('Cashier = POS only. Cashier + Order staff = POS and website orders. Shareholder = view only. A user can have more than one role.'),
                 Forms\Components\Toggle::make('is_active')->default(true)->inline(false),
             ]),
         ]);

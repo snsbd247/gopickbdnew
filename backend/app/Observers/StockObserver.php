@@ -14,19 +14,19 @@ class StockObserver
 {
     public function created(Product|ProductVariant $m): void
     {
-        $this->sync($m, (int) $m->stock, 'opening', 'New product');
+        $this->sync($m, \App\Support\Qty::of($m->stock), 'opening', 'New product');
     }
 
     public function updated(Product|ProductVariant $m): void
     {
         if ($m->wasChanged('stock')) {
-            $this->sync($m, (int) $m->stock - (int) $m->getOriginal('stock'), 'manual', 'Stock edited on product');
+            $this->sync($m, \App\Support\Qty::of($m->stock - (float) $m->getOriginal('stock')), 'manual', 'Stock edited on product');
         }
     }
 
-    private function sync(Product|ProductVariant $m, int $diff, string $type, string $note): void
+    private function sync(Product|ProductVariant $m, float $diff, string $type, string $note): void
     {
-        if ($diff === 0 || StockService::$silent > 0) {
+        if (abs($diff) < 0.0005 || StockService::$silent > 0) {
             return;
         }
         // ভ্যারিয়েন্টওয়ালা প্রোডাক্টে স্টক থাকে ভ্যারিয়েন্টে — প্রোডাক্টের নিজের ঘর হিসাবে নেই

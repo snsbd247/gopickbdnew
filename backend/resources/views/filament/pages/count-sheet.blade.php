@@ -24,13 +24,13 @@
             <tbody>
                 @forelse ($items as $i)
                     @php($c = $counted[$i->id] ?? null)
-                    @php($d = $c === null || $c === '' ? null : (int) $c - $i->system_qty)
+                    @php($d = $c === null || $c === '' ? null : \App\Support\Qty::of((float) $c - $i->system_qty))
                     <tr wire:key="ci-{{ $i->id }}">
                         <td>{!! \App\Filament\Support\Ui::thumb($i->product?->mainImage?->path, $i->product?->name ?? '—', $i->variant ? \App\Filament\Support\StockItemSelect::variantLabel($i->variant) : $i->product?->sku) !!}</td>
                         <td class="r">{{ $i->system_qty }}</td>
                         <td class="r">
                             @if ($edit)
-                                <input type="number" min="0" inputmode="numeric" wire:model.blur="counted.{{ $i->id }}" class="nr-select" style="width: 110px; min-width: 0; text-align: right; background-image: none; padding-right: .6rem">
+                                <input type="number" min="0" step="any" inputmode="decimal" wire:model.blur="counted.{{ $i->id }}" class="nr-select" style="width: 110px; min-width: 0; text-align: right; background-image: none; padding-right: .6rem">
                             @else
                                 {{ $i->counted_qty ?? '—' }}
                             @endif

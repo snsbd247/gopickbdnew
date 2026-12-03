@@ -11,6 +11,7 @@ class ProductVariant extends Model
 
     protected $casts = [
         'options' => 'array',
+        'stock' => 'float',
         'price' => 'decimal:2',
         'sale_price' => 'decimal:2',
     ];

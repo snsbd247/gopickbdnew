@@ -76,7 +76,7 @@ class PurchaseResource extends Resource
                             ->visible(fn (Get $get) => (bool) Product::whereKey($get('product_id'))->value('track_batches')),
                         Forms\Components\DatePicker::make('expiry_date')->label('Expiry')->native(false)->columnSpan(2)
                             ->visible(fn (Get $get) => (bool) Product::whereKey($get('product_id'))->value('track_batches')),
-                        Forms\Components\TextInput::make('qty')->numeric()->required()->minValue(1)->default(1)->columnSpan(1)->live(onBlur: true)
+                        Forms\Components\TextInput::make('qty')->numeric()->step('any')->required()->minValue(0.001)->default(1)->columnSpan(1)->live(onBlur: true)
                             ->afterStateUpdated(fn (Get $get, Set $set) => $set('line_total', round((float) $get('qty') * (float) $get('unit_cost'), 2))),
                         Forms\Components\TextInput::make('unit_cost')->label('Unit cost')->numeric()->required()->minValue(0)->prefix('৳')->columnSpan(1)->live(onBlur: true)
                             ->afterStateUpdated(fn (Get $get, Set $set) => $set('line_total', round((float) $get('qty') * (float) $get('unit_cost'), 2))),

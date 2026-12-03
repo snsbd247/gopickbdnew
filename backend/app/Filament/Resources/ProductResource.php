@@ -130,7 +130,21 @@ class ProductResource extends Resource
                     Forms\Components\TextInput::make('cost_price')->numeric()->minValue(0)->prefix('৳')
                         ->helperText('শুধু অ্যাডমিন দেখবে (লাভ হিসাব)'),
                     Forms\Components\Toggle::make('has_variants')->label('Has variants (size/color)')->live(),
+                    // একক আর ওজনে বিক্রি (plan.md §১৪.ঙ-ক)
+                    Forms\Components\Select::make('unit')->label('Unit')->options(\App\Support\Qty::UNITS)->default('pcs')->required()->selectablePlaceholder(false)
+                        ->helperText('Price is per this unit (e.g. ৳75 per kg).'),
+                    Forms\Components\Toggle::make('sold_by_weight')->label('Sold by weight (loose, on a scale)')->live()
+                        ->visible(fn () => \App\Support\Qty::looseOn())
+                        ->helperText('Quantity can have decimals, e.g. 1.250 kg. POS asks for the weight.'),
+                    Forms\Components\Grid::make(3)->visible(fn (Get $get) => \App\Support\Qty::looseOn() && $get('sold_by_weight'))->schema([
+                        Forms\Components\TextInput::make('qty_min')->label('Website minimum')->numeric()->minValue(0)->step(0.001)->placeholder('0.250'),
+                        Forms\Components\TextInput::make('qty_step')->label('Website step')->numeric()->minValue(0)->step(0.001)->placeholder('0.250'),
+                        Forms\Components\TextInput::make('scale_code')->label('Scale code (PLU)')->maxLength(6)->regex('/^\d{1,6}$/')
+                            ->unique(ignoreRecord: true)->helperText('For weight-label barcodes.'),
+                    ]),
                     Forms\Components\TextInput::make('stock')->numeric()->default(0)->required()
+                        ->step(fn (Get $get) => $get('sold_by_weight') && \App\Support\Qty::looseOn() ? 0.001 : 1)
+                        ->rule(fn (Get $get) => $get('sold_by_weight') && \App\Support\Qty::looseOn() ? 'numeric' : 'integer')
                         ->hidden(fn (Get $get) => (bool) $get('has_variants')),
                     Forms\Components\TextInput::make('weight_grams')->label('Weight (g)')->numeric(),
                     Forms\Components\TextInput::make('reorder_level')->label('Reorder at (units)')->numeric()->minValue(0)
@@ -200,14 +214,14 @@ class ProductResource extends Resource
             .'<span class="nr-price">'.e($money($p->effectivePrice())).'</span>');
     }
 
-    public static function stockPill(int $stock): HtmlString
+    public static function stockPill(float $stock, ?string $unit = null): HtmlString
     {
         $tone = $stock <= static::LOW_STOCK ? 'red' : ($stock < 20 ? 'amber' : 'green');
 
-        return new HtmlString('<span class="nr-stock nr-stock-'.$tone.'">'.$stock.'</span>');
+        return new HtmlString('<span class="nr-stock nr-stock-'.$tone.'">'.e(\App\Support\Qty::label($stock, $unit)).'</span>');
     }
 
-    public static function statusPill(Product $p, int $stock): HtmlString
+    public static function statusPill(Product $p, float $stock): HtmlString
     {
         [$label, $class] = match (true) {
             $p->trashed() => ['Deleted', 'st-cancelled'],
@@ -280,9 +294,9 @@ class ProductResource extends Resource
             Tables\Columns\TextColumn::make('price')->label('Price')->html()->sortable()
                 ->formatStateUsing(fn ($state, Product $r) => static::priceHtml($r)),
             Tables\Columns\TextColumn::make('total_stock')->label('Stock')->html()->alignCenter()->sortable()
-                ->formatStateUsing(fn ($state) => static::stockPill((int) $state)),
+                ->formatStateUsing(fn ($state, Product $r) => static::stockPill((float) $state, $r->unitLabel())),
             Tables\Columns\TextColumn::make('status')->label('Status')->html()->alignCenter()
-                ->formatStateUsing(fn ($state, Product $r) => static::statusPill($r, (int) $r->total_stock)),
+                ->formatStateUsing(fn ($state, Product $r) => static::statusPill($r, (float) $r->total_stock)),
             Tables\Columns\ToggleColumn::make('is_featured')->label('Featured')->alignCenter()
                 ->onColor('primary')->offColor('gray'),
         ];

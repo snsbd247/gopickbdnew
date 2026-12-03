@@ -80,8 +80,8 @@ class LandingPageTest extends TestCase
         $this->assertEquals(5600, $order->subtotal);
         $this->assertEquals(0, $order->delivery_charge); // প্যাকেজে ফ্রি ডেলিভারি
         $this->assertEquals(5600, $order->total);
-        $this->assertSame(2, $order->items->first()->qty);
-        $this->assertSame(18, $this->product->fresh()->stock);
+        $this->assertSame(2.0, $order->items->first()->qty);
+        $this->assertSame(18.0, $this->product->fresh()->stock);
         $this->assertStringContainsString('২টি কম্বো', (string) $order->customer_note);
         $this->assertSame('bn', $order->locale);
     }

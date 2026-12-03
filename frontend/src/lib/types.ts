@@ -21,6 +21,11 @@ export interface ProductCard {
   discount_percent: number
   in_stock: boolean
   has_variants: boolean
+  /** ওজনে বিক্রি (plan.md §১৪.ঙ-ক) */
+  unit?: string | null
+  weighed?: boolean
+  qty_min?: number | null
+  qty_step?: number | null
   rating: number | null
   reviews_count: number
   category: { slug: string; name: string } | null
@@ -148,6 +153,8 @@ export interface QuoteLine {
   qty: number
   line_total?: number
   stock?: number
+  unit?: string | null
+  weighed?: boolean
   available: boolean
 }
 
@@ -162,6 +169,11 @@ export interface Quote {
   coupon: { code: string } | null
   coupon_message: string | null
   require_advance: boolean
+  /** হোম ডেলিভারি (plan.md §১৪.ঙ-ঘ) */
+  min_order?: number | null
+  min_order_short?: number
+  free_delivery_over?: number | null
+  free_delivery_short?: number
   errors: Record<string, string>
 }
 

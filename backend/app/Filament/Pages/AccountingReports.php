@@ -36,7 +36,7 @@ class AccountingReports extends Page
 
     public static function canAccess(): bool
     {
-        return Modules::enabled('accounting') && (bool) auth()->user()?->canManageCatalog();
+        return Modules::enabled('accounting') && (bool) auth()->user()?->canViewBusiness();
     }
 
     public function mount(): void

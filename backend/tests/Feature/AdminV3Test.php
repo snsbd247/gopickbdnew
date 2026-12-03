@@ -115,7 +115,7 @@ class AdminV3Test extends TestCase
         $this->assertEquals(4600, $purchase->fresh()->total);
 
         app(PurchaseService::class)->receive($purchase);
-        $this->assertSame(13, $p->fresh()->stock);
+        $this->assertSame(13.0, $p->fresh()->stock);
         // weighted average (ফেজ ১১): (৩×৫০০ + ১০×৪৬০) ÷ ১৩ = ৪৬৯.২৩ — ৪৬০ = ৪৫০ + অন্য খরচের ভাগ
         $this->assertEquals(469.23, $p->fresh()->cost_price);
         $this->assertSame(Purchase::RECEIVED, $purchase->fresh()->status);

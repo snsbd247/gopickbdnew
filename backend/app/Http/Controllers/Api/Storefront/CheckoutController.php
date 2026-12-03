@@ -39,7 +39,7 @@ class CheckoutController extends Controller
             'phone' => ['nullable', 'string', 'max:20'],
         ]);
 
-        $q = $calc->quote($data['items'], $data['delivery_zone_id'] ?? null, $data['coupon'] ?? null, Phone::normalize($data['phone'] ?? null));
+        $q = $calc->quote($data['items'], $data['delivery_zone_id'] ?? null, $data['coupon'] ?? null, Phone::normalize($data['phone'] ?? null), online: true);
 
         return response()->json($this->present($q));
     }
@@ -130,7 +130,8 @@ class CheckoutController extends Controller
             'items' => ['required', 'array', 'min:1', 'max:30'],
             'items.*.product_id' => ['required', 'integer'],
             'items.*.variant_id' => ['nullable', 'integer'],
-            'items.*.qty' => ['required', 'integer', 'min:1', 'max:'.PriceCalculator::MAX_QTY_PER_LINE],
+            // ওজনের পণ্যে দশমিক (1.25 kg); পিসের পণ্যে দশমিক হলে PriceCalculator নিচে কেটে নেয়
+            'items.*.qty' => ['required', 'numeric', 'min:0.001', 'max:'.PriceCalculator::MAX_QTY_PER_LINE],
         ];
     }
 
@@ -147,6 +148,10 @@ class CheckoutController extends Controller
             'coupon' => $q['coupon'] ? ['code' => $q['coupon']->code] : null,
             'coupon_message' => $q['coupon_message'],
             'require_advance' => $q['require_advance'],
+            'min_order' => $q['min_order'],
+            'min_order_short' => $q['min_order_short'],
+            'free_delivery_over' => $q['free_delivery_over'],
+            'free_delivery_short' => $q['free_delivery_short'],
             'errors' => (object) $q['errors'],
         ];
     }

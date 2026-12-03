@@ -129,7 +129,7 @@ class AccountController extends Controller
         $data = $request->validate([
             'items' => ['required', 'array', 'min:1', 'max:50'],
             'items.*.order_item_id' => ['required', 'integer'],
-            'items.*.qty' => ['required', 'integer', 'min:0', 'max:999'],
+            'items.*.qty' => ['required', 'numeric', 'min:0', 'max:999'],
             'reason' => ['required', 'string', Rule::in(array_keys(\App\Models\ReturnRequest::REASONS))],
             'note' => ['nullable', 'string', 'max:1000'],
             'photos' => ['nullable', 'array', 'max:3'],

@@ -44,8 +44,8 @@ class ReturnService
             ->selectRaw('order_item_id, sum(qty) q')->groupBy('order_item_id')->pluck('q', 'order_item_id');
         $out = [];
         foreach ($o->items as $i) {
-            $left = (int) $i->qty - (int) ($taken[$i->id] ?? 0);
-            if ($left > 0) {
+            $left = \App\Support\Qty::of($i->qty - (float) ($taken[$i->id] ?? 0));
+            if ($left > 0.0005) {
                 $out[$i->id] = $left;
             }
         }
@@ -73,11 +73,11 @@ class ReturnService
             $items = [];
             foreach ($lines as $l) {
                 $id = (int) ($l['order_item_id'] ?? 0);
-                $qty = (int) ($l['qty'] ?? 0);
+                $qty = \App\Support\Qty::of($l['qty'] ?? 0);
                 if ($qty <= 0) {
                     continue;
                 }
-                if (! isset($left[$id]) || $qty > $left[$id]) {
+                if (! isset($left[$id]) || $qty > $left[$id] + 0.0005) {
                     throw new RuntimeException('One of the items cannot be returned in that quantity.');
                 }
                 $items[] = [$o->items->firstWhere('id', $id), $qty];
@@ -150,7 +150,7 @@ class ReturnService
                 $item->update(['condition' => $c]);
                 // ভেন্ডরের মাল ফেরত (ফেজ ১৫): ডেলিভারির পর হলে ভেন্ডরের আয় থেকে উল্টো লাইন
                 if ($recognized && $item->order_item_id && ($oi = \App\Models\OrderItem::find($item->order_item_id))?->vendor_id) {
-                    app(\App\Services\Marketplace\VendorService::class)->reverseItem($oi, (int) $item->qty, $r->return_no);
+                    app(\App\Services\Marketplace\VendorService::class)->reverseItem($oi, \App\Support\Qty::of($item->qty), $r->return_no);
                 }
                 $value = round($item->qty * (float) ($item->unit_cost ?? 0), 2);
 
@@ -233,7 +233,7 @@ class ReturnService
 
     // ---- গুদামের ড্যামেজ ----
 
-    public function recordDamage(int $productId, ?int $variantId, int $warehouseId, int $qty, string $reason, ?string $note = null, ?string $photo = null, string $status = 'written_off', ?User $by = null): DamageRecord
+    public function recordDamage(int $productId, ?int $variantId, int $warehouseId, float $qty, string $reason, ?string $note = null, ?string $photo = null, string $status = 'written_off', ?User $by = null): DamageRecord
     {
         return DB::transaction(function () use ($productId, $variantId, $warehouseId, $qty, $reason, $note, $photo, $status, $by) {
             if ($qty <= 0) {

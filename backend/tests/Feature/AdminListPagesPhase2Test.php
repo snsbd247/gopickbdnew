@@ -130,9 +130,9 @@ class AdminListPagesPhase2Test extends TestCase
         Livewire::test(StockLevels::class)->assertSee(['Stock Levels', 'Stock Value (cost)'])
             ->call('nrSetCard', 'low')->assertCanSeeTableRecords([$low])->assertCanNotSeeTableRecords([$p]);
         Livewire::test(StockLevels::class)->callTableAction('adjust', $low, ['change' => 7]);
-        $this->assertSame(10, $low->fresh()->stock);
+        $this->assertSame(10.0, $low->fresh()->stock);
         Livewire::test(StockLevels::class)->callTableAction('adjust', $low, ['change' => -50]);
-        $this->assertSame(10, $low->fresh()->stock); // স্টকের বেশি বাদ দেয়া যায় না — আটকায় (ফেজ ১১)
+        $this->assertSame(10.0, $low->fresh()->stock); // স্টকের বেশি বাদ দেয়া যায় না — আটকায় (ফেজ ১১)
     }
 
     public function test_print_routes_are_for_managers_only(): void

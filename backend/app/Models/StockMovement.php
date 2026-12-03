@@ -19,7 +19,7 @@ class StockMovement extends Model
 
     protected $fillable = ['product_id', 'product_variant_id', 'warehouse_id', 'qty', 'stock_after', 'type', 'reference_type', 'reference_id', 'unit_cost', 'note', 'created_by'];
 
-    protected $casts = ['unit_cost' => 'decimal:2', 'created_at' => 'datetime'];
+    protected $casts = ['qty' => 'float', 'stock_after' => 'float', 'unit_cost' => 'decimal:2', 'created_at' => 'datetime'];
 
     public function product(): BelongsTo
     {

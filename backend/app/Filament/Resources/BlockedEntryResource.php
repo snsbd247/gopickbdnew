@@ -61,4 +61,10 @@ class BlockedEntryResource extends Resource
             'create' => Pages\CreateBlockedEntry::route('/create'),
         ];
     }
+
+    /** সেটিংস-ধরনের: Shareholder (শুধু দেখা) দেখবে না — plan.md §১৪.ঙ-খ */
+    protected static function managersOnly(): bool
+    {
+        return true;
+    }
 }

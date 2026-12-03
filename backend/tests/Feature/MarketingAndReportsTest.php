@@ -216,7 +216,7 @@ class MarketingAndReportsTest extends TestCase
         $web = $r->bySource()->firstWhere('source', 'Website');
         $this->assertSame(4, $web['orders']);
         $this->assertSame(1, $web['cancelled']);
-        $this->assertSame(2 * 2, $r->byProduct()->sum('qty'));
+        $this->assertSame(4.0, $r->byProduct()->sum('qty'));
         $this->assertCount(1, $r->daily());
     }
 

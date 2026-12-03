@@ -120,7 +120,7 @@ class CreateOrder extends CreateRecord
                                     ->mapWithKeys(fn ($v) => [$v->id => collect($v->options)->filter()->implode(' / ').' (stock '.$v->stock.')']))
                                 ->visible(fn (Get $get) => (bool) Product::whereKey($get('product_id'))->value('has_variants'))
                                 ->required(fn (Get $get) => (bool) Product::whereKey($get('product_id'))->value('has_variants')),
-                            Forms\Components\TextInput::make('qty')->numeric()->required()->minValue(1)->maxValue(PriceCalculator::MAX_QTY_PER_LINE)->default(1)->live(onBlur: true),
+                            Forms\Components\TextInput::make('qty')->numeric()->step('any')->required()->minValue(0.001)->maxValue(PriceCalculator::MAX_QTY_PER_LINE)->default(1)->live(onBlur: true),
                         ]),
                 ]),
                 Forms\Components\Section::make('Notes')->columns(2)->collapsed()->schema([
@@ -155,7 +155,7 @@ class CreateOrder extends CreateRecord
     private function summaryHtml(Get $get): HtmlString
     {
         $items = collect($get('items') ?? [])->filter(fn ($i) => ! empty($i['product_id']))
-            ->map(fn ($i) => ['product_id' => (int) $i['product_id'], 'variant_id' => ! empty($i['variant_id']) ? (int) $i['variant_id'] : null, 'qty' => max(1, (int) ($i['qty'] ?? 1))])
+            ->map(fn ($i) => ['product_id' => (int) $i['product_id'], 'variant_id' => ! empty($i['variant_id']) ? (int) $i['variant_id'] : null, 'qty' => max(0.001, \App\Support\Qty::of($i['qty'] ?? 1))])
             ->values()->all();
         if (! $items) {
             return new HtmlString('<span style="color:#888">Add products to see the total.</span>');
@@ -163,7 +163,7 @@ class CreateOrder extends CreateRecord
 
         $q = app(PriceCalculator::class)->quote($items, $get('delivery_zone_id') ? (int) $get('delivery_zone_id') : null, $get('coupon') ?: null);
         $row = fn ($l, $v, $b = false) => sprintf('<div style="display:flex;justify-content:space-between;%s"><span>%s</span><span>৳%s</span></div>', $b ? 'font-weight:700;font-size:1.1em;border-top:1px solid #ddd;padding-top:6px;margin-top:4px' : '', e($l), number_format($v, 0));
-        $lines = collect($q['lines'])->map(fn ($l) => isset($l['line_total']) ? $row(($l['name'] ?? '').($l['variant_label'] ? ' ('.$l['variant_label'].')' : '').' × '.$l['qty'], $l['line_total']) : '')->implode('');
+        $lines = collect($q['lines'])->map(fn ($l) => isset($l['line_total']) ? $row(($l['name'] ?? '').($l['variant_label'] ? ' ('.$l['variant_label'].')' : '').' × '.\App\Support\Qty::label($l['qty'], $l['unit'] ?? null), $l['line_total']) : '')->implode('');
         $errors = collect($q['errors'])->map(fn ($e) => '<div style="color:#B3261E;font-size:.9em">'.e($e).'</div>')->implode('');
 
         return new HtmlString('<div style="display:flex;flex-direction:column;gap:4px">'.$lines
@@ -185,7 +185,7 @@ class CreateOrder extends CreateRecord
                 'items' => collect($data['items'])->map(fn ($i) => [
                     'product_id' => (int) $i['product_id'],
                     'variant_id' => ! empty($i['variant_id']) ? (int) $i['variant_id'] : null,
-                    'qty' => (int) $i['qty'],
+                    'qty' => \App\Support\Qty::of($i['qty']),
                 ])->all(),
             ], $data['source'], ['created_by' => auth()->id(), 'locale' => 'bn']);
         } catch (CheckoutException $e) {

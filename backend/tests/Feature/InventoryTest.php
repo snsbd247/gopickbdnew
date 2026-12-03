@@ -68,12 +68,12 @@ class InventoryTest extends TestCase
     {
         $this->assertTrue($this->main->is_default);
         $p = Product::factory()->create(['stock' => 10]);
-        $this->assertSame(10, $this->s->qtyIn($this->main->id, $p->id));
+        $this->assertSame(10.0, $this->s->qtyIn($this->main->id, $p->id));
         $this->assertSame('opening', StockMovement::where('product_id', $p->id)->first()->type);
 
         $p->update(['stock' => 7]); // প্রোডাক্ট ফর্ম থেকে
-        $this->assertSame(7, $this->s->qtyIn($this->main->id, $p->id));
-        $this->assertSame(-3, StockMovement::where('product_id', $p->id)->where('type', 'manual')->value('qty'));
+        $this->assertSame(7.0, $this->s->qtyIn($this->main->id, $p->id));
+        $this->assertSame(-3.0, StockMovement::where('product_id', $p->id)->where('type', 'manual')->value('qty'));
     }
 
     public function test_orders_take_from_default_first_then_other_warehouses_and_cancel_returns_there(): void
@@ -84,13 +84,13 @@ class InventoryTest extends TestCase
 
         $o = $this->placeOrder($p, 4);
         $this->assertSame(3, (int) $p->fresh()->stock);
-        $this->assertSame(0, $this->s->qtyIn($this->main->id, $p->id));
-        $this->assertSame(3, $this->s->qtyIn($this->shop->id, $p->id));
+        $this->assertSame(0.0, $this->s->qtyIn($this->main->id, $p->id));
+        $this->assertSame(3.0, $this->s->qtyIn($this->shop->id, $p->id));
 
         app(OrderStatusService::class)->change($o, Order::CANCELLED);
         $this->assertSame(7, (int) $p->fresh()->stock);
-        $this->assertSame(2, $this->s->qtyIn($this->main->id, $p->id));
-        $this->assertSame(5, $this->s->qtyIn($this->shop->id, $p->id));
+        $this->assertSame(2.0, $this->s->qtyIn($this->main->id, $p->id));
+        $this->assertSame(5.0, $this->s->qtyIn($this->shop->id, $p->id));
     }
 
     public function test_transfer_and_stock_count_with_accounting(): void
@@ -99,7 +99,7 @@ class InventoryTest extends TestCase
         $t = StockTransfer::create(['transfer_no' => 'TR-1', 'from_warehouse_id' => $this->main->id, 'to_warehouse_id' => $this->shop->id, 'transfer_date' => now(), 'status' => 'draft']);
         $t->items()->create(['product_id' => $p->id, 'qty' => 4]);
         $this->s->completeTransfer($t);
-        $this->assertSame([6, 4, 10], [$this->s->qtyIn($this->main->id, $p->id), $this->s->qtyIn($this->shop->id, $p->id), (int) $p->fresh()->stock]);
+        $this->assertSame([6.0, 4.0, 10], [$this->s->qtyIn($this->main->id, $p->id), $this->s->qtyIn($this->shop->id, $p->id), (int) $p->fresh()->stock]);
 
         $big = StockTransfer::create(['transfer_no' => 'TR-2', 'from_warehouse_id' => $this->shop->id, 'to_warehouse_id' => $this->main->id, 'transfer_date' => now(), 'status' => 'draft']);
         $big->items()->create(['product_id' => $p->id, 'qty' => 99]);
@@ -115,7 +115,7 @@ class InventoryTest extends TestCase
         $this->s->loadCountItems($c);
         $c->items()->where('product_id', $p->id)->update(['counted_qty' => 4]); // ২টা কম পাওয়া গেল
         $this->s->completeCount($c);
-        $this->assertSame(4, $this->s->qtyIn($this->main->id, $p->id));
+        $this->assertSame(4.0, $this->s->qtyIn($this->main->id, $p->id));
         $this->assertSame(8, (int) $p->fresh()->stock);
         $coa = app(ChartOfAccounts::class);
         $this->assertSame(200.0, app(Ledger::class)->balance($coa->get('inventory_adjustment'))); // ২ × ১০০ ক্ষতি
@@ -133,7 +133,7 @@ class InventoryTest extends TestCase
 
         $p->refresh();
         $this->assertSame(25, (int) $p->stock);
-        $this->assertSame(15, $this->s->qtyIn($this->shop->id, $p->id));
+        $this->assertSame(15.0, $this->s->qtyIn($this->shop->id, $p->id));
         // ১০×১০০, তারপর ১০×১৯৬.৪৩ (অন্য খরচ ভাগ করে) → ১৪৮.২১, তারপর ৫×১৮৫.৭১ → ১৫৫.৮৯ (আনুমানিক)
         $this->assertEqualsWithDelta(155.9, (float) $p->cost_price, 0.2);
         $this->assertSame(2, ProductBatch::where('product_id', $p->id)->count());

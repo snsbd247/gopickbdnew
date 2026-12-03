@@ -23,7 +23,7 @@ class Product extends Model
 
     protected $fillable = [
         'category_id', 'brand_id', 'name', 'slug', 'sku', 'barcode', 'short_description', 'description',
-        'price', 'sale_price', 'cost_price', 'stock', 'reorder_level', 'track_batches', 'has_variants', 'weight_grams',
+        'price', 'sale_price', 'cost_price', 'stock', 'unit', 'sold_by_weight', 'qty_min', 'qty_step', 'scale_code', 'reorder_level', 'track_batches', 'has_variants', 'weight_grams',
         'is_featured', 'require_advance', 'status', 'sort', 'vendor_id', 'approval_status', 'approval_note', 'commission_type', 'commission_value', 'seo_title', 'seo_description', 'og_image',
     ];
 
@@ -31,6 +31,11 @@ class Product extends Model
         'price' => 'decimal:2',
         'sale_price' => 'decimal:2',
         'cost_price' => 'decimal:2',
+        'stock' => 'float',
+        'reorder_level' => 'float',
+        'sold_by_weight' => 'boolean',
+        'qty_min' => 'float',
+        'qty_step' => 'float',
         'has_variants' => 'boolean',
         'is_featured' => 'boolean',
         'require_advance' => 'boolean',
@@ -115,14 +120,26 @@ class Product extends Model
     }
 
     /** ভ্যারিয়েন্ট থাকলে ভ্যারিয়েন্টের স্টকের যোগফল */
-    public function totalStock(): int
+    public function totalStock(): float
     {
         if ($this->has_variants) {
-            return (int) ($this->relationLoaded('variants')
+            return \App\Support\Qty::of($this->relationLoaded('variants')
                 ? $this->variants->sum('stock')
                 : $this->variants()->sum('stock'));
         }
 
-        return (int) $this->stock;
+        return \App\Support\Qty::of($this->stock);
+    }
+
+    /** ওজনে বিক্রি হয় কিনা (মডিউল চালু থাকলে) — plan.md §১৪.ঙ-ক */
+    public function isWeighed(): bool
+    {
+        return \App\Support\Qty::weighed($this);
+    }
+
+    /** একক দেখানোর জন্য ("kg"); পিসে null */
+    public function unitLabel(): ?string
+    {
+        return $this->unit && $this->unit !== 'pcs' ? $this->unit : null;
     }
 }

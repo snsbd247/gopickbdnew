@@ -46,6 +46,7 @@ class OrderService
             $quote = $this->calculator->quote(
                 $data['items'], $data['delivery_zone_id'] ?? null, $data['coupon'] ?? null, $phone, lock: true,
                 overrides: $meta['price_overrides'] ?? [], freeDelivery: (bool) ($meta['free_delivery'] ?? false),
+                online: $source === Order::SOURCE_WEBSITE,
             );
 
             if (! $quote['zone']) {
@@ -132,6 +133,7 @@ class OrderService
                     // কেনা দামের স্ন্যাপশট (COGS, ফেজ ১০)
                     'unit_cost' => \App\Services\Accounting\CostResolver::unitCost($line['product_id'], $line['variant_id']),
                     'qty' => $line['qty'],
+                    'unit' => $line['unit'] ?? null,
                     'line_total' => $line['line_total'],
                 ]);
             }

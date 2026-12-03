@@ -36,6 +36,11 @@ class PosSettings extends Page implements HasForms
             'footer' => (string) $s->get(PosService::FOOTER, 'Thank you for shopping with us!'),
             'max_discount' => (float) $s->get(PosService::MAX_DISCOUNT, 10),
             'allow_due' => (string) $s->get(PosService::ALLOW_DUE, '1') !== '0',
+            'scale_on' => (string) $s->get(PosService::SCALE_ON, '0') === '1',
+            'scale_prefix' => (string) $s->get(PosService::SCALE_PREFIX, '2'),
+            'scale_code_len' => (string) $s->get(PosService::SCALE_CODE_LEN, '5'),
+            'scale_value' => (string) $s->get(PosService::SCALE_VALUE, 'weight'),
+            'round_down' => (string) $s->get(\App\Services\Order\PriceCalculator::ROUND_DOWN, '0') === '1',
         ]);
     }
 
@@ -56,7 +61,19 @@ class PosSettings extends Page implements HasForms
                 Forms\Components\Toggle::make('allow_due')->label('Allow due (credit) sales')
                     ->helperText('The unpaid part goes to the Customer ledger. Customer phone is required.'),
                 Forms\Components\Toggle::make('sound')->label('Beep when a barcode is scanned'),
+                Forms\Components\Toggle::make('round_down')->label('Drop paisa from the bill total (৳93.75 → ৳93)')
+                    ->helperText('For all sales — shop and website. The dropped paisa is counted as discount.'),
             ]),
+            // ওজন-লেবেল পাল্লা (plan.md §১৪.ঙ-ক) — "Sell by weight" মডিউল চালু থাকলে
+            Forms\Components\Section::make('Weighing scale labels')->columns(2)->visible(fn () => \App\Support\Qty::looseOn())
+                ->description('Scales that print a barcode sticker (EAN-13 starting with a fixed number). Scanning the sticker adds the item with its weight. Give each loose product its "Scale code" (PLU) on the product page.')
+                ->schema([
+                    Forms\Components\Toggle::make('scale_on')->label('Read weight-label barcodes')->columnSpanFull(),
+                    Forms\Components\TextInput::make('scale_prefix')->label('Barcode starts with')->regex('/^\d{1,2}$/')->required()->helperText('Usually 2 (or 20–29). See the scale label settings.'),
+                    Forms\Components\Select::make('scale_code_len')->label('Digits for the product code')->options(['4' => '4', '5' => '5', '6' => '6'])->required(),
+                    Forms\Components\Select::make('scale_value')->label('The number after the code is')
+                        ->options(['weight' => 'Weight (grams / ml)', 'price' => 'Price (paisa)'])->required(),
+                ]),
         ]);
     }
 
@@ -71,6 +88,19 @@ class PosSettings extends Page implements HasForms
         $s->set(PosService::COPIES, ($d['copies'] ?? '1') === '2' ? '2' : '1');
         $s->set(PosService::SHOW_LOGO, $d['show_logo'] ? '1' : '0');
         $s->set(PosService::SOUND, $d['sound'] ? '1' : '0');
+        $s->set(\App\Services\Order\PriceCalculator::ROUND_DOWN, ! empty($d['round_down']) ? '1' : '0');
+        if (\App\Support\Qty::looseOn()) {
+            $s->set(PosService::SCALE_ON, ! empty($d['scale_on']) ? '1' : '0');
+            $s->set(PosService::SCALE_PREFIX, preg_replace('/\D/', '', (string) ($d['scale_prefix'] ?? '2')) ?: '2');
+            $s->set(PosService::SCALE_CODE_LEN, in_array($d['scale_code_len'] ?? '5', ['4', '5', '6'], true) ? $d['scale_code_len'] : '5');
+            $s->set(PosService::SCALE_VALUE, ($d['scale_value'] ?? 'weight') === 'price' ? 'price' : 'weight');
+        }
         Notification::make()->title('POS settings saved')->success()->send();
+    }
+
+    /** সেটিংস-ধরনের: Shareholder (শুধু দেখা) দেখবে না — plan.md §১৪.ঙ-খ */
+    protected static function managersOnly(): bool
+    {
+        return true;
     }
 }

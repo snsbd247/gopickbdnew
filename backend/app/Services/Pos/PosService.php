@@ -18,6 +18,7 @@ use App\Services\Order\PriceCalculator;
 use App\Services\Settings\SettingsRepository;
 use App\Support\Modules;
 use App\Support\Phone;
+use App\Support\Qty;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -52,6 +53,15 @@ class PosService
     public const SHOW_LOGO = 'pos.receipt_logo';              // রসিদে লোগো (ডিফল্ট চালু)
 
     public const SOUND = 'pos.scan_sound';                    // স্ক্যানের বিপ (ডিফল্ট চালু)
+
+    // ওজন-লেবেল পাল্লার বারকোড (plan.md §১৪.ঙ-ক): EAN-13 = প্রিফিক্স + পণ্যের কোড + মান + চেক ডিজিট
+    public const SCALE_ON = 'pos.scale_barcode';              // চালু/বন্ধ
+
+    public const SCALE_PREFIX = 'pos.scale_prefix';           // যেমন "2" বা "21"
+
+    public const SCALE_CODE_LEN = 'pos.scale_code_len';       // পণ্যের কোডের ঘর (ডিফল্ট ৫)
+
+    public const SCALE_VALUE = 'pos.scale_value';             // 'weight' (গ্রাম) বা 'price' (পয়সা)
 
     public function __construct(
         private PriceCalculator $calculator,
@@ -175,9 +185,9 @@ class PosService
             }
             $have = $this->stock->qtyIn($whId, (int) $line['product_id'], $line['variant_id'] ?? null);
             $q['lines'][$k]['shop_stock'] = $have;
-            if ($have < (int) $line['qty']) {
+            if ($have + 0.0005 < (float) $line['qty']) {
                 $q['errors']["items.$k"] = $have > 0
-                    ? 'Only '.$have.' of '.$line['name'].' in this shop.'
+                    ? 'Only '.Qty::label($have, $line['unit'] ?? null).' of '.$line['name'].' in this shop.'
                     : $line['name'].' is out of stock in this shop.';
             }
         }
@@ -310,6 +320,7 @@ class PosService
                     'unit_price' => $line['unit_price'],
                     'unit_cost' => \App\Services\Accounting\CostResolver::unitCost($line['product_id'], $line['variant_id']),
                     'qty' => $line['qty'],
+                    'unit' => $line['unit'] ?? null,
                     'line_total' => $line['line_total'],
                 ]);
             }
@@ -422,6 +433,9 @@ class PosService
             return null;
         }
         $visible = fn ($q) => $q->visible();
+        if ($weighed = $this->fromScaleLabel($code)) {
+            return $weighed;
+        }
         foreach (['barcode', 'sku'] as $col) {
             if ($v = ProductVariant::where($col, $code)->whereHas('product', $visible)->first()) {
                 return [$v->product_id, $v->id];
@@ -442,5 +456,33 @@ class PosService
         }
 
         return null;
+    }
+
+    /**
+     * ওজন-লেবেল পাল্লার স্টিকার: 13 সংখ্যা, শুরুতে প্রিফিক্স। ফেরত [product_id, null, ওজন] বা null।
+     * উদাহরণ (প্রিফিক্স 2, কোড ৫ ঘর, ওজন গ্রামে): 2 00012 01250 C → পণ্যের কোড 12, ১.২৫০ কেজি।
+     */
+    public function fromScaleLabel(string $code): ?array
+    {
+        if (! Qty::looseOn() || ! (bool) $this->settings->get(self::SCALE_ON, false) || ! preg_match('/^\d{13}$/', $code)) {
+            return null;
+        }
+        $prefix = (string) $this->settings->get(self::SCALE_PREFIX, '2');
+        $len = max(4, min(6, (int) $this->settings->get(self::SCALE_CODE_LEN, 5)));
+        if ($prefix === '' || ! str_starts_with($code, $prefix)) {
+            return null;
+        }
+        $item = ltrim(substr($code, strlen($prefix), $len), '0') ?: '0';
+        $value = (int) substr($code, strlen($prefix) + $len, 12 - strlen($prefix) - $len);
+        $p = Product::visible()->where('sold_by_weight', true)->get(['id', 'scale_code', 'price', 'sale_price', 'sold_by_weight', 'unit'])
+            ->first(fn (Product $p) => $p->scale_code !== null && (ltrim($p->scale_code, '0') ?: '0') === $item);
+        if (! $p || $value <= 0) {
+            return null;
+        }
+        $qty = $this->settings->get(self::SCALE_VALUE, 'weight') === 'price'
+            ? ($p->effectivePrice() > 0 ? Qty::of(($value / 100) / $p->effectivePrice()) : 0)
+            : Qty::of(in_array($p->unit, ['g', 'ml'], true) ? $value : $value / 1000);
+
+        return $qty > 0 ? [$p->id, null, $qty] : null;
     }
 }

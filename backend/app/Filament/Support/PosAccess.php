@@ -9,6 +9,14 @@ trait PosAccess
 {
     public static function canAccess(): bool
     {
-        return PosService::on() && (bool) auth()->user()?->canManageCatalog();
+        $u = auth()->user();
+
+        return PosService::on() && (bool) (static::managersOnly() ? $u?->canManageCatalog() : $u?->canViewBusiness());
+    }
+
+    /** true = শুধু Super Admin/Manager (সেটিংস) */
+    protected static function managersOnly(): bool
+    {
+        return false;
     }
 }
