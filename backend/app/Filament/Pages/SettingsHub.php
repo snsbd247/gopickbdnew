@@ -24,18 +24,19 @@ class SettingsHub extends Page
     public function cards(): array
     {
         $super = (bool) auth()->user()?->isSuperAdmin();
+        $online = \App\Support\SalesChannels::online(); // শুধু দোকান হলে অনলাইনের কার্ড নেই
 
         return array_values(array_filter([
             ['General', 'Shop name, phone, WhatsApp, address, social links', 'heroicon-o-building-storefront', GeneralSettings::getUrl(), true],
             ['Payment & messaging', 'bKash, SMS, WhatsApp, couriers, fraud check, Facebook Pixel', 'heroicon-o-key', IntegrationSettings::getUrl(), $super],
-            ['Delivery charges', 'Inside / outside Dhaka charges and free delivery limit', 'heroicon-o-truck', DeliveryZoneResource::getUrl(), true],
-            ['Homepage', 'Popular categories, products and category sections on the homepage', 'heroicon-o-home-modern', HomepageSettings::getUrl(), true],
+            ['Delivery charges', 'Inside / outside Dhaka charges and free delivery limit', 'heroicon-o-truck', DeliveryZoneResource::getUrl(), $online],
+            ['Homepage', 'Popular categories, products and category sections on the homepage', 'heroicon-o-home-modern', HomepageSettings::getUrl(), $online],
             ['Theme colors', 'Website colours: buttons, top bar, footer, badges', 'heroicon-o-swatch', ThemeSettings::getUrl(), true],
             ['Modules', 'Turn modules on or off for this shop (platform owner only)', 'heroicon-o-puzzle-piece', ModuleSettings::getUrl(), (bool) auth()->user()?->isPlatformOwner()],
             ['POS', 'Receipt paper and message, cashier discount limit, due (credit) sales, counters', 'heroicon-o-calculator', Pos\PosSettings::getUrl(), Pos\PosSettings::canAccess()],
             ['Marketplace', 'Vendor commission, holding days, minimum withdrawal, vendor sign-up', 'heroicon-o-building-storefront', MarketplaceSettings::getUrl(), MarketplaceSettings::canAccess()],
-            ['Pages', 'About, policies, terms, FAQ', 'heroicon-o-document-text', PageResource::getUrl(), true],
-            ['Blocklist', 'Blocked phone numbers and IPs', 'heroicon-o-no-symbol', BlockedEntryResource::getUrl(), true],
+            ['Pages', 'About, policies, terms, FAQ', 'heroicon-o-document-text', PageResource::getUrl(), $online],
+            ['Blocklist', 'Blocked phone numbers and IPs', 'heroicon-o-no-symbol', BlockedEntryResource::getUrl(), $online],
         ], fn ($c) => $c[4]));
     }
 }

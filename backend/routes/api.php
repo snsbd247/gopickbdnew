@@ -14,7 +14,8 @@ use Illuminate\Support\Facades\Route;
 | স্টোরফ্রন্ট (React) API। অ্যাডমিন Filament-এ — এখানে কোনো অ্যাডমিন API নেই।
 | সব রেসপন্স ?lang=en|bn অনুযায়ী অনুবাদ হয়।
 */
-Route::middleware([SetLocale::class, 'throttle:api'])->group(function () {
+// অনলাইন স্টোর বন্ধ থাকলে (শুধু POS — plan.md §১৪.গ) পুরো স্টোরফ্রন্ট API 404; webhook নিচে আলাদা, চালু থাকে
+Route::middleware([SetLocale::class, 'throttle:api', 'module:storefront'])->group(function () {
     Route::get('bootstrap', [CatalogController::class, 'bootstrap']);
     Route::get('home', [CatalogController::class, 'home']);
     Route::get('products', [CatalogController::class, 'products']);

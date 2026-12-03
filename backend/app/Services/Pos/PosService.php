@@ -391,6 +391,13 @@ class PosService
             ->sum(fn (Order $o) => $o->posDue()), 2);
     }
 
+    /** সব কাস্টমারের মোট বাকি (ড্যাশবোর্ড) */
+    public static function totalDue(): float
+    {
+        return round(Order::where('source', Order::SOURCE_POS)->whereIn('payment_status', ['unpaid', 'partial'])
+            ->where('status', Order::DELIVERED)->get()->sum(fn (Order $o) => $o->posDue()), 2);
+    }
+
     // ---------- খোঁজা ----------
 
     /** বারকোড/SKU হুবহু মিললে [product_id, variant_id] */

@@ -5,6 +5,7 @@ namespace App\Filament\Support;
 use App\Filament\Pages;
 use App\Filament\Resources;
 use App\Models\Order;
+use App\Support\SalesChannels;
 use Filament\Navigation\NavigationBuilder;
 use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
@@ -26,7 +27,7 @@ class AdminNavigation
             ->icon($icon)
             ->url($url ?? $resource::getUrl())
             ->isActiveWhen(fn () => $url ? request()->fullUrlIs($url) : request()->routeIs(...$routes))
-            ->visible(fn () => $resource::canAccess())
+            ->visible(fn () => ! SalesChannels::blocked($resource) && $resource::canAccess())
             ->sort($sort);
     }
 
@@ -37,7 +38,7 @@ class AdminNavigation
             ->icon($icon)
             ->url($url ?? $page::getUrl())
             ->isActiveWhen(fn () => $url ? request()->fullUrlIs($url) : (request()->routeIs($page::getRouteName()) || collect($alsoActive)->contains(fn ($r) => request()->routeIs($r))))
-            ->visible(fn () => $page::canAccess())
+            ->visible(fn () => ! SalesChannels::blocked($page) && $page::canAccess())
             ->sort($sort);
     }
 
@@ -103,7 +104,8 @@ class AdminNavigation
             ]),
             NavigationGroup::make('Couriers')->icon('heroicon-o-truck')->collapsed()->items([
                 self::res(Resources\ShipmentResource::class, 'Shipments'),
-                self::res(Resources\OrderResource::class, 'Ready to ship', url: Resources\OrderResource::getUrl().'?status=ready'),
+                self::res(Resources\OrderResource::class, 'Ready to ship', url: Resources\OrderResource::getUrl().'?status=ready')
+                    ->visible(fn () => SalesChannels::online() && Resources\OrderResource::canAccess()),
             ]),
             NavigationGroup::make('Payments')->icon('heroicon-o-credit-card')->collapsed()->items([
                 self::res(Resources\PaymentResource::class, 'bKash payments'),

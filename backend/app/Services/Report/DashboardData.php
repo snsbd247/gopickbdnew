@@ -77,6 +77,19 @@ class DashboardData
         $vs = $range === 'today' ? 'vs yesterday' : 'vs previous period';
         $prefix = $range === 'today' ? "Today's " : '';
 
+        // শুধু দোকান (অনলাইন বন্ধ — plan.md §১৪.গ): শিপিং/ডেলিভারির বদলে খোলা শিফট আর বাকি
+        if (! \App\Support\SalesChannels::online()) {
+            $open = \App\Models\PosSession::whereNull('closed_at')->count();
+
+            return [
+                ['label' => $prefix.'Bills', 'value' => number_format($orders), 'delta' => self::pct($orders, $prevOrders), 'vs' => $vs, 'tone' => 'pink', 'icon' => 'heroicon-o-receipt-percent'],
+                ['label' => $prefix.'Sales', 'value' => '৳ '.self::bdt($sales), 'delta' => self::pct($sales, $prevSales), 'vs' => $vs, 'tone' => 'green', 'icon' => 'heroicon-o-wallet'],
+                ['label' => 'Open shifts', 'value' => number_format($open), 'delta' => null, 'vs' => 'right now', 'tone' => 'yellow', 'icon' => 'heroicon-o-calculator'],
+                ['label' => 'Due to collect', 'value' => '৳ '.self::bdt(\App\Services\Pos\PosService::totalDue()), 'delta' => null, 'vs' => 'customer dues', 'tone' => 'purple', 'icon' => 'heroicon-o-banknotes'],
+                ['label' => 'Total Customers', 'value' => number_format($customers), 'delta' => self::pct($newThisMonth, $newLastMonth), 'vs' => 'this month', 'tone' => 'blue', 'icon' => 'heroicon-o-users'],
+            ];
+        }
+
         return [
             ['label' => $prefix.'Orders', 'value' => number_format($orders), 'delta' => self::pct($orders, $prevOrders), 'vs' => $vs, 'tone' => 'pink', 'icon' => 'heroicon-o-shopping-cart'],
             ['label' => $prefix.'Sales', 'value' => '৳ '.self::bdt($sales), 'delta' => self::pct($sales, $prevSales), 'vs' => $vs, 'tone' => 'green', 'icon' => 'heroicon-o-wallet'],

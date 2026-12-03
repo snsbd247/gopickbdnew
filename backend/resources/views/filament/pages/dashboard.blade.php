@@ -21,6 +21,21 @@
     $statusLabel = fn (string $s) => match ($s) { Order::PROCESSING => 'Processing', Order::CONFIRMED => 'Confirmed', default => Order::STATUSES[$s] ?? $s };
     $srcLabel = fn (string $s) => match ($s) { Order::SOURCE_LANDING => 'Landing Page', Order::SOURCE_PHONE => 'Phone', default => Order::SOURCES[$s] ?? $s };
     $ordersUrl = OrderResource::getUrl();
+    // ব্যবসার ধরন (plan.md §১৪.গ): অনলাইন বন্ধ থাকলে কুরিয়ার/সোর্সের অংশ নেই, POS-এর অংশ আছে
+    $online = \App\Support\SalesChannels::online();
+    $posOn = \App\Support\Modules::enabled('pos');
+    $posPage = \App\Filament\Pages\Pos\PointOfSale::class;
+    $actions = array_slice(array_values(array_filter([
+        ['Add Product', 'heroicon-o-cube', ProductResource::getUrl('create'), true],
+        ['Open POS', 'heroicon-o-calculator', $posOn ? $posPage::getUrl() : null, $posOn && $posPage::canAccess()],
+        ['Create LP', 'heroicon-o-square-3-stack-3d', $online ? LandingPageResource::getUrl('create') : null, $online && LandingPageResource::canAccess()],
+        ['New Order', 'heroicon-o-shopping-cart', $online ? OrderResource::getUrl('create') : null, $online],
+        ['Bulk Courier', 'heroicon-o-truck', $ordersUrl.'?status=ready', $online],
+        ['POS report', 'heroicon-o-chart-bar', $posOn ? \App\Filament\Pages\Pos\PosReport::getUrl() : null, $posOn && \App\Filament\Pages\Pos\PosReport::canAccess()],
+        ['Stock levels', 'heroicon-o-archive-box', StockLevels::getUrl(), StockLevels::canAccess()],
+    ], fn ($a) => $a[3])), 0, 4);
+    $shop = (! $online && $posOn) ? app(\App\Services\Pos\PosService::class) : null;
+    $shifts = $shop ? \App\Models\PosSession::with(['terminal', 'user'])->whereNull('closed_at')->latest('id')->limit(5)->get() : collect();
 @endphp
 
 <x-filament-panels::page class="nr-dashboard-page">
@@ -117,7 +132,27 @@
             </svg>
         </div>
 
-        {{-- Orders by Source --}}
+        {{-- Orders by Source (অনলাইন চালু থাকলে) / খোলা শিফট (শুধু দোকান) --}}
+        @if (! $online)
+        <div class="nr-card">
+            <div class="nr-card-head">
+                <h3>Shop counters</h3>
+                @if ($posOn)<a class="nr-more" href="{{ \App\Filament\Resources\PosSessionResource::getUrl() }}">Shifts</a>@endif
+            </div>
+            <div class="nr-todo">
+                @forelse ($shifts as $sh)
+                    @php($sum = $shop->summary($sh))
+                    <a href="{{ $posPage::getUrl() }}">
+                        <span class="grow"><b>{{ $sh->terminal?->name }}</b> · {{ $sh->user?->name }}<br>
+                            <small>Since {{ $sh->opened_at?->format('h:i A') }} · {{ $sum['orders'] }} bills · ৳ {{ DashboardData::bdt($sum['sales']) }}</small></span>
+                        <x-filament::icon icon="heroicon-m-chevron-right" class="chev" />
+                    </a>
+                @empty
+                    <p class="nr-empty">No shift is open right now.@if ($posOn) Open POS to start selling.@endif</p>
+                @endforelse
+            </div>
+        </div>
+        @else
         <div class="nr-card">
             <div class="nr-card-head"><h3>Orders by Source</h3></div>
             <div class="nr-donut-wrap">
@@ -140,27 +175,27 @@
                 </div>
             </div>
         </div>
+        @endif
 
         {{-- Quick Actions + To Do --}}
         <div class="nr-col">
             <div class="nr-card nr-card-tinted">
                 <div class="nr-card-head"><h3>Quick Actions</h3></div>
                 <div class="nr-qa">
-                    <a class="q1" href="{{ ProductResource::getUrl('create') }}"><x-filament::icon icon="heroicon-o-cube" />Add Product</a>
-                    <a class="q2" href="{{ LandingPageResource::getUrl('create') }}"><x-filament::icon icon="heroicon-o-square-3-stack-3d" />Create LP</a>
-                    <a class="q3" href="{{ OrderResource::getUrl('create') }}"><x-filament::icon icon="heroicon-o-shopping-cart" />New Order</a>
-                    <a class="q4" href="{{ $ordersUrl }}?status=ready"><x-filament::icon icon="heroicon-o-truck" />Bulk Courier</a>
+                    @foreach ($actions as $i => [$text, $icon, $url])
+                        <a class="q{{ $i + 1 }}" href="{{ $url }}"><x-filament::icon :icon="$icon" />{{ $text }}</a>
+                    @endforeach
                 </div>
             </div>
             <div class="nr-card nr-card-tinted">
                 <div class="nr-card-head"><h3>To Do List</h3></div>
                 <div class="nr-todo">
-                    @foreach ([
-                        ['Pending Orders', $todo['pending'], $ordersUrl.'?status=to_call'],
-                        ['Ready to Ship', $todo['ready'], $ordersUrl.'?status=ready'],
+                    @foreach (array_values(array_filter([
+                        $online ? ['Pending Orders', $todo['pending'], $ordersUrl.'?status=to_call'] : null,
+                        $online ? ['Ready to Ship', $todo['ready'], $ordersUrl.'?status=ready'] : null,
                         ['Low Stock Products', $todo['low'], StockLevels::getUrl().'?card=low'],
                         ['Return Requests', $todo['returns'], $ordersUrl.'?status=returned'],
-                    ] as $i => [$text, $count, $url])
+                    ])) as $i => [$text, $count, $url])
                         <a href="{{ $url }}">
                             <span class="box {{ $i === 0 ? 'on' : '' }}">@if ($i === 0)<x-filament::icon icon="heroicon-m-check" />@endif</span>
                             <span class="grow">{{ $text }} ({{ $count }})</span>
@@ -191,7 +226,9 @@
                                 <td><span class="nr-pill src-{{ $o->source }}">{{ $srcLabel($o->source) }}</span></td>
                                 <td class="strong">৳ {{ DashboardData::bdt((float) $o->total) }}</td>
                                 <td>
-                                    @if ($o->payment_method === 'bkash')
+                                    @if ($o->source === Order::SOURCE_POS)
+                                        POS
+                                    @elseif ($o->payment_method === 'bkash')
                                         <span class="nr-bkash">bKash<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M1 1 L11 4 L6 6 L8 11 Z" fill="#E2136E"/></svg></span>
                                     @else
                                         COD

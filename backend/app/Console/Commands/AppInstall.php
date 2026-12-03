@@ -41,6 +41,7 @@ class AppInstall extends Command
         {--admin-email= : First admin email}
         {--admin-password= : First admin password (min 8)}
         {--owner-email= : Platform owner email (you)}
+        {--mode= : Business type: online, pos, online_pos, marketplace, all (sets Online store / POS / Multi-vendor / Landing pages)}
         {--modules= : Comma separated module keys to switch on (default: all built modules)}
         {--demo : Add demo products}
         {--force : Run even if already installed}';
@@ -123,8 +124,30 @@ class AppInstall extends Command
             : ($this->input->isInteractive()
                 ? multiselect('Modules to switch on', collect($built)->mapWithKeys(fn ($k) => [$k => Modules::ALL[$k][0]])->all(), default: $built)
                 : $built);
-        Modules::save(collect($built)->mapWithKeys(fn ($k) => [$k => in_array($k, $chosen, true)])->all());
-        $this->line('✓ Modules: '.(implode(', ', $chosen) ?: 'none'));
+        $states = collect($built)->mapWithKeys(fn ($k) => [$k => in_array($k, $chosen, true)])->all();
+
+        // ব্যবসার ধরন (plan.md §১৪.গ): Online store / POS / Multi-vendor / Landing pages একসাথে বসে
+        $mode = $this->option('mode') ?? ($this->input->isInteractive() && $this->option('modules') === null
+            ? select('Business type', collect(Modules::MODES)->map(fn ($m) => $m[0])->all(), default: 'online')
+            : null);
+        if ($mode !== null) {
+            if (! isset(Modules::MODES[$mode])) {
+                $this->error('Unknown --mode. Use one of: '.implode(', ', array_keys(Modules::MODES)));
+
+                return self::FAILURE;
+            }
+            $states = Modules::modeStates($mode) + $states;
+        } elseif (! $states['storefront'] && ! $states['pos']) {
+            $states['storefront'] = true; // বিক্রির অন্তত একটা পথ — ধরন না বললে অনলাইন স্টোর
+        }
+        if ($error = Modules::validate($states)) {
+            $this->error($error);
+
+            return self::FAILURE;
+        }
+        Modules::save($states);
+        $this->line('✓ Business type: '.(Modules::MODES[Modules::currentMode()][0] ?? 'Custom'));
+        $this->line('✓ Modules: '.(implode(', ', array_keys(array_filter(Modules::states()))) ?: 'none'));
 
         // ৭. ডেমো ডাটা (ঐচ্ছিক)
         $demo = $this->option('demo') || ($this->input->isInteractive() && confirm('Add demo products?', default: false));

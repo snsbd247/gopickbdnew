@@ -15,6 +15,7 @@ class Modules
 
     /** key => [নাম, বিবরণ, ডিফল্ট চালু?, তৈরি হয়েছে কোন ফেজে (null = তৈরি)] */
     public const ALL = [
+        'storefront' => ['Online store', 'The website shop: catalogue, cart, checkout, customer accounts, couriers, bKash, delivery zones, banners, reviews, newsletter. Off = the website shows a shop-info page only.', true, null],
         'landing_pages' => ['Landing pages', 'Product landing pages for ads (/lp/...) with their own order form.', true, null],
         'purchases' => ['Purchase & suppliers', 'Purchase orders, receiving stock, supplier payments.', true, null],
         'expenses' => ['Expenses', 'Expense entries, categories and profit after expenses.', true, null],
@@ -27,6 +28,61 @@ class Modules
         'pos' => ['POS (point of sale)', 'Sell in the shop: barcode scan, cash/card/bKash/split/due payments, receipts, shifts & cash register, hold carts.', false, null],
         'multivendor' => ['Multi-vendor & commission', 'Vendors with their own panel (/vendor), product approval, commission, vendor wallet and payouts.', false, null],
     ];
+
+    /**
+     * ব্যবসার ধরন (plan.md §১৪.গ): এক ক্লিকে এই ৪টা সুইচ বসে। বাকি মডিউল (হিসাব, স্টক...) বদলায় না।
+     * key => [নাম, [storefront, pos, multivendor, landing_pages]]
+     */
+    public const MODES = [
+        'online' => ['Online store only', [true, false, false, true]],
+        'pos' => ['Shop only (POS)', [false, true, false, false]],
+        'online_pos' => ['Online store + shop (POS)', [true, true, false, true]],
+        'marketplace' => ['Marketplace (online + vendors)', [true, false, true, true]],
+        'all' => ['Everything together', [true, true, true, true]],
+    ];
+
+    public const MODE_KEYS = ['storefront', 'pos', 'multivendor', 'landing_pages'];
+
+    /** নির্ভরতা: key => [কোন মডিউল লাগে (যেকোনো একটা), কারণ] */
+    public const NEEDS = [
+        'landing_pages' => [['storefront'], 'Needs the online store.'],
+        'multivendor' => [['storefront', 'pos'], 'Needs the online store or POS (somewhere to sell).'],
+    ];
+
+    /** ধরনের সুইচগুলো => [key => bool] */
+    public static function modeStates(string $mode): array
+    {
+        return array_combine(self::MODE_KEYS, self::MODES[$mode][1]);
+    }
+
+    /** এখনকার অবস্থা কোন ধরনের সাথে মেলে; না মিললে 'custom' */
+    public static function currentMode(?array $states = null): string
+    {
+        $states ??= self::states();
+        foreach (self::MODES as $key => $_) {
+            if (array_intersect_key($states, array_flip(self::MODE_KEYS)) == self::modeStates($key)) {
+                return $key;
+            }
+        }
+
+        return 'custom';
+    }
+
+    /** বাছাই ঠিক আছে কিনা: সমস্যা থাকলে বার্তা, না থাকলে null */
+    public static function validate(array $states): ?string
+    {
+        $on = fn (string $k) => (bool) ($states[$k] ?? self::ALL[$k][2]);
+        if (! $on('storefront') && ! $on('pos')) {
+            return 'Keep at least one way to sell: the online store or POS.';
+        }
+        foreach (self::NEEDS as $key => [$needs, $why]) {
+            if ($on($key) && ! collect($needs)->contains(fn ($n) => $on($n))) {
+                return self::ALL[$key][0].': '.$why;
+            }
+        }
+
+        return null;
+    }
 
     public static function isBuilt(string $key): bool
     {
@@ -43,6 +99,16 @@ class Modules
             // তৈরি না হওয়া মডিউল সবসময় বন্ধ
             $out[$key] = self::isBuilt($key) && (bool) ($saved[$key] ?? $default);
         }
+        // বিক্রির অন্তত একটা পথ থাকবেই
+        if (! $out['storefront'] && ! $out['pos']) {
+            $out['storefront'] = true;
+        }
+        // নির্ভরতা: যার উপর নির্ভর করে সেটা বন্ধ হলে নির্ভরশীলও বন্ধ
+        foreach (self::NEEDS as $key => [$needs]) {
+            if ($out[$key] && ! collect($needs)->contains(fn ($n) => $out[$n])) {
+                $out[$key] = false;
+            }
+        }
 
         return $out;
     }
@@ -55,7 +121,8 @@ class Modules
     /** @param array<string, bool> $states */
     public static function save(array $states): void
     {
-        $clean = [];
+        $clean = json_decode((string) app(SettingsRepository::class)->get(self::KEY, '{}'), true);
+        $clean = is_array($clean) ? array_intersect_key($clean, self::ALL) : [];
         foreach (self::ALL as $key => $_) {
             if (self::isBuilt($key) && array_key_exists($key, $states)) {
                 $clean[$key] = (bool) $states[$key];

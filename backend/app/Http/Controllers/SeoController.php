@@ -22,6 +22,12 @@ class SeoController extends Controller
 
     public function robots(): Response
     {
+        // অনলাইন স্টোর বন্ধ (শুধু POS): সার্চ ইঞ্জিনে কিছু নয়
+        if (! \App\Support\Modules::enabled('storefront')) {
+            return response("User-agent: *
+Disallow: /
+", 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+        }
         $lines = [
             'User-agent: *',
             'Disallow: /admin',
@@ -45,6 +51,11 @@ class SeoController extends Controller
 
     public function sitemap(): Response
     {
+        if (! \App\Support\Modules::enabled('storefront')) {
+            return response('<?xml version="1.0" encoding="UTF-8"?>'."
+".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>'."
+", 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+        }
         $xml = Cache::remember('seo.sitemap', 3600, function () {
             $base = $this->base();
             $urls = [['/', now()], ['/products', now()], ['/track-order', null]];
@@ -85,6 +96,7 @@ class SeoController extends Controller
      */
     public function facebookFeed(SettingsRepository $settings): StreamedResponse
     {
+        abort_unless(\App\Support\Modules::enabled('storefront'), 404);
         $base = $this->base();
         $site = \App\Support\Brand::name();
 

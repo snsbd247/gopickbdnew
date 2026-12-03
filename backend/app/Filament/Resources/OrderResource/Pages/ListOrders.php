@@ -144,14 +144,19 @@ class ListOrders extends ListRecords
         $tab = fn (string $source, string $label, string $icon) => Tab::make($label.' ('.number_format((int) ($counts[$source] ?? 0)).')')
             ->icon($icon)->modifyQueryUsing(fn (Builder $query) => $query->where('orders.source', $source));
 
+        // অনলাইন স্টোর বন্ধ (শুধু দোকান): অনলাইন সোর্সের ট্যাব শুধু পুরনো অর্ডার থাকলে
+        $online = \App\Support\SalesChannels::online();
+
         return [
             'all' => Tab::make('All Orders ('.number_format((int) $counts->sum()).')')->icon('heroicon-o-shopping-cart'),
-            Order::SOURCE_WEBSITE => $tab(Order::SOURCE_WEBSITE, 'Website', 'heroicon-o-computer-desktop'),
-            Order::SOURCE_LANDING => $tab(Order::SOURCE_LANDING, 'Landing Page', 'heroicon-o-square-3-stack-3d'),
-            Order::SOURCE_WHATSAPP => $tab(Order::SOURCE_WHATSAPP, 'WhatsApp', 'heroicon-o-chat-bubble-oval-left-ellipsis'),
-            Order::SOURCE_FACEBOOK => $tab(Order::SOURCE_FACEBOOK, 'Facebook', 'heroicon-o-hand-thumb-up'),
-            Order::SOURCE_PHONE => $tab(Order::SOURCE_PHONE, 'Phone', 'heroicon-o-phone'),
-            Order::SOURCE_ADMIN => $tab(Order::SOURCE_ADMIN, 'Admin', 'heroicon-o-user'),
+            ...array_filter([
+                Order::SOURCE_WEBSITE => $tab(Order::SOURCE_WEBSITE, 'Website', 'heroicon-o-computer-desktop'),
+                Order::SOURCE_LANDING => $tab(Order::SOURCE_LANDING, 'Landing Page', 'heroicon-o-square-3-stack-3d'),
+                Order::SOURCE_WHATSAPP => $tab(Order::SOURCE_WHATSAPP, 'WhatsApp', 'heroicon-o-chat-bubble-oval-left-ellipsis'),
+                Order::SOURCE_FACEBOOK => $tab(Order::SOURCE_FACEBOOK, 'Facebook', 'heroicon-o-hand-thumb-up'),
+                Order::SOURCE_PHONE => $tab(Order::SOURCE_PHONE, 'Phone', 'heroicon-o-phone'),
+                Order::SOURCE_ADMIN => $tab(Order::SOURCE_ADMIN, 'Admin', 'heroicon-o-user'),
+            ], fn ($t, $src) => $online || ($counts[$src] ?? 0), ARRAY_FILTER_USE_BOTH),
             ...(\App\Support\Modules::enabled('pos') || ($counts[Order::SOURCE_POS] ?? 0) ? [Order::SOURCE_POS => $tab(Order::SOURCE_POS, 'POS', 'heroicon-o-calculator')] : []),
         ];
     }

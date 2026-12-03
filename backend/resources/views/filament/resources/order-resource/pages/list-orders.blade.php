@@ -28,7 +28,7 @@
             </div>
         </div>
         <div class="nr-ol-actions">
-            @if (OrderResource::canCreate())
+            @if (OrderResource::canCreate() && \App\Support\SalesChannels::online())
                 <a href="{{ OrderResource::getUrl('create') }}" class="nr-ol-btn create"><x-filament::icon icon="heroicon-o-plus" />Create Order</a>
             @endif
             <div class="nr-ol-bulk" x-data="{ open: false, msg: '' }" x-on:click.outside="open = false">

@@ -28,6 +28,7 @@ class GeneralSettings extends Page implements HasForms
         'site_name', 'tagline_en', 'tagline_bn', 'phone', 'whatsapp_number', 'email',
         'address_en', 'address_bn', 'facebook_url', 'messenger_url', 'instagram_url',
         'youtube_url', 'tiktok_url', 'default_locale', 'about_en', 'about_bn', 'returns_window', 'cashback_percent', 'weekly_off', 'office_start',
+        'opening_hours', 'map_url',
     ];
 
     /** ফর্মের key → ব্র্যান্ড ছবির settings key (ফেজ ৯ — White-label) */
@@ -98,6 +99,9 @@ class GeneralSettings extends Page implements HasForms
                 Forms\Components\TextInput::make('whatsapp_number')->tel()
                     ->helperText('দেশের কোডসহ, যেমন 8801XXXXXXXXX'),
                 Forms\Components\TextInput::make('email')->email(),
+                Forms\Components\TextInput::make('opening_hours')->label('Opening hours')->maxLength(120)
+                    ->placeholder('Sat–Thu, 10am – 9pm')->helperText('Shown on the shop-info page when the online store is off'),
+                Forms\Components\TextInput::make('map_url')->label('Google Maps link')->url()->maxLength(500)->columnSpan(2),
             ]),
             Forms\Components\Section::make('Social links')->columns(2)->schema([
                 Forms\Components\TextInput::make('facebook_url')->url(),

@@ -1,6 +1,6 @@
 # UI.md — UI ডিজাইন গাইড
 
-> **শেষ আপডেট:** 2026-12-03 (POS স্ক্রিন, রসিদ, শিফট; Purchases ⌄ আর Customers ⌄ গ্রুপ, Supplier/Customer ledger; Marketplace মেনু, ভেন্ডর প্যানেল, "Sold by"; White-label লোগো, Modules পেজ; উড়ে-কার্টে, গ্লাস বাটন, টপ বারে ভাষা, Theme colors; Visitors লগ, অর্ডার পপ-আপ, ক্যাটাগরি টিক-মার্ক, সাইডবার অ্যাকর্ডিয়ন; অ্যাডমিন ড্যাশবোর্ড v3, Order Details, Orders তালিকা, Products তালিকা — মালিকের স্যাম্পল)
+> **শেষ আপডেট:** 2026-12-03 (ব্যবসার ধরন: Modules পেজে "Business type", দোকানের পরিচয় পাতা, শুধু-দোকানের ড্যাশবোর্ড; POS স্ক্রিন, রসিদ, শিফট; Purchases ⌄ আর Customers ⌄ গ্রুপ, Supplier/Customer ledger; Marketplace মেনু, ভেন্ডর প্যানেল, "Sold by"; White-label লোগো, Modules পেজ; উড়ে-কার্টে, গ্লাস বাটন, টপ বারে ভাষা, Theme colors; Visitors লগ, অর্ডার পপ-আপ, ক্যাটাগরি টিক-মার্ক, সাইডবার অ্যাকর্ডিয়ন; অ্যাডমিন ড্যাশবোর্ড v3, Order Details, Orders তালিকা, Products তালিকা — মালিকের স্যাম্পল)
 > **ডিজাইন ক্যানভাস:** https://claude.ai/artifact/8a4xDszXkqvCwCDZ4T3QyC
 > **মালিকের রেফারেন্স (চূড়ান্ত স্টাইল):** [design/reference-homepage.png](design/reference-homepage.png)
 >
@@ -333,6 +333,25 @@
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-03 | **ব্যবসার ধরন (v1.9.0):**
+- **Settings → Modules:**
+  - উপরে "Business type" রেডিও (৫টা ধরন + Custom)। বাছলে নিচের ৪টা সুইচ নিজে থেকে বসে যায়।
+  - সুইচ হাতে বদলালে ধরন "Custom" হয়ে যায়।
+  - নির্ভরশীল সুইচ (Landing pages, Multi-vendor) ধূসর হয়, পাশে কারণ লেখা থাকে।
+- **দোকানের পরিচয় পাতা** (অনলাইন বন্ধ থাকলে সব ওয়েবসাইট URL-এ):
+  - একটা সাদা কার্ড: লোগো, নাম, ট্যাগলাইন, about, ঠিকানা, ফোন, ইমেইল, খোলার সময়।
+  - "Find us on the map" বাটন আর সোশ্যাল বাটন। থিমের রং ব্যবহার হয়।
+  - `/bn` হলে বা ডিফল্ট ভাষা বাংলা হলে বাংলা লেখা। `noindex` থাকে।
+- **ড্যাশবোর্ড (শুধু দোকান):**
+  - কার্ড: Bills, Sales, Open shifts, Due to collect, Total Customers।
+  - "Shop counters" কার্ডে খোলা শিফট দেখায়: কাউন্টার, ক্যাশিয়ার, কখন থেকে, বিল আর বিক্রি।
+  - Quick Actions ধরন অনুযায়ী বদলায়। To Do-তে Pending/Ready to ship থাকে না।
+  - Recent Orders-এ POS অর্ডারের পেমেন্ট "POS" দেখায়।
+- **অনলাইন বন্ধ থাকলে:**
+  - সাইডবারে কুরিয়ার, পেমেন্ট আর মার্কেটিংয়ের অনলাইন অংশ লুকায়।
+  - Orders-এ "Create Order" বাটন থাকে না। অনলাইন সোর্সের ট্যাব শুধু পুরনো অর্ডার থাকলে দেখায়।
+  - Settings হাবে Delivery, Homepage, Pages আর Blocklist কার্ড লুকায়।
+- **Settings → General → Contact:** নতুন ঘর "Opening hours" আর "Google Maps link"। |
 | 2026-12-03 | **POS:**
 - **বিক্রির স্ক্রিন** `/admin/pos` (পুরো চওড়া):
   - উপরে কাউন্টার/শিফটের পিল, Due collection, Cash in/out, Close shift, Full screen।

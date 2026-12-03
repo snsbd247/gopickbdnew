@@ -14,6 +14,11 @@ class SpaController extends Controller
 {
     public function __invoke(Request $request, MetaInjector $meta): Response
     {
+        // অনলাইন স্টোর বন্ধ (শুধু POS — plan.md §১৪.গ): দোকানের পরিচয় পাতা
+        if (! \App\Support\Modules::enabled('storefront')) {
+            return $this->shopInfo($request);
+        }
+
         $index = public_path('app/index.html');
 
         if (! is_file($index)) {
@@ -41,5 +46,40 @@ class SpaController extends Controller
             'Content-Type' => 'text/html; charset=UTF-8',
             'Cache-Control' => 'no-cache, private',
         ]);
+    }
+
+    private function shopInfo(Request $request): Response
+    {
+        $set = app(\App\Services\Settings\SettingsRepository::class);
+        $g = fn (string $k) => trim((string) $set->get('general.'.$k));
+        $bn = $request->is('bn', 'bn/*') || (! $request->is('en', 'en/*') && $g('default_locale') === 'bn');
+        $pick = fn (string $k) => ($bn ? $g($k.'_bn') : $g($k.'_en')) ?: $g($k.'_en') ?: $g($k.'_bn');
+        $link = fn (string $v) => preg_match('#^https?://#i', $v) ? $v : null;
+        $colors = app(\App\Services\Theme\ThemeColors::class)->all();
+        $social = array_filter([
+            'Facebook' => $link($g('facebook_url')),
+            'Messenger' => $link($g('messenger_url')),
+            'WhatsApp' => $g('whatsapp_number') ? 'https://wa.me/'.preg_replace('/\D/', '', $g('whatsapp_number')) : null,
+            'Instagram' => $link($g('instagram_url')),
+            'YouTube' => $link($g('youtube_url')),
+            'TikTok' => $link($g('tiktok_url')),
+        ]);
+
+        return response()->view('storefront.shop-info', [
+            'bn' => $bn,
+            'name' => \App\Support\Brand::name(),
+            'logo' => \App\Support\Brand::logo(),
+            'favicon' => \App\Support\Brand::favicon(),
+            'tagline' => $pick('tagline'),
+            'about' => $pick('about'),
+            'address' => $pick('address'),
+            'phone' => $g('phone'),
+            'email' => $g('email'),
+            'hours' => $g('opening_hours'),
+            'map' => $link($g('map_url')),
+            'social' => $social,
+            'brand' => $colors['brand'],
+            'dark' => $colors['brand_dark'],
+        ], 200, ['Cache-Control' => 'no-cache, private']);
     }
 }
