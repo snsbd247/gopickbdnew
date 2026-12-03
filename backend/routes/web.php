@@ -19,6 +19,9 @@ Route::get('/admin/labels', \App\Http\Controllers\Admin\LabelController::class)-
 Route::get('/admin/print/{type}/{id}', \App\Http\Controllers\Admin\PrintController::class)
     ->whereIn('type', ['purchase', 'expense', 'payment', 'voucher', 'payslip', 'payroll'])->whereNumber('id')->name('admin.print');
 
+// MIS রিপোর্টের A4 প্রিন্ট / PDF (?cat=&r=&from=&to=)
+Route::get('/admin/mis-reports/print', \App\Http\Controllers\Admin\MisPrintController::class)->name('admin.mis.print');
+
 // POS (মালিকের অনুরোধ 2026-12-03): রসিদ আর শিফটের Z-রিপোর্ট
 Route::get('/admin/pos/receipt/{order}', [\App\Http\Controllers\Admin\PosPrintController::class, 'receipt'])->whereNumber('order')->name('admin.pos.receipt');
 Route::get('/admin/pos/shift/{session}/print', [\App\Http\Controllers\Admin\PosPrintController::class, 'shift'])->whereNumber('session')->name('admin.pos.shift');

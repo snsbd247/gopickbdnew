@@ -138,8 +138,10 @@ class MisReports extends Page
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('print')->label('Print')->icon('heroicon-o-printer')->color('gray')
-                ->extraAttributes(['onclick' => 'window.print(); return false;']),
+            // A4 পাতা নতুন ট্যাবে, খুলেই প্রিন্ট/PDF ডায়ালগ
+            Action::make('print')->label('PDF / Print')->icon('heroicon-o-printer')->color('gray')
+                ->url(fn () => route('admin.mis.print', ['cat' => $this->cat, 'r' => $this->r, 'from' => $this->from, 'to' => $this->to, 'auto' => 1]))
+                ->openUrlInNewTab(),
             Action::make('csv')->label('CSV')->icon('heroicon-o-arrow-down-tray')->color('gray')
                 ->action(function (): StreamedResponse {
                     $m = MisReport::matrix($this->data());

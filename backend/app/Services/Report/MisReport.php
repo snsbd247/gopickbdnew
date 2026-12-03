@@ -697,6 +697,63 @@ class MisReport
 
     // ------------------------------------------------------------------ এক্সপোর্ট
 
+    /** পেজ আর A4 প্রিন্ট দুই জায়গায় একই ফরম্যাট */
+    public static function format(mixed $v, ?string $type): string
+    {
+        if ($v === null) {
+            return '—';
+        }
+        if ($v === '') {
+            return '';
+        }
+
+        return (string) match ($type) {
+            'money' => ($v < 0 ? '−' : '').'৳'.number_format(abs((float) $v), fmod((float) $v, 1) ? 2 : 0),
+            'qty' => rtrim(rtrim(number_format((float) $v, 3), '0'), '.'),
+            'int' => number_format((float) $v),
+            'pct' => rtrim(rtrim(number_format((float) $v, 1), '0'), '.').'%',
+            'date' => preg_match('/^\d{4}-\d{2}-\d{2}/', (string) $v) ? CarbonImmutable::parse($v)->format('d M Y') : $v,
+            'month' => preg_match('/^\d{4}-\d{2}$/', (string) $v) ? CarbonImmutable::parse($v.'-01')->format('M Y') : $v,
+            default => $v,
+        };
+    }
+
+    public static function isNumeric(?string $type): bool
+    {
+        return in_array($type, ['money', 'qty', 'int', 'pct'], true);
+    }
+
+    /** ব্যাজের রং: লেখা দেখে */
+    public static function badgeTone(mixed $v): string
+    {
+        $s = strtolower((string) $v);
+        if (preg_match('/expired|cancel|damag/', $s)) {
+            return 'red';
+        }
+        if (preg_match('/return|adjust|weight|count/', $s)) {
+            return 'amber';
+        }
+        if (preg_match('/^(\d+) days?$/', $s, $m)) {
+            return (int) $m[1] <= 15 ? 'amber' : 'green';
+        }
+
+        return 'gray';
+    }
+
+    /** মোটের সারির প্রথম ৪টা সংখ্যা (শতাংশ বাদ) */
+    public static function kpis(array $t): array
+    {
+        $out = [];
+        foreach ($t['cols'] as $k => $label) {
+            $type = $t['types'][$k] ?? null;
+            if (count($out) < 4 && $t['total'] && self::isNumeric($type) && $type !== 'pct' && ($t['total'][$k] ?? null) !== null) {
+                $out[] = [$label, self::format($t['total'][$k], $type)];
+            }
+        }
+
+        return $out;
+    }
+
     /** CSV/Excel-এর জন্য: শিরোনাম সারি + ডাটা + মোট */
     public static function matrix(array $t): array
     {

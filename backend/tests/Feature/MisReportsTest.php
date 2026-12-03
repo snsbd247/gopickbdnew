@@ -140,4 +140,31 @@ class MisReportsTest extends TestCase
         $zip->close();
         @unlink($tmp);
     }
+
+    public function test_a4_print_page_for_pdf(): void
+    {
+        $url = fn (array $q) => route('admin.mis.print', $q + ['from' => now()->startOfMonth()->toDateString(), 'to' => now()->toDateString()]);
+
+        // লগইন ছাড়া ঢোকা যায় না
+        $this->get($url(['cat' => 'sales', 'r' => 'product']))->assertRedirect();
+
+        $this->actingAs($this->manager);
+        $this->get($url(['cat' => 'sales', 'r' => 'product', 'auto' => 1]))->assertOk()
+            ->assertSee('size: A4 portrait', false)->assertSee('Sales by product')->assertSee('Miniket Rice')
+            ->assertSee('Prepared by')->assertSee('window.print()', false);
+        // কলাম বেশি হলে landscape
+        $this->get($url(['cat' => 'money', 'r' => 'profit']))->assertOk()->assertSee('size: A4 landscape', false);
+        $this->get($url(['cat' => 'nope', 'r' => 'x']))->assertNotFound();
+        $this->get(route('admin.mis.print', ['cat' => 'sales', 'r' => 'product', 'from' => 'bad']))->assertOk(); // ভুল তারিখ হলে চলতি মাস
+
+        // ক্যাশিয়ার: শুধু নিজের বিক্রি, অন্য রিপোর্ট বন্ধ
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->cashier);
+        $this->get($url(['cat' => 'sales', 'r' => 'cashier']))->assertOk()->assertSee('Rafi Cashier')->assertDontSee('Mina Manager');
+        $this->get($url(['cat' => 'stock', 'r' => 'valuation']))->assertNotFound();
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->user(User::ROLE_ORDER_STAFF, 'Order Staff'));
+        $this->get($url(['cat' => 'sales', 'r' => 'product']))->assertForbidden();
+    }
 }

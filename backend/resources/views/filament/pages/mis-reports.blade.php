@@ -3,37 +3,11 @@
     $menu = $this::menu();
     $t = $this->data();
     $types = $t['types'];
-    $numeric = fn (?string $type) => in_array($type, ['money', 'qty', 'int', 'pct'], true);
-    $fmt = function ($v, ?string $type) {
-        if ($v === null) return '—';
-        if ($v === '') return '';
-        return match ($type) {
-            'money' => ($v < 0 ? '−' : '').'৳'.number_format(abs((float) $v), fmod((float) $v, 1) ? 2 : 0),
-            'qty' => rtrim(rtrim(number_format((float) $v, 3), '0'), '.'),
-            'int' => number_format((float) $v),
-            'pct' => rtrim(rtrim(number_format((float) $v, 1), '0'), '.').'%',
-            'date' => preg_match('/^\d{4}-\d{2}-\d{2}/', (string) $v) ? \Carbon\Carbon::parse($v)->format('d M Y') : $v,
-            'month' => preg_match('/^\d{4}-\d{2}$/', (string) $v) ? \Carbon\Carbon::parse($v.'-01')->format('M Y') : $v,
-            default => $v,
-        };
-    };
-    // ব্যাজের রং: লেখা দেখে
-    $badge = function ($v) {
-        $s = strtolower((string) $v);
-        if (preg_match('/expired|cancel|damag/', $s)) return 'red';
-        if (preg_match('/return|adjust|weight|count/', $s)) return 'amber';
-        if (preg_match('/^(\d+) days?$/', $s, $m)) return (int) $m[1] <= 15 ? 'amber' : 'green';
-        return 'gray';
-    };
-
-    // উপরের হিসাব: মোটের সারির প্রথম ৪টা সংখ্যা
+    $numeric = fn (?string $type) => MisReport::isNumeric($type);
+    $fmt = fn ($v, ?string $type) => MisReport::format($v, $type);
+    $badge = fn ($v) => MisReport::badgeTone($v);
     $tones = ['green', 'blue', 'purple', 'yellow'];
-    $kpis = [];
-    foreach ($t['cols'] as $k => $label) {
-        if (count($kpis) < 4 && $t['total'] && $numeric($types[$k] ?? null) && ($t['total'][$k] ?? null) !== null && ($types[$k] ?? '') !== 'pct') {
-            $kpis[] = [$label, $fmt($t['total'][$k], $types[$k])];
-        }
-    }
+    $kpis = MisReport::kpis($t);
 
     // সময় ধরে রিপোর্ট হলে বার চার্ট
     $first = array_key_first($t['cols']);
