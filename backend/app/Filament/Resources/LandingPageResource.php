@@ -60,8 +60,8 @@ class LandingPageResource extends Resource
                         Forms\Components\DateTimePicker::make('countdown_ends_at')->label('Offer ends at')->helperText('উপরের কাউন্টডাউন বার'),
                     ]),
                     Forms\Components\Fieldset::make('Theme')->schema([
-                        Forms\Components\ColorPicker::make('theme.primary')->label('Main color')->default('#8F2252'),
-                        Forms\Components\ColorPicker::make('theme.accent')->label('Accent color')->default('#C50F52'),
+                        Forms\Components\ColorPicker::make('theme.primary')->label('Main color')->default(fn () => \App\Services\Theme\ThemeColors::brand()),
+                        Forms\Components\ColorPicker::make('theme.accent')->label('Accent color')->default(fn () => app(\App\Services\Theme\ThemeColors::class)->all()['hero']),
                     ]),
                 ]),
 

@@ -60,7 +60,7 @@ class LandingService
             'slug' => $page->slug,
             'locale' => $page->locale,
             'title' => $page->seo_title ?: $page->title,
-            'theme' => array_merge(['primary' => '#8F2252', 'accent' => '#C50F52'], array_filter($page->theme ?? [])),
+            'theme' => array_merge(['primary' => \App\Services\Theme\ThemeColors::brand(), 'accent' => app(\App\Services\Theme\ThemeColors::class)->all()['hero']], array_filter($page->theme ?? [])),
             'countdown_ends_at' => $page->countdown_ends_at?->toIso8601String(),
             'pixel_id' => $page->pixel_id,
             'free_delivery' => $page->free_delivery,

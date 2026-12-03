@@ -75,6 +75,7 @@
     @if ($s->note)<hr><div>Note: {{ $s->note }}</div>@endif
     <hr>
     <div class="c">Printed {{ now()->format('d M Y, h:i A') }}</div>
+    @include('print.powered', ['size' => '10px', 'gap' => '6px'])
 </div>
 <div class="noprint"><button onclick="window.print()">🖨 Print</button></div>
 <script>window.addEventListener('load', () => setTimeout(() => window.print(), 250));</script>

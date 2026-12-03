@@ -80,7 +80,26 @@ class GroceryTest extends TestCase
         $this->assertSame(8.75, $rice->fresh()->stock);
         $this->assertSame(8.75, (float) WarehouseStock::where('product_id', $rice->id)->sum('qty'));
 
-        $this->get(route('admin.pos.receipt', $order))->assertOk()->assertSee('1.25 kg');
+        $this->get(route('admin.pos.receipt', $order))->assertOk()->assertSee('1.25 kg')->assertSee('Powered by Sync &amp; Solutions IT', false);
+    }
+
+    public function test_every_print_has_powered_by_footer(): void
+    {
+        $rice = $this->rice();
+        $admin = $this->user(User::ROLE_SUPER_ADMIN);
+        $this->actingAs($admin);
+        $s = app(PosService::class)->openSession($this->counter, $admin, 0);
+        $order = app(PosService::class)->checkout($s, ['items' => [['product_id' => $rice->id, 'qty' => 1]], 'payments' => [['method' => 'cash', 'amount' => 80]]], $admin);
+        $text = 'Powered by Sync &amp; Solutions IT';
+
+        $this->get(route('admin.invoices', ['ids' => $order->id]))->assertOk()->assertSee($text, false);
+        $this->get(route('admin.pos.receipt', $order))->assertOk()->assertSee($text, false);
+        $this->get(route('admin.pos.shift', $s))->assertOk()->assertSee($text, false);
+        // অ্যাডমিনের যেকোনো পেজ (রিপোর্ট) প্রিন্টে প্রতি পাতার নিচে
+        $this->get(Reports::getUrl())->assertOk()->assertSee('nr-powered-by', false)->assertSee($text, false);
+
+        config(['app.powered_by' => '']);
+        $this->get(route('admin.pos.receipt', $order))->assertOk()->assertDontSee('Powered by', false);
     }
 
     public function test_pieces_stay_whole_and_loose_off_means_pieces(): void

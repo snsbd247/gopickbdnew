@@ -124,6 +124,37 @@ class ThemeColors
         return '<style id="nr-theme">:root{'.$css.'}</style>';
     }
 
+    /** মূল রং (প্রিন্ট, চার্ট, অ্যাডমিন) — DB না থাকলে ডিফল্ট */
+    public static function brand(): string
+    {
+        return rescue(fn () => app(self::class)->all()['brand'], self::FIELDS['brand'][1], report: false);
+    }
+
+    /**
+     * অ্যাডমিন প্যানেলের রং (resources/css/admin-theme.css-এর --nr-* variable) — মূল/গাঢ় রং থেকে শেড।
+     * কিছু বদলানো না থাকলে খালি স্ট্রিং (CSS-এর ডিফল্ট থাকে)।
+     */
+    public function adminStyleTag(): string
+    {
+        $c = $this->all();
+        $d = self::defaults();
+        if ($c['brand'] === $d['brand'] && $c['brand_dark'] === $d['brand_dark']) {
+            return '';
+        }
+        $b = $c['brand'];
+        $dark = $c['brand_dark'];
+        $w = '#ffffff';
+        $v = [
+            'primary' => $b, 'maroon' => self::mix($b, $dark, 0.45), 'maroon-mid' => self::mix($b, $dark, 0.25), 'maroon-2' => $dark,
+            'active' => self::mix($b, $w, 0.85), 'brand-1' => $b, 'brand-2' => self::mix($b, $w, 0.9), 'brand-3' => self::mix($b, $w, 0.78),
+            'pink-bg' => self::mix($b, $w, 0.1), 'page' => self::mix($b, $w, 0.04), 'card-border' => self::mix($b, $w, 0.1),
+            'tint-1' => self::mix($b, $w, 0.07), 'tint-2' => self::mix($b, $w, 0.14), 'tint-3' => self::mix($b, $w, 0.08),
+            'tint-4' => self::mix($b, $w, 0.09), 'tint-5' => self::mix($b, $w, 0.18), 'tint-6' => self::mix($b, $w, 0.2),
+        ];
+
+        return '<style id="nr-admin-theme">:root{'.collect($v)->map(fn ($hex, $k) => '--nr-'.$k.':'.$hex)->implode(';').'}</style>';
+    }
+
     /** $a-এর ভাগ $weightA, বাকিটা $b */
     public static function mix(string $a, string $b, float $weightA): string
     {

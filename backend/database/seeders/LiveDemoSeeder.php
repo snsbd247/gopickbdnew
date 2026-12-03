@@ -180,7 +180,11 @@ class LiveDemoSeeder extends Seeder
         // এক transaction-এ: অনেক দ্রুত, আর মাঝপথে এরর হলে অর্ধেক ডাটা থাকে না
         DB::transaction(fn () => $this->seedData());
         HomepageDemoSeeder::$sections = $this->homeSections();
-        $this->call(HomepageDemoSeeder::class);
+        try {
+            $this->call(HomepageDemoSeeder::class);
+        } finally {
+            HomepageDemoSeeder::$sections = HomepageDemoSeeder::SECTION_SLUGS;
+        }
         $this->afterSeed();
 
         $this->command?->info(sprintf(

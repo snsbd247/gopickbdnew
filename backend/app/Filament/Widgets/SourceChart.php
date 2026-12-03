@@ -20,7 +20,7 @@ class SourceChart extends ChartWidget
             'datasets' => [[
                 'label' => 'Orders',
                 'data' => $rows->pluck('orders')->all(),
-                'backgroundColor' => ['#8F2252', '#E2A33B', '#25D366', '#1877F2', '#6B7280'],
+                'backgroundColor' => [\App\Services\Theme\ThemeColors::brand(), '#E2A33B', '#25D366', '#1877F2', '#6B7280'],
             ]],
             'labels' => $rows->pluck('source')->all(),
         ];

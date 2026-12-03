@@ -201,8 +201,15 @@ class GroceryDemoSeeder extends LiveDemoSeeder
         [3, 'Okay, one item was missing but they sent it later.'], [5, 'দাম ন্যায্য, ব্যবহারও ভালো।'],
     ];
 
-    /** ছবিগুলো: database/seeders/demo/grocery/<sub-slug>.jpg (প্রতি সাব-ক্যাটাগরিতে একটা) */
+    /**
+     * ছবি: database/seeders/demo/grocery/<slug>.jpg — ক্যাটাগরির নাম-কার্ড (ছবি না থাকলে বিকল্প);
+     * demo/grocery/products/<পণ্যের-নাম>.jpg — আসল ছবি (CC0/পাবলিক ডোমেইন, উৎস CREDITS.json-এ);
+     * products/banner-*.jpg — স্লাইডারের চওড়া ছবি।
+     */
     private const IMG_DIR = 'seeders/demo/grocery';
+
+    /** @var array<string, string> পণ্যের key => public ডিস্কের পাথ */
+    private array $photos = [];
 
     private int $sku = 0;
 
@@ -219,10 +226,42 @@ class GroceryDemoSeeder extends LiveDemoSeeder
             $disk->put($path, File::get($f->getPathname()));
             $this->pics[$f->getFilenameWithoutExtension()][] = $path;
         }
+        foreach (File::files(database_path(self::IMG_DIR.'/products')) as $f) {
+            if ($f->getExtension() !== 'jpg') {
+                continue;
+            }
+            $path = self::DIR.'/p-'.$f->getFilename();
+            $disk->put($path, File::get($f->getPathname()));
+            $this->photos[$f->getFilenameWithoutExtension()] = $path;
+        }
         foreach (['a1.jpg', 'a2.jpg', 'a3.jpg'] as $a) {
             $disk->put(self::DIR.'/avatar-'.$a, File::get(database_path('seeders/demo/'.$a)));
             $this->pics['avatar'][] = self::DIR.'/avatar-'.$a;
         }
+    }
+
+    /** পণ্যের নাম → ছবির key (ডাউনলোড স্ক্রিপ্টের মতো: ছোট হাতের, অক্ষর-সংখ্যা ছাড়া সব '-') */
+    private static function key(string $name): string
+    {
+        return trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($name)), '-');
+    }
+
+    /** আসল ছবি থাকলে সেটা, নইলে ক্যাটাগরির কার্ড */
+    private function photo(string $name, string $fallbackGroup): string
+    {
+        return $this->photos[self::key($name)] ?? $this->pic($fallbackGroup, 0);
+    }
+
+    /** সাব-ক্যাটাগরির প্রথম যে পণ্যের আসল ছবি আছে */
+    private function firstPhoto(array $items, string $fallbackGroup): string
+    {
+        foreach ($items as $it) {
+            if (isset($this->photos[self::key($it[0])])) {
+                return $this->photos[self::key($it[0])];
+            }
+        }
+
+        return $this->pic($fallbackGroup, 0);
     }
 
     /** ক্যাটাগরির ছবি: মূল → নিজের ছবি, সাব → নিজের slug-এর ছবি */
@@ -231,8 +270,9 @@ class GroceryDemoSeeder extends LiveDemoSeeder
         $parents = [];
         $children = [];
         foreach (static::PARENTS as $i => [$slug, $en, $bn, $color]) {
+            [, , , $firstItems] = static::CHILDREN[$slug][0];
             $p = \App\Models\Category::where('slug', $slug)->first() ?? \App\Models\Category::create([
-                'slug' => $slug, 'name' => ['en' => $en, 'bn' => $bn], 'image' => $this->pic($slug, 0),
+                'slug' => $slug, 'name' => ['en' => $en, 'bn' => $bn], 'image' => $this->firstPhoto($firstItems, $slug),
                 'tile_color' => $color, 'sort' => $i, 'is_active' => true, 'show_on_home' => true,
             ]);
             if ($p->wasRecentlyCreated) {
@@ -242,7 +282,7 @@ class GroceryDemoSeeder extends LiveDemoSeeder
             foreach (static::CHILDREN[$slug] as $j => [$cslug, $cen, $cbn, $items]) {
                 $c = \App\Models\Category::create([
                     'parent_id' => $p->id, 'slug' => $cslug, 'name' => ['en' => $cen, 'bn' => $cbn],
-                    'image' => $this->pic($cslug, 0), 'tile_color' => $color, 'sort' => $j, 'is_active' => true, 'show_on_home' => false,
+                    'image' => $this->firstPhoto($items, $cslug), 'tile_color' => $color, 'sort' => $j, 'is_active' => true, 'show_on_home' => false,
                 ]);
                 DemoRecord::tag($c);
                 $children[] = ['model' => $c, 'items' => $items, 'slug' => $cslug];
@@ -302,7 +342,7 @@ class GroceryDemoSeeder extends LiveDemoSeeder
                     'sort' => $i,
                     'created_at' => now()->subDays(mt_rand(1, 90)),
                 ]);
-                $p->images()->create(['path' => $this->pic($c['slug'], 0), 'alt' => $en, 'sort' => 0]);
+                $p->images()->create(['path' => $this->photo($en, $c['slug']), 'alt' => $en, 'sort' => 0]);
                 $all[] = $p;
             }
         }
@@ -314,18 +354,18 @@ class GroceryDemoSeeder extends LiveDemoSeeder
     protected function banners(): void
     {
         $rows = [
-            [Banner::POSITION_HERO, 0, null, ['Fresh every morning', 'প্রতিদিন সকালের তাজা'], ["Fresh Vegetables\nat Your Door", "তাজা সবজি\nআপনার দরজায়"], ["Order online — we weigh, pack\nand deliver within hours", "অনলাইনে অর্ডার করুন — ওজন করে, প্যাক করে\nকয়েক ঘণ্টায় পৌঁছে দিই"], ['Shop Now', 'এখনই কিনুন'], null, '/category/fresh-vegetables', 'vegetables'],
-            [Banner::POSITION_HERO, 1, null, ['Monthly grocery', 'মাসের বাজার'], ["Rice, Dal & Oil\nin One Order", "চাল, ডাল, তেল\nএক অর্ডারেই"], ["Best market price, correct weight", "বাজারের সেরা দাম, সঠিক ওজন"], ['Order Now', 'অর্ডার করুন'], null, '/category/rice-dal-flour', 'rice'],
-            [Banner::POSITION_HERO, 2, null, ['From the river', 'নদীর মাছ'], ["Fresh Fish\n& Meat", "তাজা মাছ\nও মাংস"], ["Cut and cleaned the way you like", "আপনার পছন্দমতো কেটে-ধুয়ে দেয়া হয়"], ['Shop Now', 'এখনই কিনুন'], null, '/category/fish-meat', 'fish'],
-            [Banner::POSITION_PROMO, 0, '#E6F4E2', ['Daily essentials', 'নিত্যপ্রয়োজনীয়'], ["Eggs, Milk\n& Bread", "ডিম, দুধ\nও পাউরুটি"], null, ['Shop Now', 'এখনই কিনুন'], null, '/category/eggs-dairy-bakery', 'milk-dairy'],
-            [Banner::POSITION_PROMO, 1, '#FFEFD9', ['Kitchen', 'রান্নাঘর'], ['Oil & Spices', 'তেল ও মসলা'], null, ['Shop Now', 'এখনই কিনুন'], ["Save\nup to 10%", "সাশ্রয়\n১০% পর্যন্ত"], '/category/oil-spices', 'cooking-oil'],
+            [Banner::POSITION_HERO, 0, null, ['Fresh every morning', 'প্রতিদিন সকালের তাজা'], ["Fresh Vegetables\nat Your Door", "তাজা সবজি\nআপনার দরজায়"], ["Order online — we weigh, pack\nand deliver within hours", "অনলাইনে অর্ডার করুন — ওজন করে, প্যাক করে\nকয়েক ঘণ্টায় পৌঁছে দিই"], ['Shop Now', 'এখনই কিনুন'], null, '/category/fresh-vegetables', 'banner-vegetables'],
+            [Banner::POSITION_HERO, 1, null, ['Monthly grocery', 'মাসের বাজার'], ["Rice, Dal & Oil\nin One Order", "চাল, ডাল, তেল\nএক অর্ডারেই"], ["Best market price, correct weight", "বাজারের সেরা দাম, সঠিক ওজন"], ['Order Now', 'অর্ডার করুন'], null, '/category/rice-dal-flour', 'banner-rice'],
+            [Banner::POSITION_HERO, 2, null, ['From the river', 'নদীর মাছ'], ["Fresh Fish\n& Meat", "তাজা মাছ\nও মাংস"], ["Cut and cleaned the way you like", "আপনার পছন্দমতো কেটে-ধুয়ে দেয়া হয়"], ['Shop Now', 'এখনই কিনুন'], null, '/category/fish-meat', 'banner-fish'],
+            [Banner::POSITION_PROMO, 0, '#E6F4E2', ['Daily essentials', 'নিত্যপ্রয়োজনীয়'], ["Eggs, Milk\n& Bread", "ডিম, দুধ\nও পাউরুটি"], null, ['Shop Now', 'এখনই কিনুন'], null, '/category/eggs-dairy-bakery', 'pasteurised-milk-1l'],
+            [Banner::POSITION_PROMO, 1, '#FFEFD9', ['Kitchen', 'রান্নাঘর'], ['Oil & Spices', 'তেল ও মসলা'], null, ['Shop Now', 'এখনই কিনুন'], ["Save\nup to 10%", "সাশ্রয়\n১০% পর্যন্ত"], '/category/oil-spices', 'banner-spices'],
         ];
         $t = fn (?array $v) => $v ? ['en' => $v[0], 'bn' => $v[1]] : null;
         foreach ($rows as [$pos, $sort, $bg, $kicker, $title, $sub, $btn, $badge, $link, $img]) {
             DemoRecord::tag(Banner::create([
                 'position' => $pos, 'sort' => $sort, 'is_active' => true, 'bg_color' => $bg,
                 'kicker' => $t($kicker), 'title' => $t($title), 'subtitle' => $t($sub), 'button_text' => $t($btn), 'badge_text' => $t($badge),
-                'link' => $link, 'image' => $this->pic($img, 0),
+                'link' => $link, 'image' => $this->photos[$img] ?? $this->photos[self::key($img)] ?? $this->pic($img, 0),
             ]));
         }
     }

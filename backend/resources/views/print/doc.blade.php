@@ -11,10 +11,10 @@
         * { box-sizing: border-box; }
         body { font-family: Inter, 'Hind Siliguri', sans-serif; color: #1F1720; font-size: 13px; margin: 0; }
         .doc { max-width: 190mm; margin: 0 auto; padding: 8px; }
-        .top { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #8C1747; padding-bottom: 10px; }
+        .top { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid {{ \App\Services\Theme\ThemeColors::brand() }}; padding-bottom: 10px; }
         .top img { height: 56px; }
         .muted { color: #6B5E66; }
-        h1 { margin: 0; color: #8C1747; font-size: 22px; letter-spacing: .04em; }
+        h1 { margin: 0; color: {{ \App\Services\Theme\ThemeColors::brand() }}; font-size: 22px; letter-spacing: .04em; }
         .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
         .box { border: 1px solid #EBDDE3; border-radius: 8px; padding: 10px 12px; }
         .box b.lbl { display: block; font-size: 11px; text-transform: uppercase; color: #8A7480; margin-bottom: 4px; }
@@ -24,7 +24,7 @@
         .r { text-align: right; }
         .totals { width: 70mm; margin: 10px 0 0 auto; }
         .totals td { border: 0; padding: 4px 8px; }
-        .totals tr:last-child td { font-weight: 700; font-size: 15px; border-top: 2px solid #8C1747; }
+        .totals tr:last-child td { font-weight: 700; font-size: 15px; border-top: 2px solid {{ \App\Services\Theme\ThemeColors::brand() }}; }
         .note { margin-top: 12px; background: #FBF4F7; border-radius: 6px; padding: 8px 10px; }
         .sign { display: flex; gap: 24px; margin-top: 60px; }
         .sign div { flex: 1; border-top: 1px solid #1F1720; text-align: center; padding-top: 4px; font-size: 12px; }
@@ -79,6 +79,7 @@
     @if ($note)<div class="note">{{ $note }}</div>@endif
 
     <div class="sign">@foreach ($sign as $s)<div>{{ $s }}</div>@endforeach</div>
+    @include('print.powered', ['gap' => '28px'])
 </div>
 @if (request()->boolean('autoprint', true))
 <script>window.addEventListener('load', () => setTimeout(() => window.print(), 400));</script>

@@ -57,6 +57,7 @@
             <div class="net">Net pay: {{ $m($p->net) }}</div>
             @if ($p->note)<p><b>Note:</b> {{ $p->note }}</p>@endif
             <div class="sign"><div>Prepared by</div><div>Approved by</div><div>Received by</div></div>
+            @include('print.powered', ['gap' => '24px'])
         </div>
     @endforeach
 </body>

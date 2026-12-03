@@ -73,6 +73,19 @@ class ThemeColorsTest extends TestCase
         $this->assertSame(ThemeColors::defaults(), app(ThemeColors::class)->all());
     }
 
+    public function test_admin_panel_and_prints_follow_the_main_colour(): void
+    {
+        $this->actingAs($this->manager());
+        // ডিফল্টে অ্যাডমিনে কোনো override নেই
+        $this->get('/admin')->assertOk()->assertDontSee('nr-admin-theme', false);
+
+        app(ThemeColors::class)->save(['brand' => '#1e8e3e', 'brand_dark' => '#0f5c2a']);
+        $this->assertSame('#1e8e3e', ThemeColors::brand());
+        $html = $this->get('/admin')->assertOk()->assertSee('nr-admin-theme', false)->getContent();
+        $this->assertStringContainsString('--nr-primary:#1e8e3e', $html);
+        $this->assertStringContainsString('--nr-maroon-2:#0f5c2a', $html);
+    }
+
     public function test_contrast_helper(): void
     {
         $this->assertSame(21.0, ThemeColors::contrast('#000000', '#ffffff'));

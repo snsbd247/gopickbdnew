@@ -80,6 +80,7 @@
         {!! $barcode !!}
         <small>{{ $o->order_no }}</small>
         @if ($shop['footer'])<div style="margin-top: 4px">{{ $shop['footer'] }}</div>@endif
+        @include('print.powered', ['size' => '10px', 'gap' => '6px'])
     </div>
 </div>
 @endfor
