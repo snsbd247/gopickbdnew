@@ -68,7 +68,7 @@ class AdminV3Test extends TestCase
 
         $this->get('/admin')->assertOk()
             ->assertSee('Admin Panel')->assertSee('Visit Website')
-            ->assertSee('Purchase &amp; Suppliers', false)->assertSee('Staff &amp; Roles', false)
+            ->assertSee('Purchases')->assertSee('Supplier ledger')->assertSee('Customer ledger')->assertSee('Staff &amp; Roles', false)
             ->assertSee('Search order, customer, product...');
 
         Livewire::test(Dashboard::class)
@@ -100,7 +100,7 @@ class AdminV3Test extends TestCase
         $this->actingAs($this->admin(User::ROLE_ORDER_STAFF));
 
         $this->get('/admin')->assertOk()->assertSee('Orders')
-            ->assertDontSee('Purchase &amp; Suppliers', false)->assertDontSee('>Expenses<', false);
+            ->assertDontSee('Supplier ledger')->assertDontSee('>Expenses<', false);
         $this->get(PurchaseResource::getUrl())->assertForbidden();
         $this->get(Visitors::getUrl())->assertForbidden();
     }

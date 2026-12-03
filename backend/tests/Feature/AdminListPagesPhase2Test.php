@@ -66,7 +66,7 @@ class AdminListPagesPhase2Test extends TestCase
         $draft = $this->purchase($other, Purchase::DRAFT, 1000, 0);
 
         Livewire::test(ListPurchases::class)
-            ->assertSee(['Purchase &amp; Suppliers', 'New Purchase', 'Total Due', '৳ 3,000', 'Tangail Weavers'], false)
+            ->assertSee(['Purchases', 'New Purchase', 'Total Due', '৳ 3,000', 'Tangail Weavers'], false)
             ->call('nrSetCard', 'due')->assertCanSeeTableRecords([$due])->assertCanNotSeeTableRecords([$draft]);
         Livewire::test(ListPurchases::class)->set('f.supplier', (string) $other->id)->assertCanSeeTableRecords([$draft])->assertCanNotSeeTableRecords([$due]);
         Livewire::test(ListPurchases::class)->set('search', 'Tangail')->call('nrSearch')->assertCanSeeTableRecords([$due])->assertCanNotSeeTableRecords([$draft]);

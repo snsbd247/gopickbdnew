@@ -1,0 +1,117 @@
+<?php
+
+namespace App\Services\Ledger;
+
+use App\Models\Customer;
+use App\Models\Order;
+use App\Models\Payment;
+use App\Models\Purchase;
+use App\Models\Supplier;
+use App\Models\SupplierPayment;
+use Carbon\Carbon;
+use Illuminate\Support\Collection;
+
+/**
+ * কাস্টমার আর সাপ্লায়ারের লেজার (খতিয়ান) — অর্ডার/পারচেজ/পেমেন্টের আসল ডাটা থেকে।
+ * Accounting মডিউল বন্ধ থাকলেও কাজ করে।
+ *
+ * সাপ্লায়ার: Received পারচেজ = বিল (Credit, আমরা দেনাদার), পেমেন্ট = Debit। ব্যালান্স = আমাদের বাকি।
+ * কাস্টমার: অর্ডার = Debit (কাস্টমারের কাছে পাওনা), পেমেন্ট/ডেলিভারিতে আদায় = Credit,
+ *           বাতিল/রিটার্ন = উল্টো এন্ট্রি। ব্যালান্স > 0 = কাস্টমারের বাকি, < 0 = কাস্টমারকে ফেরত দেয়া বাকি।
+ */
+class PartyLedger
+{
+    /** @return array{opening:float,rows:Collection,debit:float,credit:float,closing:float} */
+    public function supplier(Supplier $s, string $from, string $to): array
+    {
+        $rows = collect();
+        $purchases = Purchase::where('supplier_id', $s->id)->where('status', Purchase::RECEIVED)->withSum('payments', 'amount')->get();
+        foreach ($purchases as $p) {
+            $date = $p->received_at ?? $p->purchase_date;
+            $rows->push($this->row($date, 'Purchase '.$p->purchase_no.' received', $p->purchase_no, 0, (float) $p->total, $p->id));
+            // পুরনো ডাটা: purchases.paid বাড়ানো হয়েছিল কিন্তু আলাদা পেমেন্ট লাইন নেই
+            $gap = round((float) $p->paid - (float) $p->payments_sum_amount, 2);
+            if ($gap > 0) {
+                $rows->push($this->row($date, 'Paid with purchase '.$p->purchase_no, $p->purchase_no, $gap, 0, $p->id));
+            }
+        }
+        foreach (SupplierPayment::where('supplier_id', $s->id)->with('purchase:id,purchase_no', 'account:id,name')->get() as $sp) {
+            $rows->push($this->row($sp->paid_on, 'Payment'.($sp->account ? ' — '.$sp->account->name : '').($sp->reference ? ' ('.$sp->reference.')' : ''),
+                $sp->purchase?->purchase_no, (float) $sp->amount, 0, $sp->id));
+        }
+
+        // সাপ্লায়ারের ক্ষেত্রে ব্যালান্স = Credit − Debit (আমাদের দেনা)
+        return $this->build($rows, $from, $to, fn ($r) => $r->credit - $r->debit);
+    }
+
+    /** @return array{opening:float,rows:Collection,debit:float,credit:float,closing:float} */
+    public function customer(Customer $c, string $from, string $to): array
+    {
+        $rows = collect();
+        $orders = Order::where('customer_id', $c->id)->get();
+        $payments = Payment::whereIn('order_id', $orders->pluck('id'))->whereIn('status', ['completed', 'refunded'])->get()->groupBy('order_id');
+
+        foreach ($orders as $o) {
+            $no = $o->order_no;
+            $rows->push($this->row($o->created_at, 'Order '.$no, $no, (float) $o->total, 0, $o->id));
+
+            if ((float) $o->wallet_used > 0) {
+                $rows->push($this->row($o->created_at, 'Paid from wallet', $no, 0, (float) $o->wallet_used, $o->id));
+            }
+            foreach ($payments->get($o->id, collect()) as $p) {
+                $rows->push($this->row($p->created_at, 'bKash payment'.($p->trx_id ? ' (TrxID '.$p->trx_id.')' : ''), $no, 0, (float) $p->amount, $o->id));
+                if ($p->status === 'refunded') {
+                    $rows->push($this->row($p->updated_at, 'bKash refund'.($p->refund_trx_id ? ' ('.$p->refund_trx_id.')' : ''), $no, (float) $p->amount, 0, $o->id));
+                }
+            }
+
+            $wasDelivered = $o->delivered_at !== null;
+            if (in_array($o->status, [Order::DELIVERED, Order::PARTIAL_DELIVERED], true)) {
+                $cod = round((float) $o->total - (float) $o->advance_paid, 2);
+                if ($cod > 0) {
+                    $rows->push($this->row($o->delivered_at ?? $o->updated_at, 'Collected on delivery', $no, 0, $cod, $o->id));
+                }
+            } elseif (in_array($o->status, [Order::CANCELLED, Order::RETURNED], true)) {
+                $at = $o->cancelled_at ?? $o->updated_at;
+                $rows->push($this->row($at, $o->status === Order::CANCELLED ? 'Order cancelled' : 'Order returned', $no, 0, (float) $o->total, $o->id));
+                // বাতিল বা ডেলিভারির আগে ফেরত হলে ওয়ালেটের টাকা ওয়ালেটে ফেরত যায় (OrderStatusService)
+                if ((float) $o->wallet_used > 0 && ($o->status === Order::CANCELLED || ! $wasDelivered)) {
+                    $rows->push($this->row($at, 'Refunded to wallet', $no, (float) $o->wallet_used, 0, $o->id));
+                }
+            }
+        }
+
+        return $this->build($rows, $from, $to, fn ($r) => $r->debit - $r->credit);
+    }
+
+    private function row(mixed $date, string $text, ?string $ref, float $debit, float $credit, int $key): object
+    {
+        return (object) ['date' => Carbon::parse($date ?? now()), 'text' => $text, 'ref' => $ref,
+            'debit' => round($debit, 2), 'credit' => round($credit, 2), 'key' => $key];
+    }
+
+    private function build(Collection $rows, string $from, string $to, callable $effect): array
+    {
+        $start = Carbon::parse($from)->startOfDay();
+        $end = Carbon::parse($to)->endOfDay();
+        $rows = $rows->sortBy(fn ($r) => $r->date->format('YmdHis').str_pad((string) $r->key, 10, '0', STR_PAD_LEFT))->values();
+
+        $opening = round($rows->filter(fn ($r) => $r->date->lt($start))->sum($effect), 2);
+        $bal = $opening;
+        $in = $rows->filter(fn ($r) => $r->date->between($start, $end))->values()
+            ->map(function ($r) use (&$bal, $effect) {
+                $bal = round($bal + $effect($r), 2);
+                $r->balance = $bal;
+
+                return $r;
+            });
+
+        return [
+            'opening' => $opening,
+            'rows' => $in,
+            'debit' => round($in->sum('debit'), 2),
+            'credit' => round($in->sum('credit'), 2),
+            'closing' => $bal,
+        ];
+    }
+}

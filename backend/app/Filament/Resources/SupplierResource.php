@@ -12,7 +12,7 @@ use Filament\Tables;
 use Filament\Tables\Table;
 use App\Filament\Support\Ui;
 
-/** সাপ্লায়ার (Purchase & Suppliers মেনুর ভেতরে) */
+/** সাপ্লায়ার (Purchases মেনুর ভেতরে আলাদা পেজ) */
 class SupplierResource extends Resource
 {
     use ModuleAccess;
@@ -59,6 +59,8 @@ class SupplierResource extends Resource
                     ->modalHeading(fn (Supplier $r) => $r->name)->modalSubmitAction(false)->modalCancelActionLabel('Close')
                     ->modalContent(fn (Supplier $r) => view('filament.partials.supplier', ['s' => $r, 'purchases' => $r->purchases()->latest('purchase_date')->limit(10)->get()])),
                 Tables\Actions\EditAction::make()->iconButton()->icon('heroicon-o-pencil')->color('gray')->tooltip('Edit'),
+                Tables\Actions\Action::make('ledger')->iconButton()->icon('heroicon-o-book-open')->color('gray')->tooltip('Ledger')
+                    ->url(fn (Supplier $r) => \App\Filament\Pages\Ledgers\SupplierLedger::getUrl(['party' => $r->id])),
                 Tables\Actions\Action::make('purchases')->iconButton()->icon('heroicon-o-shopping-bag')->color('gray')->tooltip('Purchases')
                     ->url(fn (Supplier $r) => PurchaseResource::getUrl().'?f[supplier]='.$r->id),
                 Tables\Actions\DeleteAction::make()->iconButton()->icon('heroicon-o-trash')->color('danger')->tooltip('Delete')

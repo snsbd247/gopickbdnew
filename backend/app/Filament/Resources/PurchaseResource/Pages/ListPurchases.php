@@ -20,7 +20,7 @@ class ListPurchases extends ListRecords
 
     public function nrMeta(): array
     {
-        return ['title' => 'Purchase & Suppliers', 'subtitle' => 'Stock bought from suppliers — receive to add stock, track what you owe', 'icon' => 'heroicon-o-shopping-bag', 'unit' => 'purchases', 'search' => 'Search by PO number or supplier...'];
+        return ['title' => 'Purchases', 'subtitle' => 'Stock bought from suppliers — receive to add stock, track what you owe', 'icon' => 'heroicon-o-shopping-bag', 'unit' => 'purchases', 'search' => 'Search by PO number or supplier...'];
     }
 
     public function nrButtons(): array

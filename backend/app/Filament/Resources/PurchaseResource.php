@@ -28,7 +28,7 @@ class PurchaseResource extends Resource
 
     protected static ?string $model = Purchase::class;
     protected static ?string $navigationIcon = 'heroicon-o-shopping-bag';
-    protected static ?string $navigationLabel = 'Purchase & Suppliers';
+    protected static ?string $navigationLabel = 'Purchases';
     protected static ?string $modelLabel = 'purchase';
 
     public static function form(Form $form): Form

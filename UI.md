@@ -1,6 +1,6 @@
 # UI.md — UI ডিজাইন গাইড
 
-> **শেষ আপডেট:** 2026-12-03 (Marketplace মেনু, ভেন্ডর প্যানেল, "Sold by"; White-label লোগো, Modules পেজ; উড়ে-কার্টে, গ্লাস বাটন, টপ বারে ভাষা, Theme colors; Visitors লগ, অর্ডার পপ-আপ, ক্যাটাগরি টিক-মার্ক, সাইডবার অ্যাকর্ডিয়ন; অ্যাডমিন ড্যাশবোর্ড v3, Order Details, Orders তালিকা, Products তালিকা — মালিকের স্যাম্পল)
+> **শেষ আপডেট:** 2026-12-03 (Purchases ⌄ আর Customers ⌄ গ্রুপ, Supplier/Customer ledger; Marketplace মেনু, ভেন্ডর প্যানেল, "Sold by"; White-label লোগো, Modules পেজ; উড়ে-কার্টে, গ্লাস বাটন, টপ বারে ভাষা, Theme colors; Visitors লগ, অর্ডার পপ-আপ, ক্যাটাগরি টিক-মার্ক, সাইডবার অ্যাকর্ডিয়ন; অ্যাডমিন ড্যাশবোর্ড v3, Order Details, Orders তালিকা, Products তালিকা — মালিকের স্যাম্পল)
 > **ডিজাইন ক্যানভাস:** https://claude.ai/artifact/8a4xDszXkqvCwCDZ4T3QyC
 > **মালিকের রেফারেন্স (চূড়ান্ত স্টাইল):** [design/reference-homepage.png](design/reference-homepage.png)
 >
@@ -167,7 +167,7 @@
 | অংশ | স্যাম্পলে যা আছে |
 |---|---|
 | **সাইডবার** (২৫৭px) | গাঢ় মেরুন #7A0F3E → #5E0A2E গ্রেডিয়েন্ট; উপরে সাদা লোগো "NokshiRong / Admin Panel"; সক্রিয় আইটেম গোলাপি-লাল পিল (#C2185B-ধাঁচ) সাদা লেখা; আইটেম সাদা আইকন + লেখা, গ্রুপে ডান পাশে ⌄; Orders-এ লাল গোল ব্যাজ (সংখ্যা); নিচে আউটলাইন বাটন "Visit Website ↗" |
-| **মেনুর ক্রম** | Dashboard · Orders (ব্যাজ) · Products · Categories · Landing Pages · Customers · Inventory ⌄ · Couriers ⌄ · Payments ⌄ · Marketing ⌄ · Notifications ⌄ · Reports ⌄ · Purchase & Suppliers · Expenses ⌄ · Staff & Roles ⌄ · Settings |
+| **মেনুর ক্রম** | Dashboard · Orders (ব্যাজ) · Products · Categories · Landing Pages · Customers ⌄ · Inventory ⌄ · Couriers ⌄ · Payments ⌄ · Marketing ⌄ · Notifications ⌄ · Reports ⌄ · Purchases ⌄ · Expenses ⌄ · Staff & Roles ⌄ · Settings |
 | **টপবার** (সাদা, ৬৬px) | বামে গ্রিড আইকন + "Dashboard" (২২px bold); মাঝে গোলাকার সার্চ বক্স "Search order, customer, product…"; ডানে বেল (লাল ডট), ? আইকন, মেরুন গোল অবতার + "Admin / Super Admin" + ⌄ |
 | **শুভেচ্ছা ব্যানার** | হালকা গোলাপি (#FBE4EC) গোলাকার কার্ড, ফুলের ডালের হালকা ছবি; "Good Evening, Admin 👋" (সময় অনুযায়ী Morning/Afternoon/Evening) + "Here's what's happening with your store today."; ডানে সাদা ড্রপডাউন পিল 📅 তারিখের রেঞ্জ ⌄ |
 | **৫টা স্ট্যাট কার্ড** (এক সারি) | হালকা রঙিন কার্ড, বামে গোল-কোণ আইকন বক্স: ১ Today's Orders (গোলাপি #FDECEF, কার্ট) · ২ Today's Sales (সবুজ #E6F6EC, ওয়ালেট) · ৩ To Ship (হলুদ #FFF5DF, ট্রাক) · ৪ Delivered (বেগুনি #EFEBFB, টিক) · ৫ Total Customers (নীল #E7F1FC, মানুষ)। নিচে ↑ সবুজ / ↓ লাল % "vs yesterday" (Customers: "this month") |
@@ -188,14 +188,15 @@
 ### সাইডবার ম্যাপিং (স্যাম্পলের ক্রম → আমাদের পেজ)
 | মেনু | ভেতরে |
 |---|---|
-| Dashboard · Orders (পেন্ডিং ব্যাজ) · Products · Categories · Landing Pages · Customers | একক আইটেম |
+| Dashboard · Orders (পেন্ডিং ব্যাজ) · Products · Categories · Landing Pages | একক আইটেম |
+| Customers ⌄ | Customers, Customer ledger (মালিকের অনুরোধ 2026-12-03) |
 | Inventory ⌄ | Stock levels, Low stock, Brands |
 | Couriers ⌄ | Shipments, COD reconciliation |
 | Payments ⌄ | bKash payments, COD collection |
 | Marketing ⌄ | Coupons, Abandoned Carts, Visitors, Banners, Reviews, Newsletter |
 | Notifications ⌄ | Message templates, Message log |
 | Reports ⌄ | Sales reports |
-| Purchase & Suppliers | একক (পারচেজ তালিকা; ভেতরে Suppliers বাটন) |
+| Purchases ⌄ | Purchases, Suppliers, Supplier ledger — আলাদা আলাদা পেজ (মালিকের অনুরোধ 2026-12-03; আগে একক "Purchase & Suppliers") |
 | Expenses ⌄ | Expenses, Expense categories |
 | Staff & Roles ⌄ | Staff, Roles |
 | Settings | একক — সেটিংস হাব (General, Payment & messaging, Delivery charges, Pages, Blocklist) |

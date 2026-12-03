@@ -26,6 +26,7 @@ class ManageSuppliers extends ManageRecords
     public function nrButtons(): array
     {
         return [
+            ['label' => 'Ledger', 'icon' => 'heroicon-o-book-open', 'url' => \App\Filament\Pages\Ledgers\SupplierLedger::getUrl()],
             ['label' => 'Purchases', 'icon' => 'heroicon-o-shopping-bag', 'url' => PurchaseResource::getUrl()],
             ['label' => 'Add Supplier', 'icon' => 'heroicon-o-plus', 'action' => 'create', 'solid' => true],
         ];

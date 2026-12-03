@@ -138,6 +138,8 @@ class CustomerResource extends Resource
                 Tables\Actions\ViewAction::make()->iconButton()->icon('heroicon-o-eye')->color('gray')->tooltip('View'),
                 Tables\Actions\Action::make('orders')->iconButton()->icon('heroicon-o-shopping-cart')->color('gray')->tooltip('Orders')
                     ->url(fn (Customer $r) => OrderResource::getUrl().'?q='.$r->phone),
+                Tables\Actions\Action::make('ledger')->iconButton()->icon('heroicon-o-book-open')->color('gray')->tooltip('Ledger')
+                    ->url(fn (Customer $r) => \App\Filament\Pages\Ledgers\CustomerLedger::getUrl(['party' => $r->id])),
                 Tables\Actions\Action::make('whatsapp')->iconButton()->icon('heroicon-o-chat-bubble-oval-left-ellipsis')->color('success')->tooltip('WhatsApp')
                     ->url(fn (Customer $r) => 'https://wa.me/88'.$r->phone)->openUrlInNewTab(),
                 self::blockAction()->iconButton()->tooltip(fn (Customer $r) => $r->is_blocked ? 'Unblock' : 'Block'),

@@ -11,9 +11,9 @@ use Filament\Navigation\NavigationItem;
 
 /**
  * সাইডবার — মালিকের স্যাম্পলের ক্রম (UI.md §৩.ক):
- * Dashboard · Orders · Products · Categories · Landing Pages · Customers ·
+ * Dashboard · Orders · Products · Categories · Landing Pages · Customers⌄ (+ ledger) ·
  * Inventory⌄ · Couriers⌄ · Payments⌄ · Marketing⌄ · Notifications⌄ · Reports⌄ ·
- * Purchase & Suppliers · Expenses⌄ · Staff & Roles⌄ · Settings
+ * Purchases⌄ (Purchases · Suppliers · Supplier ledger) · Expenses⌄ · Staff & Roles⌄ · Settings
  */
 class AdminNavigation
 {
@@ -57,7 +57,10 @@ class AdminNavigation
                 self::res(Resources\ProductResource::class, 'Products', 'heroicon-o-cube', 3),
                 self::res(Resources\CategoryResource::class, 'Categories', 'heroicon-o-squares-2x2', 4),
                 self::res(Resources\LandingPageResource::class, 'Landing Pages', 'heroicon-o-document-text', 5),
-                self::res(Resources\CustomerResource::class, 'Customers', 'heroicon-o-user-group', 6),
+            ]),
+            NavigationGroup::make('Customers')->icon('heroicon-o-user-group')->collapsed()->items([
+                self::res(Resources\CustomerResource::class, 'Customers'),
+                self::page(Pages\Ledgers\CustomerLedger::class, 'Customer ledger'),
             ]),
             NavigationGroup::make('Inventory')->icon('heroicon-o-archive-box')->collapsed()->items([
                 self::page(Pages\StockLevels::class, 'Stock levels'),
@@ -111,8 +114,10 @@ class AdminNavigation
                 self::page(Pages\Reports::class, 'Sales & profit'),
                 self::page(Pages\Visitors::class, 'Visitors'),
             ]),
-            NavigationGroup::make()->items([
-                self::res(Resources\PurchaseResource::class, 'Purchase & Suppliers', 'heroicon-o-shopping-bag', 1, alsoActive: [Resources\SupplierResource::class]),
+            NavigationGroup::make('Purchases')->icon('heroicon-o-shopping-bag')->collapsed()->items([
+                self::res(Resources\PurchaseResource::class, 'Purchases'),
+                self::res(Resources\SupplierResource::class, 'Suppliers'),
+                self::page(Pages\Ledgers\SupplierLedger::class, 'Supplier ledger'),
             ]),
             NavigationGroup::make('Accounting')->icon('heroicon-o-calculator')->collapsed()->items([
                 self::res(Resources\JournalEntryResource::class, 'Vouchers'),

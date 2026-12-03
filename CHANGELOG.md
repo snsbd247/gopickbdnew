@@ -2,6 +2,12 @@
 
 ভার্শন নম্বর থাকে `backend/VERSION` ফাইলে (অ্যাপে `config('app.version')`)। নতুন রিলিজে এখানে **উপরে** যোগ করতে হয়, আর প্রতিটা ক্লায়েন্ট-ইনস্টলে `php artisan app:update` চালাতে হয়।
 
+## 1.7.3 — 2026-12-03
+- **সাইডবার:** "Purchase & Suppliers" এখন **Purchases ⌄** গ্রুপ: Purchases, Suppliers আর Supplier ledger আলাদা মেনু। Customers-ও গ্রুপ: Customers আর Customer ledger।
+- **Supplier ledger** (`/admin/suppliers/ledger`): সাপ্লায়ার বাছাই করে তারিখ অনুযায়ী কেনা (Received পারচেজ), পেমেন্ট আর চলতি বাকি; Opening/Closing balance, প্রিন্ট।
+- **Customer ledger** (`/admin/customers-ledger`): ফোন বা নাম দিয়ে কাস্টমার খুঁজে অর্ডার, বিকাশ/ওয়ালেট পেমেন্ট, ডেলিভারিতে আদায়, বাতিল/রিটার্ন আর রিফান্ড; কাস্টমারের বাকি বা ফেরত পাওনা।
+- Customers আর Suppliers তালিকায় প্রতিটা সারিতে 📖 Ledger বাটন। Accounting মডিউল বন্ধ থাকলেও লেজার কাজ করে।
+
 ## 1.7.2 — 2026-12-03
 - ডোমেইন যাচাই: Settings → Payment & messaging → "Domain verification"-এ Google Search Console, Facebook (Meta Business) আর Bing-এর meta tag পেস্ট করলে সব পেজের `<head>`-এ বসে যায় (পুরো tag বা শুধু কোড — দুটোই চলে)।
 
