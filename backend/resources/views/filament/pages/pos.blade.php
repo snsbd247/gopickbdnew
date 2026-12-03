@@ -19,7 +19,7 @@
         .pos-tile img, .pos-tile .ph { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: #f7eef2; }
         .pos-tile b { display: block; font-size: 13px; line-height: 1.25; margin-top: 6px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
         .pos-tile small { color: #6b7280; font-size: 12px; }
-        .pos-tile .pr { color: #9C1C4E; font-weight: 700; font-size: 14px; }
+        .pos-tile .pr { color: var(--nr-primary); font-weight: 700; font-size: 14px; }
         .pos-tile.out { opacity: .5; }
         .pos-cart { position: sticky; top: 76px; }
         .pos-line { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; padding: 8px 0; border-bottom: 1px dashed #eee; }
@@ -35,7 +35,7 @@
         .pos-tot tr.g td { font-size: 22px; font-weight: 800; color: #111; border-top: 2px solid #111; padding-top: 8px; }
         .pos-in { width: 100%; padding: 8px 10px; border: 1px solid #e5e7eb; border-radius: 10px; font-size: 14px; }
         .pos-btn { padding: 10px 14px; border-radius: 12px; font-weight: 700; font-size: 14px; }
-        .pos-pay { background: #9C1C4E; color: #fff; width: 100%; font-size: 18px; padding: 14px; }
+        .pos-pay { background: var(--nr-primary); color: #fff; width: 100%; font-size: 18px; padding: 14px; }
         .pos-pay:disabled { opacity: .5; }
         .pos-ghost { background: #f6edf1; color: #5E0A2E; }
         .pos-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -44,7 +44,7 @@
         .pos-modal { position: fixed; inset: 0; background: rgba(20, 5, 12, .45); z-index: 50; display: flex; align-items: center; justify-content: center; }
         .pos-modal > div { background: #fff; border-radius: 16px; padding: 18px; width: min(520px, 94vw); max-height: 86vh; overflow: auto; }
         .pos-chip { padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid #ecdbe3; font-size: 13px; white-space: nowrap; }
-        .pos-chip.on { background: #9C1C4E; color: #fff; border-color: #9C1C4E; }
+        .pos-chip.on { background: var(--nr-primary); color: #fff; border-color: var(--nr-primary); }
         .pos-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-top: 10px; }
         .pos-line.hit { animation: posHit 1.2s ease-out; }
         @keyframes posHit { 0% { background: #fde68a; } 100% { background: transparent; } }
@@ -88,7 +88,7 @@
         .pos-mbar { display: none; }
         @media (max-width: 1099px) {
             .pos-mbar { display: flex; position: fixed; left: 10px; right: 10px; bottom: 10px; z-index: 30; align-items: center; justify-content: space-between; gap: 10px;
-                background: #9C1C4E; color: #fff; border-radius: 14px; padding: 12px 16px; font-weight: 700; box-shadow: 0 8px 24px rgba(90, 10, 40, .35); }
+                background: var(--nr-primary); color: #fff; border-radius: 14px; padding: 12px 16px; font-weight: 700; box-shadow: 0 8px 24px rgba(90, 10, 40, .35); }
         }
     </style>
 

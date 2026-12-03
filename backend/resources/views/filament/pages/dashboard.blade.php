@@ -26,10 +26,10 @@
     $posOn = \App\Support\Modules::enabled('pos');
     $posPage = \App\Filament\Pages\Pos\PointOfSale::class;
     $actions = array_slice(array_values(array_filter([
-        ['Add Product', 'heroicon-o-cube', ProductResource::getUrl('create'), true],
+        ['Add Product', 'heroicon-o-cube', ProductResource::getUrl('create'), ProductResource::canCreate()],
         ['Open POS', 'heroicon-o-calculator', $posOn ? $posPage::getUrl() : null, $posOn && $posPage::canAccess()],
         ['Create LP', 'heroicon-o-square-3-stack-3d', $online ? LandingPageResource::getUrl('create') : null, $online && LandingPageResource::canAccess()],
-        ['New Order', 'heroicon-o-shopping-cart', $online ? OrderResource::getUrl('create') : null, $online],
+        ['New Order', 'heroicon-o-shopping-cart', $online ? OrderResource::getUrl('create') : null, $online && OrderResource::canCreate()],
         ['Bulk Courier', 'heroicon-o-truck', $ordersUrl.'?status=ready', $online],
         ['POS report', 'heroicon-o-chart-bar', $posOn ? \App\Filament\Pages\Pos\PosReport::getUrl() : null, $posOn && \App\Filament\Pages\Pos\PosReport::canAccess()],
         ['Stock levels', 'heroicon-o-archive-box', StockLevels::getUrl(), StockLevels::canAccess()],
@@ -48,10 +48,10 @@
             <p>Here's what's happening with your store today.</p>
         </div>
         <svg class="nr-hero-art" viewBox="0 0 220 110" aria-hidden="true">
-            <g fill="none" stroke="#E9A7BF" stroke-width="2" stroke-linecap="round">
+            <g fill="none" style="stroke: var(--nr-tint-5)" stroke-width="2" stroke-linecap="round">
                 <path d="M10 105 C60 70 110 55 210 10"/><path d="M70 78 C80 55 95 45 110 40"/><path d="M120 55 C135 35 150 28 170 26"/>
             </g>
-            <g fill="#F2BCD0">
+            <g style="fill: var(--nr-tint-6)">
                 <ellipse cx="40" cy="88" rx="11" ry="5" transform="rotate(-35 40 88)"/><ellipse cx="62" cy="70" rx="12" ry="5" transform="rotate(-50 62 70)"/>
                 <ellipse cx="96" cy="60" rx="12" ry="5" transform="rotate(-20 96 60)"/><ellipse cx="112" cy="40" rx="10" ry="4.5" transform="rotate(-60 112 40)"/>
                 <ellipse cx="150" cy="36" rx="12" ry="5" transform="rotate(-15 150 36)"/><ellipse cx="172" cy="25" rx="10" ry="4.5" transform="rotate(-40 172 25)"/>
@@ -72,7 +72,7 @@
     {{-- ৫টা স্ট্যাট কার্ড --}}
     <section class="nr-stats">
         @foreach ($cards as $c)
-            <div class="nr-stat nr-tone-{{ $c['tone'] }}">
+            <div class="nr-stat nr-tone-{{ $c['tone'] }} {{ $loop->index >= 4 ? 'nr-stat-x' : '' }}">
                 <span class="nr-icon-box"><x-filament::icon :icon="$c['icon']" class="nr-icon" /></span>
                 <div class="nr-stat-body">
                     <div class="nr-stat-label">{{ $c['label'] }}</div>
@@ -112,21 +112,21 @@
             <svg class="nr-chart" viewBox="0 0 {{ $chart['w'] }} {{ $chart['h'] }}" role="img" aria-label="Sales chart">
                 <defs>
                     <linearGradient id="nrArea" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#E2457E" stop-opacity=".32"/>
-                        <stop offset="100%" stop-color="#E2457E" stop-opacity=".03"/>
+                        <stop offset="0%" style="stop-color: var(--nr-brand-3)" stop-opacity=".32"/>
+                        <stop offset="100%" style="stop-color: var(--nr-brand-3)" stop-opacity=".03"/>
                     </linearGradient>
                 </defs>
                 @foreach ($chart['ticks'] as $tk)
                     <text x="{{ $chart['padL'] - 10 }}" y="{{ $tk['y'] + 4 }}" text-anchor="end">{{ $tk['label'] }}</text>
                 @endforeach
-                <line x1="{{ $chart['padL'] }}" y1="{{ $chart['base'] }}" x2="{{ $chart['w'] - $chart['padR'] }}" y2="{{ $chart['base'] }}" stroke="#D9CCD3"/>
+                <line x1="{{ $chart['padL'] }}" y1="{{ $chart['base'] }}" x2="{{ $chart['w'] - $chart['padR'] }}" y2="{{ $chart['base'] }}" style="stroke: var(--nr-tint-5)"/>
                 <path d="{{ $chart['area'] }}" fill="url(#nrArea)"/>
-                <path d="{{ $chart['path'] }}" fill="none" stroke="#D6326E" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+                <path d="{{ $chart['path'] }}" fill="none" style="stroke: var(--nr-primary)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
                 @foreach ($chart['dots'] as [$x, $y])
-                    <circle cx="{{ $x }}" cy="{{ $y }}" r="3.6" fill="#D6326E" stroke="#fff" stroke-width="1.2"/>
+                    <circle cx="{{ $x }}" cy="{{ $y }}" r="3.6" style="fill: var(--nr-primary)" stroke="#fff" stroke-width="1.2"/>
                 @endforeach
                 @foreach ($chart['labels'] as $l)
-                    <line x1="{{ $l['x'] }}" y1="{{ $chart['base'] }}" x2="{{ $l['x'] }}" y2="{{ $chart['base'] + 4 }}" stroke="#D9CCD3"/>
+                    <line x1="{{ $l['x'] }}" y1="{{ $chart['base'] }}" x2="{{ $l['x'] }}" y2="{{ $chart['base'] + 4 }}" style="stroke: var(--nr-tint-5)"/>
                     <text x="{{ $l['x'] }}" y="{{ $chart['h'] - 8 }}" text-anchor="middle">{{ $l['label'] }}</text>
                 @endforeach
             </svg>
@@ -157,7 +157,7 @@
             <div class="nr-card-head"><h3>Orders by Source</h3></div>
             <div class="nr-donut-wrap">
                 <svg class="nr-donut" viewBox="0 0 160 160" role="img" aria-label="Orders by source">
-                    <circle cx="80" cy="80" r="{{ $donut['r'] }}" fill="none" stroke="#F3EAEE" stroke-width="34"/>
+                    <circle cx="80" cy="80" r="{{ $donut['r'] }}" fill="none" style="stroke: var(--nr-tint-3)" stroke-width="34"/>
                     <g transform="rotate(-90 80 80)">
                         @foreach ($donut['segs'] as $sg)
                             <circle cx="80" cy="80" r="{{ $donut['r'] }}" fill="none" stroke="{{ $sg['color'] }}" stroke-width="34"
@@ -170,7 +170,7 @@
                 </svg>
                 <div class="nr-legend">
                     @foreach ($src['rows'] as $r)
-                        <div><i style="background: {{ $r['color'] }}"></i><b>{{ $r['label'] }}</b><span>{{ $r['pct'] }}% ({{ $r['count'] }})</span></div>
+                        <div class="{{ $r['count'] ? '' : 'zero' }}"><i style="background: {{ $r['color'] }}"></i><b>{{ $r['label'] }}</b><span>{{ $r['pct'] }}%<em> ({{ $r['count'] }})</em></span></div>
                     @endforeach
                 </div>
             </div>
@@ -251,6 +251,25 @@
                         @endforelse
                     </tbody>
                 </table>
+            </div>
+            {{-- মোবাইল: ছবিসহ তালিকা (ডিজাইন অনুযায়ী) --}}
+            <div class="nr-recent-m">
+                @forelse ($recent as $o)
+                    @php($img = $o->items->first()?->product?->mainImage?->path)
+                    <a href="{{ OrderResource::getUrl('view', ['record' => $o]) }}">
+                        @if ($img)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($img) }}" alt="" loading="lazy">@else<span class="ph"><x-filament::icon icon="heroicon-o-shopping-bag" /></span>@endif
+                        <span class="grow">
+                            <b>#{{ $o->order_no }}</b>
+                            <span class="nr-cust-name">{{ $o->name }}</span>
+                            <span class="amt">৳ {{ DashboardData::bdt((float) $o->total) }} •
+                                @if ($o->source === Order::SOURCE_POS) POS @elseif ($o->payment_method === 'bkash')<em class="bk">bKash</em>@else COD @endif</span>
+                        </span>
+                        <span class="nr-pill st-{{ $o->status }}">{{ $statusLabel($o->status) }}</span>
+                        <x-filament::icon icon="heroicon-m-chevron-right" class="chev" />
+                    </a>
+                @empty
+                    <p class="nr-empty">No orders yet.</p>
+                @endforelse
             </div>
         </div>
 

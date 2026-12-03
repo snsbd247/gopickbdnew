@@ -9,3 +9,7 @@
         <span>{{ $title }}</span>
     </div>
 @endif
+{{-- মোবাইলে টাইটেলের জায়গায় দোকানের লোগো + "Admin Panel" (ডিজাইন অনুযায়ী) --}}
+<a href="{{ filament()->getUrl() }}" class="nr-topbar-brand" aria-label="Home">
+    @include('filament.brand')
+</a>

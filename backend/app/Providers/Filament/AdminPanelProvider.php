@@ -58,6 +58,8 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(\Filament\View\PanelsRenderHook::USER_MENU_PROFILE_BEFORE, fn () => view('filament.hooks.user-menu-header'))
             ->renderHook(\Filament\View\PanelsRenderHook::BODY_END, fn () => view('filament.hooks.print-powered'))
             ->renderHook(\Filament\View\PanelsRenderHook::HEAD_END, fn () => view('filament.hooks.theme-vars'))
+            // মোবাইলের নিচের ট্যাব বার (Dashboard, Orders, Products, POS, More)
+            ->renderHook(\Filament\View\PanelsRenderHook::BODY_END, fn () => view('filament.hooks.mobile-tabs'))
             ->userMenuItems([
                 'profile' => \Filament\Navigation\MenuItem::make()->label('My profile')->icon('heroicon-o-user-circle')
                     ->url(fn () => \App\Filament\Pages\Account\MyProfile::getUrl()),

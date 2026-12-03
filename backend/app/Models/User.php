@@ -88,14 +88,14 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasName
     }
 
     /** শুধু সক্রিয় অ্যাডমিন-টাইপ ইউজার Filament প্যানেলে ঢুকতে পারবে */
-    /** টপবার/মেনুর ছবি: আপলোড করা ছবি, না থাকলে নামের প্রথম অক্ষর (থিমের মেরুন গোল) */
+    /** টপবার/মেনুর ছবি: আপলোড করা ছবি, না থাকলে নামের প্রথম অক্ষর (থিমের মূল রঙের গোল) */
     public function getFilamentAvatarUrl(): ?string
     {
         if ($this->avatar) {
             return \Illuminate\Support\Facades\Storage::disk('public')->url($this->avatar);
         }
         $letter = htmlspecialchars(mb_strtoupper(mb_substr(trim((string) $this->name) ?: '?', 0, 1)), ENT_QUOTES | ENT_XML1);
-        $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#8F1D4F"/>'
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="'.e(\App\Services\Theme\ThemeColors::brand()).'"/>'
             .'<text x="24" y="31" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="21" font-weight="700" fill="#fff">'.$letter.'</text></svg>';
 
         return 'data:image/svg+xml;base64,'.base64_encode($svg);

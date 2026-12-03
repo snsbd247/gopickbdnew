@@ -20,7 +20,7 @@ class DashboardData
 
     /** স্যাম্পলের ডোনাটের রং */
     public const SOURCE_COLORS = [
-        Order::SOURCE_WEBSITE => '#9C1C4E', Order::SOURCE_LANDING => '#F4719E', Order::SOURCE_WHATSAPP => '#6FD58E',
+        Order::SOURCE_WEBSITE => 'brand', Order::SOURCE_LANDING => '#F4719E', Order::SOURCE_WHATSAPP => '#6FD58E',
         Order::SOURCE_FACEBOOK => '#2F86F0', Order::SOURCE_PHONE => '#F8C84E', Order::SOURCE_ADMIN => '#A882F3',
         Order::SOURCE_POS => '#14B8A6',
     ];
@@ -159,7 +159,7 @@ class DashboardData
                 continue;
             }
             $rows[] = ['key' => $key, 'label' => $key === Order::SOURCE_PHONE ? 'Phone' : ($key === Order::SOURCE_LANDING ? 'Landing Page' : $label),
-                'count' => $c, 'pct' => $total ? round($c / $total * 100) : 0, 'color' => self::SOURCE_COLORS[$key]];
+                'count' => $c, 'pct' => $total ? round($c / $total * 100) : 0, 'color' => self::SOURCE_COLORS[$key] === 'brand' ? \App\Services\Theme\ThemeColors::brand() : self::SOURCE_COLORS[$key]];
         }
 
         return ['total' => $total, 'rows' => $rows];
@@ -177,7 +177,7 @@ class DashboardData
 
     public function recentOrders(int $limit = 5): Collection
     {
-        return Order::query()->latest('created_at')->limit($limit)->with('latestShipment')->get();
+        return Order::query()->latest('created_at')->limit($limit)->with(['latestShipment', 'items.product.mainImage'])->get();
     }
 
     public function lowStock(int $limit = 3): Collection
