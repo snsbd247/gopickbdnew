@@ -98,7 +98,10 @@ class PrintController extends Controller
             'party' => ['Narration', $e->narration ?: '—', null],
             'meta' => ['Entered by' => $e->creator?->name ?? 'System', 'Status' => $e->is_reversed ? 'Reversed' : ($e->reversal_of_id ? 'Reversal' : 'Posted')],
             'head' => ['Account', 'Memo', 'Debit', 'Credit'],
-            'rows' => $e->lines->map(fn ($l) => [$l->account?->label().($l->supplier ? ' — '.$l->supplier->name : ''), $l->memo ?? '', $m($l->debit), $m($l->credit)])->all(),
+            // টাকার পাশে সহজ ভাষা (মালিক 2026-12-04): যেমন ক্যাশে "In (জমা)", আয়ে "Earned (আয়)"
+            'rows' => $e->lines->map(fn ($l) => [$l->account?->label().($l->supplier ? ' — '.$l->supplier->name : ''), $l->memo ?? '',
+                $m($l->debit).((float) $l->debit && $l->account ? ' · '.$l->account->sideWords()['debit'] : ''),
+                $m($l->credit).((float) $l->credit && $l->account ? ' · '.$l->account->sideWords()['credit'] : '')])->all(),
             'totals' => ['Total' => Ui::money($e->total)],
             'note' => null,
             'sign' => ['Prepared by', 'Checked by', 'Approved by'],

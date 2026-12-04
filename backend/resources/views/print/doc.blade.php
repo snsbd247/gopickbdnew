@@ -16,16 +16,16 @@
         .muted { color: #6B5E66; }
         h1 { margin: 0; color: {{ \App\Services\Theme\ThemeColors::brand() }}; font-size: 22px; letter-spacing: .04em; }
         .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
-        .box { border: 1px solid #EBDDE3; border-radius: 8px; padding: 10px 12px; }
+        .box { border: 1px solid color-mix(in srgb, {{ \App\Services\Theme\ThemeColors::brand() }} 18%, #fff); border-radius: 8px; padding: 10px 12px; }
         .box b.lbl { display: block; font-size: 11px; text-transform: uppercase; color: #8A7480; margin-bottom: 4px; }
         table { width: 100%; border-collapse: collapse; }
-        th { background: #FCEEF2; text-align: left; padding: 8px; font-weight: 600; }
-        td { padding: 8px; border-bottom: 1px solid #F1E7EC; }
+        th { background: color-mix(in srgb, {{ \App\Services\Theme\ThemeColors::brand() }} 9%, #fff); text-align: left; padding: 8px; font-weight: 600; }
+        td { padding: 8px; border-bottom: 1px solid color-mix(in srgb, {{ \App\Services\Theme\ThemeColors::brand() }} 12%, #fff); }
         .r { text-align: right; }
         .totals { width: 70mm; margin: 10px 0 0 auto; }
         .totals td { border: 0; padding: 4px 8px; }
         .totals tr:last-child td { font-weight: 700; font-size: 15px; border-top: 2px solid {{ \App\Services\Theme\ThemeColors::brand() }}; }
-        .note { margin-top: 12px; background: #FBF4F7; border-radius: 6px; padding: 8px 10px; }
+        .note { margin-top: 12px; background: color-mix(in srgb, {{ \App\Services\Theme\ThemeColors::brand() }} 6%, #fff); border-radius: 6px; padding: 8px 10px; }
         .sign { display: flex; gap: 24px; margin-top: 60px; }
         .sign div { flex: 1; border-top: 1px solid #1F1720; text-align: center; padding-top: 4px; font-size: 12px; }
         .bar { text-align: center; margin: 16px 0; }

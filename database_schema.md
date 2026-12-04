@@ -1,6 +1,6 @@
 # database_schema.md — ডাটাবেজ স্কিমা
 
-> **শেষ আপডেট:** 2026-12-03 (ওজনে বিক্রি: পরিমাণ/স্টক decimal(12,3), products.unit/sold_by_weight/qty_min/qty_step/scale_code, order_items.unit; users.avatar; products/product_variants.barcode §১৭; POS টেবিল §১৭) · **স্ট্যাটাস:** সব মাইগ্রেশন লেখা হয়েছে (ফেজ ১–৮ + v3)
+> **শেষ আপডেট:** 2026-12-04 (চার্ট: cash_over_short, ডুপ্লিকেট খরচের হিসাব মেলানো; ওজনে বিক্রি: পরিমাণ/স্টক decimal(12,3), products.unit/sold_by_weight/qty_min/qty_step/scale_code, order_items.unit; users.avatar; products/product_variants.barcode §১৭; POS টেবিল §১৭) · **স্ট্যাটাস:** সব মাইগ্রেশন লেখা হয়েছে (ফেজ ১–৮ + v3)
 > **নিয়ম:**
 > - কোনো মাইগ্রেশন যোগ বা পরিবর্তন করলে এই ফাইল আপডেট করতে হবে।
 > - নিচের "পরিবর্তনের লগ"-এ এন্ট্রি দিতে হবে।
@@ -401,6 +401,7 @@ supplier_id, purchase_id NULL, paid_on, amount, account_id (কোথা থে�
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-04 | `merge_duplicate_expense_accounts` (শুধু ডাটা, টেবিল বদলায়নি): নতুন সিস্টেম হিসাব `cash_over_short` (6050)। খরচের ক্যাটাগরির ডুপ্লিকেট হিসাব (`expcat:*`, যেমন Courier & Delivery) সিস্টেম হিসাবের সাথে মেলে কিনা দেখে, ব্যালেন্স reclassification ভাউচারে সরায় আর description-এ "Same as …" লেখে। Accounting কখনো চালু না থাকলে কিছু করে না। |
 | 2026-12-03 | `weighed_items_decimal_qty` (মুদি দোকান, ওজনে বিক্রি §১৪.ঙ):
 - **decimal(12,3)-এ বদলানো:**
   - products.stock, products.reorder_level, product_variants.stock

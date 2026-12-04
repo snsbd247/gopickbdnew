@@ -53,9 +53,12 @@ class JournalEntryResource extends Resource
             Forms\Components\Repeater::make('lines')->label('Lines')->required()->minItems(2)->defaultItems(2)->columns(12)
                 ->addActionLabel('Add line')->reorderable(false)
                 ->schema([
-                    Forms\Components\Select::make('account_id')->label('Account')->options(fn () => self::accountOptions())->searchable()->required()->columnSpan(5),
-                    Forms\Components\TextInput::make('debit')->numeric()->minValue(0)->prefix('৳')->live(onBlur: true)->columnSpan(2),
-                    Forms\Components\TextInput::make('credit')->numeric()->minValue(0)->prefix('৳')->live(onBlur: true)->columnSpan(2),
+                    Forms\Components\Select::make('account_id')->label('Account')->options(fn () => self::accountOptions())->searchable()->required()->live()->columnSpan(5),
+                    // বেছে নেয়া অ্যাকাউন্টে ডেবিট/ক্রেডিট মানে কী, ঘরের নিচে সহজ ভাষায়
+                    Forms\Components\TextInput::make('debit')->numeric()->minValue(0)->prefix('৳')->live(onBlur: true)->columnSpan(2)
+                        ->helperText(fn (Get $get) => ($a = $get('account_id') ? \App\Models\Account::find($get('account_id')) : null) ? $a->sideWords()['debit'] : null),
+                    Forms\Components\TextInput::make('credit')->numeric()->minValue(0)->prefix('৳')->live(onBlur: true)->columnSpan(2)
+                        ->helperText(fn (Get $get) => ($a = $get('account_id') ? \App\Models\Account::find($get('account_id')) : null) ? $a->sideWords()['credit'] : null),
                     Forms\Components\TextInput::make('memo')->maxLength(255)->columnSpan(3),
                 ]),
             Forms\Components\Placeholder::make('totals')->label('')

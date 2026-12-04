@@ -119,6 +119,7 @@
                 @break
 
             @case('tb')
+                <p class="nr-empty" style="margin-bottom: 8px">Accountant's view. In plain words: <b>Debit</b> = money into cash/bank, money spent (expenses), payments to suppliers · <b>Credit</b> = money out of cash/bank, income earned (sales), amounts owed.</p>
                 <table class="nr-table" style="width: 100%">
                     <thead><tr><th>Code</th><th>Account</th><th class="r">Debit</th><th class="r">Credit</th></tr></thead>
                     <tbody>
@@ -137,8 +138,16 @@
             @case('ledger')
             @case('cash')
                 @if ($d)
+                    @php
+                        // সহজ ভাষা (মালিক 2026-12-04): ক্যাশ/ব্যাংকে In (জমা) / Out (খরচ), আয়ে Earned, খরচে Spent।
+                        // যেদিকে ব্যালেন্স বাড়ে সেই কলাম আগে; নিচে ছোট করে হিসাবের শব্দ (Debit/Credit)।
+                        $w = $d['acc']->sideWords();
+                        $sides = $d['acc']->isDebitNature() ? ['debit', 'credit'] : ['credit', 'debit'];
+                    @endphp
                     <table class="nr-table" style="width: 100%">
-                        <thead><tr><th>Date</th><th>Voucher</th><th>Details</th><th class="r">Debit</th><th class="r">Credit</th><th class="r">Balance</th></tr></thead>
+                        <thead><tr><th>Date</th><th>Voucher</th><th>Details</th>
+                            @foreach ($sides as $sd)<th class="r">{{ $w[$sd] }}<span class="nr-sub-line muted" style="font-weight: 400">{{ ucfirst($sd) }}</span></th>@endforeach
+                            <th class="r">Balance</th></tr></thead>
                         <tbody>
                             <tr><td colspan="5"><b>Opening balance</b></td><td class="r"><b>{{ $m($d['opening']) }}</b></td></tr>
                             @forelse ($d['rows'] as $x)
@@ -146,14 +155,13 @@
                                     <td>{{ \Carbon\Carbon::parse($x->entry_date)->format('M j, Y') }}</td>
                                     <td class="nr-mono">{{ $x->entry_no }}</td>
                                     <td>{{ $x->narration }}@if ($x->memo)<span class="nr-sub-line muted">{{ $x->memo }}</span>@endif</td>
-                                    <td class="r">{{ (float) $x->debit ? $m($x->debit) : '' }}</td>
-                                    <td class="r">{{ (float) $x->credit ? $m($x->credit) : '' }}</td>
+                                    @foreach ($sides as $sd)<td class="r">{{ (float) $x->{$sd} ? $m($x->{$sd}) : '' }}</td>@endforeach
                                     <td class="r">{{ $m($x->balance) }}</td>
                                 </tr>
                             @empty
                                 <tr><td colspan="6" class="nr-empty">No entries in this period.</td></tr>
                             @endforelse
-                            <tr class="grand"><td colspan="3">Closing balance</td><td class="r">{{ $m($d['debit']) }}</td><td class="r">{{ $m($d['credit']) }}</td><td class="r">{{ $m($d['closing']) }}</td></tr>
+                            <tr class="grand"><td colspan="3">Closing balance</td>@foreach ($sides as $sd)<td class="r">{{ $m($d[$sd]) }}</td>@endforeach<td class="r">{{ $m($d['closing']) }}</td></tr>
                         </tbody>
                     </table>
                 @else

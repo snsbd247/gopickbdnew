@@ -144,6 +144,24 @@ class AutoPoster
             'narration' => ($p->is_due_collection ? 'Due collected' : 'POS payment').' ('.(\App\Models\OrderPayment::METHODS[$p->method] ?? $p->method).') — order '.$p->order?->order_no]));
     }
 
+    /** POS শিফট বন্ধ: ড্রয়ারে কম হলে খরচ (Cash over / short), বেশি হলে উল্টো — ক্যাশ বুক আর ড্রয়ার মেলে */
+    public function posShiftClosed(\App\Models\PosSession $s): void
+    {
+        $diff = round((float) $s->difference, 2);
+        if ($diff == 0.0) {
+            return;
+        }
+        $this->safely(function () use ($s, $diff) {
+            $cash = $this->coa->get('cash');
+            $os = $this->coa->get('cash_over_short');
+            $this->ledger->post($s->closed_at ?? now(), [
+                ['account' => $diff < 0 ? $os : $cash, 'debit' => abs($diff)],
+                ['account' => $diff < 0 ? $cash : $os, 'credit' => abs($diff)],
+            ], ['type' => 'auto', 'source' => $s, 'event' => 'pos.shift_difference',
+                'narration' => 'Shift #'.$s->id.' cash '.($diff < 0 ? 'short' : 'over').' — '.$s->terminal?->name]);
+        });
+    }
+
     public function supplierPaid(SupplierPayment $sp): void
     {
         $this->safely(fn () => $this->ledger->post($sp->paid_on ?? now(), [

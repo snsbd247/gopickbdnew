@@ -52,7 +52,62 @@ class ChartOfAccounts
         ['6020', 'Payment gateway charges', 'expense', 'gateway_fees', '6000', false, false],
         ['6030', 'Salaries & wages', 'expense', 'salaries', '6000', false, false],
         ['6040', 'Cashback & rewards', 'expense', 'cashback', '6000', false, false],
+        // POS শিফট বন্ধে ড্রয়ারের টাকা কম/বেশি (plan.md §১৪.খ) — 2026-12-04
+        ['6050', 'Cash over / short', 'expense', 'cash_over_short', '6000', false, false],
     ];
+
+    /**
+     * খরচের ক্যাটাগরির নাম আগে থেকে থাকা সিস্টেম হিসাবের সাথে মিললে নতুন হিসাব নয় (2026-12-04):
+     * আগে "Courier & Delivery" ক্যাটাগরি "Courier & delivery charges"-এর পাশে আলাদা হিসাব খুলত।
+     */
+    public const EXPENSE_ALIASES = [
+        'courier_fees' => ['courier', 'delivery'],
+        'salaries' => ['salary', 'salaries', 'wage', 'wages'],
+        'gateway_fees' => ['gateway', 'payment charge'],
+        'cashback' => ['cashback', 'reward'],
+    ];
+
+    public function aliasFor(string $categoryName): ?string
+    {
+        $n = mb_strtolower($categoryName);
+        foreach (self::EXPENSE_ALIASES as $key => $words) {
+            foreach ($words as $w) {
+                if (preg_match('/\b'.preg_quote($w, '/').'\b/u', $n)) {
+                    return $key;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * আগে খোলা ডুপ্লিকেট খরচের হিসাবের ব্যালেন্স সিস্টেম হিসাবে সরানো — পোস্ট করা এন্ট্রি বদলায় না,
+     * নতুন reclassification ভাউচার (Dr সিস্টেম হিসাব / Cr ডুপ্লিকেট)। ফেরত দেয়: কয়টা মেলানো হলো।
+     */
+    public function mergeDuplicateExpenseAccounts(Ledger $ledger): int
+    {
+        $done = 0;
+        foreach (Account::where('system_key', 'like', 'expcat:%')->get() as $dup) {
+            $cat = ExpenseCategory::find((int) substr($dup->system_key, 7));
+            $key = $cat ? $this->aliasFor($cat->name) : null;
+            if (! $key) {
+                continue;
+            }
+            $target = $this->get($key);
+            $bal = round((float) DB::table('journal_lines')->where('account_id', $dup->id)->sum(DB::raw('debit - credit')), 2);
+            if ($bal != 0.0) {
+                $ledger->post(now(), [
+                    ['account' => $target, 'debit' => max($bal, 0), 'credit' => max(-$bal, 0), 'memo' => 'Merged from '.$dup->code],
+                    ['account' => $dup, 'debit' => max(-$bal, 0), 'credit' => max($bal, 0)],
+                ], ['type' => 'journal', 'narration' => 'Reclassify: "'.$dup->name.'" is the same as "'.$target->name.'"']);
+            }
+            $dup->update(['description' => 'Same as '.$target->code.' '.$target->name.' — new entries go there.']);
+            $done++;
+        }
+
+        return $done;
+    }
 
     public function ensure(): void
     {
@@ -93,6 +148,10 @@ class ChartOfAccounts
     /** খরচের ক্যাটাগরির নিজস্ব হিসাব (Operating expenses-এর নিচে; প্রথমবার লাগলে বানায়) */
     public function forExpenseCategory(ExpenseCategory $c): Account
     {
+        // "Courier & Delivery", "Salary" … → আগের সিস্টেম হিসাব (ডুপ্লিকেট নয়)
+        if ($alias = $this->aliasFor((string) $c->name)) {
+            return $this->get($alias);
+        }
         $key = 'expcat:'.$c->id;
         if ($a = Account::where('system_key', $key)->first()) {
             return $a;

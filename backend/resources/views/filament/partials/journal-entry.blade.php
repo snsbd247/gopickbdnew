@@ -14,8 +14,9 @@
                 <tr>
                     <td>{{ $l->account?->label() }}@if ($l->supplier)<span class="nr-sub-line muted">{{ $l->supplier->name }}</span>@endif</td>
                     <td>{{ $l->memo }}</td>
-                    <td class="r">{{ $m($l->debit) }}</td>
-                    <td class="r">{{ $m($l->credit) }}</td>
+                    {{-- টাকার নিচে সহজ ভাষা: ক্যাশে In/Out, আয়ে Earned, খরচে Spent --}}
+                    <td class="r">{{ $m($l->debit) }}@if ((float) $l->debit && $l->account)<span class="nr-sub-line muted">{{ $l->account->sideWords()['debit'] }}</span>@endif</td>
+                    <td class="r">{{ $m($l->credit) }}@if ((float) $l->credit && $l->account)<span class="nr-sub-line muted">{{ $l->account->sideWords()['credit'] }}</span>@endif</td>
                 </tr>
             @endforeach
         </tbody>

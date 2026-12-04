@@ -38,6 +38,26 @@ class Account extends Model
         return $this->hasMany(JournalLine::class);
     }
 
+    /**
+     * ডেবিট/ক্রেডিটের সহজ নাম (মালিক 2026-12-04: "ডেবিট মানে খরচ, ক্রেডিট মানে জমা";
+     * আয় → ক্রেডিট, খরচ/পেমেন্ট → ডেবিট)। হিসাবের নিয়ম বদলায় না, শুধু স্ক্রিনের লেখা।
+     *
+     * @return array{debit: string, credit: string}
+     */
+    public const SIDE_WORDS = [
+        'cash' => ['debit' => 'In (জমা)', 'credit' => 'Out (খরচ)'],
+        'asset' => ['debit' => 'Added (বাড়লো)', 'credit' => 'Reduced (কমলো)'],
+        'expense' => ['debit' => 'Spent (খরচ)', 'credit' => 'Reversed (ফেরত)'],
+        'income' => ['debit' => 'Reduced (কমলো)', 'credit' => 'Earned (আয়)'],
+        'liability' => ['debit' => 'Paid (পরিশোধ)', 'credit' => 'Owed (দেনা)'],
+        'equity' => ['debit' => 'Taken out (তোলা)', 'credit' => 'Put in (মূলধন)'],
+    ];
+
+    public function sideWords(): array
+    {
+        return self::SIDE_WORDS[$this->is_cash_bank ? 'cash' : $this->type] ?? ['debit' => 'Debit', 'credit' => 'Credit'];
+    }
+
     public function isDebitNature(): bool
     {
         return in_array($this->type, self::DEBIT_NATURE, true);

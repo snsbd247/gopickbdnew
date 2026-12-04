@@ -60,9 +60,9 @@ class AccountResource extends Resource
                     ->formatStateUsing(fn ($state, Account $r) => new HtmlString(($r->is_group ? '<b>' : ($r->parent_id ? '<span style="padding-left:14px"></span>' : '')).e($state).($r->is_group ? '</b>' : '')
                         .($r->parent ? '<span class="nr-sub-line muted">'.e($r->parent->name).'</span>' : ''))),
                 Tables\Columns\TextColumn::make('type')->html()->alignCenter()
-                    ->formatStateUsing(fn ($state) => Ui::pill(Account::TYPES[$state] ?? $state, match ($state) {
+                    ->formatStateUsing(fn ($state, Account $r) => new HtmlString(Ui::pill(Account::TYPES[$state] ?? $state, match ($state) {
                         'asset' => 'blue', 'liability' => 'amber', 'equity' => 'violet', 'income' => 'green', default => 'red',
-                    })),
+                    })->toHtml().($r->is_group ? '' : '<span class="nr-sub-line muted" style="white-space: nowrap">Dr: '.e($r->sideWords()['debit']).' · Cr: '.e($r->sideWords()['credit']).'</span>'))),
                 Tables\Columns\TextColumn::make('balance')->label('Balance')->alignEnd()
                     ->state(fn (Account $r) => $r->is_group ? null : \App\Services\Accounting\Ledger::natural($r, self::totals()))
                     ->formatStateUsing(fn ($state) => $state === null ? '' : Ui::money($state))->placeholder(''),

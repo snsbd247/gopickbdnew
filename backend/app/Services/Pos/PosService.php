@@ -144,6 +144,7 @@ class PosService
             $counted = round(max(0, $countedCash), 2);
             $s->update(['closed_at' => now(), 'expected_cash' => $expected, 'closing_cash' => $counted,
                 'difference' => round($counted - $expected, 2), 'note' => $note ? mb_substr($note, 0, 255) : null]);
+            app(\App\Services\Accounting\AutoPoster::class)->posShiftClosed($s);
 
             return $s;
         });
