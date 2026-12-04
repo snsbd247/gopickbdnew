@@ -26,11 +26,12 @@
     $posOn = \App\Support\Modules::enabled('pos');
     $posPage = \App\Filament\Pages\Pos\PointOfSale::class;
     $actions = array_slice(array_values(array_filter([
+        // ক্রম মালিকের মোবাইল নমুনা অনুযায়ী (2026-12-04); যেটার অনুমতি নেই সেটার জায়গায় পরেরটা
         ['Add Product', 'heroicon-o-cube', ProductResource::getUrl('create'), ProductResource::canCreate()],
-        ['Open POS', 'heroicon-o-calculator', $posOn ? $posPage::getUrl() : null, $posOn && $posPage::canAccess()],
-        ['Create LP', 'heroicon-o-square-3-stack-3d', $online ? LandingPageResource::getUrl('create') : null, $online && LandingPageResource::canAccess()],
+        ['Landing Page', 'heroicon-o-square-3-stack-3d', $online ? LandingPageResource::getUrl('create') : null, $online && LandingPageResource::canAccess()],
         ['New Order', 'heroicon-o-shopping-cart', $online ? OrderResource::getUrl('create') : null, $online && OrderResource::canCreate()],
-        ['Bulk Courier', 'heroicon-o-truck', $ordersUrl.'?status=ready', $online],
+        ['Courier Booking', 'heroicon-o-truck', $ordersUrl.'?status=ready', $online && OrderResource::canAccess()],
+        ['Open POS', 'heroicon-o-calculator', $posOn ? $posPage::getUrl() : null, $posOn && $posPage::canAccess()],
         ['POS report', 'heroicon-o-chart-bar', $posOn ? \App\Filament\Pages\Pos\PosReport::getUrl() : null, $posOn && \App\Filament\Pages\Pos\PosReport::canAccess()],
         ['Stock levels', 'heroicon-o-archive-box', StockLevels::getUrl(), StockLevels::canAccess()],
     ], fn ($a) => $a[3])), 0, 4);
@@ -59,6 +60,16 @@
             </g>
             <g fill="#E7C27A"><circle cx="84" cy="52" r="3"/><circle cx="132" cy="46" r="3"/><circle cx="182" cy="32" r="2.5"/></g>
         </svg>
+        {{-- মোবাইলে ডানে পাতার ছবি (মালিকের নমুনা) --}}
+        <svg class="nr-hero-leaf" viewBox="0 0 120 80" aria-hidden="true">
+            <path d="M60 80 C58 60 62 40 74 22" fill="none" style="stroke: var(--nr-maroon-2)" stroke-width="2"/>
+            <path d="M74 22 C70 8 82 0 100 2 C98 16 90 26 74 22 Z" style="fill: var(--nr-primary)"/>
+            <path d="M64 44 C46 40 38 26 42 12 C56 16 66 28 64 44 Z" style="fill: var(--nr-brand-3)"/>
+            <path d="M62 56 C78 46 96 48 108 58 C94 68 76 68 62 56 Z" style="fill: var(--nr-primary)" opacity=".85"/>
+            <path d="M60 66 C44 62 30 66 20 76 C36 80 50 76 60 66 Z" style="fill: var(--nr-brand-3)" opacity=".9"/>
+            <path d="M88 40 C96 30 110 28 118 32 C112 42 100 44 88 40 Z" style="fill: var(--nr-tint-6)"/>
+            <g fill="none" stroke="#fff" stroke-width=".9" opacity=".7"><path d="M76 20 L96 5"/><path d="M62 42 L45 15"/><path d="M64 56 L104 58"/></g>
+        </svg>
         <label class="nr-range">
             <x-filament::icon icon="heroicon-o-calendar-days" />
             <select wire:model.live="range" aria-label="Date range">
@@ -68,6 +79,15 @@
             </select>
         </label>
     </section>
+    {{-- মোবাইল: তারিখের বাক্স ব্যানারের নিচে আলাদা কার্ডে --}}
+    <label class="nr-range nr-range-m">
+        <x-filament::icon icon="heroicon-o-calendar-days" />
+        <select wire:model.live="range" aria-label="Date range (mobile)">
+            @foreach (DashboardData::RANGES as $key => $name)
+                <option value="{{ $key }}">{{ $this->rangeLabel($key) }}</option>
+            @endforeach
+        </select>
+    </label>
 
     {{-- ৫টা স্ট্যাট কার্ড --}}
     <section class="nr-stats">
@@ -187,7 +207,7 @@
                     @endforeach
                 </div>
             </div>
-            <div class="nr-card nr-card-tinted">
+            <div class="nr-card nr-card-tinted nr-todo-card">
                 <div class="nr-card-head"><h3>To Do List</h3></div>
                 <div class="nr-todo">
                     @foreach (array_values(array_filter([

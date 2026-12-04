@@ -3,6 +3,10 @@
     $q = $s ? $this->quote() : null;
     $m = fn ($v) => '৳'.number_format((float) $v, 2);
     $paidSum = collect($payments)->sum(fn ($p) => (float) ($p['amount'] ?? 0));
+    // মোবাইলে কার্টের লাইনে পণ্যের ছবি
+    $thumbs = $q ? \App\Models\Product::with('mainImage')->whereIn('id', collect($q['lines'])->pluck('product_id')->filter())->get()
+        ->mapWithKeys(fn ($p) => [$p->id => $p->mainImage ? \Storage::disk('public')->url($p->mainImage->path) : null]) : collect();
+    $cust = $s ? $this->customer() : null;
     $cashChange = collect($payments)->sum(fn ($p) => ($p['method'] ?? '') === 'cash' && ($p['tendered'] ?? '') !== '' && $p['tendered'] !== null ? max(0, (float) $p['tendered'] - (float) $p['amount']) : 0);
 @endphp
 <x-filament-panels::page>
@@ -88,7 +92,109 @@
         .pos-mbar { display: none; }
         @media (max-width: 1099px) {
             .pos-mbar { display: flex; position: fixed; left: 10px; right: 10px; bottom: 10px; z-index: 30; align-items: center; justify-content: space-between; gap: 10px;
-                background: var(--nr-primary); color: #fff; border-radius: 14px; padding: 12px 16px; font-weight: 700; box-shadow: 0 8px 24px rgba(90, 10, 40, .35); }
+                background: var(--nr-primary); color: #fff; border-radius: 14px; padding: 8px 8px 8px 16px; font-weight: 700; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
+            .pos-mbar .go { display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 700; min-width: 0; }
+            .pos-mbar .go svg { width: 26px; height: 26px; flex: none; }
+            .pos-mbar .go i { width: 1px; align-self: stretch; background: rgba(255, 255, 255, .4); }
+            .pos-mbar .go small { font-weight: 500; opacity: .8; font-size: 13px; }
+            .pos-mbar .pay { background: #fff; color: var(--nr-maroon-2, var(--nr-primary)); border-radius: 12px; padding: 10px 22px; font-size: 18px; font-weight: 800; }
+            .pos-mbar .pay:disabled { opacity: .6; }
+        }
+
+        /* মোবাইলের জন্য যা শুধু ছোট স্ক্রিনে দেখায় */
+        .pos-mhead, .pos-scanbtn, .pos-add, .pos-chead, .pos-who, .pos-offrow, .pos-line .th, .pos-tot .m, .pos-shiftbg { display: none; }
+
+        /* =========== মোবাইল POS (মালিকের নমুনা 2026-12-04) =========== */
+        @media (max-width: 767px) {
+            /* টপবার: ☰ · POS · ● Shift on · ⛶ · ঘণ্টা · ছবি */
+            html.nr-pos-page .fi-topbar .fi-global-search { display: none !important; }
+            .pos-mhead { display: flex; align-items: center; gap: 10px; position: fixed; top: 0; left: 3.3rem; right: 7.6rem; height: 3.8rem; z-index: 25; color: #fff; }
+            .pos-mhead > b { font-size: 21px; font-weight: 800; }
+            .pos-mshift { display: inline-flex; align-items: center; gap: 7px; border: 1.5px solid rgba(255, 255, 255, .55); background: rgba(255, 255, 255, .1); color: #fff; border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+            .pos-mshift i { width: 9px; height: 9px; border-radius: 50%; background: #4ADE80; box-shadow: 0 0 0 3px rgba(74, 222, 128, .25); }
+            .pos-mfull { color: #fff; padding: 6px; }
+            .pos-mfull svg { width: 24px; height: 24px; }
+            html.nr-pos-full .pos-mhead { left: 0; right: 0; padding: 0 14px; background: var(--nr-maroon-2, var(--nr-primary)); }
+            html.nr-pos-full .fi-main { padding-top: 4.3rem !important; }
+
+            /* শিফটের মেনু: পিলে চাপলে উপর থেকে নামে */
+            .pos-shiftbar { display: none !important; }
+            .pos-shiftbar.open { display: flex !important; flex-direction: column; align-items: stretch; position: fixed; top: 3.9rem; left: 10px; right: 10px; z-index: 40; background: #fff; border-radius: 14px; padding: 12px; box-shadow: 0 14px 40px rgba(0, 0, 0, .25); }
+            .pos-shiftbar.open > span[style*="flex: 1"] { display: none; }
+            .pos-shiftbar.open .pos-chip, .pos-shiftbar.open .fi-btn { width: 100%; justify-content: center; padding: 10px; }
+            .pos-shiftbg { display: block; position: fixed; inset: 0; z-index: 39; background: rgba(0, 0, 0, .3); }
+
+            .pos-wrap { gap: 0; }
+            .pos-wrap > .nr-card:first-child { background: transparent; border: 0; box-shadow: none; padding: 0; }
+            .pos-scanhint { display: none; }
+
+            /* সার্চ: বাঁয়ে বারকোড বাটন, ডানে খোঁজার আইকন */
+            .pos-bar { flex-wrap: nowrap; }
+            .pos-scanbtn { display: flex; align-items: center; justify-content: center; flex: none; width: 50px; height: 48px; border-radius: 14px; background: var(--nr-tint-2); color: var(--nr-primary); }
+            .pos-scanbtn svg { width: 26px; height: 26px; }
+            .pos-search { min-width: 0; height: 48px; border-radius: 14px; border-color: var(--nr-card-border); box-shadow: 0 2px 8px rgba(0, 0, 0, .05); padding-right: 42px;
+                background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23555' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat right 12px center / 22px; font-size: 15px; }
+            .pos-search::-webkit-search-cancel-button { display: none; }
+
+            /* ক্যাটাগরি */
+            .pos-chips { gap: 8px; margin-top: 12px; scrollbar-width: none; }
+            .pos-chip { border: 0; background: var(--nr-tint-2); color: var(--nr-text); font-weight: 600; padding: 8px 16px; font-size: 13.5px; }
+            .pos-chip.on { background: var(--nr-maroon-2, var(--nr-primary)); color: #fff; }
+
+            /* পণ্য: দুই কলাম, বাঁয়ে ছবি, ডানে নাম/দাম/স্টক, নিচে "+ Add" */
+            .pos-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-height: 52vh; }
+            .pos-tile { display: grid; grid-template-columns: 58px minmax(0, 1fr); column-gap: 8px; align-content: start; padding: 8px; border-radius: 14px; border-color: var(--nr-card-border); box-shadow: 0 2px 8px rgba(0, 0, 0, .04); }
+            .pos-tile img, .pos-tile .ph { grid-row: 1 / span 4; width: 58px; height: 58px; border-radius: 10px; }
+            .pos-tile b { margin-top: 0; font-size: 13px; }
+            .pos-tile .pr { font-size: 15px; font-weight: 800; }
+            .pos-tile .stk { display: block; font-size: 11.5px; }
+            .pos-tile .stk i { display: none; }
+            .pos-tile .pos-wt { justify-self: start; }
+            .pos-add { display: inline-block; justify-self: end; margin-top: 6px; background: var(--nr-maroon-2, var(--nr-primary)); color: #fff; border-radius: 999px; padding: 4px 12px; font-size: 12.5px; font-weight: 700; grid-column: 1 / -1; }
+
+            /* কার্ট */
+            .pos-cart { margin-top: 14px; border-radius: 22px 22px 14px 14px !important; padding: 10px 12px 12px !important; }
+            .pos-cart::before { content: ''; display: block; width: 46px; height: 5px; border-radius: 9px; background: #D5D9D6; margin: 0 auto 10px; }
+            .pos-chead { display: flex; align-items: center; gap: 8px; background: var(--nr-tint-2); border-radius: 12px; padding: 10px 12px; margin-bottom: 4px; }
+            .pos-chead > svg { width: 24px; height: 24px; color: var(--nr-primary); flex: none; }
+            .pos-chead b { font-size: 16px; }
+            .pos-chead .clr { display: inline-flex; align-items: center; gap: 4px; color: #DC2626; font-weight: 700; font-size: 13px; }
+            .pos-chead .clr svg { width: 17px; height: 17px; }
+            .pos-chead .hold { color: var(--nr-muted); font-size: 12.5px; font-weight: 600; }
+            .pos-who { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 4px; border-bottom: 1px solid var(--nr-tint-4); text-align: left; font-size: 13.5px; }
+            .pos-who > svg { width: 20px; height: 20px; color: var(--nr-primary); flex: none; }
+            .pos-who > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .pos-who b { font-weight: 600; }
+            .pos-who .chev, .pos-offrow .chev { width: 18px; height: 18px; flex: none; color: #555; transition: transform .2s; }
+            .pos-who .chev.up { transform: rotate(180deg); }
+            .pos-whobox, .pos-offbox { display: none !important; }
+            .pos-whobox.open, .pos-offbox.open { display: grid !important; margin-top: 8px; }
+
+            .pos-line { grid-template-columns: 44px minmax(0, 1fr) auto auto; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--nr-tint-4); }
+            .pos-line .th { display: block; width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: var(--nr-tint-2); }
+            .pos-line .nm { font-size: 13px; line-height: 1.25; }
+            .pos-qty { gap: 3px; }
+            .pos-qty button { width: 30px; height: 30px; background: var(--nr-tint-2); color: var(--nr-primary); font-size: 18px; line-height: 1; }
+            .pos-qty input { width: 34px; border: 0; padding: 4px 0; font-weight: 600; }
+            .pos-line > div:last-child { min-width: 0 !important; display: flex; align-items: center; gap: 4px; }
+            .pos-line > div:last-child b { color: var(--nr-primary); font-size: 14px; white-space: nowrap; }
+            .pos-line > div:last-child button { color: #555 !important; font-size: 15px; }
+
+            .pos-offrow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 13px 4px; border-bottom: 1px solid var(--nr-tint-4); font-size: 14px; }
+            .pos-offrow > svg:first-child { width: 22px; height: 22px; flex: none; }
+            .pos-offrow b { flex: 1; text-align: left; font-weight: 700; }
+            .pos-offrow span { color: var(--nr-primary); font-size: 13px; }
+            .pos-tot { margin-top: 10px; font-size: 15px; min-width: 0 !important; }
+            .pos-tot tr.d td { color: #DC2626; }
+            .pos-tot tr.g td { border-top: 0; background: var(--nr-tint-2); color: var(--nr-maroon-2, var(--nr-primary)); font-size: 16px; padding: 12px; }
+            .pos-tot tr.g td:first-child { border-radius: 10px 0 0 10px; }
+            .pos-tot tr.g td:last-child { border-radius: 0 10px 10px 0; font-size: 22px; }
+            .pos-tot .m { display: inline; font-weight: 600; }
+            .pos-act { display: none; }
+
+            /* নিচের Pay বার: পুরো চওড়া */
+            .pos-mbar { left: 0; right: 0; bottom: 0; border-radius: 18px 18px 0 0; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)) 18px; background: var(--nr-maroon-2, var(--nr-primary)); }
+            .pos-wrap.has-cart { padding-bottom: 84px; }
         }
     </style>
 
@@ -150,6 +256,7 @@
                 this.buf += e.key;
             },
             full: false,
+            shift: false, {{-- মোবাইল: শিফটের মেনু খোলা --}}
             {{-- স্থির স্ক্রিন: pos-wrap-এর উচ্চতা = জানালার নিচ পর্যন্ত বাকি জায়গা --}}
             fit() {
                 const w = this.$refs.wrap, html = document.documentElement;
@@ -176,6 +283,7 @@
                 this.syncFull();
             },
             init() {
+                document.documentElement.classList.add('nr-pos-page');
                 this.syncFull();
                 document.addEventListener('fullscreenchange', () => {
                     {{-- Esc চেপে ফুল স্ক্রিন থেকে বের হলে সাইড মেনুও ফিরে আসে --}}
@@ -186,7 +294,7 @@
                 {{-- Livewire আপডেটে উপরের বার বদলাতে পারে, তাই আবার মাপা --}}
                 Livewire.hook('commit', ({ succeed }) => succeed(() => requestAnimationFrame(() => this.fit())));
             },
-            destroy() { document.documentElement.classList.remove('nr-pos-fixed', 'nr-pos-full'); },
+            destroy() { document.documentElement.classList.remove('nr-pos-fixed', 'nr-pos-full', 'nr-pos-page'); },
             print(url) {
                 const f = document.createElement('iframe');
                 f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
@@ -199,6 +307,18 @@
         x-on:keydown.window.capture="key($event)"
         x-on:pos-scan.window="beep($event.detail.ok); bad = ! $event.detail.ok; setTimeout(() => bad = false, 900); $refs.search?.focus()"
         x-on:pos-print.window="print($event.detail.url)">
+
+    {{-- মোবাইল (মালিকের নমুনা 2026-12-04): টপবারে "POS", শিফট চালু পিল, ফুল স্ক্রিন --}}
+    <div class="pos-mhead">
+        <b>POS</b>
+        @if ($s)
+            <button type="button" class="pos-mshift" x-on:click="shift = ! shift" :aria-expanded="shift"><i></i>Shift on</button>
+        @endif
+        <span style="flex: 1"></span>
+        <button type="button" class="pos-mfull" x-on:click="toggleFull()" :aria-label="full ? 'Exit full screen' : 'Full screen'">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg>
+        </button>
+    </div>
 
     @unless ($s)
         {{-- শিফট খোলা --}}
@@ -223,7 +343,8 @@
             @endif
         </div>
     @else
-        <div class="pos-bar" style="margin-bottom: 10px">
+        <div class="pos-shiftbg" x-show="shift" x-cloak x-on:click="shift = false"></div>
+        <div class="pos-bar pos-shiftbar" :class="shift && 'open'" style="margin-bottom: 10px">
             <span class="nr-pill nr-pill-cod">{{ $s->terminal->name }} · {{ $s->terminal->warehouse?->name }}</span>
             <span class="nr-empty">Shift opened {{ $s->opened_at->format('h:i A') }}</span>
             <span style="flex: 1"></span>
@@ -240,10 +361,13 @@
             {{-- বাম: প্রোডাক্ট --}}
             <div class="nr-card">
                 <div class="pos-bar">
+                    <button type="button" class="pos-scanbtn" aria-label="Scan barcode" x-on:click="$refs.search.focus()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10.5 8v8M14 8v8M17 8v8"/></svg>
+                    </button>
                     {{-- wire:model নয়: সার্ভারের উত্তর এসে চলমান স্ক্যানের লেখা মুছে না দেয় --}}
                     <input type="search" class="pos-search" x-ref="search" autofocus autocomplete="off" x-init="$el.focus()" x-on:pos-focus.window="$el.focus()"
                         :class="bad && 'bad'"
-                        placeholder="Scan barcode or search name / SKU — Enter to add"
+                        placeholder="Scan barcode or type product name…"
                         x-on:input.debounce.300ms="$wire.set('search', $el.value)"
                         x-on:keydown.enter.prevent="const c = $el.value; $el.value = ''; send(c)">
                 </div>
@@ -264,8 +388,9 @@
                             @endif
                             <b>{{ $p->name }}</b>
                             <span class="pr">{{ $m($p->effectivePrice()) }}@if ($p->unitLabel())<small>/{{ $p->unitLabel() }}</small>@endif</span>
-                            <small> · {{ $p->has_variants ? $p->variants->count().' options' : 'Stock '.\App\Support\Qty::label($p->shop_stock, $p->unitLabel()) }}</small>
+                            <small class="stk"><i> · </i>{{ $p->has_variants ? $p->variants->count().' options' : 'Stock: '.\App\Support\Qty::label($p->shop_stock, $p->unitLabel()) }}</small>
                             @if ($p->isWeighed())<span class="pos-wt">⚖ by weight</span>@endif
+                            <span class="pos-add">+ Add</span>
                         </button>
                     @empty
                         <p class="nr-empty">No products.</p>
@@ -274,12 +399,28 @@
             </div>
 
             {{-- ডান: কার্ট --}}
-            <div class="nr-card pos-cart">
-                <div class="pos-row2" style="margin-bottom: 8px">
+            <div class="nr-card pos-cart" x-data="{ who: false, off: false }">
+                {{-- মোবাইল: কার্টের মাথা --}}
+                <div class="pos-chead">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.7 12.4a1.5 1.5 0 0 0 1.5 1.1h8.6a1.5 1.5 0 0 0 1.5-1.1L21 7H6"/></svg>
+                    <b>Cart ({{ count($q['lines']) }} {{ count($q['lines']) === 1 ? 'item' : 'items' }})</b>
+                    <span style="flex: 1"></span>
+                    @if ($cart)
+                        <button type="button" wire:click="hold" class="hold" title="Hold this cart">⏸ Hold</button>
+                        <button type="button" wire:click="clearCart" wire:confirm="Clear this cart?" class="clr">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>Clear cart</button>
+                    @endif
+                </div>
+                <button type="button" class="pos-who" x-on:click="who = ! who">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+                    <span>Customer: <b>{{ $cust ? $cust->name.' ('.$cust->phone.')' : ($phone ? ($customerName ?: 'New customer').' ('.$phone.')' : 'Walk-in customer') }}</b></span>
+                    <svg class="chev" :class="who && 'up'" viewBox="0 0 20 20" fill="currentColor"><path d="M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4z"/></svg>
+                </button>
+                <div class="pos-row2 pos-whobox" :class="who && 'open'" style="margin-bottom: 8px">
                     <input type="tel" class="pos-in" placeholder="Customer phone (optional)" wire:model.live.debounce.500ms="phone">
                     <input type="text" class="pos-in" placeholder="Name" wire:model.blur="customerName">
                 </div>
-                @if ($cust = $this->customer())
+                @if ($cust)
                     <p class="nr-empty" style="margin: -2px 0 8px">
                         {{ $cust->name }} · {{ $cust->total_orders }} orders
                         @if (($due = \App\Services\Pos\PosService::customerDue($cust)) > 0) · <b style="color: #b91c1c">Due {{ $m($due) }}</b>@endif
@@ -291,6 +432,8 @@
                 @forelse ($q['lines'] as $i => $line)
                     @php $key = ($line['product_id'] ?? 0).'-'.($line['variant_id'] ?? 0); @endphp
                     <div class="pos-line {{ $key === $lastKey ? 'hit' : '' }}" wire:key="line-{{ $key }}-{{ \App\Support\Qty::fmt($line['qty'] ?? 1) }}" @if ($key === $lastKey) x-init="$el.scrollIntoView({ block: 'nearest' })" @endif>
+                        @php($th = $thumbs[$line['product_id'] ?? 0] ?? null)
+                        @if ($th)<img class="th" src="{{ $th }}" alt="" loading="lazy">@else<span class="th"></span>@endif
                         <div>
                             <div class="nm">{{ $line['name'] ?? 'Item' }}</div>
                             <div class="sub">{{ $line['variant_label'] ?? '' }} @isset($line['unit_price']) {{ $m($line['unit_price']) }}@if (! empty($line['unit']))/{{ $line['unit'] }}@endif @endisset</div>
@@ -321,7 +464,13 @@
 
                 <div class="pos-foot">
                 @if ($cart)
-                    <div class="pos-row2" style="margin: 10px 0">
+                    <button type="button" class="pos-offrow" x-on:click="off = ! off">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M9 9h.01M15 15h.01M15 9l-6 6"/></svg>
+                        <b>Discount / Coupon</b>
+                        <span>{{ $coupon ?: ((float) $discount > 0 ? $m($discount) : 'Enter coupon code') }}</span>
+                        <svg class="chev" viewBox="0 0 20 20" fill="currentColor"><path d="M7.3 5.3a1 1 0 0 1 1.4 0l4 4a1 1 0 0 1 0 1.4l-4 4a1 1 0 1 1-1.4-1.4L10.6 10 7.3 6.7a1 1 0 0 1 0-1.4z"/></svg>
+                    </button>
+                    <div class="pos-row2 pos-offbox" :class="off && 'open'" style="margin: 10px 0">
                         <input type="number" step="0.01" min="0" class="pos-in" placeholder="Discount ৳" wire:model.live.debounce.500ms="discount">
                         <input type="text" class="pos-in" placeholder="Coupon" wire:model.live.debounce.700ms="coupon">
                     </div>
@@ -330,9 +479,9 @@
                     @endforeach
                     <table class="pos-tot">
                         <tr><td>Subtotal</td><td class="r">{{ $m($q['subtotal']) }}</td></tr>
-                        @if ((float) $q['discount'] > 0)<tr><td>Discount</td><td class="r">− {{ $m($q['discount']) }}</td></tr>@endif
+                        @if ((float) $q['discount'] > 0)<tr class="d"><td>Discount</td><td class="r">− {{ $m($q['discount']) }}</td></tr>@endif
                         @if ((float) ($q['vat'] ?? 0) > 0)<tr><td>VAT {{ $q['vat_inclusive'] ? '(included)' : '' }}</td><td class="r">{{ $m($q['vat']) }}</td></tr>@endif
-                        <tr class="g"><td>Total</td><td class="r">{{ $m($q['total']) }}</td></tr>
+                        <tr class="g"><td>Total<span class="m"> (payable)</span></td><td class="r">{{ $m($q['total']) }}</td></tr>
                     </table>
                     <div class="pos-act">
                         <button type="button" wire:click="hold" class="pos-btn pos-ghost" title="Hold this cart">⏸ Hold</button>
@@ -357,10 +506,15 @@
 
         {{-- ছোট স্ক্রিন: নিচে কার্টের বার, চাপলে কার্টে যায় --}}
         @if ($cart && $q['lines'])
-            <button type="button" class="pos-mbar" x-on:click="document.querySelector('.pos-cart')?.scrollIntoView({ behavior: 'smooth' })">
-                <span>🛒 {{ count($q['lines']) }} items · {{ $m($q['total']) }}</span>
-                <span>Pay →</span>
-            </button>
+            <div class="pos-mbar">
+                <button type="button" class="go" x-on:click="document.querySelector('.pos-cart')?.scrollIntoView({ behavior: 'smooth' })">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.7 12.4a1.5 1.5 0 0 0 1.5 1.1h8.6a1.5 1.5 0 0 0 1.5-1.1L21 7H6"/></svg>
+                    <span>{{ count($q['lines']) }} {{ count($q['lines']) === 1 ? 'item' : 'items' }}</span>
+                    <i></i>
+                    <span><small>Total:</small> {{ $m($q['total']) }}</span>
+                </button>
+                <button type="button" class="pay" wire:click="startPay" @disabled($q['errors'])>Pay →</button>
+            </div>
         @endif
 
         {{-- ওজনের বক্স (plan.md §১৪.ঙ-ক): পাল্লা দেখে ওজন লিখে Enter --}}

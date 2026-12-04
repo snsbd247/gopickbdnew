@@ -36,6 +36,15 @@ class MobileAdminTest extends TestCase
         $this->assertStringContainsString('class="nr-recent-m"', $html);
         $this->assertMatchesRegularExpression('#<a href="[^"]*/admin/orders"[^>]*>\s*<svg#', $html);
         $this->assertStringContainsString('>More<', $html);
+        // মালিকের নমুনা (v1.13.7): চতুর্থ ট্যাব Landing Page, Quick Actions-এর ক্রম
+        $tabs = \Illuminate\Support\Str::between($html, 'class="nr-mtabs"', '</nav>');
+        $this->assertStringContainsString('Landing Page', $tabs);
+        $this->assertStringContainsString('nr-hero-leaf', $html);
+        $this->assertStringContainsString('nr-range-m', $html);
+        $qa = \Illuminate\Support\Str::after($html, 'class="nr-qa"');
+        $pos = array_map(fn ($t) => strpos($qa, $t.'</a>'), ['Add Product', 'Landing Page', 'New Order', 'Courier Booking']);
+        $this->assertNotContains(false, $pos);
+        $this->assertSame($pos, collect($pos)->sort()->values()->all());
         // চার্টে আর গোলাপি রং hardcode নেই
         $this->assertStringNotContainsString('#D6326E', $html);
         $this->assertStringNotContainsString('#E2457E', $html);
@@ -66,5 +75,15 @@ class MobileAdminTest extends TestCase
         foreach ($rows as $r) {
             $this->assertMatchesRegularExpression('/^#[0-9a-fA-F]{6}$/', $r['color']);
         }
+    }
+
+    public function test_login_page_has_no_tab_bar_and_pos_has_mobile_header(): void
+    {
+        $this->get('/admin/login')->assertOk()->assertDontSee('class="nr-mtabs"', false);
+
+        \App\Support\Modules::save(['pos' => true]);
+        $html = $this->actingAs($this->admin(User::ROLE_SUPER_ADMIN))->get(\App\Filament\Pages\Pos\PointOfSale::getUrl())->assertOk()->getContent();
+        $this->assertStringContainsString('class="pos-mhead"', $html);
+        $this->assertStringNotContainsString('class="nr-mtabs"', $html); // POS-এ নিচে Pay বার, ট্যাব নয়
     }
 }

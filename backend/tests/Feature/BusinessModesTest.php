@@ -109,7 +109,7 @@ class BusinessModesTest extends TestCase
         $this->get(OrderResource::getUrl())->assertOk()->assertDontSee('Create Order');
         $this->get(PointOfSale::getUrl())->assertOk();
         $this->get(Dashboard::getUrl())->assertOk()->assertSee('Open shifts')->assertSee('Open POS')
-            ->assertSee('Shop counters')->assertDontSee('Bulk Courier')->assertDontSee('Orders by Source');
+            ->assertSee('Shop counters')->assertDontSee('Courier Booking')->assertDontSee('Orders by Source');
         $this->get(SettingsHub::getUrl())->assertOk()->assertDontSee('Delivery charges');
         $this->assertTrue(SalesChannels::blocked(ShipmentResource::class));
 
@@ -117,7 +117,7 @@ class BusinessModesTest extends TestCase
         $this->mode('online_pos');
         $this->getJson('/api/products')->assertOk()->assertSee($p->slug);
         $this->get(ShipmentResource::getUrl())->assertOk();
-        $this->get(Dashboard::getUrl())->assertOk()->assertSee('Orders by Source')->assertSee('Open POS');
+        $this->get(Dashboard::getUrl())->assertOk()->assertSee('Orders by Source')->assertSee('Courier Booking');
         $this->assertTrue(Order::whereKey($order->id)->exists());
         $this->assertFalse(SalesChannels::blocked(ShipmentResource::class));
     }
