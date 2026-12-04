@@ -33,7 +33,7 @@
         <div class="sheet">
             <div class="head">
                 <div>
-                    @if ($site['logo'])<img src="{{ $site['logo'] }}" alt="{{ $site['name'] }}">@else<b style="font-size: 20px">{{ $site['name'] }}</b>@endif
+                    @include('print.brand', ['name' => $site['name'], 'logo' => $site['logo'] ?? null, 'brandTag' => 'b', 'brandStyle' => 'font-size: 20px'])
                     <div class="muted">{{ $site['address'] }} @if ($site['phone']) · {{ $site['phone'] }}@endif</div>
                 </div>
                 <div style="text-align: right"><h1>PAYSLIP</h1><div>{{ $p->run->label() }}</div></div>

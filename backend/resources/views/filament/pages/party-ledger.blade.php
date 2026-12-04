@@ -43,7 +43,8 @@
 
     <div class="nr-card nr-acc">
         <div class="nr-acc-print">
-            <b>{{ \App\Support\Brand::name() }}</b> — {{ $this->getTitle() }}: {{ $this->partyName() }} ({{ $from }} to {{ $to }})
+            @include('print.brand', ['name' => \App\Support\Brand::name(), 'logo' => \App\Support\Brand::logo(), 'brandTag' => 'b', 'brandImgClass' => 'nr-print-logo'])
+            {{ $this->getTitle() }}: {{ $this->partyName() }} ({{ $from }} to {{ $to }})
         </div>
 
         @if ($d)

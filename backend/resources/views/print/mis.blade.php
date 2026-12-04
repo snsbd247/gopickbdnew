@@ -83,7 +83,7 @@
     {{-- মালিকের নমুনা (2026-12-04): বাঁয়ে লোগো বা নাম (একটাই), ঠিকানা, ফোন/ইমেইল; ডানে তারিখ, প্রিন্টের সময়, ইউজার --}}
     <div class="head">
         <div class="co">
-            @if (! empty($site['logo']))<img src="{{ $site['logo'] }}" alt="{{ $site['name'] }}">@else<div class="shop">{{ $site['name'] }}</div>@endif
+            @include('print.brand', ['name' => $site['name'], 'logo' => $site['logo'] ?? null, 'brandClass' => 'shop'])
             @if ($site['address'])<div>{{ $site['address'] }}</div>@endif
             @php($contact = array_filter([$site['phone'] ? 'Phone: '.$site['phone'] : null, $site['email'] ? 'Email: '.$site['email'] : null]))
             @if ($contact)<div>{{ implode(' | ', $contact) }}</div>@endif

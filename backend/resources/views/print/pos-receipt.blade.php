@@ -23,7 +23,7 @@
         .bc small { font-family: monospace; letter-spacing: 1px; font-size: .9em; }
         .c { text-align: center; }
         h1 { font-size: {{ $w === 58 ? 15 : 17 }}px; margin: 2px 0; }
-        img.logo { max-height: 14mm; max-width: 40mm; filter: grayscale(1) contrast(1.4); }
+        img.logo { display: block; margin: 0 auto 2px; max-height: 14mm; max-width: 40mm; filter: grayscale(1) contrast(1.4); }
         hr { border: 0; border-top: 1px dashed #000; margin: 5px 0; }
         table { width: 100%; border-collapse: collapse; }
         td { padding: 1px 0; vertical-align: top; }
@@ -39,8 +39,7 @@
 @for ($copy = 1; $copy <= $copies; $copy++)
 <div class="r">
     <div class="c">
-        @if ($shop['logo'])<img class="logo" src="{{ $shop['logo'] }}" alt=""><br>@endif
-        <h1>{{ $shop['name'] }}</h1>
+        @include('print.brand', ['name' => $shop['name'], 'logo' => $shop['logo'], 'brandImgClass' => 'logo', 'brandTag' => 'h1'])
         @if ($shop['address'])<div class="muted">{{ $shop['address'] }}</div>@endif
         @if ($shop['phone'])<div class="muted">{{ $shop['phone'] }}</div>@endif
     </div>

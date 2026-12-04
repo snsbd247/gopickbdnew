@@ -37,7 +37,7 @@
 <div class="doc">
     <div class="top">
         <div>
-            @if (! empty($site['logo']))<img src="{{ $site['logo'] }}" alt="{{ $site['name'] }}">@else<div style="font-size: 24px; font-weight: 800">{{ $site['name'] }}</div>@endif
+            @include('print.brand', ['name' => $site['name'], 'logo' => $site['logo'] ?? null, 'brandStyle' => 'font-size: 24px; font-weight: 800'])
             <div class="muted">{{ $site['address'] }}</div>
             <div class="muted">{{ $site['phone'] }} @if ($site['email']) · {{ $site['email'] }} @endif</div>
         </div>

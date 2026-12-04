@@ -12,6 +12,7 @@
         .r { width: {{ $w === 58 ? 48 : 72 }}mm; margin: 0 auto; padding: 2mm 0 4mm; font-size: {{ $w === 58 ? 11 : 12 }}px; }
         .c { text-align: center; }
         h1 { font-size: 16px; margin: 2px 0; }
+        img.logo { display: block; margin: 0 auto 2px; max-height: 14mm; max-width: 40mm; filter: grayscale(1) contrast(1.4); }
         hr { border: 0; border-top: 1px dashed #000; margin: 5px 0; }
         table { width: 100%; border-collapse: collapse; }
         td { padding: 1px 0; }
@@ -23,7 +24,7 @@
 </head>
 <body>
 <div class="r">
-    <div class="c"><h1>{{ $shop['name'] }}</h1><b>{{ $s->closed_at ? 'SHIFT REPORT (Z)' : 'SHIFT REPORT (X — still open)' }}</b></div>
+    <div class="c">@include('print.brand', ['name' => $shop['name'], 'logo' => $shop['logo'], 'brandImgClass' => 'logo', 'brandTag' => 'h1'])<b>{{ $s->closed_at ? 'SHIFT REPORT (Z)' : 'SHIFT REPORT (X — still open)' }}</b></div>
     <hr>
     <table>
         <tr><td>Shift</td><td class="n">#{{ $s->id }}</td></tr>

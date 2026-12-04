@@ -52,7 +52,8 @@
 
     <div class="nr-card nr-acc">
         <div class="nr-acc-print">
-            <b>{{ \App\Support\Brand::name() }}</b> — {{ \App\Filament\Pages\AccountingReports::REPORTS[$r] }}
+            @include('print.brand', ['name' => \App\Support\Brand::name(), 'logo' => \App\Support\Brand::logo(), 'brandTag' => 'b', 'brandImgClass' => 'nr-print-logo'])
+            {{ \App\Filament\Pages\AccountingReports::REPORTS[$r] }}
             ({{ $asOfOnly ? 'as of '.$to : $from.' to '.$to }})
         </div>
 

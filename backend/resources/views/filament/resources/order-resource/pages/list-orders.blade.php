@@ -88,6 +88,5 @@
 
 {{-- এই পেজে টপবারের সার্চের লেখা স্যাম্পলের মতো --}}
 <script>
-    document.querySelectorAll('.fi-global-search-field input').forEach((i) => i.setAttribute('placeholder', 'Search order, customer, phone...'));
 </script>
 </x-filament-panels::page>

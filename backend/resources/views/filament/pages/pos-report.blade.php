@@ -10,7 +10,12 @@
         .pr td.r, .pr th.r { text-align: right; white-space: nowrap; }
         .pr h4 { font-weight: 700; margin-bottom: 8px; }
     </style>
-    <div class="nr-card" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: end">
+    {{-- প্রিন্টে উপরে লোগো (না থাকলে নাম), রিপোর্ট আর তারিখ --}}
+    <div class="nr-print-only">
+        @include('print.brand', ['name' => \App\Support\Brand::name(), 'logo' => \App\Support\Brand::logo(), 'brandTag' => 'b', 'brandImgClass' => 'nr-print-logo'])
+        <div>POS report · {{ \Carbon\Carbon::parse($from)->format('d M Y') }} – {{ \Carbon\Carbon::parse($to)->format('d M Y') }}</div>
+    </div>
+    <div class="nr-card nr-noprint" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: end">
         <label class="nr-field"><span class="nr-empty">From</span><input type="date" wire:model.live="from" class="nr-select"></label>
         <label class="nr-field"><span class="nr-empty">To</span><input type="date" wire:model.live="to" class="nr-select"></label>
         @foreach (['today' => 'Today', 'yesterday' => 'Yesterday', 'month' => 'This month', 'last_month' => 'Last month'] as $p => $label)

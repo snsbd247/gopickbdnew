@@ -38,7 +38,7 @@
     background: linear-gradient(180deg, var(--nr-maroon) 0%, var(--nr-maroon-mid) 55%, var(--nr-maroon-2) 100%) !important;
     border: 0 !important;
 }
-@media (min-width: 1024px) { .fi-sidebar { width: 16rem !important; } .fi-main-ctn-sidebar-open { --sidebar-width: 16rem; } }
+@media (min-width: 1024px) { .fi-sidebar.fi-sidebar-open { width: 16rem !important; } .fi-main-ctn-sidebar-open { --sidebar-width: 16rem; } }
 .fi-sidebar-header {
     background: transparent !important; box-shadow: none !important; border: 0 !important;
     height: auto !important; padding: 1.1rem 1.25rem 1rem !important;
@@ -1124,4 +1124,50 @@ input.nr-select { background-image: none; padding-right: .9rem; }
 @media (max-width: 639px) {
     .fi-fo-component-ctn[style*="--cols-default: repeat(1,"] > *,
     .fi-fo-repeater-item-content .grid[style*="--cols-default: repeat(1,"] > * { grid-column: 1 / -1 !important; }
+}
+
+/* স্ক্রিন থেকে প্রিন্ট করা রিপোর্টের উপরে দোকানের পরিচয় (print/brand): লোগো থাকলে শুধু লোগো, না থাকলে নাম */
+.nr-print-only { display: none; }
+.nr-print-logo { display: block; max-height: 44px; max-width: 60mm; margin-bottom: 4px; }
+@media print {
+    .nr-print-only { display: block; margin-bottom: 8px; }
+    .nr-print-only b { display: block; font-size: 16px; }
+    .nr-noprint, .fi-sidebar, .fi-topbar, .nr-mtabs { display: none !important; }
+}
+
+/* =================== টপবার সব পেজে একই + ছোট সাইডবার (মালিক 2026-12-04) =================== */
+.nr-user-meta { cursor: pointer; user-select: none; }
+.nr-visit-top { display: none; }
+@media (min-width: 1024px) {
+    /* Visit Website টপবারে, বেলের বাঁয়ে; সাইডবারের নিচের বাটন ডেস্কটপে নেই */
+    .nr-visit-wrap { display: none; }
+    .nr-visit-top { display: inline-flex; align-items: center; gap: .4rem; margin-left: auto; margin-right: .6rem; padding: .5rem .95rem; border: 1px solid var(--nr-card-border); border-radius: 999px; font-size: .9rem; font-weight: 600; color: var(--nr-text); white-space: nowrap; }
+    .nr-visit-top:hover { background: var(--nr-tint-3); }
+    .nr-visit-top svg { width: 1.15rem; height: 1.15rem; color: var(--nr-primary); }
+    .fi-topbar .fi-global-search { margin-right: 0 !important; }
+    /* ☰ চাপলে সাইডবার সরু (শুধু আইকন): আগে চওড়াই থাকত, স্ক্রলবার আর বাটন বাইরে বের হত */
+    .fi-sidebar:not(.fi-sidebar-open) { width: 4.5rem !important; }
+    .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-nav { padding: .5rem .55rem 1rem !important; }
+    .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-item-button,
+    .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-group-button { justify-content: center !important; padding-left: 0 !important; padding-right: 0 !important; }
+}
+.fi-sidebar-nav { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .25) transparent; }
+.fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-nav { scrollbar-width: none; }
+.fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-nav::-webkit-scrollbar { display: none; }
+@media (min-width: 1024px) {
+    /* টপবারে বাটন বাড়ায় সাইডবার চেপে যেত — সাইডবার নিজের মাপেই থাকে, জায়গা ছাড়ে মূল অংশ */
+    .fi-sidebar { flex-shrink: 0 !important; }
+    .fi-main-ctn { min-width: 0; }
+    /* সার্চ জায়গা অনুযায়ী ছোট-বড় হয়, তাই কোনো স্ক্রিনে ডানের ছবি/⌄ বাইরে যায় না */
+    .fi-topbar nav > div.ms-auto { flex: 1 1 auto; min-width: 0; }
+    .fi-topbar .fi-global-search { flex: 0 1 28rem; min-width: 9rem; width: auto !important; }
+    .nr-topbar-title, .nr-topbar-menu, .nr-visit-top, .nr-user-meta { flex-shrink: 0; }
+    .nr-user-meta strong, .nr-user-meta span { white-space: nowrap; }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+    .nr-visit-top span { display: none; }
+    .nr-visit-top { padding: .5rem; }
+}
+@media (min-width: 1024px) {
+    .fi-topbar .fi-user-menu, .fi-topbar .fi-user-menu .fi-dropdown-trigger, .fi-topbar .fi-user-avatar { flex-shrink: 0 !important; }
 }

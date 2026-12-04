@@ -30,7 +30,7 @@
 <x-filament-panels::page class="nr-mis">
     {{-- প্রিন্টে উপরে দোকানের নাম, রিপোর্ট আর তারিখ --}}
     <div class="nr-mis-print-head">
-        <strong>{{ \App\Support\Brand::name() }}</strong>
+        @include('print.brand', ['name' => \App\Support\Brand::name(), 'logo' => \App\Support\Brand::logo(), 'brandTag' => 'strong', 'brandImgClass' => 'nr-print-logo'])
         <span>{{ MisReport::title($cat, $r) }} · {{ \Carbon\Carbon::parse($from)->format('d M Y') }} – {{ \Carbon\Carbon::parse($to)->format('d M Y') }}</span>
         @if ($this::ownOnly())<span>Cashier: {{ auth()->user()->name }}</span>@endif
     </div>

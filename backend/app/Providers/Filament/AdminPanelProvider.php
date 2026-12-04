@@ -71,6 +71,8 @@ class AdminPanelProvider extends PanelProvider
                     ->url(fn () => url('/'))->openUrlInNewTab(),
                 'logout' => \Filament\Navigation\MenuItem::make()->label('Sign out')->color('danger'),
             ])
+            // Visit Website: ডেস্কটপে টপবারে বেলের বাঁয়ে (মালিক 2026-12-04); মোবাইলে সাইডবারের নিচে (টপবারে জায়গা নেই)
+            ->renderHook(\Filament\View\PanelsRenderHook::GLOBAL_SEARCH_AFTER, fn () => view('filament.hooks.visit-website', ['top' => true]))
             ->renderHook(\Filament\View\PanelsRenderHook::SIDEBAR_FOOTER, fn () => view('filament.hooks.visit-website'))
             ->renderHook(\Filament\View\PanelsRenderHook::SIDEBAR_NAV_START, fn () => view('filament.hooks.sidebar-accordion'))
             // নতুন অর্ডারের পপ-আপ (সব অ্যাডমিন পেজে)

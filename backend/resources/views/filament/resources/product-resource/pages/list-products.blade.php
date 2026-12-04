@@ -59,6 +59,5 @@
     {{ $this->table }}
 </div>
 <script>
-    document.querySelectorAll('.fi-global-search-field input').forEach((i) => i.setAttribute('placeholder', 'Search product (name, SKU, etc)...'));
 </script>
 </x-filament-panels::page>
