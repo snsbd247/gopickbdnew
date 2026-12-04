@@ -32,7 +32,8 @@ class MobileAdminTest extends TestCase
         $html = $this->actingAs($this->admin(User::ROLE_SUPER_ADMIN))->get('/admin')->assertOk()->getContent();
 
         $this->assertStringContainsString('class="nr-mtabs"', $html);
-        $this->assertStringContainsString('class="nr-topbar-brand"', $html);
+        $this->assertStringNotContainsString('class="nr-topbar-brand"', $html); // টপবারে লোগো নেই (মালিকের নির্দেশ)
+        $this->assertMatchesRegularExpression('#shop-admin\.css\?v=[0-9a-f]{10}#', $html); // CSS-এর লিংকে ফাইলের হ্যাশ
         $this->assertStringContainsString('class="nr-recent-m"', $html);
         $this->assertMatchesRegularExpression('#<a href="[^"]*/admin/orders"[^>]*>\s*<svg#', $html);
         $this->assertStringContainsString('>More<', $html);

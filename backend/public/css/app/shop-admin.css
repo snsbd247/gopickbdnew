@@ -481,7 +481,7 @@
 .nr-ol-menu-hint { margin: .2rem .7rem .35rem; font-size: .8rem; color: #8A7480; }
 
 /* ৬টা কার্ড */
-.nr-ol-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.25rem; }
+.nr-ol-stats { display: grid; grid-template-columns: repeat(var(--nr-cols, 6), minmax(0, 1fr)); gap: 1.25rem; }
 @media (max-width: 1280px) { .nr-ol-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 700px) { .nr-ol-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .nr-ol-stat { display: flex; align-items: center; gap: 1.1rem; border-radius: .7rem; padding: .95rem 1.1rem; min-height: 5.4rem; text-align: left; border: 1.5px solid transparent; transition: transform .1s; }
@@ -1064,7 +1064,7 @@ input.nr-select { background-image: none; padding-right: .9rem; }
     .fi-topbar .fi-user-menu .fi-dropdown-trigger::after { content: ''; width: 1.1rem; height: 1.1rem; background: #fff;
         -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4z'/%3E%3C/svg%3E") center / contain no-repeat;
                 mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4z'/%3E%3C/svg%3E") center / contain no-repeat; }
-    .fi-body, .fi-main-ctn { background: #fff; }
+    .fi-body:has(.nr-dash), .fi-body:has(.nr-dash) .fi-main-ctn { background: #fff !important; }
 
     /* শুভেচ্ছা: হালকা সবুজ ব্যানার, সবুজ লেখা, ডানে পাতা; তারিখ নিচে আলাদা */
     .nr-hero { background: linear-gradient(100deg, var(--nr-tint-2) 0%, var(--nr-tint-1) 55%, var(--nr-tint-5) 100%); border: 1px solid var(--nr-card-border); padding: 1rem 4.2rem 1rem 1rem !important; min-height: 5.2rem; }
@@ -1078,16 +1078,16 @@ input.nr-select { background-image: none; padding-right: .9rem; }
     .nr-range-m svg { color: var(--nr-primary); }
 
     /* হিসাবের কার্ড: সবুজ আভা, চারকোনা আইকন */
-    .nr-stat { background: var(--nr-tint-1) !important; border: 1px solid var(--nr-card-border); border-radius: .9rem; padding: .8rem .7rem; }
-    .nr-stats > .nr-stat:nth-child(3) { background: #F7F9E8 !important; border-color: #ECF0CF; }
-    .nr-stat .nr-icon-box { width: 2.7rem !important; height: 2.7rem !important; border-radius: .7rem; background: var(--nr-tint-5) !important; color: var(--nr-primary) !important; }
-    .nr-stats > .nr-stat:nth-child(3) .nr-icon-box { background: #E9F0C2 !important; }
-    .nr-stat .nr-icon-box svg { width: 1.5rem; height: 1.5rem; color: var(--nr-primary) !important; }
-    .nr-stat-value { font-size: 1.35rem !important; }
+    .nr-dash .nr-stat { background: var(--nr-tint-1) !important; border: 1px solid var(--nr-card-border); border-radius: .9rem; padding: .8rem .7rem; }
+    .nr-dash .nr-stats > .nr-stat:nth-child(3) { background: #F7F9E8 !important; border-color: #ECF0CF; }
+    .nr-dash .nr-stat .nr-icon-box { width: 2.7rem !important; height: 2.7rem !important; border-radius: .7rem; background: var(--nr-tint-5) !important; color: var(--nr-primary) !important; }
+    .nr-dash .nr-stats > .nr-stat:nth-child(3) .nr-icon-box { background: #E9F0C2 !important; }
+    .nr-dash .nr-stat .nr-icon-box svg { width: 1.5rem; height: 1.5rem; color: var(--nr-primary) !important; }
+    .nr-dash .nr-stat-value { font-size: 1.35rem !important; }
 
     /* Sales Overview */
     .nr-dash-grid > .nr-card:first-child .nr-big strong { font-size: 1.6rem; }
-    .nr-dash-grid .nr-select { border-radius: .6rem; box-shadow: 0 2px 6px rgba(0, 0, 0, .06); }
+    .nr-dash .nr-dash-grid .nr-select { border-radius: .6rem; box-shadow: 0 2px 6px rgba(0, 0, 0, .06); }
 
     /* Source donut (বড়) আর Quick Actions পাশাপাশি; To Do মোবাইলে নেই */
     .nr-dash-grid { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) !important; }
@@ -1116,4 +1116,12 @@ input.nr-select { background-image: none; padding-right: .9rem; }
     .nr-mtabs a, .nr-mtabs button { font-size: .7rem; color: var(--nr-text); padding: .5rem .1rem; border-radius: .8rem; gap: .2rem; white-space: nowrap; min-width: 0; }
     .nr-mtabs svg { width: 1.55rem; height: 1.55rem; }
     .nr-mtabs .on { background: var(--nr-maroon-2, var(--nr-primary)) !important; color: #fff !important; box-shadow: 0 4px 12px rgba(0, 0, 0, .18); }
+}
+
+/* মোবাইলে ফর্মের ঘর চেপে যাওয়া (অডিট 2026-12-04): Filament-এর columnSpan(2) ছোট স্ক্রিনেও ২ ঘর নেয়,
+   তাই ১-কলামের গ্রিডে একটা লুকানো দ্বিতীয় কলাম তৈরি হত (Employee ID, NID, ফটো সরু হয়ে যেত)।
+   sm-এর নিচে ১-কলামের গ্রিডে প্রতিটা ঘর পুরো চওড়া। */
+@media (max-width: 639px) {
+    .fi-fo-component-ctn[style*="--cols-default: repeat(1,"] > *,
+    .fi-fo-repeater-item-content .grid[style*="--cols-default: repeat(1,"] > * { grid-column: 1 / -1 !important; }
 }

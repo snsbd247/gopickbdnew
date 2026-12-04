@@ -30,6 +30,7 @@ class PosSettings extends Page implements HasForms
         $this->form->fill([
             'paper' => (string) $s->get(PosService::PAPER, '80'),
             'auto_print' => (string) $s->get(PosService::AUTO_PRINT, '1') !== '0',
+            'print_type' => (string) $s->get(PosService::PRINT_TYPE, 'receipt') === 'a4' ? 'a4' : 'receipt',
             'copies' => (string) $s->get(PosService::COPIES, '1') === '2' ? '2' : '1',
             'show_logo' => (string) $s->get(PosService::SHOW_LOGO, '1') !== '0',
             'sound' => (string) $s->get(PosService::SOUND, '1') !== '0',
@@ -50,7 +51,10 @@ class PosSettings extends Page implements HasForms
             Forms\Components\Section::make('Receipt')->columns(2)->schema([
                 Forms\Components\Select::make('paper')->label('Printer paper')->options(['80' => '80 mm (standard, super shops)', '58' => '58 mm (small)'])->required(),
                 Forms\Components\Select::make('copies')->label('Copies per sale')->options(['1' => '1', '2' => '2 (customer + shop)'])->required(),
-                Forms\Components\Toggle::make('auto_print')->label('Print the receipt automatically after each sale')
+                Forms\Components\Select::make('print_type')->label('After a sale, print')
+                    ->options(['receipt' => 'POS receipt (thermal printer)', 'a4' => 'A4 invoice (normal printer)'])->required()
+                    ->helperText('Both can always be printed from the POS screen and from Orders.'),
+                Forms\Components\Toggle::make('auto_print')->label('Print automatically after each sale')
                     ->helperText('For printing without the print dialog, open POS from the "kiosk printing" Chrome shortcut (see setup guide).'),
                 Forms\Components\Toggle::make('show_logo')->label('Logo on the receipt'),
                 Forms\Components\Textarea::make('footer')->label('Message at the bottom')->rows(2)->maxLength(300)->columnSpanFull(),
@@ -85,6 +89,7 @@ class PosSettings extends Page implements HasForms
         $s->set(PosService::MAX_DISCOUNT, (string) (float) $d['max_discount']);
         $s->set(PosService::ALLOW_DUE, $d['allow_due'] ? '1' : '0');
         $s->set(PosService::AUTO_PRINT, $d['auto_print'] ? '1' : '0');
+        $s->set(PosService::PRINT_TYPE, ($d['print_type'] ?? 'receipt') === 'a4' ? 'a4' : 'receipt');
         $s->set(PosService::COPIES, ($d['copies'] ?? '1') === '2' ? '2' : '1');
         $s->set(PosService::SHOW_LOGO, $d['show_logo'] ? '1' : '0');
         $s->set(PosService::SOUND, $d['sound'] ? '1' : '0');

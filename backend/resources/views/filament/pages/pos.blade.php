@@ -25,6 +25,7 @@
         .pos-tile small { color: #6b7280; font-size: 12px; }
         .pos-tile .pr { color: var(--nr-primary); font-weight: 700; font-size: 14px; }
         .pos-tile.out { opacity: .5; }
+        .pos-tile .sku { display: block; font-size: 11px; color: #6b7280; letter-spacing: .02em; margin: 1px 0 2px; font-variant-numeric: tabular-nums; }
         .pos-cart { position: sticky; top: 76px; }
         .pos-line { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; padding: 8px 0; border-bottom: 1px dashed #eee; }
         .pos-line .nm { font-size: 13px; font-weight: 600; }
@@ -144,7 +145,7 @@
             /* পণ্য: দুই কলাম, বাঁয়ে ছবি, ডানে নাম/দাম/স্টক, নিচে "+ Add" */
             .pos-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-height: 52vh; }
             .pos-tile { display: grid; grid-template-columns: 58px minmax(0, 1fr); column-gap: 8px; align-content: start; padding: 8px; border-radius: 14px; border-color: var(--nr-card-border); box-shadow: 0 2px 8px rgba(0, 0, 0, .04); }
-            .pos-tile img, .pos-tile .ph { grid-row: 1 / span 4; width: 58px; height: 58px; border-radius: 10px; }
+            .pos-tile img, .pos-tile .ph { grid-row: 1 / span 5; width: 58px; height: 58px; border-radius: 10px; }
             .pos-tile b { margin-top: 0; font-size: 13px; }
             .pos-tile .pr { font-size: 15px; font-weight: 800; }
             .pos-tile .stk { display: block; font-size: 11.5px; }
@@ -295,7 +296,21 @@
                 Livewire.hook('commit', ({ succeed }) => succeed(() => requestAnimationFrame(() => this.fit())));
             },
             destroy() { document.documentElement.classList.remove('nr-pos-fixed', 'nr-pos-full', 'nr-pos-page'); },
+            printUrl: null,
+            {{-- ট্যাব/মোবাইল (মালিক 2026-12-04): Android/iPad-এর ব্রাউজার লুকানো iframe-এর প্রিন্টে পুরো POS পেজ ছাপে।
+                 তাই সেখানে রসিদ নতুন ট্যাবে খোলে, প্রিন্ট শেষে ট্যাব বন্ধ হয়। পপ-আপ আটকালে "Print receipt" বাটন। --}}
+            touch() {
+                return /Android|iPad|iPhone|iPod/i.test(navigator.userAgent)
+                    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+                    || matchMedia('(hover: none) and (pointer: coarse)').matches;
+            },
+            popupUrl(url) { return url + (url.includes('?') ? '&' : '?') + 'popup=1'; },
             print(url) {
+                if (this.touch()) {
+                    const w = window.open(this.popupUrl(url), '_blank');
+                    this.printUrl = w ? null : url;
+                    return;
+                }
                 const f = document.createElement('iframe');
                 f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
                 f.src = url;
@@ -307,6 +322,10 @@
         x-on:keydown.window.capture="key($event)"
         x-on:pos-scan.window="beep($event.detail.ok); bad = ! $event.detail.ok; setTimeout(() => bad = false, 900); $refs.search?.focus()"
         x-on:pos-print.window="print($event.detail.url)">
+
+    {{-- পপ-আপ আটকালে: চাপলে রসিদ/ইনভয়েস নতুন ট্যাবে (ব্যবহারকারীর চাপ, তাই ব্রাউজার আটকায় না) --}}
+    <a x-show="printUrl" x-cloak :href="printUrl && popupUrl(printUrl)" target="_blank" x-on:click="setTimeout(() => printUrl = null, 50)"
+       class="pos-printnow" style="position: fixed; left: 50%; bottom: 5.5rem; transform: translateX(-50%); z-index: 60; background: var(--nr-maroon-2, #0e4f24); color: #fff; font-weight: 700; padding: .8rem 1.4rem; border-radius: 999px; box-shadow: 0 6px 20px rgba(0,0,0,.25)">🖨 Print receipt</a>
 
     {{-- মোবাইল (মালিকের নমুনা 2026-12-04): টপবারে "POS", শিফট চালু পিল, ফুল স্ক্রিন --}}
     <div class="pos-mhead">
@@ -349,7 +368,9 @@
             <span class="nr-empty">Shift opened {{ $s->opened_at->format('h:i A') }}</span>
             <span style="flex: 1"></span>
             @if ($lastOrderId)
-                <button type="button" wire:click="printReceipt" class="pos-chip" title="Print the last sale's receipt again">🖨 Reprint last receipt</button>
+                {{-- শেষ বিক্রি দুই ধরনে (মালিক 2026-12-04): থার্মাল রসিদ বা A4 ইনভয়েস --}}
+                <button type="button" wire:click="printReceipt" class="pos-chip" title="Print the last sale on the POS (thermal) printer">🧾 Reprint receipt</button>
+                <button type="button" wire:click="printInvoice" class="pos-chip" title="Print the last sale as an A4 invoice">📄 A4 invoice</button>
             @endif
             {{ $this->dueAction }}
             {{ $this->cashAction }}
@@ -387,6 +408,7 @@
                                 <div class="ph"></div>
                             @endif
                             <b>{{ $p->name }}</b>
+                            @if ($p->sku)<small class="sku">SKU: {{ $p->sku }}</small>@endif
                             <span class="pr">{{ $m($p->effectivePrice()) }}@if ($p->unitLabel())<small>/{{ $p->unitLabel() }}</small>@endif</span>
                             <small class="stk"><i> · </i>{{ $p->has_variants ? $p->variants->count().' options' : 'Stock: '.\App\Support\Qty::label($p->shop_stock, $p->unitLabel()) }}</small>
                             @if ($p->isWeighed())<span class="pos-wt">⚖ by weight</span>@endif
@@ -546,6 +568,7 @@
                         @foreach ($this->variantChoices() as $v)
                             <button type="button" wire:click="pickVariant({{ $v->id }})" class="pos-tile {{ ($v->shop_stock ?? 0) <= 0 ? 'out' : '' }}">
                                 <b>{{ collect($v->options)->filter()->implode(' / ') ?: $v->sku }}</b>
+                                @if ($v->sku)<small class="sku">SKU: {{ $v->sku }}</small>@endif
                                 <span class="pr">{{ $m($v->effectivePrice()) }}</span>
                                 <small> · Stock {{ $v->shop_stock }}</small>
                             </button>

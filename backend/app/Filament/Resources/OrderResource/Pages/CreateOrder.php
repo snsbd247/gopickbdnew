@@ -110,8 +110,7 @@ class CreateOrder extends CreateRecord
                         ->schema([
                             Forms\Components\Select::make('product_id')->label('Product')->required()->columnSpan(3)
                                 ->searchable()->live()
-                                ->getSearchResultsUsing(fn (string $search) => Product::visible()
-                                    ->where(fn ($q) => $q->where('name->en', 'like', "%{$search}%")->orWhere('name->bn', 'like', "%{$search}%")->orWhere('sku', 'like', "%{$search}%"))
+                                ->getSearchResultsUsing(fn (string $search) => \App\Support\ProductSearch::apply(Product::visible(), $search)
                                     ->limit(20)->get()->mapWithKeys(fn (Product $p) => [$p->id => $p->name.' — ৳'.number_format($p->effectivePrice())]))
                                 ->getOptionLabelUsing(fn ($value) => ($p = Product::find($value)) ? $p->name.' — ৳'.number_format($p->effectivePrice()) : null)
                                 ->afterStateUpdated(fn (Set $set) => $set('variant_id', null)),

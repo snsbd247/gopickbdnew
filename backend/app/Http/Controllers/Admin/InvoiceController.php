@@ -26,7 +26,7 @@ class InvoiceController extends Controller
         $ids = collect(explode(',', (string) $request->query('ids')))
             ->map(fn ($v) => (int) $v)->filter()->unique()->take(100);
 
-        $orders = Order::with(['items', 'deliveryZone'])->whereIn('id', $ids)->orderBy('id')->get();
+        $orders = Order::with(['items', 'deliveryZone', 'orderPayments', 'posSession.terminal', 'creator'])->whereIn('id', $ids)->orderBy('id')->get();
         abort_if($orders->isEmpty(), 404);
 
         return response()->view('invoices.print', [

@@ -65,9 +65,8 @@ class CountSheet extends Page
 
     public function items()
     {
-        $like = '%'.addcslashes($this->q, '%_\\').'%';
         $page = StockCountItem::where('stock_count_id', $this->record->id)->with(['product.mainImage', 'variant'])
-            ->when($this->q !== '', fn ($q) => $q->whereHas('product', fn ($p) => $p->where('name->en', 'like', $like)->orWhere('name->bn', 'like', $like)->orWhere('sku', 'like', $like)))
+            ->when(trim($this->q) !== '', fn ($q) => $q->whereHas('product', fn ($p) => \App\Support\ProductSearch::apply($p, $this->q)))
             ->when($this->show === 'pending', fn ($q) => $q->whereNull('counted_qty'))
             ->when($this->show === 'diff', fn ($q) => $q->whereNotNull('counted_qty')->whereColumn('counted_qty', '!=', 'system_qty'))
             ->orderBy('id')->paginate(50);

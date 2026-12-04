@@ -56,8 +56,7 @@ class PurchaseResource extends Resource
                     ->disabled(fn (?Purchase $record) => $record?->status === Purchase::RECEIVED)
                     ->schema([
                         Forms\Components\Select::make('product_id')->label('Product')->columnSpan(5)->searchable()->live()
-                            ->getSearchResultsUsing(fn (string $search) => Product::query()
-                                ->where(fn ($q) => $q->where('name->en', 'like', "%{$search}%")->orWhere('name->bn', 'like', "%{$search}%")->orWhere('sku', 'like', "%{$search}%"))
+                            ->getSearchResultsUsing(fn (string $search) => \App\Support\ProductSearch::apply(Product::query(), $search)
                                 ->limit(25)->get()->mapWithKeys(fn (Product $p) => [$p->id => $p->name.($p->sku ? ' ('.$p->sku.')' : '')]))
                             ->getOptionLabelUsing(fn ($value) => Product::find($value)?->name)
                             ->afterStateUpdated(function ($state, Set $set) {

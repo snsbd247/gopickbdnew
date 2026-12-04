@@ -125,6 +125,56 @@ class PosScanPrintTest extends TestCase
         $s2->call('printReceipt')->assertDispatched('pos-print');
     }
 
+    /** মালিক 2026-12-04: POS বিক্রি থার্মাল রসিদ আর A4 ইনভয়েস — দুইভাবেই প্রিন্ট */
+    public function test_pos_sale_prints_as_receipt_or_a4_invoice(): void
+    {
+        Product::factory()->create(['price' => 250, 'stock' => 5, 'sku' => 'K-1']);
+        $cashier = $this->user(User::ROLE_CASHIER);
+        $screen = $this->screen($cashier)->call('scan', 'K-1')->call('startPay')->call('complete');
+        $o = Order::where('source', Order::SOURCE_POS)->firstOrFail();
+
+        // POS স্ক্রিনে দুই বাটন; A4 বাটন ইনভয়েস পাঠায়
+        $screen->assertSee('Reprint receipt')->assertSee('A4 invoice')
+            ->call('printInvoice')->assertDispatched('pos-print', url: route('admin.pos.invoice', ['order' => $o->id, 'auto' => 1]));
+
+        // A4 ইনভয়েস: ঠিকানা/ডেলিভারি/COD নয়; পেমেন্ট, কাউন্টার, ক্যাশিয়ার
+        $this->get(route('admin.pos.invoice', ['order' => $o->id, 'auto' => 1]))->assertOk()
+            ->assertSee('INVOICE')->assertSee($o->order_no)->assertSee('Walk-in customer')
+            ->assertSee('Counter 1')->assertSee($cashier->name)->assertSee('Paid · Cash')->assertSee('Paid in full')
+            ->assertSee('size: A4', false)->assertSee('window.print()', false)
+            ->assertDontSee('Deliver to')->assertDontSee('Collect on delivery')->assertDontSee('<td>Delivery</td>', false)
+            ->assertDontSee('class="no-print"', false);
+
+        // ট্যাব/মোবাইল (মালিক 2026-12-04: ট্যাবে POS পেজটাই প্রিন্ট হত): POS স্ক্রিন নতুন ট্যাবে খোলে (?popup=1),
+        // সেখানে প্রিন্ট শেষে ট্যাব বন্ধ; পপ-আপ আটকালে বাটন
+        $screen->assertSee('touch()', false)->assertSee("window.open(this.popupUrl(url), '_blank')", false)->assertSee('pos-printnow', false);
+        foreach (['admin.pos.receipt', 'admin.pos.invoice'] as $r) {
+            $this->get(route($r, ['order' => $o->id, 'auto' => 1, 'popup' => 1]))->assertOk()
+                ->assertSee("addEventListener('afterprint'", false)->assertSee('window.close()', false);
+            $this->get(route($r, ['order' => $o->id, 'auto' => 1]))->assertDontSee("addEventListener('afterprint'", false);
+        }
+
+        // অন্য ক্যাশিয়ার অন্যের বিক্রি পারবে না; অনলাইন অর্ডার এই পথে নয়
+        $this->actingAs($this->user(User::ROLE_CASHIER))->get(route('admin.pos.invoice', $o))->assertForbidden();
+        $this->actingAs($this->user(User::ROLE_SUPER_ADMIN))->get(route('admin.pos.invoice', $o))->assertOk();
+        $zone = \App\Models\DeliveryZone::create(['name' => ['en' => 'Dhaka'], 'area_type' => 'inside_dhaka', 'charge' => 60, 'is_active' => true]);
+        $online = app(\App\Services\Order\OrderService::class)->place([
+            'name' => 'Karim', 'phone' => '01711111111', 'address' => 'Mirpur 10, Dhaka',
+            'delivery_zone_id' => $zone->id, 'items' => [['product_id' => Product::first()->id, 'qty' => 1]],
+        ], Order::SOURCE_WEBSITE);
+        $this->get(route('admin.pos.invoice', $online))->assertNotFound();
+        // অনলাইন অর্ডারের সাধারণ ইনভয়েস আগের মতোই
+        $this->get(route('admin.invoices', ['ids' => $online->id]))->assertOk()->assertSee('Deliver to')->assertSee('Collect on delivery');
+
+        // সেটিং: বিক্রি শেষে A4 ইনভয়েস
+        Livewire::test(PosSettings::class)->set('data.print_type', 'a4')->call('save');
+        $this->assertSame('a4', app(SettingsRepository::class)->get(PosService::PRINT_TYPE));
+        $this->actingAs($cashier);
+        $s2 = Livewire::test(PointOfSale::class)->call('scan', 'K-1')->call('startPay')->call('complete');
+        $o2 = Order::where('source', Order::SOURCE_POS)->latest('id')->firstOrFail();
+        $s2->assertDispatched('pos-print', url: route('admin.pos.invoice', ['order' => $o2->id, 'auto' => 1]));
+    }
+
     public function test_receipt_scan_opens_order_for_manager_and_barcode_is_unique(): void
     {
         $p = Product::factory()->create(['price' => 250, 'stock' => 5, 'sku' => 'K-1', 'barcode' => '111222333']);

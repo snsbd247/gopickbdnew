@@ -124,10 +124,8 @@ class PointOfSale extends Page
     {
         $s = $this->session();
         $term = trim($this->search);
-        $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $term).'%';
         $products = Product::visible()->with(['mainImage', 'variants'])
-            ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('name->en', 'like', $like)->orWhere('name->bn', 'like', $like)->orWhere('sku', 'like', $like)
-                ->orWhereHas('variants', fn ($v) => $v->where('sku', 'like', $like))))
+            ->when($term !== '', fn ($q) => \App\Support\ProductSearch::apply($q, $term, variants: true))
             ->when($this->category, function ($q) {
                 $ids = Category::where('id', $this->category)->orWhere('parent_id', $this->category)->pluck('id');
                 $q->whereIn('category_id', $ids);
@@ -419,8 +417,19 @@ class PointOfSale extends Page
         $this->lastOrderId = $order->id;
         $this->clearCart();
         Notification::make()->title('Sale '.$order->order_no.' done')->success()->send();
-        if ((string) app(\App\Services\Settings\SettingsRepository::class)->get(PosService::AUTO_PRINT, '1') !== '0') {
-            $this->printReceipt();
+        $settings = app(\App\Services\Settings\SettingsRepository::class);
+        if ((string) $settings->get(PosService::AUTO_PRINT, '1') !== '0') {
+            // সেটিং অনুযায়ী থার্মাল রসিদ বা A4 ইনভয়েস
+            (string) $settings->get(PosService::PRINT_TYPE, 'receipt') === 'a4' ? $this->printInvoice() : $this->printReceipt();
+        }
+    }
+
+    /** একই বিক্রি A4 ইনভয়েসে (সাধারণ প্রিন্টার) */
+    public function printInvoice(?int $orderId = null): void
+    {
+        $id = $orderId ?? $this->lastOrderId;
+        if ($id) {
+            $this->dispatch('pos-print', url: route('admin.pos.invoice', ['order' => $id, 'auto' => 1]));
         }
     }
 

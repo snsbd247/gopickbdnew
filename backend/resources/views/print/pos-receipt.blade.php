@@ -84,10 +84,15 @@
     </div>
 </div>
 @endfor
-@unless ($auto)
+@php $popup = request()->boolean('popup'); @endphp
+@unless ($auto && ! $popup)
 <div class="noprint"><button onclick="window.print()">🖨 Print</button> <button onclick="window.close()">Close</button></div>
 @endunless
 {{-- লোগো লোড হওয়ার পরে প্রিন্ট; ?auto=1 হলে POS স্ক্রিনের লুকানো ফ্রেম থেকে চলে --}}
 <script>window.addEventListener('load', () => setTimeout(() => window.print(), {{ $auto ? 100 : 250 }}));</script>
+@if ($popup)
+{{-- ট্যাব/মোবাইলে নতুন ট্যাবে খোলা: প্রিন্ট শেষে ট্যাব বন্ধ, POS-এ ফেরত --}}
+<script>window.addEventListener('afterprint', () => setTimeout(() => window.close(), 300));</script>
+@endif
 </body>
 </html>

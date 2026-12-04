@@ -167,6 +167,10 @@ class OrderResource extends Resource
                 Tables\Actions\ActionGroup::make([
                     Tables\Actions\Action::make('details')->label('Order details')->icon('heroicon-o-document-text')
                         ->url(fn (Order $r) => static::getUrl('view', ['record' => $r])),
+                    // POS বিক্রি: থার্মাল রসিদও (A4 ইনভয়েস উপরের প্রিন্ট বাটনে) — মালিক 2026-12-04
+                    Tables\Actions\Action::make('posReceipt')->label('Print POS receipt')->icon('heroicon-o-receipt-percent')
+                        ->visible(fn (Order $r) => $r->source === Order::SOURCE_POS && \App\Services\Pos\PosService::on())
+                        ->url(fn (Order $r) => route('admin.pos.receipt', $r))->openUrlInNewTab(),
                     Tables\Actions\Action::make('packingSlip')->label('Print packing slip')->icon('heroicon-o-cube')
                         ->url(fn (Order $r) => route('admin.invoices', ['ids' => $r->id, 'slip' => 1]))->openUrlInNewTab(),
                     LogCallAction::table(),

@@ -87,6 +87,6 @@ class ListStockMovements extends ListRecords
     public function nrSearchQuery(Builder $q, string $like): void
     {
         $q->where(fn ($w) => $w->where('note', 'like', $like)
-            ->orWhereHas('product', fn ($p) => $p->where('name->en', 'like', $like)->orWhere('name->bn', 'like', $like)->orWhere('sku', 'like', $like)));
+            ->orWhereHas('product', fn ($p) => \App\Support\ProductSearch::apply($p, stripslashes(trim($like, '%')))));
     }
 }

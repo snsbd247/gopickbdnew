@@ -51,6 +51,28 @@ class PosPrintController extends Controller
         ]);
     }
 
+    /** একই POS বিক্রি A4 ইনভয়েসে (সাধারণ প্রিন্টার) — রসিদের মতোই অনুমতি (মালিকের অনুরোধ 2026-12-04) */
+    public function invoice(Request $r, SettingsRepository $s, Order $order)
+    {
+        $u = $this->guard($r);
+        abort_unless($order->source === Order::SOURCE_POS, 404);
+        abort_unless($u->canManageCatalog() || $order->created_by === $u->id, 403);
+        $order->load(['items', 'deliveryZone', 'orderPayments', 'posSession.terminal', 'creator']);
+
+        return response()->view('invoices.print', [
+            'orders' => collect([$order]),
+            'slip' => false,
+            'site' => [
+                'name' => \App\Support\Brand::name(),
+                'logo' => \App\Support\Brand::logo(),
+                'phone' => $s->get('general.phone'),
+                'email' => $s->get('general.email'),
+                'address' => $s->get('general.address_en'),
+                'tagline' => $s->get('general.tagline_bn'),
+            ],
+        ]);
+    }
+
     public function shift(Request $r, SettingsRepository $s, PosSession $session)
     {
         $u = $this->guard($r);

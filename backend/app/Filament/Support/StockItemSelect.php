@@ -21,10 +21,7 @@ class StockItemSelect
 
     public static function search(string $s): array
     {
-        $like = '%'.addcslashes($s, '%_\\').'%';
-        $products = Product::query()->with('variants:id,product_id,options,sku')
-            ->where(fn ($q) => $q->where('name->en', 'like', $like)->orWhere('name->bn', 'like', $like)->orWhere('sku', 'like', $like)
-                ->orWhereHas('variants', fn ($v) => $v->where('sku', 'like', $like)))
+        $products = \App\Support\ProductSearch::apply(Product::query()->with('variants:id,product_id,options,sku'), $s, variants: true)
             ->limit(30)->get();
         $out = [];
         foreach ($products as $p) {

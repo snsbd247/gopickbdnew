@@ -48,6 +48,8 @@ class PosService
     // রসিদ প্রিন্ট (plan.md §১৪.ঘ)
     public const AUTO_PRINT = 'pos.auto_print';               // বিক্রি শেষে নিজে থেকে প্রিন্ট (ডিফল্ট চালু)
 
+    public const PRINT_TYPE = 'pos.print_type';               // বিক্রি শেষে কোনটা: 'receipt' (থার্মাল) বা 'a4' (ইনভয়েস) — মালিক 2026-12-04
+
     public const COPIES = 'pos.copies';                       // ১ বা ২
 
     public const SHOW_LOGO = 'pos.receipt_logo';              // রসিদে লোগো (ডিফল্ট চালু)

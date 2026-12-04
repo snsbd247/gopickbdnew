@@ -24,6 +24,9 @@ class ProductResource extends Resource
     protected static ?string $model = Product::class;
     protected static ?string $recordTitleAttribute = 'sku';
 
+    // টপবারের সার্চ: বড়-ছোট অক্ষর আলাদা নয় (নাম JSON কলামে binary)
+    protected static ?bool $isGlobalSearchForcedCaseInsensitive = true;
+
     public static function getGloballySearchableAttributes(): array
     {
         return ['sku', 'name->en', 'name->bn'];
@@ -286,8 +289,7 @@ class ProductResource extends Resource
                 ->formatStateUsing(fn ($state, Product $r) => new HtmlString(
                     '<span class="nr-prod-cell"><img src="'.e($r->mainImage ? \Illuminate\Support\Facades\Storage::disk('public')->url($r->mainImage->path) : asset('images/logo-round.png')).'" alt="" loading="lazy">'
                     .'<span><b class="nr-bn">'.e($r->getTranslation('name', 'bn', false) ?: $r->name).'</b><small class="nr-bn">'.e(static::variantSummary($r)).'</small></span></span>'))
-                ->searchable(query: fn (Builder $query, string $search) => $query->where(fn (Builder $w) => $w
-                    ->where('name->en', 'like', "%{$search}%")->orWhere('name->bn', 'like', "%{$search}%")->orWhere('sku', 'like', "%{$search}%"))),
+                ->searchable(query: fn (Builder $query, string $search) => \App\Support\ProductSearch::apply($query, $search)),
             Tables\Columns\TextColumn::make('sku')->label('SKU')->placeholder('—')->sortable(),
             Tables\Columns\TextColumn::make('category_id')->label('Category')->html()->alignCenter()
                 ->formatStateUsing(fn ($state, Product $r) => static::categoryPill($r)),

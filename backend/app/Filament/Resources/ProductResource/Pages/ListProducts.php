@@ -121,8 +121,7 @@ class ListProducts extends ListRecords
             default => null,
         };
         if ($term = trim((string) $this->search)) {
-            $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $term).'%';
-            $q->where(fn ($w) => $w->where('products.name->en', 'like', $like)->orWhere('products.name->bn', 'like', $like)->orWhere('products.sku', 'like', $like));
+            \App\Support\ProductSearch::apply($q, $term);
         }
         // টেবিলের কলাম-সর্ট না থাকলে Sort By অনুযায়ী
         if (! $this->getTableSortColumn()) {

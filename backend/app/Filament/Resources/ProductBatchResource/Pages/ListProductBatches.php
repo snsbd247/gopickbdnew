@@ -77,6 +77,6 @@ class ListProductBatches extends ListRecords
 
     public function nrSearchQuery(Builder $q, string $like): void
     {
-        $q->where(fn ($w) => $w->where('batch_no', 'like', $like)->orWhereHas('product', fn ($p) => $p->where('name->en', 'like', $like)->orWhere('sku', 'like', $like)));
+        $q->where(fn ($w) => $w->where('batch_no', 'like', $like)->orWhereHas('product', fn ($p) => \App\Support\ProductSearch::apply($p, stripslashes(trim($like, '%')))));
     }
 }

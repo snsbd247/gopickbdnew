@@ -28,7 +28,8 @@
     </header>
 
     @if ($cards)
-        <section class="nr-ol-stats" style="grid-template-columns: repeat({{ count($cards) }}, minmax(0, 1fr))">
+        {{-- কলামের সংখ্যা CSS ভেরিয়েবলে: inline grid দিলে মোবাইলের ২-কলাম নিয়ম কাজ করত না (কার্ড চেপে যেত) --}}
+        <section class="nr-ol-stats" style="--nr-cols: {{ count($cards) > 6 ? (int) ceil(count($cards) / 2) : count($cards) }}">
             @foreach ($cards as [$label, $value, $tone, $icon, $key])
                 <button type="button" class="nr-ol-stat t-{{ $tone }} {{ $key && $this->card === $key ? 'is-on' : '' }}" wire:click="nrSetCard(@js($key))">
                     <span class="ic"><x-filament::icon :icon="$icon" /></span>

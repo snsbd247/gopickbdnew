@@ -77,6 +77,9 @@ class AppServiceProvider extends ServiceProvider
         \Filament\Support\Facades\FilamentAsset::register([
             \Filament\Support\Assets\Css::make('shop-admin', resource_path('css/admin-theme.css')),
         ]);
+        // CSS বদলালে লিংকও বদলায় (?v=হ্যাশ), তাই ডেপ্লয়ের পরে ব্রাউজার পুরনো CSS রেখে দেয় না
+        $css = public_path('css/app/shop-admin.css');
+        \Filament\Support\Facades\FilamentAsset::appVersion(is_file($css) ? substr(md5_file($css), 0, 10) : (string) config('app.version'));
 
         // অ্যাডমিনে আপলোড করা JPG/PNG → WebP (১৬০০px পর্যন্ত); অন্য ফাইল আগের মতো
         // নিরাপত্তা: SVG/HTML/স্ক্রিপ্ট কোনো আপলোড ফিল্ডে নেয়া হয় না (Filament-এর image() SVG আটকায় না → stored XSS)

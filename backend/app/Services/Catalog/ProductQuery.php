@@ -45,11 +45,8 @@ class ProductQuery
         }
 
         if (! empty($f['q'])) {
-            $term = '%'.addcslashes(trim((string) $f['q']), '%_\\').'%';
-            $q->where(fn (Builder $s) => $s
-                ->where('name->en', 'like', $term)
-                ->orWhere('name->bn', 'like', $term)
-                ->orWhere('sku', 'like', $term));
+            // বড়-ছোট অক্ষর আর শব্দের ক্রম যা-ই হোক (App\Support\ProductSearch)
+            \App\Support\ProductSearch::apply($q, (string) $f['q'], $q->getModel()->getTable());
         }
 
         $price = self::effectivePriceSql();
