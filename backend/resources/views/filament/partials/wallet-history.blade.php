@@ -2,7 +2,7 @@
 <div class="space-y-3 text-sm">
     <p>Balance: <b>{{ \App\Filament\Support\Ui::money($w->balance) }}</b>
         @isset($statement)
-            · <a href="{{ $statement }}" target="_blank" style="color: {{ \App\Services\Theme\ThemeColors::brand() }}; text-decoration: underline">Print statement</a>
+            · <a href="{{ $statement }}" target="_blank" style="color: {{ \App\Services\Theme\ThemeColors::adminBrand() }}; text-decoration: underline">Print statement</a>
         @endisset
     </p>
     <table class="nr-table" style="width: 100%">

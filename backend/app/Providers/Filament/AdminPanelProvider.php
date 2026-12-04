@@ -39,12 +39,12 @@ class AdminPanelProvider extends PanelProvider
             ->globalSearchKeyBindings(['ctrl+k', 'command+k'])
             ->colors(fn () => [
                 // মূল রং: Settings → Theme colors (না বদলালে #8F2252)
-                'primary' => Color::hex(\App\Services\Theme\ThemeColors::brand()),
+                'primary' => Color::hex(\App\Services\Theme\ThemeColors::adminBrand()),
                 'danger' => Color::Rose,
                 'success' => Color::Emerald,
                 'warning' => Color::Amber,
                 'info' => Color::Sky,
-                'gray' => Color::Stone,
+                'gray' => \App\Services\Theme\ThemeColors::adminMono() ? Color::Zinc : Color::Stone,
             ])
             ->sidebarCollapsibleOnDesktop()
             ->navigation(fn (NavigationBuilder $builder) => \App\Filament\Support\AdminNavigation::build($builder))

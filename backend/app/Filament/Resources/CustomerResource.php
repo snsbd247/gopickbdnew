@@ -77,7 +77,7 @@ class CustomerResource extends Resource
 
     public static function customerCell(Customer $c): HtmlString
     {
-        $palette = [\App\Services\Theme\ThemeColors::brand(), '#2D7FE0', '#1E9E57', '#6B45D8', '#E08A00', '#D5265B', '#0E8C8C'];
+        $palette = [\App\Services\Theme\ThemeColors::adminBrand(), '#2D7FE0', '#1E9E57', '#6B45D8', '#E08A00', '#D5265B', '#0E8C8C'];
         $color = $palette[$c->id % count($palette)];
         $initial = mb_strtoupper(mb_substr(trim((string) $c->name) ?: '?', 0, 1));
 

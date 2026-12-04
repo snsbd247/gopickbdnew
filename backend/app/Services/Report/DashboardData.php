@@ -159,7 +159,7 @@ class DashboardData
                 continue;
             }
             $rows[] = ['key' => $key, 'label' => $key === Order::SOURCE_PHONE ? 'Phone' : ($key === Order::SOURCE_LANDING ? 'Landing Page' : $label),
-                'count' => $c, 'pct' => $total ? round($c / $total * 100) : 0, 'color' => self::SOURCE_COLORS[$key] === 'brand' ? \App\Services\Theme\ThemeColors::brand() : self::SOURCE_COLORS[$key]];
+                'count' => $c, 'pct' => $total ? round($c / $total * 100) : 0, 'color' => self::SOURCE_COLORS[$key] === 'brand' ? \App\Services\Theme\ThemeColors::adminBrand() : self::SOURCE_COLORS[$key]];
         }
 
         return ['total' => $total, 'rows' => $rows];

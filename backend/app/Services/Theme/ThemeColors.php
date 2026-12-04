@@ -27,7 +27,28 @@ class ThemeColors
         'whatsapp' => ['whatsapp', '#25a35a', 'WhatsApp button', 'WhatsApp order buttons'],
     ];
 
+    /**
+     * অ্যাডমিন প্যানেলের ধরন (মালিকের অনুরোধ 2026-12-04): `brand` = ওয়েবসাইটের মূল রং থেকে (ডিফল্ট),
+     * `mono` = মনোক্রোম — কাঠামো (সাইডবার, বাটন, কার্ড, পটভূমি) এক রঙের ধূসর শেডে; স্ট্যাটাসের রং থাকে।
+     * ওয়েবসাইট, ল্যান্ডিং পেজ আর প্রিন্ট বদলায় না।
+     */
+    public const ADMIN_STYLE = 'theme.admin_style';
+
+    /** মনোক্রোমের মূল আর গাঢ় রং (zinc) */
+    public const MONO = ['#27272a', '#18181b'];
+
     public function __construct(private SettingsRepository $settings) {}
+
+    public static function adminMono(): bool
+    {
+        return rescue(fn () => app(SettingsRepository::class)->get(self::ADMIN_STYLE) === 'mono', false, report: false);
+    }
+
+    /** অ্যাডমিনের মূল রং (বাটন, চার্ট, অ্যাভাটার) — মনোক্রোমে ধূসর-কালো */
+    public static function adminBrand(): string
+    {
+        return self::adminMono() ? self::MONO[0] : self::brand();
+    }
 
     /** @return array<string, string> সব ফিল্ড (বদলানো না হলে ডিফল্ট) */
     public function all(): array
@@ -138,11 +159,11 @@ class ThemeColors
     {
         $c = $this->all();
         $d = self::defaults();
-        if ($c['brand'] === $d['brand'] && $c['brand_dark'] === $d['brand_dark']) {
+        $mono = self::adminMono();
+        if (! $mono && $c['brand'] === $d['brand'] && $c['brand_dark'] === $d['brand_dark']) {
             return '';
         }
-        $b = $c['brand'];
-        $dark = $c['brand_dark'];
+        [$b, $dark] = $mono ? self::MONO : [$c['brand'], $c['brand_dark']];
         $w = '#ffffff';
         $v = [
             'primary' => $b, 'maroon' => self::mix($b, $dark, 0.45), 'maroon-mid' => self::mix($b, $dark, 0.25), 'maroon-2' => $dark,
@@ -152,7 +173,21 @@ class ThemeColors
             'tint-4' => self::mix($b, $w, 0.09), 'tint-5' => self::mix($b, $w, 0.18), 'tint-6' => self::mix($b, $w, 0.2),
         ];
 
-        return '<style id="nr-admin-theme">:root{'.collect($v)->map(fn ($hex, $k) => '--nr-'.$k.':'.$hex)->implode(';').'}</style>';
+        if ($mono) {
+            // লেখা আর হালকা লেখাও নিরপেক্ষ ধূসর (ডিফল্টে লালচে আভা আছে)
+            $v += ['text' => '#18181b', 'muted' => '#71717a'];
+        }
+        // মনোক্রোমে সাজানোর রং (কার্ড, Quick Actions) ধূসর; লাল (সতর্কতা) আর স্ট্যাটাসের রং থাকে
+        $monoCss = $mono ? 'html body .nr-stat:nth-child(n):not(.nr-tone-red){background:#f4f4f5}'
+            .'html body .nr-stat:nth-child(n):not(.nr-tone-red) .nr-icon-box,html body .nr-icon-box[class*="nr-tone-"]:not(.nr-tone-red){background:#e4e4e7!important;color:#27272a!important}'
+            .'html body .nr-stat:nth-child(n):not(.nr-tone-red) .nr-icon-box svg{color:#27272a!important}'
+            .'html body .nr-qa a:nth-child(n){background:#f4f4f5!important}html body .nr-qa a:nth-child(n) svg{color:#27272a!important}'
+            // মোবাইল ড্যাশবোর্ডের ৩ নম্বর কার্ড আর Orders-এর "Create Order" বাটনের আলাদা রং
+            .'html body .nr-dash .nr-stats>.nr-stat:nth-child(n):not(.nr-tone-red){background:#f4f4f5!important;border-color:#e4e4e7!important}'
+            .'html body .nr-dash .nr-stats>.nr-stat:nth-child(n):not(.nr-tone-red) .nr-icon-box{background:#e4e4e7!important}'
+            .'html body .nr-ol-btn.create{border-color:#27272a;color:#27272a}' : '';
+
+        return '<style id="nr-admin-theme">:root{'.collect($v)->map(fn ($hex, $k) => '--nr-'.$k.':'.$hex)->implode(';').'}'.$monoCss.'</style>';
     }
 
     /** $a-এর ভাগ $weightA, বাকিটা $b */

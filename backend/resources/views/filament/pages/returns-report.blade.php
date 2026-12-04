@@ -33,7 +33,7 @@
             @forelse ($reasons as $r)
                 <div class="nr-meter">
                     <span class="nr-meter-label">{{ \App\Models\ReturnRequest::REASONS[$r->reason] ?? $r->reason }}</span>
-                    <span class="nr-meter-track"><span style="width: {{ round($r->c / $total * 100) }}%; background: {{ \App\Services\Theme\ThemeColors::brand() }}"></span></span>
+                    <span class="nr-meter-track"><span style="width: {{ round($r->c / $total * 100) }}%; background: {{ \App\Services\Theme\ThemeColors::adminBrand() }}"></span></span>
                     <span class="nr-meter-num">{{ round($r->c / $total * 100) }}% ({{ $r->c }})</span>
                 </div>
             @empty

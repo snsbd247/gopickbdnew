@@ -29,9 +29,12 @@ class ThemeSettings extends Page implements HasForms
         return \App\Support\Permissions::canOpen(static::class);
     }
 
+    public bool $adminWasMono = false;
+
     public function mount(ThemeColors $theme): void
     {
-        $this->form->fill($theme->all());
+        $this->adminWasMono = ThemeColors::adminMono();
+        $this->form->fill($theme->all() + ['admin_style' => ThemeColors::adminMono() ? 'mono' : 'brand']);
     }
 
     public function form(Form $form): Form
@@ -44,8 +47,17 @@ class ThemeSettings extends Page implements HasForms
 
         return $form->statePath('data')->schema([
             Forms\Components\Section::make('Website colours')
-                ->description('These colours change the whole storefront and every landing page. The admin panel keeps its own colours. Lighter and darker shades (borders, soft backgrounds) are made automatically from these.')
+                ->description('These colours change the whole storefront and every landing page (and the admin panel when its style below is Brand colours). Lighter and darker shades (borders, soft backgrounds) are made automatically from these.')
                 ->columns(['md' => 2, 'xl' => 4])->schema($fields),
+            // অ্যাডমিন প্যানেলের ধরন (মালিকের অনুরোধ 2026-12-04)
+            Forms\Components\Section::make('Admin panel')
+                ->description('Only the admin panel. The website, landing pages and prints keep the colours above.')
+                ->schema([
+                    Forms\Components\Radio::make('admin_style')->label('Style')->default('brand')->required()->options([
+                        'brand' => 'Brand colours — sidebar and buttons in the main colour above',
+                        'mono' => 'Monochrome — calm grey and black; colour only where it means something (status, alerts, charts)',
+                    ]),
+                ]),
         ]);
     }
 
@@ -64,6 +76,15 @@ class ThemeSettings extends Page implements HasForms
     {
         $state = $this->form->getState();
         $theme->save($state);
+        app(\App\Services\Settings\SettingsRepository::class)->set(ThemeColors::ADMIN_STYLE, ($state['admin_style'] ?? 'brand') === 'mono' ? 'mono' : null);
+        // অ্যাডমিনের রং পেজ লোডের সময় বসে — ধরন বদলালে পেজ আবার খোলা
+        $wasMono = (bool) $this->adminWasMono;
+        if ($wasMono !== (($state['admin_style'] ?? 'brand') === 'mono')) {
+            Notification::make()->title('Admin panel style saved')->success()->send();
+            $this->redirect(static::getUrl());
+
+            return;
+        }
         $n = Notification::make()->title('Theme colours saved')->body('Open the website and refresh to see them.')->success();
         if ($w = ThemeColors::warnings($state)) {
             $n->warning()->body(implode(' ', $w));
@@ -78,7 +99,7 @@ class ThemeSettings extends Page implements HasForms
                 ->requiresConfirmation()->modalDescription('All website colours go back to the original maroon theme.')
                 ->action(function (ThemeColors $theme) {
                     $theme->reset();
-                    $this->form->fill($theme->all());
+                    $this->form->fill($theme->all() + ['admin_style' => ThemeColors::adminMono() ? 'mono' : 'brand']);
                     Notification::make()->title('Colours reset to default')->success()->send();
                 }),
             Action::make('site')->label('View website')->icon('heroicon-o-arrow-top-right-on-square')->color('gray')

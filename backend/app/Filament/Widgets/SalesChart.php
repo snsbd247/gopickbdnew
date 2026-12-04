@@ -19,7 +19,7 @@ class SalesChart extends ChartWidget
 
         return [
             'datasets' => [
-                ['label' => 'Sales (৳)', 'data' => $daily->pluck('sales')->all(), 'borderColor' => \App\Services\Theme\ThemeColors::brand(), 'backgroundColor' => \App\Services\Theme\ThemeColors::brand().'1f', 'fill' => true, 'tension' => .3, 'yAxisID' => 'y'],
+                ['label' => 'Sales (৳)', 'data' => $daily->pluck('sales')->all(), 'borderColor' => \App\Services\Theme\ThemeColors::adminBrand(), 'backgroundColor' => \App\Services\Theme\ThemeColors::adminBrand().'1f', 'fill' => true, 'tension' => .3, 'yAxisID' => 'y'],
                 ['label' => 'Orders', 'data' => $daily->pluck('orders')->all(), 'borderColor' => '#E2A33B', 'backgroundColor' => '#E2A33B', 'tension' => .3, 'yAxisID' => 'y1'],
             ],
             'labels' => $daily->pluck('date')->map(fn ($d) => date('d M', strtotime($d)))->all(),

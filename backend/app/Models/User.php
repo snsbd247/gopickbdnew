@@ -95,7 +95,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasName
             return \Illuminate\Support\Facades\Storage::disk('public')->url($this->avatar);
         }
         $letter = htmlspecialchars(mb_strtoupper(mb_substr(trim((string) $this->name) ?: '?', 0, 1)), ENT_QUOTES | ENT_XML1);
-        $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="'.e(\App\Services\Theme\ThemeColors::brand()).'"/>'
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="'.e(\App\Services\Theme\ThemeColors::adminBrand()).'"/>'
             .'<text x="24" y="31" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="21" font-weight="700" fill="#fff">'.$letter.'</text></svg>';
 
         return 'data:image/svg+xml;base64,'.base64_encode($svg);

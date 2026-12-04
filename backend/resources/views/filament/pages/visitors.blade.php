@@ -9,7 +9,7 @@
     $devTotal = max(1, $devices->sum('visitors'));
     $n = fn ($v) => number_format((float) $v);
     $label = ['facebook' => 'Facebook', 'instagram' => 'Instagram', 'google' => 'Google', 'youtube' => 'YouTube', 'tiktok' => 'TikTok', 'direct' => 'Direct / typed', 'search' => 'Other search', 'other' => 'Other sites'];
-    $colors = ['{{ \App\Services\Theme\ThemeColors::brand() }}', '#F06292', '#4CAF7A', '#2F80ED', '#F2B33D', '#9B6CF0', '#94A3B8', '#E07B39'];
+    $colors = ['{{ \App\Services\Theme\ThemeColors::adminBrand() }}', '#F06292', '#4CAF7A', '#2F80ED', '#F2B33D', '#9B6CF0', '#94A3B8', '#E07B39'];
 @endphp
 
 <x-filament-panels::page>

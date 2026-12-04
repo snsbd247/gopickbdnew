@@ -92,4 +92,26 @@ class ThemeColorsTest extends TestCase
         $this->assertGreaterThan(4.5, ThemeColors::contrast('#8f2252', '#ffffff'));
         $this->assertSame('#808080', ThemeColors::mix('#ffffff', '#000000', 0.5));
     }
+
+    public function test_admin_panel_can_switch_to_monochrome_without_touching_the_website(): void
+    {
+        $theme = app(\App\Services\Theme\ThemeColors::class);
+        $settings = app(\App\Services\Settings\SettingsRepository::class);
+        $this->assertFalse(\App\Services\Theme\ThemeColors::adminMono());
+
+        $settings->set(\App\Services\Theme\ThemeColors::ADMIN_STYLE, 'mono');
+        $this->assertTrue(\App\Services\Theme\ThemeColors::adminMono());
+        $this->assertSame('#27272a', \App\Services\Theme\ThemeColors::adminBrand());
+        $css = $theme->adminStyleTag();
+        $this->assertStringContainsString('--nr-primary:#27272a', $css);
+        $this->assertStringContainsString('.nr-qa a', $css);
+        // ওয়েবসাইটের রং বদলায় না
+        $this->assertSame(\App\Services\Theme\ThemeColors::defaults()['brand'], \App\Services\Theme\ThemeColors::brand());
+        $this->assertSame('', $theme->styleTag());
+
+        // আগের মতো (ব্যাকআপ/ফেরত): সেটিং মুছলে ব্র্যান্ডের রং
+        $settings->set(\App\Services\Theme\ThemeColors::ADMIN_STYLE, null);
+        $this->assertFalse(\App\Services\Theme\ThemeColors::adminMono());
+        $this->assertSame('', $theme->adminStyleTag());
+    }
 }
