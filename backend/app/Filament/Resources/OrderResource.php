@@ -181,7 +181,7 @@ class OrderResource extends Resource
             ->bulkActions([
                 ChangeStatusAction::bulk(),
                 Tables\Actions\BulkAction::make('exportCsv')->label('Export CSV')->icon('heroicon-o-arrow-down-tray')
-                    ->visible(fn () => (bool) auth()->user()?->canManageCatalog())
+                    ->visible(fn () => \App\Support\Permissions::can('orders', 'export'))
                     ->action(fn (\Illuminate\Database\Eloquent\Collection $records) => app(\App\Services\Report\OrderCsvExporter::class)
                         ->download(Order::query()->whereKey($records->modelKeys()), 'orders-selected-'.now()->format('Ymd-His').'.csv')),
                 CourierActions::bulk('pathao', 'Send to Pathao'),

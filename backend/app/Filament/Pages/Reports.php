@@ -31,7 +31,7 @@ class Reports extends Page implements HasForms
     {
         $u = auth()->user();
 
-        return (bool) $u?->canViewBusiness(); // Shareholder-ও দেখে
+        return \App\Support\Permissions::canOpen(static::class);
     }
 
     public function mount(): void

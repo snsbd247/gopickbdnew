@@ -606,7 +606,8 @@ class MisReport
             ->when($this->userId, fn ($q) => $q->where('received_by', $this->userId)), 'created_at');
         $moves = DB::table('pos_cash_movements')->whereBetween('created_at', [$this->from, $this->to])->when($this->userId, fn ($q) => $q->where('user_id', $this->userId));
         $in = $by((clone $moves)->where('type', 'in'), 'created_at');
-        $out = $by((clone $moves)->where('type', 'out'), 'created_at');
+        // POS থেকে দেয়া খরচ "Cash expenses"-এ আছে — দুইবার না গুনতে (নিজের রিপোর্টে খরচের কলাম নেই, তাই সেখানে থাকে)
+        $out = $by((clone $moves)->where('type', 'out')->when(! $this->userId, fn ($q) => $q->whereNull('expense_id')), 'created_at');
         $exp = $this->userId ? collect() : DB::table('expenses')->where('method', 'cash')->whereBetween('expense_date', [$this->from->toDateString(), $this->to->toDateString()])
             ->selectRaw('expense_date d, sum(amount) a')->groupBy('d')->pluck('a', 'd');
 

@@ -157,7 +157,7 @@ class PosTest extends TestCase
         $this->actingAs($cashier);
 
         $this->get('/admin')->assertRedirect(PointOfSale::getUrl());
-        $this->get(PosSessionResource::getUrl())->assertRedirect(PointOfSale::getUrl());
+        $this->get(PosSessionResource::getUrl())->assertForbidden(); // সব শিফটের তালিকা Cashier-এর টিকে নেই
         $this->get(PointOfSale::getUrl())->assertOk()->assertSee('Open your shift');
 
         Livewire::test(PointOfSale::class)

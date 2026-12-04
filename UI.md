@@ -1,6 +1,6 @@
 # UI.md — UI ডিজাইন গাইড
 
-> **শেষ আপডেট:** 2026-12-04 (v1.13.10: হিসাবে ডেবিট/ক্রেডিট সহজ ভাষায়; v1.13.9: প্রিন্টে লোগো অথবা নাম, টপবার সব পেজে একই, Visit Website টপবারে, ছোট সাইডবার; v1.13.8: টপবারে লোগো নেই, POS-এ SKU, POS বিক্রির A4 ইনভয়েস, মোবাইল অডিটের সংশোধন; মোবাইল ড্যাশবোর্ড আর POS মালিকের নমুনায় v1.13.7; MIS প্রিন্টের হেডার মালিকের নমুনায়; MIS প্রিন্ট ক্লাসিক স্টাইলে; MIS রিপোর্ট A4 PDF প্রিন্ট পাতা; MIS রিপোর্টের নতুন ডিজাইন; মোবাইল অ্যাডমিন: নিচে ট্যাব বার, টপবারে লোগো, ছবিসহ Recent Orders; ওজনে বিক্রি: POS ওজনের বক্স, "/kg", ওয়েবসাইটে ধাপে পরিমাণ, কার্টে সর্বনিম্ন অর্ডার/ফ্রি ডেলিভারি; POS স্থির স্ক্রিন আর ফুল স্ক্রিন; অ্যাডমিন মোবাইল লেআউট; প্রোফাইল মেনু, My profile, Change password, মোবাইল টপবার; POS স্ক্যান: বিপ, হাইলাইট, `5*`, Reprint; থার্মাল রসিদে বিলের বারকোড; প্রোডাক্টে Barcode ঘর; ব্যবসার ধরন: Modules পেজে "Business type", দোকানের পরিচয় পাতা, শুধু-দোকানের ড্যাশবোর্ড; POS স্ক্রিন, রসিদ, শিফট; Purchases ⌄ আর Customers ⌄ গ্রুপ, Supplier/Customer ledger; Marketplace মেনু, ভেন্ডর প্যানেল, "Sold by"; White-label লোগো, Modules পেজ; উড়ে-কার্টে, গ্লাস বাটন, টপ বারে ভাষা, Theme colors; Visitors লগ, অর্ডার পপ-আপ, ক্যাটাগরি টিক-মার্ক, সাইডবার অ্যাকর্ডিয়ন; অ্যাডমিন ড্যাশবোর্ড v3, Order Details, Orders তালিকা, Products তালিকা — মালিকের স্যাম্পল)
+> **শেষ আপডেট:** 2026-12-04 (v1.13.11: Roles & permissions পেজ, Accounting-এর আইকন, POS Cash in/out-এ কারণ; v1.13.10: হিসাবে ডেবিট/ক্রেডিট সহজ ভাষায়; v1.13.9: প্রিন্টে লোগো অথবা নাম, টপবার সব পেজে একই, Visit Website টপবারে, ছোট সাইডবার; v1.13.8: টপবারে লোগো নেই, POS-এ SKU, POS বিক্রির A4 ইনভয়েস, মোবাইল অডিটের সংশোধন; মোবাইল ড্যাশবোর্ড আর POS মালিকের নমুনায় v1.13.7; MIS প্রিন্টের হেডার মালিকের নমুনায়; MIS প্রিন্ট ক্লাসিক স্টাইলে; MIS রিপোর্ট A4 PDF প্রিন্ট পাতা; MIS রিপোর্টের নতুন ডিজাইন; মোবাইল অ্যাডমিন: নিচে ট্যাব বার, টপবারে লোগো, ছবিসহ Recent Orders; ওজনে বিক্রি: POS ওজনের বক্স, "/kg", ওয়েবসাইটে ধাপে পরিমাণ, কার্টে সর্বনিম্ন অর্ডার/ফ্রি ডেলিভারি; POS স্থির স্ক্রিন আর ফুল স্ক্রিন; অ্যাডমিন মোবাইল লেআউট; প্রোফাইল মেনু, My profile, Change password, মোবাইল টপবার; POS স্ক্যান: বিপ, হাইলাইট, `5*`, Reprint; থার্মাল রসিদে বিলের বারকোড; প্রোডাক্টে Barcode ঘর; ব্যবসার ধরন: Modules পেজে "Business type", দোকানের পরিচয় পাতা, শুধু-দোকানের ড্যাশবোর্ড; POS স্ক্রিন, রসিদ, শিফট; Purchases ⌄ আর Customers ⌄ গ্রুপ, Supplier/Customer ledger; Marketplace মেনু, ভেন্ডর প্যানেল, "Sold by"; White-label লোগো, Modules পেজ; উড়ে-কার্টে, গ্লাস বাটন, টপ বারে ভাষা, Theme colors; Visitors লগ, অর্ডার পপ-আপ, ক্যাটাগরি টিক-মার্ক, সাইডবার অ্যাকর্ডিয়ন; অ্যাডমিন ড্যাশবোর্ড v3, Order Details, Orders তালিকা, Products তালিকা — মালিকের স্যাম্পল)
 > **ডিজাইন ক্যানভাস:** https://claude.ai/artifact/8a4xDszXkqvCwCDZ4T3QyC
 > **মালিকের রেফারেন্স (চূড়ান্ত স্টাইল):** [design/reference-homepage.png](design/reference-homepage.png)
 >
@@ -196,10 +196,10 @@
 | Marketing ⌄ | Coupons, Abandoned Carts, Visitors, Banners, Reviews, Newsletter |
 | Notifications ⌄ | Message templates, Message log |
 | Reports ⌄ | Sales reports |
-| POS ⌄ (মডিউল চালু থাকলে) | Sell (POS), Shifts, POS report, Counters, POS settings। Cashier রোল শুধু "POS" দেখে। |
+| POS ⌄ (মডিউল চালু থাকলে) | Sell (POS), Shifts, POS report, Counters, POS settings। প্রতিটা আইটেম রোলের টিক মেনে দেখায় (Cashier: শুধু Sell + "My sales report")। Cash in / out মোডালে "What is it for?" (কারণ) আর খরচ হলে ক্যাটাগরি। |
 | Purchases ⌄ | Purchases, Suppliers, Supplier ledger — আলাদা আলাদা পেজ (মালিকের অনুরোধ 2026-12-03; আগে একক "Purchase & Suppliers") |
 | Expenses ⌄ | Expenses, Expense categories |
-| Staff & Roles ⌄ | Staff, Roles |
+| Staff & Roles ⌄ | Staff, Roles & permissions (বাঁয়ে রোলের তালিকা + নতুন রোল, ডানে মেন্যু গ্রুপ অনুযায়ী টিকের টেবিল View/Add/Edit/Delete/Export/Any discount, সারিতে "All"; মোবাইলে উপরে-নিচে, টেবিল পাশে স্ক্রল) |
 | Settings | একক — সেটিংস হাব (General, Payment & messaging, Delivery charges, Pages, Blocklist) |
 
 **অ্যাকর্ডিয়ন (2026-12-02):** ⌄ গ্রুপগুলো সবসময় বন্ধ থাকে, শুধু চলতি পেজের গ্রুপ খোলা। একটায় ক্লিক করলে সেটা খোলে আর বাকিগুলো বন্ধ হয় (`resources/views/filament/hooks/sidebar-accordion.blade.php`)।
@@ -363,6 +363,7 @@
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-04 | **v1.13.11:** Staff & Roles → Roles & permissions (টিকের টেবিল, কাস্টম রোল); Accounting গ্রুপের আইকন বই (POS-এর ক্যালকুলেটর থেকে আলাদা); মেনু সবার জন্য এক, রোলের টিক অনুযায়ী লুকায়; POS Cash in/out-এ কারণ বাছাই, শিফটের প্রিন্টে কারণ। |
 | 2026-12-04 | **v1.13.10:** হিসাবের স্ক্রিনে ডেবিট/ক্রেডিট সহজ ভাষায়। ক্যাশ/ব্যাংক বুকে In (জমা)/Out (খরচ), আয়ে Earned (আয়), খরচে Spent (খরচ), দেনায় Paid/Owed; ব্যালেন্স যেদিকে বাড়ে সেই কলাম আগে, নিচে ছোট Debit/Credit। ভাউচারে টাকার পাশে সহজ নাম, চার্টে "Dr: … · Cr: …"। Trial balance আর Journal-এ Debit/Credit থাকে, সাথে ব্যাখ্যা। |
 | 2026-12-04 | **v1.13.9:** সব প্রিন্টে লোগো অথবা নাম (একসাথে নয়); টপবার সব পেজে একই (☰ + পেজের নাম + সার্চ + Visit Website + বেল + ? + ছবি/নাম ⌄), নাম/⌄-এ চাপলেও মেনু খোলে; ছোট সাইডবার সত্যিই সরু। |
 | 2026-12-04 | **v1.13.8:** টপবার থেকে লোগো + "Admin Panel" বাদ (মালিকের নির্দেশ); POS পণ্যের কার্ডে SKU; POS বিক্রির A4 ইনভয়েস (ঠিকানা/COD ছাড়া, পেমেন্টসহ) আর শিফট মেনুতে "🧾 Reprint receipt" + "📄 A4 invoice"; ইনভয়েসের হালকা রং থিম থেকে (আগে গোলাপি); সব পেজের অডিটে পাওয়া মোবাইলের দুই সমস্যা ঠিক — লিস্ট পেজের কার্ড চেপে যাওয়া আর ফর্মের ঘর সরু হওয়া। §৩.ক "মোবাইল" হালনাগাদ। |

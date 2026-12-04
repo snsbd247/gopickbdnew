@@ -16,5 +16,7 @@ class RolesSeeder extends Seeder
         foreach ([User::ROLE_SUPER_ADMIN, User::ROLE_MANAGER, User::ROLE_ORDER_STAFF, User::ROLE_CASHIER, User::ROLE_SHAREHOLDER] as $role) {
             Role::findOrCreate($role, 'web');
         }
+        // রোলের পার্মিশন (ডিফল্ট টিক) — App\Support\Permissions
+        \App\Support\Permissions::sync();
     }
 }

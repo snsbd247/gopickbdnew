@@ -1171,3 +1171,33 @@ input.nr-select { background-image: none; padding-right: .9rem; }
 @media (min-width: 1024px) {
     .fi-topbar .fi-user-menu, .fi-topbar .fi-user-menu .fi-dropdown-trigger, .fi-topbar .fi-user-avatar { flex-shrink: 0 !important; }
 }
+
+/* ---------- Roles & permissions (2026-12-04) — শুধু .nr-roles-এর ভেতরে ---------- */
+.nr-roles { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 1rem; align-items: start; }
+.nr-roles-list { display: flex; flex-direction: column; gap: .45rem; }
+.nr-role-item { display: flex; flex-direction: column; align-items: flex-start; gap: .1rem; text-align: left; padding: .65rem .8rem; border-radius: .75rem;
+    background: #fff; border: 1px solid var(--nr-card-border); cursor: pointer; }
+.nr-role-item:hover { border-color: rgb(var(--primary-300)); }
+.nr-role-item.is-on { border-color: rgb(var(--primary-500)); background: rgb(var(--primary-50)); box-shadow: inset 3px 0 0 rgb(var(--primary-500)); }
+.nr-role-name { font-weight: 600; font-size: .93rem; }
+.nr-role-meta { font-size: .78rem; color: var(--nr-muted); }
+.nr-role-new { display: flex; flex-direction: column; gap: .4rem; margin: .4rem 0 .2rem; }
+.nr-role-new input { width: 100%; border: 1px solid var(--nr-card-border); border-radius: .6rem; padding: .5rem .65rem; font-size: .88rem; background: #fff; }
+.nr-roles-matrix .nr-card-head { align-items: flex-start; flex-wrap: wrap; }
+.nr-roles-matrix h3 { font-size: 1.05rem; font-weight: 700; }
+.nr-roles-matrix .nr-muted { color: var(--nr-muted); font-size: .85rem; margin-top: .15rem; }
+.nr-roles-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+.nr-roles-note { background: rgb(var(--primary-50)); border-radius: .6rem; padding: .6rem .8rem; font-size: .88rem; margin-bottom: .75rem; }
+.nr-roles-scroll { position: relative; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.nr-roles-table { width: 100%; border-collapse: collapse; font-size: .88rem; min-width: 36rem; }
+.nr-roles-table th, .nr-roles-table td { padding: .45rem .5rem; border-bottom: 1px solid var(--nr-card-border); text-align: center; }
+.nr-roles-table th:first-child, .nr-roles-table td:first-child { text-align: left; position: sticky; left: 0; background: #fff; min-width: 11rem; }
+.nr-roles-table thead th { font-size: .75rem; text-transform: uppercase; letter-spacing: .03em; color: var(--nr-muted); font-weight: 600; }
+.nr-roles-group th { text-align: left !important; background: #FAF5F7 !important; font-weight: 700; font-size: .8rem; color: rgb(var(--primary-700)); }
+.nr-roles-table input[type=checkbox] { width: 1.05rem; height: 1.05rem; accent-color: rgb(var(--primary-600)); cursor: pointer; }
+.nr-roles-table input[type=checkbox]:disabled { opacity: .3; cursor: not-allowed; }
+.nr-roles-all { font-size: .75rem; color: rgb(var(--primary-600)); text-decoration: underline; }
+.nr-roles-foot { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: .9rem; flex-wrap: wrap; }
+.nr-roles-foot .nr-muted { flex: 1 1 18rem; }
+.nr-roles > * { min-width: 0; }
+@media (max-width: 900px) { .nr-roles { grid-template-columns: minmax(0, 1fr); } }

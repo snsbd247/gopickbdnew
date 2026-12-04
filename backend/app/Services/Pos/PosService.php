@@ -150,13 +150,38 @@ class PosService
         });
     }
 
-    public function cashMovement(PosSession $s, string $type, float $amount, string $reason, User $u): PosCashMovement
+    /**
+     * ড্রয়ারে ক্যাশ রাখা/তোলা। $purpose দিলে হিসাবে ওঠে (PosCashMovement::PURPOSES, মালিকের অনুরোধ 2026-12-04):
+     * খরচ হলে একটা Expense তৈরি হয় (Expenses তালিকা আর লাভ-ক্ষতিতে দেখায়), বাকিগুলো সরাসরি ভাউচার।
+     */
+    public function cashMovement(PosSession $s, string $type, float $amount, ?string $reason, User $u, ?string $purpose = null, ?int $expenseCategoryId = null): PosCashMovement
     {
         if (! $s->isOpen() || ! in_array($type, ['in', 'out'], true) || $amount <= 0) {
             throw new RuntimeException('Invalid cash entry.');
         }
+        if ($purpose !== null && ! isset(PosCashMovement::PURPOSES[$type][$purpose])) {
+            throw new RuntimeException('Choose what the cash is for.');
+        }
+        $category = $purpose === 'expense' ? \App\Models\ExpenseCategory::find($expenseCategoryId) : null;
+        if ($purpose === 'expense' && ! $category) {
+            throw new RuntimeException('Choose the expense category.');
+        }
+        $reason = trim((string) $reason) !== '' ? mb_substr(trim((string) $reason), 0, 191) : null;
 
-        return PosCashMovement::create(['pos_session_id' => $s->id, 'type' => $type, 'amount' => round($amount, 2), 'reason' => mb_substr($reason, 0, 191), 'user_id' => $u->id]);
+        return DB::transaction(function () use ($s, $type, $amount, $reason, $u, $purpose, $category) {
+            $expense = $category ? \App\Models\Expense::create([
+                'expense_category_id' => $category->id, 'expense_date' => now()->toDateString(), 'amount' => round($amount, 2),
+                'method' => 'cash', 'reference' => 'POS shift #'.$s->id, 'note' => $reason, 'created_by' => $u->id,
+            ]) : null;
+            $m = PosCashMovement::create(['pos_session_id' => $s->id, 'type' => $type, 'amount' => round($amount, 2), 'purpose' => $purpose,
+                'expense_id' => $expense?->id, 'reason' => $reason, 'user_id' => $u->id]);
+            // খরচের ভাউচার Expense নিজেই করে; বাকি কারণগুলো এখানে
+            if ($purpose !== null && $purpose !== 'expense') {
+                app(\App\Services\Accounting\AutoPoster::class)->posCashMoved($m);
+            }
+
+            return $m;
+        });
     }
 
     // ---------- দাম ----------
@@ -170,7 +195,7 @@ class PosService
         $discount = round(max(0, $discount), 2);
         $q = $this->calculator->quote($items, null, $coupon ?: null, $phone, $lock, maxQty: self::MAX_QTY, extraDiscount: $discount);
         // ক্যাশিয়ারের ছাড়ের সীমা: কুপনের পরের দামের সর্বোচ্চ X% (ম্যানেজার/সুপার অ্যাডমিনের সীমা নেই)
-        if ($discount > 0 && ! $by?->canManageCatalog()) {
+        if ($discount > 0 && ! \App\Support\Permissions::allows($by, 'pos', 'discount')) {
             $couponPart = max(0, (float) $q['discount'] - $discount);
             $base = max(0, (float) $q['subtotal'] - $couponPart);
             $maxPct = (float) $this->settings->get(self::MAX_DISCOUNT, 10);

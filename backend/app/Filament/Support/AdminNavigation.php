@@ -14,7 +14,7 @@ use Filament\Navigation\NavigationItem;
  * সাইডবার — মালিকের স্যাম্পলের ক্রম (UI.md §৩.ক):
  * Dashboard · Orders · Products · Categories · Landing Pages · Customers⌄ (+ ledger) ·
  * Inventory⌄ · Couriers⌄ · Payments⌄ · Marketing⌄ · Notifications⌄ · Reports⌄ ·
- * POS⌄ (মডিউল চালু থাকলে) · Purchases⌄ (Purchases · Suppliers · Supplier ledger) · Expenses⌄ · Staff & Roles⌄ · Settings
+ * POS⌄ (মডিউল চালু থাকলে) · প্রতিটা আইটেম রোলের পার্মিশন মেনে (App\Support\Permissions) · Purchases⌄ (Purchases · Suppliers · Supplier ledger) · Expenses⌄ · Staff & Roles⌄ · Settings
  */
 class AdminNavigation
 {
@@ -42,13 +42,19 @@ class AdminNavigation
             ->sort($sort);
     }
 
-    /** শুধু Cashier রোল (অন্য কোনো রোল নেই) — POS ছাড়া কিছু দেখবে না */
-    public static function cashierOnly(): bool
+    /**
+     * লগইনের পরে প্রথম পেজ: Dashboard দেখার পার্মিশন না থাকলে মেন্যুর প্রথম খোলা যায় এমন পেজ
+     * (যেমন Cashier → POS)। রোলের পার্মিশন — App\Support\Permissions।
+     */
+    public static function homeUrl(): ?string
     {
-        $u = auth()->user();
+        foreach ([Pages\Pos\PointOfSale::class, Resources\OrderResource::class, Resources\ProductResource::class, Pages\MisReports::class, Pages\Reports::class, Pages\StockLevels::class] as $c) {
+            if (! SalesChannels::blocked($c) && $c::canAccess()) {
+                return $c === Pages\MisReports::class && Pages\MisReports::ownOnly() ? Pages\MisReports::getUrl(['cat' => 'sales']) : $c::getUrl();
+            }
+        }
 
-        return $u && $u->hasRole(\App\Models\User::ROLE_CASHIER)
-            && ! $u->hasAnyRole([\App\Models\User::ROLE_SUPER_ADMIN, \App\Models\User::ROLE_MANAGER, \App\Models\User::ROLE_ORDER_STAFF]);
+        return null;
     }
 
     /** MIS Reports⌄: প্রতিটা বিভাগ এক লাইন (Summary, Sales, Stock, ...) */
@@ -71,15 +77,6 @@ class AdminNavigation
             Resources\BlockedEntryResource::getRouteBaseName().'.*',
         ];
 
-        // ক্যাশিয়ার (শুধু Cashier রোল): শুধু POS
-        if (self::cashierOnly()) {
-            return $b->groups([NavigationGroup::make()->items([
-                self::page(Pages\Pos\PointOfSale::class, 'POS', 'heroicon-o-calculator', 1),
-                // নিজের বিক্রির রিপোর্ট (শুধু নিজের বিল)
-                self::page(Pages\MisReports::class, 'My sales report', 'heroicon-o-chart-bar', 2, Pages\MisReports::getUrl(['cat' => 'sales'])),
-            ])]);
-        }
-
         return $b->groups([
             NavigationGroup::make()->items([
                 self::page(Pages\Dashboard::class, 'Dashboard', 'heroicon-o-home', 1),
@@ -88,6 +85,9 @@ class AdminNavigation
                 self::res(Resources\ProductResource::class, 'Products', 'heroicon-o-cube', 3),
                 self::res(Resources\CategoryResource::class, 'Categories', 'heroicon-o-squares-2x2', 4),
                 self::res(Resources\LandingPageResource::class, 'Landing Pages', 'heroicon-o-document-text', 5),
+                // শুধু নিজের বিক্রি দেখার পার্মিশন (যেমন Cashier) — MIS-এর পুরো তালিকার বদলে এক লাইন
+                self::page(Pages\MisReports::class, 'My sales report', 'heroicon-o-chart-bar', 6, Pages\MisReports::getUrl(['cat' => 'sales']))
+                    ->visible(fn () => Pages\MisReports::canAccess() && Pages\MisReports::ownOnly()),
             ]),
             NavigationGroup::make('POS')->icon('heroicon-o-calculator')->collapsed()->items([
                 self::page(Pages\Pos\PointOfSale::class, 'Sell (POS)'),
@@ -159,7 +159,7 @@ class AdminNavigation
                 self::res(Resources\SupplierResource::class, 'Suppliers'),
                 self::page(Pages\Ledgers\SupplierLedger::class, 'Supplier ledger'),
             ]),
-            NavigationGroup::make('Accounting')->icon('heroicon-o-calculator')->collapsed()->items([
+            NavigationGroup::make('Accounting')->icon('heroicon-o-book-open')->collapsed()->items([
                 self::res(Resources\JournalEntryResource::class, 'Vouchers'),
                 self::res(Resources\AccountResource::class, 'Chart of accounts'),
                 self::page(Pages\AccountingReports::class, 'Reports'),
@@ -184,7 +184,7 @@ class AdminNavigation
             ]),
             NavigationGroup::make('Staff & Roles')->icon('heroicon-o-identification')->collapsed()->items([
                 self::res(Resources\UserResource::class, 'Staff'),
-                self::page(Pages\Roles::class, 'Roles'),
+                self::page(Pages\Roles::class, 'Roles & permissions'),
             ]),
             NavigationGroup::make()->items([
                 self::page(Pages\SettingsHub::class, 'Settings', 'heroicon-o-cog-6-tooth', 1, alsoActive: $settingsRoutes),

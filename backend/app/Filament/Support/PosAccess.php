@@ -11,7 +11,7 @@ trait PosAccess
     {
         $u = auth()->user();
 
-        return PosService::on() && (bool) (static::managersOnly() ? $u?->canManageCatalog() : $u?->canViewBusiness());
+        return PosService::on() && $u !== null && \App\Support\Permissions::canOpen(static::class);
     }
 
     /** true = শুধু Super Admin/Manager (সেটিংস) */

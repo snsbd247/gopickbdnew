@@ -13,7 +13,8 @@ trait CatalogAccess
         $u = auth()->user();
 
         // Shareholder (শুধু দেখা) সেটিংস-ধরনের রিসোর্স দেখে না (plan.md §১৪.ঙ-খ)
-        return (bool) (static::managersOnly() ? $u?->canManageCatalog() : $u?->canViewBusiness());
+        // রোলের পার্মিশন (App\Support\Permissions — Staff & Roles → Roles)
+        return $u !== null && \App\Support\Permissions::canOpen(static::class);
     }
 
     /** true = শুধু Super Admin/Manager (সেটিংস-ধরনের) */

@@ -40,13 +40,13 @@ class MisReports extends Page
     {
         $u = auth()->user();
 
-        return (bool) ($u?->canViewBusiness() || $u?->hasRole(User::ROLE_CASHIER));
+        return \App\Support\Permissions::allows($u, 'mis') || (\App\Support\Modules::enabled('pos') && \App\Support\Permissions::allows($u, 'my_sales'));
     }
 
     /** ক্যাশিয়ার হলে শুধু নিজের হিসাব */
     public static function ownOnly(): bool
     {
-        return ! auth()->user()?->canViewBusiness();
+        return ! \App\Support\Permissions::can('mis');
     }
 
     public static function allowed(string $cat, string $slug): bool

@@ -33,7 +33,7 @@ class StockLevels extends Page implements HasTable
 
     public static function canAccess(): bool
     {
-        return (bool) auth()->user()?->canViewBusiness();
+        return \App\Support\Permissions::canOpen(static::class);
     }
 
     /** স্টক (ভ্যারিয়েন্ট থাকলে যোগফল) — SQL-এ, যাতে সর্ট/ফিল্টার চলে */

@@ -17,7 +17,7 @@ class SettingsHub extends Page
 
     public static function canAccess(): bool
     {
-        return (bool) auth()->user()?->canManageCatalog();
+        return \App\Support\Permissions::canOpen(static::class);
     }
 
     /** @return array<int, array{string, string, string, string, bool}> [শিরোনাম, বিবরণ, আইকন, URL, দেখা যাবে] */

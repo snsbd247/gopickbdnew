@@ -46,8 +46,9 @@ class UserResource extends Resource
                     ->dehydrated(fn (?string $state) => filled($state))
                     ->helperText('এডিটের সময় খালি রাখলে পাসওয়ার্ড বদলাবে না'),
                 Forms\Components\Select::make('roles')->relationship('roles', 'name')->multiple()->preload()->required()
-                    ->getOptionLabelFromRecordUsing(fn ($record) => str($record->name)->replace('_', ' ')->title())
-                    ->helperText('Cashier = POS only. Cashier + Order staff = POS and website orders. Shareholder = view only. A user can have more than one role.'),
+                    ->getOptionLabelFromRecordUsing(fn ($record) => \App\Filament\Pages\Roles::label($record->name))
+                    ->helperText(new \Illuminate\Support\HtmlString(e('Cashier = POS only. Cashier + Order staff = POS and website orders. Shareholder = view only. A user can have more than one role.')
+                        .' <a class="text-primary-600 underline" href="'.e(\App\Filament\Pages\Roles::getUrl()).'">See or change what each role can do</a>')),
                 Forms\Components\Toggle::make('is_active')->default(true)->inline(false),
             ]),
         ]);
@@ -61,7 +62,7 @@ class UserResource extends Resource
                 Tables\Columns\TextColumn::make('email')->searchable(),
                 Tables\Columns\TextColumn::make('phone'),
                 Tables\Columns\TextColumn::make('roles.name')->badge()
-                    ->formatStateUsing(fn ($state) => str($state)->replace('_', ' ')->title()),
+                    ->formatStateUsing(fn ($state) => \App\Filament\Pages\Roles::label((string) $state)),
                 Tables\Columns\IconColumn::make('is_active')->boolean(),
             ])
             ->actions([Tables\Actions\EditAction::make()]);

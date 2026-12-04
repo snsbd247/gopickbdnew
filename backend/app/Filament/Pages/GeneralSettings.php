@@ -38,7 +38,7 @@ class GeneralSettings extends Page implements HasForms
 
     public static function canAccess(): bool
     {
-        return (bool) auth()->user()?->canManageCatalog();
+        return \App\Support\Permissions::canOpen(static::class);
     }
 
     public function mount(SettingsRepository $settings): void

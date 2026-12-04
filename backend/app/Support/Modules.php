@@ -15,17 +15,17 @@ class Modules
 
     /** key => [নাম, বিবরণ, ডিফল্ট চালু?, তৈরি হয়েছে কোন ফেজে (null = তৈরি)] */
     public const ALL = [
-        'storefront' => ['Online store', 'The website shop: catalogue, cart, checkout, customer accounts, couriers, bKash, delivery zones, banners, reviews, newsletter. Off = the website shows a shop-info page only.', true, null],
-        'landing_pages' => ['Landing pages', 'Product landing pages for ads (/lp/...) with their own order form.', true, null],
-        'purchases' => ['Purchase & suppliers', 'Purchase orders, receiving stock, supplier payments.', true, null],
-        'expenses' => ['Expenses', 'Expense entries, categories and profit after expenses.', true, null],
-        'visitors' => ['Visitor analytics', 'Visitor counts, sources, IP log of storefront visits.', true, null],
-        'accounting' => ['Accounting', 'Double-entry books, vouchers, ledgers, P&L, balance sheet, VAT.', true, null],
-        'inventory' => ['Inventory (multi-warehouse)', 'Warehouses, stock ledger, transfers, stock count, batches & expiry, barcode labels.', true, null],
+        'storefront' => ['Online store', 'The website shop: catalogue, cart, checkout, customer accounts, couriers (Pathao/Steadfast) & COD, bKash, delivery zones, minimum order & free delivery, banners, reviews, newsletter, abandoned carts. Off = the website shows a shop-info page only and these menus hide.', true, null],
+        'landing_pages' => ['Landing pages', 'Product landing pages for ads (/lp/...) with their own design and order form.', true, null],
+        'purchases' => ['Purchase & suppliers', 'Purchase orders, receiving stock, supplier payments, supplier ledger.', true, null],
+        'expenses' => ['Expenses', 'Expense entries and categories (also from the POS cash drawer), profit after expenses.', true, null],
+        'visitors' => ['Visitor analytics', 'Visitor counts, sources and IP log of website visits.', true, null],
+        'accounting' => ['Accounting', 'Double-entry books with plain-language Debit/Credit: chart of accounts, vouchers, ledgers, cash book, trial balance, P&L, balance sheet, VAT, opening balances. Sales, purchases, expenses, POS cash and shifts post automatically.', true, null],
+        'inventory' => ['Inventory (multi-warehouse)', 'Warehouses, stock movements, transfers, stock count, batches & expiry. (Stock levels and barcode labels always work.)', true, null],
         'returns' => ['Returns & damage', 'Return requests (also from the customer account), courier returns, QC, refunds, damaged stock.', true, null],
         'wallet' => ['Wallet', 'Customer store credit: refunds, cashback, shop credit — spend at checkout.', true, null],
         'hrm' => ['HRM', 'Employees, attendance, leave, salary advances and monthly payroll with payslips.', true, null],
-        'pos' => ['POS (point of sale)', 'Sell in the shop: barcode scan, cash/card/bKash/split/due payments, receipts, shifts & cash register, hold carts.', false, null],
+        'pos' => ['POS (point of sale)', 'Sell in the shop: barcode scan, cash/card/bKash/split/due payments, thermal receipt or A4 invoice, shifts & Z-report, cash in/out with purpose, hold carts, counters, POS report, cashier sales report.', false, null],
         'loose' => ['Sell by weight (loose items)', 'Products sold by kg/litre with decimals (1.250 kg): weight box in POS, weight-label scale barcodes, step-wise quantity on the website, real weight at packing.', false, null],
         'multivendor' => ['Multi-vendor & commission', 'Vendors with their own panel (/vendor), product approval, commission, vendor wallet and payouts.', false, null],
     ];

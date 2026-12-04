@@ -162,6 +162,25 @@ class AutoPoster
         });
     }
 
+    /** POS Cash in / out (কারণসহ): ক্যাশ ↔ ব্যাংক, মালিকের মূলধন/তোলা, অন্য আয় */
+    public function posCashMoved(\App\Models\PosCashMovement $m): void
+    {
+        $key = \App\Models\PosCashMovement::PURPOSES[$m->type][$m->purpose][1] ?? null;
+        if (! $key) {
+            return;
+        }
+        $this->safely(function () use ($m, $key) {
+            $cash = $this->coa->get('cash');
+            $other = $this->coa->get($key);
+            $amt = (float) $m->amount;
+            $this->ledger->post($m->created_at ?? now(), [
+                ['account' => $m->type === 'in' ? $cash : $other, 'debit' => $amt, 'memo' => $m->reason],
+                ['account' => $m->type === 'in' ? $other : $cash, 'credit' => $amt, 'memo' => $m->reason],
+            ], ['type' => 'auto', 'source' => $m, 'event' => 'pos.cash_'.$m->type,
+                'narration' => 'POS cash '.$m->type.': '.$m->purposeLabel().' (shift #'.$m->pos_session_id.')']);
+        });
+    }
+
     public function supplierPaid(SupplierPayment $sp): void
     {
         $this->safely(fn () => $this->ledger->post($sp->paid_on ?? now(), [

@@ -97,7 +97,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
-                \App\Http\Middleware\CashierOnly::class,
+                \App\Http\Middleware\LandingRedirect::class,
                 \App\Http\Middleware\BlockOfflineChannel::class,
             ]);
     }

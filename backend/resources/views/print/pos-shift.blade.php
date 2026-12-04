@@ -69,7 +69,7 @@
         <b>Cash in / out</b>
         <table>
             @foreach ($s->cashMovements as $c)
-                <tr><td>{{ $c->type === 'in' ? '+' : '−' }} {{ $c->reason }}</td><td class="n">{{ $m($c->amount) }}</td></tr>
+                <tr><td>{{ $c->type === 'in' ? '+' : '−' }} {{ collect([$c->purposeLabel(), $c->expense?->category?->name, $c->reason])->filter()->implode(' · ') }}</td><td class="n">{{ $m($c->amount) }}</td></tr>
             @endforeach
         </table>
     @endif

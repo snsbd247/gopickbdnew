@@ -17,6 +17,12 @@ class Dashboard extends BaseDashboard
     /** Sales Overview: week | month | last_month | year */
     public string $period = 'month';
 
+    /** রোলের পার্মিশন — না থাকলে লগইনের পরে প্রথম খোলা যায় এমন পেজে (LandingRedirect) */
+    public static function canAccess(): bool
+    {
+        return \App\Support\Permissions::canOpen(static::class);
+    }
+
     public function getHeading(): string
     {
         return '';

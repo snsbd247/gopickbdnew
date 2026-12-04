@@ -25,8 +25,8 @@ class ReadOnlyAccess
 
     public static function isReadOnly(?User $u): bool
     {
-        return $u !== null && $u->hasRole(User::ROLE_SHAREHOLDER)
-            && ! $u->hasAnyRole([User::ROLE_SUPER_ADMIN, User::ROLE_MANAGER, User::ROLE_ORDER_STAFF, User::ROLE_CASHIER]);
+        // অন্য কোনো রোল (কাস্টম রোলসহ) থাকলে সেটার পার্মিশন চলে
+        return $u !== null && $u->hasRole(User::ROLE_SHAREHOLDER) && $u->roles->count() === 1;
     }
 
     /** এই রিকোয়েস্টে শুধু-দেখার নিয়ম চালু কিনা (অ্যাডমিন প্যানেল/লাইভওয়্যার) */

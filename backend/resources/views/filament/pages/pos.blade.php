@@ -358,7 +358,7 @@
                 @error('openingCash')<p class="nr-empty" style="color: #b91c1c">{{ $message }}</p>@enderror
                 <button type="button" wire:click="openShift" class="pos-btn pos-pay">Open shift</button>
             @else
-                <p>No counter yet. @if (auth()->user()->canManageCatalog())<a class="text-primary-600 underline" href="{{ \App\Filament\Resources\PosTerminalResource::getUrl() }}">Add a counter</a>@else Ask a manager to add a counter.@endif</p>
+                <p>No counter yet. @if (\App\Filament\Resources\PosTerminalResource::canCreate())<a class="text-primary-600 underline" href="{{ \App\Filament\Resources\PosTerminalResource::getUrl() }}">Add a counter</a>@else Ask a manager to add a counter.@endif</p>
             @endif
         </div>
     @else

@@ -226,7 +226,7 @@ class GroceryTest extends TestCase
     public function test_cashier_only_sells_and_with_order_staff_also_handles_web_orders(): void
     {
         $cashier = $this->user(User::ROLE_CASHIER);
-        $this->actingAs($cashier)->get(OrderResource::getUrl())->assertRedirect(PointOfSale::getUrl());
+        $this->actingAs($cashier)->get(OrderResource::getUrl())->assertForbidden(); // রোলের পার্মিশনে Orders টিক নেই (v1.13.11)
         $this->get(PointOfSale::getUrl())->assertOk();
 
         $both = $this->user(User::ROLE_CASHIER, User::ROLE_ORDER_STAFF);

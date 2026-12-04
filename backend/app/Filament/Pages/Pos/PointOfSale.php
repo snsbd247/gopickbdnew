@@ -72,7 +72,7 @@ class PointOfSale extends Page
 
     public static function canAccess(): bool
     {
-        return PosService::on() && (bool) auth()->user()?->hasAnyRole([\App\Models\User::ROLE_SUPER_ADMIN, \App\Models\User::ROLE_MANAGER, \App\Models\User::ROLE_CASHIER]);
+        return PosService::on() && \App\Support\Permissions::canOpen(static::class);
     }
 
     public function getMaxContentWidth(): MaxWidth
@@ -181,7 +181,7 @@ class PointOfSale extends Page
         // রসিদের বারকোড (বিল নম্বর)
         if ($order = \App\Models\Order::where('order_no', $code)->first()) {
             $this->search = '';
-            if (auth()->user()?->canManageCatalog()) {
+            if (\App\Filament\Resources\OrderResource::canAccess()) {
                 $this->redirect(\App\Filament\Resources\OrderResource::getUrl('view', ['record' => $order]));
 
                 return;
@@ -495,12 +495,27 @@ class PointOfSale extends Page
     {
         return Action::make('cash')->label('Cash in / out')->icon('heroicon-o-banknotes')->color('gray')
             ->form([
-                Forms\Components\Radio::make('type')->options(['in' => 'Put cash in the drawer', 'out' => 'Take cash out'])->default('out')->required(),
+                Forms\Components\Radio::make('type')->options(['in' => 'Put cash in the drawer', 'out' => 'Take cash out'])->default('out')->required()
+                    ->live()->afterStateUpdated(fn (Forms\Set $set) => $set('purpose', null)),
                 Forms\Components\TextInput::make('amount')->numeric()->minValue(0.01)->prefix('৳')->required(),
-                Forms\Components\TextInput::make('reason')->required()->maxLength(191)->placeholder('e.g. Change from bank, Paid to supplier'),
+                // কারণ জানলে হিসাবে ওঠে (মালিকের অনুরোধ 2026-12-04)
+                Forms\Components\Radio::make('purpose')->label('What is it for?')->required()->live()
+                    ->options(fn (Forms\Get $get) => array_map(fn ($p) => $p[0], \App\Models\PosCashMovement::PURPOSES[$get('type') ?: 'out'])),
+                Forms\Components\Select::make('expense_category_id')->label('Expense category')
+                    ->options(fn () => \App\Models\ExpenseCategory::orderBy('name')->pluck('name', 'id'))->searchable()
+                    ->visible(fn (Forms\Get $get) => $get('type') === 'out' && $get('purpose') === 'expense')
+                    ->required(fn (Forms\Get $get) => $get('type') === 'out' && $get('purpose') === 'expense'),
+                Forms\Components\TextInput::make('reason')->label('Note')->maxLength(191)->placeholder('e.g. Electricity bill, Change from bank'),
             ])
             ->action(function (array $data) {
-                $this->pos()->cashMovement($this->session(), $data['type'], (float) $data['amount'], $data['reason'], auth()->user());
+                try {
+                    $this->pos()->cashMovement($this->session(), $data['type'], (float) $data['amount'], $data['reason'] ?? null, auth()->user(),
+                        $data['purpose'] ?? null, isset($data['expense_category_id']) ? (int) $data['expense_category_id'] : null);
+                } catch (\RuntimeException $e) {
+                    Notification::make()->title($e->getMessage())->danger()->send();
+
+                    return;
+                }
                 Notification::make()->title('Saved')->success()->send();
             });
     }

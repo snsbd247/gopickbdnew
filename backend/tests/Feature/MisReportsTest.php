@@ -118,7 +118,7 @@ class MisReportsTest extends TestCase
 
         Livewire::test(MisReports::class, ['cat' => 'sales', 'r' => 'cashier'])
             ->assertSee('Rafi Cashier')->assertDontSee('Mina Manager')->assertDontSee('Stock');
-        $this->get('/admin/orders')->assertRedirect(); // বাকি অ্যাডমিন বন্ধ
+        $this->get('/admin/orders')->assertForbidden(); // বাকি অ্যাডমিন বন্ধ (রোলের পার্মিশন)
     }
 
     public function test_csv_and_excel_downloads(): void

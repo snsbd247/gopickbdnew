@@ -30,7 +30,7 @@ class AttendanceSheet extends Page
 
     public static function canAccess(): bool
     {
-        return Modules::enabled('hrm') && (bool) auth()->user()?->canViewBusiness();
+        return Modules::enabled('hrm') && \App\Support\Permissions::canOpen(static::class);
     }
 
     public function mount(): void

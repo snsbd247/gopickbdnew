@@ -181,7 +181,7 @@ class ListCustomers extends ListRecords
     public function exportCsvAction(): Actions\Action
     {
         return Actions\Action::make('exportCsv')
-            ->visible(fn () => (bool) auth()->user()?->canManageCatalog())
+            ->visible(fn () => \App\Support\Permissions::can('customers', 'export'))
             ->action(fn () => static::csv($this->getFilteredTableQuery()));
     }
 }

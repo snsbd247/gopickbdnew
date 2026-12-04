@@ -23,10 +23,29 @@ class AppServiceProvider extends ServiceProvider
         $readOnly = \App\Support\ReadOnlyAccess::class;
         \Illuminate\Support\Facades\Gate::before(fn ($user, string $ability) => $user instanceof \App\Models\User && $readOnly::isReadOnly($user)
             && ! in_array($ability, $readOnly::VIEW_ABILITIES, true) ? false : null);
+        // রোলের পার্মিশন (Staff & Roles → Roles): রিসোর্সের দেখা/যোগ/বদল/মুছা — Super Admin বাদে সব অ্যাডমিন
+        \Illuminate\Support\Facades\Gate::before(function ($user, string $ability, array $args = []) {
+            if (! $user instanceof \App\Models\User || ! $user->isAdmin() || $user->isSuperAdmin()) {
+                return null;
+            }
+            $what = \App\Support\Permissions::abilityFor($ability);
+            $model = $args[0] ?? null;
+            $model = is_object($model) ? $model::class : $model;
+            $key = $what && is_string($model) ? \App\Support\Permissions::keyForModel($model) : null;
+
+            return $key && ! \App\Support\Permissions::allows($user, $key, $what) ? false : null;
+        });
         foreach ([\Filament\Actions\Action::class, \Filament\Tables\Actions\Action::class, \Filament\Tables\Actions\BulkAction::class] as $actionClass) {
             $actionClass::configureUsing(function ($action) use ($readOnly) {
                 if ($readOnly::active() && ! $readOnly::safeAction($action->getName())) {
                     $action->authorize(fn () => false);
+
+                    return;
+                }
+                // রিসোর্সের নিজস্ব বাটন (Confirm, Send to courier, Receive ...) = সেই মেন্যুর "Edit" পার্মিশন।
+                // সাধারণ বাটনগুলো (create/edit/delete...) Filament নিজেই Gate দিয়ে দেখে — সেগুলো ছোঁয়া হয় না।
+                if (! \App\Support\Permissions::isStandardAction($action->getName())) {
+                    $action->authorize(fn ($livewire = null) => \App\Support\Permissions::actionAllowed($action->getName(), $livewire));
                 }
             });
         }

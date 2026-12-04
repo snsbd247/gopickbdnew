@@ -12,7 +12,7 @@
         ['Risky', $c['risky'], 'red', 'heroicon-o-shield-exclamation', 'risky'],
         ['Blocked', $c['blocked'], 'amber', 'heroicon-o-no-symbol', 'blocked'],
     ];
-    $canExport = (bool) auth()->user()?->canManageCatalog();
+    $canExport = \App\Support\Permissions::can('customers', 'export');
 @endphp
 
 <x-filament-panels::page class="fi-resource-list-records-page nr-ol nr-pl nr-cl">

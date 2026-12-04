@@ -93,4 +93,37 @@ class ChartOfAccountsFixTest extends TestCase
         $pos->closeSession($s2, 100); // মিলেছে → কোনো এন্ট্রি নয়
         $this->assertSame(50.0, $this->ledger->balance($this->coa->get('cash_over_short')));
     }
+
+    public function test_pos_cash_in_out_with_purpose_goes_to_the_books(): void
+    {
+        Modules::save(['pos' => true]);
+        $u = User::factory()->create(['type' => User::TYPE_ADMIN]);
+        $u->assignRole(User::ROLE_SUPER_ADMIN);
+        $t = PosTerminal::create(['name' => 'C1', 'warehouse_id' => app(StockService::class)->defaultWarehouse()->id]);
+        $pos = app(PosService::class);
+        $s = $pos->openSession($t, $u, 0);
+        $cat = ExpenseCategory::firstOrCreate(['name' => 'Electricity']);
+
+        $pos->cashMovement($s, 'in', 1000, 'change', $u, 'bank');       // ব্যাংক থেকে আনা
+        $pos->cashMovement($s, 'in', 500, null, $u, 'owner');           // মালিক দিলেন
+        $pos->cashMovement($s, 'out', 300, 'bill', $u, 'expense', $cat->id); // খরচ
+        $pos->cashMovement($s, 'out', 200, null, $u, 'owner');          // মালিক নিলেন
+        $pos->cashMovement($s, 'in', 50, 'scrap', $u, 'income');        // অন্য আয়
+
+        $bal = fn (string $k) => $this->ledger->balance($this->coa->get($k));
+        $this->assertSame(1050.0, $bal('cash'));
+        $this->assertSame(-1000.0, $bal('bank'));
+        $this->assertSame(500.0, $bal('capital'));
+        $this->assertSame(-200.0, $bal('drawings')); // ইকুইটি হিসাব: ডেবিট (মালিক নিলেন) = মাইনাস
+        $this->assertSame(50.0, $bal('other_income'));
+        $this->assertSame(300.0, $this->ledger->balance($this->coa->forExpenseCategory($cat)));
+        // খরচটা Expenses তালিকায়ও আছে
+        $this->assertSame(1, Expense::where('expense_category_id', $cat->id)->where('amount', 300)->count());
+        // ড্রয়ারের হিসাব আগের মতো
+        $this->assertSame(1050.0, $pos->summary($s->fresh())['expected']);
+
+        // কারণ ছাড়া খরচ হয় না / ভুল কারণ চলে না
+        $this->expectException(\RuntimeException::class);
+        $pos->cashMovement($s, 'out', 10, null, $u, 'expense');
+    }
 }

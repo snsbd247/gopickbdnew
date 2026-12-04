@@ -22,7 +22,7 @@ class LabelController extends Controller
         if (! $user || ! $user->canAccessPanel(Filament::getPanel('admin'))) {
             return redirect()->guest(Filament::getPanel('admin')->getLoginUrl());
         }
-        abort_unless($user->canManageCatalog(), 403);
+        abort_unless(\App\Support\Permissions::allows($user, 'products', 'edit'), 403);
 
         $labels = [];
         foreach (array_filter(explode(',', (string) $request->query('items'))) as $part) {

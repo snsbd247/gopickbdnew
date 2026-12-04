@@ -18,7 +18,7 @@ class PosPrintController extends Controller
     {
         $u = $r->user();
         abort_unless($u && $u->canAccessPanel(Filament::getPanel('admin')) && PosService::on()
-            && $u->hasAnyRole([User::ROLE_SUPER_ADMIN, User::ROLE_MANAGER, User::ROLE_CASHIER]), 403);
+            && (\App\Support\Permissions::allows($u, 'pos') || \App\Support\Permissions::allows($u, 'pos_shifts') || \App\Support\Permissions::allows($u, 'orders')), 403);
 
         return $u;
     }
@@ -39,7 +39,7 @@ class PosPrintController extends Controller
         $u = $this->guard($r);
         abort_unless($order->source === Order::SOURCE_POS, 404);
         // ক্যাশিয়ার শুধু নিজের বিক্রির রসিদ
-        abort_unless($u->canManageCatalog() || $order->created_by === $u->id, 403);
+        abort_unless(\App\Support\Permissions::allows($u, 'orders') || \App\Support\Permissions::allows($u, 'pos_shifts') || $order->created_by === $u->id, 403);
         $order->load(['items', 'orderPayments', 'posSession.terminal', 'creator']);
 
         return response()->view('print.pos-receipt', [
@@ -56,7 +56,7 @@ class PosPrintController extends Controller
     {
         $u = $this->guard($r);
         abort_unless($order->source === Order::SOURCE_POS, 404);
-        abort_unless($u->canManageCatalog() || $order->created_by === $u->id, 403);
+        abort_unless(\App\Support\Permissions::allows($u, 'orders') || \App\Support\Permissions::allows($u, 'pos_shifts') || $order->created_by === $u->id, 403);
         $order->load(['items', 'deliveryZone', 'orderPayments', 'posSession.terminal', 'creator']);
 
         return response()->view('invoices.print', [
@@ -76,7 +76,7 @@ class PosPrintController extends Controller
     public function shift(Request $r, SettingsRepository $s, PosSession $session)
     {
         $u = $this->guard($r);
-        abort_unless($u->canManageCatalog() || $session->user_id === $u->id, 403);
+        abort_unless(\App\Support\Permissions::allows($u, 'pos_shifts') || $session->user_id === $u->id, 403);
         $session->load(['terminal.warehouse', 'user', 'cashMovements']);
 
         return response()->view('print.pos-shift', ['s' => $session, 'x' => app(PosService::class)->summary($session), 'shop' => $this->shop($s)]);

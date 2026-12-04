@@ -9,7 +9,7 @@
     $lp = \App\Support\SalesChannels::online() && LandingPageResource::canAccess();
     $pos = \App\Support\Modules::enabled('pos') && PointOfSale::canAccess();
     $tabs = array_filter([
-        ['Dashboard', 'heroicon-o-home', filament()->getUrl(), $route === 'filament.admin.pages.dashboard', true],
+        ['Dashboard', 'heroicon-o-home', filament()->getUrl(), $route === 'filament.admin.pages.dashboard', \App\Filament\Pages\Dashboard::canAccess()],
         ['Orders', 'heroicon-o-shopping-cart', OrderResource::canAccess() ? OrderResource::getUrl() : null, str_contains($route, 'resources.orders.'), OrderResource::canAccess()],
         ['Products', 'heroicon-o-cube', ProductResource::canAccess() ? ProductResource::getUrl() : null, str_contains($route, 'resources.products.'), ProductResource::canAccess()],
         $lp

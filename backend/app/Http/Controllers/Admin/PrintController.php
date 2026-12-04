@@ -25,7 +25,8 @@ class PrintController extends Controller
         // হিসাবের কাগজ — শুধু ম্যানেজার/সুপার অ্যাডমিন; নিজের payslip কর্মী নিজে দেখতে পারে (ফেজ ১৪)
         $ownPayslip = $type === 'payslip' && \App\Models\Payslip::whereKey($id)
             ->whereHas('employee', fn ($q) => $q->where('user_id', $user->id))->whereHas('run', fn ($q) => $q->whereIn('status', ['approved', 'paid']))->exists();
-        abort_unless($user->canManageCatalog() || $ownPayslip, 403);
+        $area = ['payslip' => 'payroll', 'payroll' => 'payroll', 'purchase' => 'purchases', 'expense' => 'expenses', 'payment' => 'payments', 'voucher' => 'vouchers'][$type] ?? null;
+        abort_unless(($area && \App\Support\Permissions::allows($user, $area)) || $ownPayslip, 403);
         if (in_array($type, ['payslip', 'payroll'], true)) {
             $slips = $type === 'payslip'
                 ? \App\Models\Payslip::with(['employee.designation', 'employee.department', 'run'])->whereKey($id)->get()

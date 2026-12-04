@@ -1,0 +1,290 @@
+<?php
+
+namespace App\Support;
+
+use App\Filament\Pages;
+use App\Filament\Resources;
+use App\Models\User;
+use Illuminate\Support\Facades\Schema;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
+
+/**
+ * রোলের পার্মিশন (মালিকের অনুরোধ 2026-12-04: "রোল এবং রোল পার্মিশন ঠিক করবেন")।
+ *
+ * - প্রতিটা মেন্যু আইটেম একটা "এরিয়া"; এরিয়ার কাজগুলো (view/create/edit/delete/export...) টিক দিয়ে রোলকে দেয়া হয়।
+ * - পার্মিশনের নাম "{এরিয়া}.{কাজ}" (spatie permissions টেবিল)। Super Admin সব পারে, টিক লাগে না।
+ * - কিছু পেজ শুধু Super Admin-এর (স্টাফ, রোল, API key, হিসাবের সেটিং, শুরুর ব্যালেন্স) — এগুলো টিকের বাইরে।
+ * - Shareholder রোল শুধু দেখার (ReadOnlyAccess) — এডিটরে শুধু "View" টিক দেয়া যায়।
+ * - আটকানো হয় সার্ভারে: Gate::before (রিসোর্সের সব CRUD), পেজের canAccess, আর কাস্টম বাটন (AppServiceProvider)।
+ */
+class Permissions
+{
+    public const ABILITIES = [
+        'view' => 'View',
+        'create' => 'Add',
+        'edit' => 'Edit',
+        'delete' => 'Delete',
+        'export' => 'Export',
+        'discount' => 'Any discount',
+    ];
+
+    private const CRUD = ['view', 'create', 'edit', 'delete'];
+
+    private const VED = ['view', 'edit', 'delete'];
+
+    /** ডিফল্ট টিক দেয়ার শর্টকাট */
+    private const M = User::ROLE_MANAGER;
+
+    private const O = User::ROLE_ORDER_STAFF;
+
+    private const C = User::ROLE_CASHIER;
+
+    private const S = User::ROLE_SHAREHOLDER;
+
+    /**
+     * key => [লেবেল, মেন্যু গ্রুপ, মডিউল (null = সবসময়), ক্লাসগুলো, কাজগুলো, [রোল => কোন কাজগুলো ডিফল্টে]]
+     * ডিফল্টগুলো পুরনো (কোডে বাঁধা) রোলের সাথে হুবহু মেলে — কারো অ্যাক্সেস হঠাৎ বদলায় না।
+     */
+    public static function areas(): array
+    {
+        $all = fn (array $a) => [self::M => $a, self::S => ['view']];
+
+        return [
+            // ---------- প্রধান
+            'dashboard' => ['Dashboard', 'Main', null, [Pages\Dashboard::class], ['view'], [self::M => ['view'], self::O => ['view'], self::S => ['view']]],
+            'orders' => ['Orders', 'Main', null, [Resources\OrderResource::class], ['view', 'create', 'edit', 'export'],
+                [self::M => ['view', 'create', 'edit', 'export'], self::O => ['view', 'create', 'edit'], self::S => ['view']]],
+            'products' => ['Products', 'Main', null, [Resources\ProductResource::class], self::CRUD, $all(self::CRUD)],
+            'categories' => ['Categories', 'Main', null, [Resources\CategoryResource::class], self::CRUD, $all(self::CRUD)],
+            'landing_pages' => ['Landing pages', 'Main', 'landing_pages', [Resources\LandingPageResource::class], self::CRUD, $all(self::CRUD)],
+            // ---------- POS
+            'pos' => ['Sell (POS)', 'POS', 'pos', [Pages\Pos\PointOfSale::class], ['view', 'discount'], [self::M => ['view', 'discount'], self::C => ['view']]],
+            'pos_shifts' => ['Shifts (all cashiers)', 'POS', 'pos', [Resources\PosSessionResource::class], self::VED, $all(self::VED)],
+            'pos_report' => ['POS report', 'POS', 'pos', [Pages\Pos\PosReport::class], ['view'], $all(['view'])],
+            'pos_counters' => ['Counters', 'POS', 'pos', [Resources\PosTerminalResource::class], self::CRUD, [self::M => self::CRUD]],
+            'pos_settings' => ['POS settings', 'POS', 'pos', [Pages\Pos\PosSettings::class], ['view'], [self::M => ['view']]],
+            // ---------- কাস্টমার
+            'customers' => ['Customers & ledger', 'Customers', null, [Resources\CustomerResource::class, Pages\Ledgers\CustomerLedger::class], ['view', 'edit', 'delete', 'export'],
+                [self::M => ['view', 'edit', 'delete', 'export'], self::O => ['view', 'edit'], self::S => ['view']]],
+            // ---------- ইনভেন্টরি
+            'stock' => ['Stock levels', 'Inventory', null, [Pages\StockLevels::class], ['view'], $all(['view'])],
+            'stock_movements' => ['Stock movements', 'Inventory', 'inventory', [Resources\StockMovementResource::class], self::VED, $all(self::VED)],
+            'warehouses' => ['Warehouses', 'Inventory', 'inventory', [Resources\WarehouseResource::class], self::CRUD, $all(self::CRUD)],
+            'transfers' => ['Transfers', 'Inventory', 'inventory', [Resources\StockTransferResource::class], self::CRUD, $all(self::CRUD)],
+            'stock_counts' => ['Stock counts', 'Inventory', 'inventory', [Resources\StockCountResource::class], self::CRUD, $all(self::CRUD)],
+            'batches' => ['Batches & expiry', 'Inventory', 'inventory', [Resources\ProductBatchResource::class], self::VED, $all(self::VED)],
+            'brands' => ['Brands', 'Inventory', null, [Resources\BrandResource::class], self::CRUD, $all(self::CRUD)],
+            // ---------- রিটার্ন
+            'returns' => ['Returns', 'Returns', 'returns', [Resources\ReturnRequestResource::class], self::CRUD, $all(self::CRUD)],
+            'damage' => ['Damaged stock', 'Returns', 'returns', [Resources\DamageRecordResource::class], self::CRUD, $all(self::CRUD)],
+            'returns_report' => ['Returns report', 'Returns', 'returns', [Pages\ReturnsReport::class], ['view'], $all(['view'])],
+            // ---------- কুরিয়ার ও পেমেন্ট
+            'shipments' => ['Shipments & COD', 'Couriers', 'storefront', [Resources\ShipmentResource::class], self::VED,
+                [self::M => self::VED, self::O => self::VED, self::S => ['view']]],
+            'payments' => ['bKash payments', 'Payments', 'storefront', [Resources\PaymentResource::class], ['view'], $all(['view'])],
+            'wallets' => ['Customer wallets', 'Payments', 'wallet', [Resources\WalletResource::class], ['view', 'edit'], $all(['view', 'edit'])],
+            // ---------- মার্কেটপ্লেস
+            'vendors' => ['Vendors, products & payouts', 'Marketplace', 'multivendor',
+                [Resources\VendorResource::class, Pages\ProductApprovals::class, Resources\VendorEarningResource::class, Resources\VendorPayoutResource::class], self::CRUD, [self::M => self::CRUD]],
+            // ---------- মার্কেটিং
+            'coupons' => ['Coupons', 'Marketing', null, [Resources\CouponResource::class], self::CRUD, $all(self::CRUD)],
+            'abandoned_carts' => ['Abandoned carts', 'Marketing', 'storefront', [Resources\IncompleteOrderResource::class], self::VED,
+                [self::M => self::VED, self::O => self::VED, self::S => ['view']]],
+            'banners' => ['Banners', 'Marketing', 'storefront', [Resources\BannerResource::class], self::CRUD, [self::M => self::CRUD]],
+            'reviews' => ['Reviews', 'Marketing', 'storefront', [Resources\ReviewResource::class], self::CRUD, $all(self::CRUD)],
+            'newsletter' => ['Newsletter', 'Marketing', 'storefront', [Resources\NewsletterSubscriberResource::class], self::VED, [self::M => self::VED]],
+            // ---------- নোটিফিকেশন
+            'message_templates' => ['Message templates', 'Notifications', null, [Resources\MessageTemplateResource::class], ['view', 'edit'], [self::M => ['view', 'edit']]],
+            'message_log' => ['Message log', 'Notifications', null, [Resources\NotificationLogResource::class], ['view'],
+                [self::M => ['view'], self::O => ['view'], self::S => ['view']]],
+            // ---------- রিপোর্ট
+            'reports' => ['Sales & profit', 'Reports', null, [Pages\Reports::class], ['view'], $all(['view'])],
+            'visitors' => ['Visitors', 'Reports', 'visitors', [Pages\Visitors::class], ['view'], $all(['view'])],
+            'mis' => ['MIS reports (all)', 'Reports', null, [Pages\MisReports::class], ['view'], $all(['view'])],
+            'my_sales' => ['My sales report (own bills only)', 'Reports', 'pos', [], ['view'], [self::C => ['view']]],
+            // ---------- কেনা
+            'purchases' => ['Purchases', 'Purchases', 'purchases', [Resources\PurchaseResource::class], self::CRUD, $all(self::CRUD)],
+            'suppliers' => ['Suppliers & ledger', 'Purchases', 'purchases', [Resources\SupplierResource::class, Pages\Ledgers\SupplierLedger::class], self::CRUD, $all(self::CRUD)],
+            // ---------- হিসাব
+            'vouchers' => ['Vouchers', 'Accounting', 'accounting', [Resources\JournalEntryResource::class], self::CRUD, $all(self::CRUD)],
+            'chart_of_accounts' => ['Chart of accounts', 'Accounting', 'accounting', [Resources\AccountResource::class], self::CRUD, $all(self::CRUD)],
+            'accounting_reports' => ['Accounting reports', 'Accounting', 'accounting', [Pages\AccountingReports::class], ['view'], $all(['view'])],
+            // ---------- খরচ
+            'expenses' => ['Expenses', 'Expenses', 'expenses', [Resources\ExpenseResource::class], self::CRUD, $all(self::CRUD)],
+            'expense_categories' => ['Expense categories', 'Expenses', 'expenses', [Resources\ExpenseCategoryResource::class], self::CRUD, $all(self::CRUD)],
+            // ---------- HR
+            'employees' => ['Employees', 'HR', 'hrm', [Resources\EmployeeResource::class], self::CRUD, $all(self::CRUD)],
+            'attendance' => ['Attendance', 'HR', 'hrm', [Pages\AttendanceSheet::class], ['view'], $all(['view'])],
+            'leave' => ['Leave', 'HR', 'hrm', [Resources\LeaveRequestResource::class], self::CRUD, $all(self::CRUD)],
+            'payroll' => ['Payroll & salary advances', 'HR', 'hrm', [Resources\PayrollRunResource::class, Resources\SalaryAdvanceResource::class], self::CRUD, $all(self::CRUD)],
+            'hr_setup' => ['Holidays, leave types, departments', 'HR', 'hrm',
+                [Resources\HolidayResource::class, Resources\LeaveTypeResource::class, Resources\DepartmentResource::class], self::CRUD, $all(self::CRUD)],
+            // ---------- সেটিংস (দেখা = খোলা ও সেভ)
+            'settings' => ['Settings: shop, homepage, theme', 'Settings', null, [Pages\SettingsHub::class, Pages\GeneralSettings::class, Pages\HomepageSettings::class, Pages\ThemeSettings::class], ['view'], [self::M => ['view']]],
+            'site_setup' => ['Settings: delivery zones, pages, blocked list', 'Settings', 'storefront',
+                [Resources\DeliveryZoneResource::class, Resources\PageResource::class, Resources\BlockedEntryResource::class], self::CRUD, [self::M => self::CRUD]],
+        ];
+    }
+
+    /** শুধু Super Admin (টিকের বাইরে) — এডিটরে তালিকা হিসেবে দেখায় */
+    public const SUPER_ADMIN_ONLY = [
+        'Staff', 'Roles & permissions', 'API keys (payment, SMS, courier)', 'Accounting settings', 'Opening balances', 'Marketplace settings', 'Order refunds',
+    ];
+
+    /** সেই এরিয়াগুলো যাদের মডিউল চালু (বন্ধ মডিউলের এরিয়া এডিটরে দেখায় না) */
+    public static function activeAreas(): array
+    {
+        return array_filter(self::areas(), fn ($a) => $a[2] === null || Modules::enabled($a[2]));
+    }
+
+    public static function keyFor(string $class): ?string
+    {
+        static $map = null;
+        if ($map === null) {
+            $map = [];
+            foreach (self::areas() as $key => $a) {
+                foreach ($a[3] as $c) {
+                    $map[$c] = $key;
+                }
+            }
+        }
+
+        return $map[$class] ?? null;
+    }
+
+    /** মডেল ক্লাস → এরিয়া (Gate::before-এর জন্য; রিসোর্সের মডেল থেকে) */
+    public static function keyForModel(string $model): ?string
+    {
+        static $map = null;
+        if ($map === null) {
+            $map = [];
+            foreach (self::areas() as $key => $a) {
+                foreach ($a[3] as $c) {
+                    if (is_subclass_of($c, \Filament\Resources\Resource::class)) {
+                        $map[$c::getModel()] ??= $key;
+                    }
+                }
+            }
+        }
+
+        return $map[$model] ?? null;
+    }
+
+    public static function allows(?User $u, string $key, string $ability = 'view'): bool
+    {
+        if (! $u || ! $u->isAdmin() || ! $u->is_active) {
+            return false;
+        }
+        if ($u->isSuperAdmin()) {
+            return true;
+        }
+
+        // spatie: রোলগুলো মডেলে একবার লোড হয়, পার্মিশনের তালিকা ক্যাশে — প্রতিবার DB নয়
+        return $u->checkPermissionTo("$key.$ability", 'web');
+    }
+
+    /** পেজ/রিসোর্স খোলা যাবে কিনা (canAccess থেকে) — এরিয়া না থাকলে শুধু Super Admin */
+    public static function canOpen(string $class): bool
+    {
+        $u = auth()->user();
+        $key = self::keyFor($class);
+
+        return $key ? self::allows($u, $key, 'view') : (bool) $u?->isSuperAdmin();
+    }
+
+    public static function can(string $key, string $ability = 'view'): bool
+    {
+        return self::allows(auth()->user(), $key, $ability);
+    }
+
+    /** Gate ability → আমাদের কাজ */
+    public static function abilityFor(string $gateAbility): ?string
+    {
+        return match ($gateAbility) {
+            'viewAny', 'view' => 'view',
+            'create', 'replicate' => 'create',
+            'update', 'reorder', 'restore', 'restoreAny' => 'edit',
+            'delete', 'deleteAny', 'forceDelete', 'forceDeleteAny' => 'delete',
+            default => null,
+        };
+    }
+
+    /** Filament-এর সাধারণ বাটন — এগুলো রিসোর্সের can*() → Gate দিয়ে আগে থেকেই দেখা হয় */
+    public static function isStandardAction(?string $name): bool
+    {
+        return in_array($name, ['create', 'edit', 'view', 'delete', 'forceDelete', 'restore', 'replicate', 'save', 'cancel', 'attach', 'detach', 'associate', 'dissociate'], true);
+    }
+
+    /**
+     * রিসোর্স পেজের নিজস্ব বাটন: রপ্তানি = Export, দেখা/প্রিন্ট = View, বাকি সব (Confirm, Send, Receive...) = Edit।
+     * রিসোর্সের বাইরের পেজে (POS, রিপোর্ট, সেটিংস) পেজ খুলতে পারলেই বাটনও চলে।
+     */
+    public static function actionAllowed(?string $name, mixed $livewire): bool
+    {
+        $u = auth()->user();
+        if (! $u instanceof User || ! $u->isAdmin() || $u->isSuperAdmin() || ! is_object($livewire) || ! method_exists($livewire, 'getResource')) {
+            return true;
+        }
+        $key = self::keyFor($livewire::getResource());
+        if (! $key) {
+            return true;
+        }
+        $abilities = self::areas()[$key][4];
+        $what = match (true) {
+            (bool) preg_match('/export|download|csv/i', (string) $name) => in_array('export', $abilities, true) ? 'export' : 'view',
+            ReadOnlyAccess::safeAction($name) => 'view',
+            default => in_array('edit', $abilities, true) ? 'edit' : 'view',
+        };
+
+        return self::allows($u, $key, $what);
+    }
+
+    /** রোল এডিটরে লক থাকা রোল */
+    public static function isLocked(string $role): bool
+    {
+        return $role === User::ROLE_SUPER_ADMIN;
+    }
+
+    /**
+     * পার্মিশনের সারি তৈরি; নতুন তৈরি হলে ডিফল্ট রোলগুলোকে দেয়া (পুরনো টিক কখনো বদলায় না)।
+     * মাইগ্রেশন আর RolesSeeder থেকে চলে।
+     */
+    public static function sync(): void
+    {
+        if (! Schema::hasTable('permissions')) {
+            return;
+        }
+        // একবারে পড়ে শুধু নতুনগুলো (প্রতিটা পেজ/টেস্টে চললেও ১টা কুয়েরি)
+        $existing = array_flip(\Illuminate\Support\Facades\DB::table('permissions')->where('guard_name', 'web')->pluck('name')->all());
+        $missing = [];
+        foreach (self::areas() as $key => [, , , , $abilities, $defaults]) {
+            foreach ($abilities as $ab) {
+                if (! isset($existing["$key.$ab"])) {
+                    $missing["$key.$ab"] = array_keys(array_filter($defaults, fn ($abs) => in_array($ab, $abs, true)));
+                }
+            }
+        }
+        if (! $missing) {
+            return;
+        }
+        $roles = [];
+        foreach ([User::ROLE_SUPER_ADMIN, User::ROLE_MANAGER, User::ROLE_ORDER_STAFF, User::ROLE_CASHIER, User::ROLE_SHAREHOLDER] as $r) {
+            $roles[$r] = Role::findOrCreate($r, 'web');
+        }
+        $now = now();
+        \Illuminate\Support\Facades\DB::table('permissions')->insert(array_map(fn ($n) => ['name' => $n, 'guard_name' => 'web', 'created_at' => $now, 'updated_at' => $now], array_keys($missing)));
+        $ids = \Illuminate\Support\Facades\DB::table('permissions')->where('guard_name', 'web')->whereIn('name', array_keys($missing))->pluck('id', 'name');
+        $rows = [];
+        foreach ($missing as $name => $roleNames) {
+            foreach ($roleNames as $r) {
+                $rows[] = ['permission_id' => $ids[$name], 'role_id' => $roles[$r]->id];
+            }
+        }
+        foreach (array_chunk($rows, 200) as $chunk) {
+            \Illuminate\Support\Facades\DB::table('role_has_permissions')->insertOrIgnore($chunk);
+        }
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+    }
+}

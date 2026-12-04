@@ -164,7 +164,7 @@ class ListOrders extends ListRecords
     /** হেডারের Bulk Action ড্রপডাউন (টেবিলের bulk action-এ যায়) */
     public function bulkMenu(): array
     {
-        $canExport = (bool) auth()->user()?->canManageCatalog();
+        $canExport = \App\Support\Permissions::can('orders', 'export');
 
         return array_values(array_filter([
             ['bulkStatus', 'Change status', 'heroicon-o-arrow-path'],
@@ -185,7 +185,7 @@ class ListOrders extends ListRecords
     public function exportCsvAction(): Actions\Action
     {
         return Actions\Action::make('exportCsv')->label('Export')
-            ->visible(fn () => (bool) auth()->user()?->canManageCatalog())
+            ->visible(fn () => \App\Support\Permissions::can('orders', 'export'))
             ->action(fn () => app(OrderCsvExporter::class)
                 ->download($this->getFilteredTableQuery(), 'orders-'.now()->format('Ymd-His').'.csv'));
     }

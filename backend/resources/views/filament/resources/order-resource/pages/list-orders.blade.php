@@ -12,7 +12,7 @@
         ['Delivered', $c['delivered'], 'mint', 'heroicon-o-check-circle', Order::DELIVERED],
         ['Cancelled', $c['cancelled'], 'red', 'heroicon-o-x-circle', Order::CANCELLED],
     ];
-    $canExport = (bool) auth()->user()?->canManageCatalog();
+    $canExport = \App\Support\Permissions::can('orders', 'export');
 @endphp
 
 <x-filament-panels::page class="fi-resource-list-records-page nr-ol">

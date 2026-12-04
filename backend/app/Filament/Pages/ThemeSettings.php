@@ -26,7 +26,7 @@ class ThemeSettings extends Page implements HasForms
 
     public static function canAccess(): bool
     {
-        return (bool) auth()->user()?->canManageCatalog();
+        return \App\Support\Permissions::canOpen(static::class);
     }
 
     public function mount(ThemeColors $theme): void

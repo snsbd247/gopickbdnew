@@ -32,7 +32,7 @@ class Visitors extends Page implements HasTable
 
     public static function canAccess(): bool
     {
-        return \App\Support\Modules::enabled('visitors') && (bool) auth()->user()?->canViewBusiness();
+        return \App\Support\Modules::enabled('visitors') && \App\Support\Permissions::canOpen(static::class);
     }
 
     public function setDays(int $days): void
