@@ -16,7 +16,7 @@
     $head = fn (string $label, ?string $type) => $type === 'money' ? $label.' (৳)' : $label;
     $cssText = fn (string $x) => str_replace(['\\', '"', '<', '>'], '', $x); // CSS-এর ভেতরের লেখা
     $file = \Illuminate\Support\Str::slug($site['name'].' '.$title.' '.$from->format('Y-m-d').' '.$to->format('Y-m-d'));
-    $printed = now()->format('d M Y, h:i A');
+    $printed = now()->format('d-m-Y, g:i:s A');
 @endphp
 <!doctype html>
 <html lang="en">
@@ -38,12 +38,15 @@
         html { background: #E5E5E5; }
         body { font-family: Arial, Helvetica, 'Hind Siliguri', sans-serif; color: #000; font-size: 11px; margin: 0; }
         .sheet { background: #fff; width: {{ $landscape ? '297mm' : '210mm' }}; min-height: {{ $landscape ? '210mm' : '297mm' }}; margin: 70px auto 30px; padding: 12mm; box-shadow: 0 2px 12px rgba(0,0,0,.15); }
-        .head { text-align: center; }
-        .head img { max-height: 44px; max-width: 70mm; }
-        .shop { font-family: 'Times New Roman', Times, 'Hind Siliguri', serif; font-size: 20px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
-        .head div { line-height: 1.45; }
-        .rule { border: 0; border-top: 3px double #000; margin: 7px 0 9px; }
-        .title { text-align: center; font-family: 'Times New Roman', Times, serif; font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; text-decoration: underline; text-underline-offset: 3px; margin: 0; }
+        .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
+        .co { flex: 1; font-size: 10px; color: #333; }
+        .co div { line-height: 1.45; margin-top: 2px; }
+        .co img { max-height: 46px; max-width: 70mm; display: block; margin-bottom: 3px; }
+        .shop { font-size: 22px; font-weight: 700; color: #000 !important; margin: 0 0 3px !important; }
+        table.dates { width: auto; border-collapse: collapse; font-size: 10.5px; white-space: nowrap; }
+        table.dates th, table.dates td { border: 0; background: none; padding: 1px 0 1px 6px; text-align: right; }
+        table.dates th { font-weight: 700; }
+        .title { text-align: center; font-size: 17px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; margin: 16px 0 10px; }
         .period { text-align: center; margin: 4px 0 10px; font-size: 11px; }
         .info { display: flex; justify-content: space-between; font-size: 10px; margin-bottom: 5px; }
         h3 { font-size: 11.5px; margin: 12px 0 5px; text-transform: uppercase; }
@@ -77,18 +80,23 @@
 </div>
 
 <div class="sheet">
+    {{-- মালিকের নমুনা (2026-12-04): বাঁয়ে লোগো বা নাম (একটাই), ঠিকানা, ফোন/ইমেইল; ডানে তারিখ, প্রিন্টের সময়, ইউজার --}}
     <div class="head">
-        @if (! empty($site['logo']))<img src="{{ $site['logo'] }}" alt="{{ $site['name'] }}">@else<div class="shop">{{ $site['name'] }}</div>@endif
-        @if ($site['address'])<div>{{ $site['address'] }}</div>@endif
-        @if ($site['phone'])<div>Phone: {{ $site['phone'] }}</div>@endif
+        <div class="co">
+            @if (! empty($site['logo']))<img src="{{ $site['logo'] }}" alt="{{ $site['name'] }}">@else<div class="shop">{{ $site['name'] }}</div>@endif
+            @if ($site['address'])<div>{{ $site['address'] }}</div>@endif
+            @php($contact = array_filter([$site['phone'] ? 'Phone: '.$site['phone'] : null, $site['email'] ? 'Email: '.$site['email'] : null]))
+            @if ($contact)<div>{{ implode(' | ', $contact) }}</div>@endif
+        </div>
+        <table class="dates">
+            <tr><th>From Date:</th><td>{{ $from->format('d-m-Y') }}</td></tr>
+            <tr><th>To Date:</th><td>{{ $to->format('d-m-Y') }}</td></tr>
+            <tr><th>Print Time:</th><td>{{ $printed }}</td></tr>
+            <tr><th>Printed User:</th><td>{{ $by }}</td></tr>
+        </table>
     </div>
-    <hr class="rule">
     <h1 class="title">{{ $title }}</h1>
-    <div class="period">For the period: {{ $period }}</div>
-    <div class="info">
-        <span>Report: {{ $group }}@if ($own) · Cashier: {{ $own }} (own sales only)@endif</span>
-        <span>Printed: {{ $printed }} · By: {{ $by }}</span>
-    </div>
+    @if ($own)<div class="period">Cashier: {{ $own }} (own sales only)</div>@endif
 
     @if (! empty($t['cards']))
         <table>

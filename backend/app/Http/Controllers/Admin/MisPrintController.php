@@ -45,6 +45,7 @@ class MisPrintController extends Controller
                 'name' => \App\Support\Brand::name(),
                 'logo' => \App\Support\Brand::logo(),
                 'phone' => $settings->get('general.phone'),
+                'email' => $settings->get('general.email'),
                 'address' => $settings->get('general.address_en'),
             ],
         ]);
