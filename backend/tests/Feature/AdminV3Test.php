@@ -80,6 +80,16 @@ class AdminV3Test extends TestCase
             ->set('range', 'bogus')->assertSet('range', 'today');
     }
 
+    public function test_dashboard_warns_when_no_delivery_zone_is_active(): void
+    {
+        $this->actingAs($this->admin());
+        DeliveryZone::query()->update(['is_active' => false]);
+        Livewire::test(Dashboard::class)->assertSee('Online ordering is closed');
+
+        DeliveryZone::query()->first()->update(['is_active' => true, 'charge' => 70]);
+        Livewire::test(Dashboard::class)->assertDontSee('Online ordering is closed');
+    }
+
     public function test_bangladeshi_number_format_and_source_donut(): void
     {
         $this->assertSame('4,85,200', DashboardData::bdt(485200));

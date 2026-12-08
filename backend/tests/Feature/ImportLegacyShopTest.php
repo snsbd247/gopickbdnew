@@ -193,6 +193,9 @@ class ImportLegacyShopTest extends TestCase
         $this->assertStringNotContainsString('sf-key', (string) DB::table('settings')->where('key', 'courier.steadfast.api_key')->value('value'));
         $this->assertSame('greenweb', $s->get('sms.primary'));
         $this->assertSame(65.0, (float) DB::table('delivery_zones')->where('area_type', 'inside_dhaka')->value('charge'));
+        // চার্জ বসলে জোন চালু (না হলে লাইভে চেকআউট বন্ধ থাকত); চার্জ না থাকা জোন বন্ধই থাকে
+        $this->assertTrue((bool) DB::table('delivery_zones')->where('area_type', 'inside_dhaka')->value('is_active'));
+        $this->assertFalse((bool) DB::table('delivery_zones')->where('area_type', 'outside_dhaka')->value('is_active'));
         $this->assertSame('#b21018', json_decode($s->get('theme.colors'), true)['brand']);
         $this->assertStringContainsString('{order_no}', DB::table('message_templates')->where('key', 'order_confirmed')->where('channel', 'sms')->value('body'));
 

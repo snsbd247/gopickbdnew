@@ -667,10 +667,12 @@ class ImportLegacyShop extends Command
             }
         }
 
-        // ডেলিভারি চার্জ
+        // ডেলিভারি চার্জ — পুরনো সাইটে এই চার্জে অর্ডার চলছিল, তাই চার্জ বসলে জোনও চালু
+        // (নতুন ইনস্টলে জোন বন্ধ থাকে; চালু না করলে চেকআউট বন্ধ থাকত — 2026-12-09)
         foreach (['inside_dhaka' => 'delivery_charge_dhaka', 'outside_dhaka' => 'delivery_charge_outside'] as $area => $oldKey) {
-            if (is_numeric($v($oldKey))) {
-                DB::table('delivery_zones')->where('area_type', $area)->update(['charge' => (float) $v($oldKey)]);
+            if (is_numeric($v($oldKey)) && (float) $v($oldKey) > 0) {
+                DB::table('delivery_zones')->where('area_type', $area)
+                    ->update(['charge' => (float) $v($oldKey), 'is_active' => true, 'updated_at' => now()]);
             }
         }
 

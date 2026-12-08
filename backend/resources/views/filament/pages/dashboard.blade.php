@@ -36,11 +36,26 @@
         ['Stock levels', 'heroicon-o-archive-box', StockLevels::getUrl(), StockLevels::canAccess()],
     ], fn ($a) => $a[3])), 0, 4);
     $shop = (! $online && $posOn) ? app(\App\Services\Pos\PosService::class) : null;
+    // অনলাইন বিক্রি চালু কিন্তু কোনো ডেলিভারি জোন চালু নেই → স্টোরে অর্ডার নেয়া বন্ধ থাকে
+    $checkoutClosed = $online && ! \App\Models\DeliveryZone::active()->where('charge', '>', 0)->exists();
     $shifts = $shop ? \App\Models\PosSession::with(['terminal', 'user'])->whereNull('closed_at')->latest('id')->limit(5)->get() : collect();
 @endphp
 
 <x-filament-panels::page class="nr-dashboard-page">
 <div class="nr-dash">
+
+    @if ($checkoutClosed)
+        <div role="alert" style="display:flex;gap:.75rem;align-items:flex-start;padding:1rem 1.25rem;border-radius:1rem;background:#fef2f2;border:1px solid #fecaca;color:#991b1b">
+            <x-filament::icon icon="heroicon-o-exclamation-triangle" class="h-6 w-6 shrink-0" />
+            <div>
+                <strong>Online ordering is closed.</strong>
+                No delivery zone is active, so customers cannot place orders on the website or landing pages.
+                @if (\App\Filament\Resources\DeliveryZoneResource::canAccess())
+                    <a href="{{ \App\Filament\Resources\DeliveryZoneResource::getUrl() }}" style="text-decoration:underline;font-weight:600">Set a charge and turn on delivery zones</a>
+                @endif
+            </div>
+        </div>
+    @endif
 
     {{-- শুভেচ্ছা --}}
     <section class="nr-hero">
