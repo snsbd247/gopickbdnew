@@ -17,8 +17,8 @@ export default function HomePage() {
     <>
       <HeroSlider slides={data.hero} />
       <TrustStrip />
-      <CategoryTiles categories={data.categories} />
-      <PopularProducts products={data.popular} categories={data.categories} />
+      {data.show?.categories !== false && <CategoryTiles categories={data.categories} />}
+      {data.show?.popular !== false && <PopularProducts products={data.popular} categories={data.categories} />}
       <PromoBanners promos={data.promos} />
       {data.sections.map((s) => (
         <CategorySection key={s.id} title={s.title} slug={s.slug} products={s.products} />

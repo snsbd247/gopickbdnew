@@ -38,8 +38,14 @@ class CatalogController extends Controller
     public function home(): JsonResponse
     {
         $limit = fn ($q, $n) => $q->limit($n)->get();
+        $settings = app(SettingsRepository::class);
 
         return response()->json([
+            // অ্যাডমিন (Settings → Homepage) থেকে সেকশন দেখানো/লুকানো
+            'show' => [
+                'categories' => (bool) $settings->get('homepage.show_popular_categories', true),
+                'popular' => (bool) $settings->get('homepage.show_popular_products', true),
+            ],
             'hero' => BannerResource::collection(Banner::active()->where('position', Banner::POSITION_HERO)->get()),
             'promos' => BannerResource::collection(Banner::active()->where('position', Banner::POSITION_PROMO)->limit(2)->get()),
             // মালিকের নির্দেশ: এক লাইনে ৭টা × ২ = ১৪টা (মূল বা সাব — অ্যাডমিনের "Home" টগল আর ক্রম অনুযায়ী)

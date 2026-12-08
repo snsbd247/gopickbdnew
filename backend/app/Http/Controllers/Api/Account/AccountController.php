@@ -76,23 +76,49 @@ class AccountController extends Controller
         return response()->json(['data' => $tracking->present($order) + $this->returnInfo($order)]);
     }
 
-    /** ওয়ালেট (ফেজ ১৩): ব্যালেন্স + শেষ ৫০টা লেনদেন */
+    /** ওয়ালেট (ফেজ ১৩): ব্যালেন্স + শেষ ৫০টা লেনদেন + লয়্যালটি পয়েন্ট */
     public function wallet(Request $request): JsonResponse
     {
         $svc = app(\App\Services\Wallet\WalletService::class);
         $c = $svc->customerOf($request->user());
         if (! \App\Services\Wallet\WalletService::on() || ! $c) {
-            return response()->json(['data' => ['enabled' => \App\Services\Wallet\WalletService::on(), 'balance' => 0, 'transactions' => []]]);
+            return response()->json(['data' => ['enabled' => \App\Services\Wallet\WalletService::on(), 'balance' => 0, 'points' => 0, 'transactions' => []]]);
         }
+
+        return response()->json(['data' => $this->walletPayload($svc, $c)]);
+    }
+
+    /** লয়্যালটি পয়েন্ট → ওয়ালেটের টাকা (কাস্টমার নিজে) */
+    public function convertPoints(Request $request): JsonResponse
+    {
+        $data = $request->validate(['points' => ['required', 'integer', 'min:1', 'max:10000000']]);
+        $svc = app(\App\Services\Wallet\WalletService::class);
+        $c = $svc->customerOf($request->user());
+        if (! $c) {
+            abort(403);
+        }
+        try {
+            $svc->convertPoints($c, (int) $data['points']);
+        } catch (\RuntimeException $e) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['points' => $e->getMessage()]);
+        }
+
+        return response()->json(['data' => $this->walletPayload($svc, $c->fresh())]);
+    }
+
+    private function walletPayload(\App\Services\Wallet\WalletService $svc, \App\Models\Customer $c): array
+    {
         $w = $svc->walletFor($c);
 
-        return response()->json(['data' => [
+        return [
             'enabled' => true, 'balance' => (float) $w->balance, 'cashback_percent' => \App\Services\Wallet\WalletService::cashbackPercent(),
+            'points' => (int) $c->loyalty_points, 'points_rate' => \App\Services\Wallet\WalletService::pointsRate(),
+            'points_min' => \App\Services\Wallet\WalletService::pointsMin(),
             'transactions' => $w->transactions()->latest('id')->limit(50)->get()->map(fn ($t) => [
                 'amount' => (float) $t->amount, 'balance_after' => (float) $t->balance_after, 'type' => $t->type, 'note' => $t->note,
                 'created_at' => $t->created_at?->toIso8601String(),
             ]),
-        ]]);
+        ];
     }
 
     /** রিটার্নের তথ্য (ফেজ ১২): কী ফেরত দেয়া যায় আর আগের অনুরোধগুলো */

@@ -2,6 +2,15 @@
 
 ভার্শন নম্বর থাকে `backend/VERSION` ফাইলে (অ্যাপে `config('app.version')`)। নতুন রিলিজে এখানে **উপরে** যোগ করতে হয়, আর প্রতিটা ক্লায়েন্ট-ইনস্টলে `php artisan app:update` চালাতে হয়।
 
+## 1.14.1 — 2026-12-08 (লয়্যালটি পয়েন্ট → ওয়ালেট, হোমপেজ সেকশন টগল)
+- **লয়্যালটি পয়েন্ট:** পুরনো সাইটের পয়েন্ট এখন কাস্টমারের `loyalty_points` ঘরে (আগে নোটে ছিল)। কাস্টমার অ্যাকাউন্ট → Wallet থেকে নিজে পয়েন্ট দিয়ে ওয়ালেটে টাকা নিতে পারে।
+  - রেট আর সর্বনিম্ন পয়েন্ট: Settings → General → Wallet ("Loyalty points: taka per point", "Minimum points to convert")। 0 = রূপান্তর বন্ধ।
+  - হিসাবে Cashback & rewards খরচ / ওয়ালেট দেনা। শুধু OTP-যাচাই করা ফোনের অ্যাকাউন্ট।
+  - অ্যাডমিন কাস্টমারের পয়েন্ট দেখতে/ঠিক করতে পারে (Customers → Edit)।
+  - `import:legacy-shop` পয়েন্ট একবারই আনে, আর পুরনো সাইটের রেট (`loyalty_taka_per_point`, `loyalty_min_redeem_points`) সেটিংসে বসায়।
+- **হোমপেজ:** Settings → Homepage-এ "Our Popular Categories" আর "Popular Products" দেখানো চালু/বন্ধ।
+- **টেস্ট:** `LoyaltyPointsTest` (৪টা), `ImportLegacyShopTest` হালনাগাদ।
+
 ## 1.14.0 — 2026-12-08 (gopickbd: পুরনো সাইটের ডেটা আনা)
 - **নতুন প্রজেক্ট gopickbd** (শুধু ইকমার্স), রিপো `gopickbdnew`। কোড smartpos365 v1.13.12 থেকে।
 - **`php artisan import:legacy-shop`:** পুরনো Node/knex দোকানের DB থেকে ক্যাটাগরি, প্রোডাক্ট (ছবি, ভ্যারিয়েন্ট, মুছে রাখাগুলোও), কাস্টমার, অর্ডার (আইটেম, স্ট্যাটাস হিস্ট্রি), কুরিয়ার শিপমেন্ট, পেমেন্ট, রিভিউ, স্লাইডার, পেজ, অ্যাবান্ডনড কার্ট, SMS লগ, অ্যাডমিন (একই পাসওয়ার্ড) আর সেটিংস/API key (Steadfast, Pathao, GreenWeb SMS, Meta Pixel + CAPI) আনে।

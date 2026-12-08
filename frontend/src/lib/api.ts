@@ -90,6 +90,10 @@ export interface WalletInfo {
   enabled: boolean
   balance: number
   cashback_percent?: number
+  /** লয়্যালটি পয়েন্ট আর রূপান্তরের রেট (সেটিং থেকে; 0 = বন্ধ) */
+  points?: number
+  points_rate?: number
+  points_min?: number
   transactions: { amount: number; balance_after: number; type: string; note: string | null; created_at: string }[]
 }
 
@@ -203,6 +207,7 @@ export const accountApi = {
   orders: (page = 1) => request<{ data: { order_no: string; status: string; total: number; items_count: number; created_at: string }[]; meta: { current_page: number; last_page: number; total: number } }>(`me/orders?page=${page}`, 'en'),
   order: (no: string) => request<{ data: Tracking & ReturnInfo }>(`me/orders/${encodeURIComponent(no)}`, 'en'),
   wallet: () => request<{ data: WalletInfo }>('me/wallet', 'en'),
+  convertPoints: (points: number) => request<{ data: WalletInfo }>('me/wallet/convert-points', 'en', post({ points })),
   requestReturn: (no: string, form: FormData) =>
     request<{ data: { return_no: string; status: string } }>(`me/orders/${encodeURIComponent(no)}/returns`, 'en', { method: 'POST', body: form }),
   addresses: () => request<{ data: Address[] }>('me/addresses', 'en'),

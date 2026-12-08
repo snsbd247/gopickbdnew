@@ -339,7 +339,14 @@
       "admin_credit": "Credit from shop",
       "admin_debit": "Correction",
       "order_payment": "Paid for an order",
-      "order_refund": "Order cancelled — money back"
-    }
+      "order_refund": "Order cancelled — money back",
+      "points_conversion": "Loyalty points converted"
+    },
+    "points": "Loyalty points",
+    "points_rate": "1 point = {{amount}}. Convert at least {{min}} points.",
+    "points_to_convert": "Points to convert",
+    "points_convert": "Add {{amount}} to wallet",
+    "points_done": "Added to your wallet.",
+    "points_off": "Points cannot be converted right now."
   }
 }

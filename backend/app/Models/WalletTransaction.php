@@ -16,6 +16,7 @@ class WalletTransaction extends Model
         'admin_credit' => 'Added by shop', 'admin_debit' => 'Removed by shop', 'order_payment' => 'Paid for order',
         'order_refund' => 'Order cancelled — money back', 'earning' => 'Sales earning', 'earning_reversal' => 'Returned sales taken back', 'commission' => 'Commission',
         'payout' => 'Paid out', 'payout_reversal' => 'Payout cancelled',
+        'points_conversion' => 'Loyalty points converted',
     ];
 
     protected $fillable = ['wallet_id', 'amount', 'balance_after', 'type', 'reference_type', 'reference_id', 'note', 'created_by'];

@@ -6,6 +6,7 @@ use App\Filament\Resources\CategoryResource;
 use App\Filament\Resources\ProductResource;
 use App\Models\Category;
 use App\Services\Catalog\HomeSections;
+use App\Services\Settings\SettingsRepository;
 use Filament\Forms;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
@@ -34,7 +35,12 @@ class HomepageSettings extends Page implements HasForms
 
     public function mount(HomeSections $sections): void
     {
-        $this->form->fill(['sections' => $sections->config()]);
+        $settings = app(SettingsRepository::class);
+        $this->form->fill([
+            'show_popular_categories' => (bool) $settings->get('homepage.show_popular_categories', true),
+            'show_popular_products' => (bool) $settings->get('homepage.show_popular_products', true),
+            'sections' => $sections->config(),
+        ]);
     }
 
     public function form(Form $form): Form
@@ -43,6 +49,12 @@ class HomepageSettings extends Page implements HasForms
             ->mapWithKeys(fn (Category $c) => [$c->id => ($c->parent ? '— '.$c->parent->name.' › ' : '').$c->name.($c->is_active ? '' : ' (hidden)')]);
 
         return $form->statePath('data')->schema([
+            Forms\Components\Section::make('Show on homepage')->columns(2)->schema([
+                Forms\Components\Toggle::make('show_popular_categories')->label('Our Popular Categories')
+                    ->helperText('Category tiles under the banner.'),
+                Forms\Components\Toggle::make('show_popular_products')->label('Popular Products')
+                    ->helperText('Featured products with category tabs.'),
+            ]),
             Forms\Components\Section::make('How the homepage is built')
                 ->description(new HtmlString(
                     '১. <b>Popular Categories</b> — এক লাইনে ৭টা, মোট ১৪টা: <a class="text-primary-600 underline" href="'.e(CategoryResource::getUrl()).'">Categories</a> পেজে "Home" টগল চালু করুন, "Order" দিয়ে ক্রম।<br>'
@@ -66,7 +78,11 @@ class HomepageSettings extends Page implements HasForms
 
     public function save(HomeSections $sections): void
     {
-        $sections->save($this->form->getState()['sections'] ?? []);
+        $state = $this->form->getState();
+        $settings = app(SettingsRepository::class);
+        $settings->set('homepage.show_popular_categories', ! empty($state['show_popular_categories']) ? '1' : '0');
+        $settings->set('homepage.show_popular_products', ! empty($state['show_popular_products']) ? '1' : '0');
+        $sections->save($state['sections'] ?? []);
         Notification::make()->title('Homepage saved')->success()->send();
     }
 }

@@ -65,6 +65,7 @@ Route::middleware([SetLocale::class, 'throttle:api', 'module:storefront'])->grou
         Route::get('orders', [AccountController::class, 'orders']);
         Route::get('orders/{orderNo}', [AccountController::class, 'order']);
         Route::get('wallet', [AccountController::class, 'wallet']);
+        Route::post('wallet/convert-points', [AccountController::class, 'convertPoints'])->middleware('throttle:checkout');
         Route::post('orders/{orderNo}/returns', [AccountController::class, 'requestReturn'])->middleware('throttle:checkout');
         Route::get('addresses', [AccountController::class, 'addresses']);
         Route::post('addresses', [AccountController::class, 'saveAddress']);

@@ -260,7 +260,6 @@ class ImportLegacyShop extends Command
             $notes = array_filter([
                 $this->clean($c->notes),
                 $c->address ? 'Address (old site): '.trim($c->address.', '.($c->sub_city ?? '').', '.($c->city ?? ''), ', ') : null,
-                ! empty($points[$c->id]) ? 'Loyalty points (old site): '.(int) $points[$c->id] : null,
             ]);
             $data = [
                 'name' => Str::limit(trim((string) $c->name) ?: $phone, 120, ''),
@@ -275,7 +274,12 @@ class ImportLegacyShop extends Command
             if (! $this->target('customers', $c->id) && ($found = DB::table('customers')->where('phone', $phone)->value('id'))) {
                 $this->remember('customers', $c->id, $found);
             }
-            $this->upsert('customers', $c->id, $data);
+            $id = $this->upsert('customers', $c->id, $data);
+            // পয়েন্ট একবারই আনা হয় (পরে কাস্টমার ওয়ালেটে রূপান্তর করলে আবার চালালেও ফেরত আসে না)
+            if (! empty($points[$c->id]) && ! $this->target('customer_points', $c->id)) {
+                DB::table('customers')->where('id', $id)->increment('loyalty_points', max(0, (int) $points[$c->id]));
+                $this->remember('customer_points', $c->id, $id);
+            }
         }
     }
 
@@ -626,6 +630,9 @@ class ImportLegacyShop extends Command
             'marketing.capi_test_code' => $v('meta_test_event_code'),
             'marketing.ga4_id' => $v('ga4_measurement_id'),
             'sms.primary' => $v('greenweb_sms_token') ? 'greenweb' : null,
+            // লয়্যালটি: পুরনো সাইটের রিডিম রেট আর সর্বনিম্ন পয়েন্ট
+            'general.points_taka_per_point' => $v('loyalty_enabled') !== 'false' ? $v('loyalty_taka_per_point') : null,
+            'general.points_min_convert' => $v('loyalty_min_redeem_points'),
         ], fn ($x) => $x !== null);
 
         $secret = array_filter([

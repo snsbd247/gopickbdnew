@@ -114,6 +114,8 @@ export interface Bootstrap {
 }
 
 export interface HomeData {
+  /** অ্যাডমিন থেকে সেকশন চালু/বন্ধ */
+  show?: { categories: boolean; popular: boolean }
   hero: Banner[]
   promos: Banner[]
   categories: Category[]

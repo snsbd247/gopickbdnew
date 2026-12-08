@@ -101,6 +101,7 @@ class ImportLegacyShopTest extends TestCase
             'site_name' => 'Old Shop', 'phone_number' => '01700000000', 'default_courier' => 'steadfast',
             'steadfast_api_key' => 'sf-key', 'steadfast_secret_key' => 'sf-secret', 'greenweb_sms_token' => 'gw-token',
             'meta_pixel_id' => '123', 'meta_tracking_enabled' => 'true', 'delivery_charge_dhaka' => '65', 'theme_primary' => '357 84% 38%',
+            'loyalty_enabled' => 'true', 'loyalty_taka_per_point' => '1', 'loyalty_min_redeem_points' => '50',
         ] as $k => $v) {
             $ins('settings', ['id' => $k, 'key' => $k, 'value' => $v]);
         }
@@ -140,7 +141,10 @@ class ImportLegacyShopTest extends TestCase
 
         // কাস্টমার আর অর্ডার
         $rahim = DB::table('customers')->where('phone', '01711000001')->first();
-        $this->assertStringContainsString('Loyalty points (old site): 120', $rahim->notes);
+        $this->assertSame(120, (int) $rahim->loyalty_points);
+        $this->assertStringNotContainsString('Loyalty points', (string) $rahim->notes);
+        $this->assertSame('1', (string) app(\App\Services\Settings\SettingsRepository::class)->get('general.points_taka_per_point'));
+        $this->assertSame('50', (string) app(\App\Services\Settings\SettingsRepository::class)->get('general.points_min_convert'));
         $this->assertSame(1, (int) $rahim->delivered_orders);
         $this->assertSame(2068.0, (float) $rahim->total_spent);
         $this->assertTrue(DB::table('customers')->where('phone', '01811000002')->exists());
@@ -203,6 +207,8 @@ class ImportLegacyShopTest extends TestCase
         $counts = fn () => collect(['products', 'product_variants', 'customers', 'orders', 'order_items', 'order_status_histories', 'shipments', 'payments', 'reviews', 'pages', 'incomplete_orders', 'notification_logs', 'users'])
             ->mapWithKeys(fn ($t) => [$t => DB::table($t)->count()])->all();
         $first = $counts();
+        // কাস্টমার পয়েন্ট রূপান্তর করে ফেলেছে — আবার চালালে পয়েন্ট ফেরত আসবে না
+        DB::table('customers')->where('phone', '01711000001')->update(['loyalty_points' => 20]);
 
         // পুরনো সাইটে মাঝে নতুন অর্ডার এল আর একটার স্ট্যাটাস বদলাল
         DB::table(self::OLD_DB.'.orders')->insert(['id' => 'o3', 'name' => 'New', 'phone' => '01711000001', 'address' => 'X', 'total_price' => 70,
@@ -216,5 +222,6 @@ class ImportLegacyShopTest extends TestCase
         unset($first['orders'], $second['orders']);
         $this->assertSame($first, $second);
         $this->assertSame('confirmed', DB::table('orders')->where('order_no', 'A522E07D')->value('status'));
+        $this->assertSame(20, (int) DB::table('customers')->where('phone', '01711000001')->value('loyalty_points'));
     }
 }

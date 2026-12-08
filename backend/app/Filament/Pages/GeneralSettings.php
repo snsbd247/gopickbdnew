@@ -27,7 +27,7 @@ class GeneralSettings extends Page implements HasForms
     private const FIELDS = [
         'site_name', 'tagline_en', 'tagline_bn', 'phone', 'whatsapp_number', 'email',
         'address_en', 'address_bn', 'facebook_url', 'messenger_url', 'instagram_url',
-        'youtube_url', 'tiktok_url', 'default_locale', 'about_en', 'about_bn', 'returns_window', 'cashback_percent', 'weekly_off', 'office_start',
+        'youtube_url', 'tiktok_url', 'default_locale', 'about_en', 'about_bn', 'returns_window', 'cashback_percent', 'points_taka_per_point', 'points_min_convert', 'weekly_off', 'office_start',
         'opening_hours', 'map_url',
     ];
 
@@ -97,6 +97,10 @@ class GeneralSettings extends Page implements HasForms
             Forms\Components\Section::make('Wallet')->columns(3)->visible(fn () => \App\Support\Modules::enabled('wallet'))->schema([
                 Forms\Components\TextInput::make('cashback_percent')->label('Cashback on delivered orders')->numeric()->minValue(0)->maxValue(50)->suffix('%')
                     ->placeholder('0')->helperText('Goes into the customer wallet (account holders only). 0 = no cashback.'),
+                Forms\Components\TextInput::make('points_taka_per_point')->label('Loyalty points: taka per point')->numeric()->minValue(0)->maxValue(100)->step(0.01)
+                    ->prefix('৳')->placeholder('0')->helperText('Customers convert their loyalty points into wallet money from their account. 0 = conversion off.'),
+                Forms\Components\TextInput::make('points_min_convert')->label('Minimum points to convert')->numeric()->integer()->minValue(1)->maxValue(100000)
+                    ->placeholder('1'),
             ]),
             Forms\Components\Section::make('HR')->columns(3)->visible(fn () => \App\Support\Modules::enabled('hrm'))->schema([
                 Forms\Components\Select::make('weekly_off')->label('Weekly day off')->multiple()

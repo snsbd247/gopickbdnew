@@ -57,6 +57,9 @@ class CustomerResource extends Resource
             Forms\Components\Section::make()->columns(2)->schema([
                 Forms\Components\TextInput::make('name')->required()->maxLength(120),
                 Forms\Components\TextInput::make('email')->email(),
+                Forms\Components\TextInput::make('loyalty_points')->label('Loyalty points')->numeric()->integer()->minValue(0)->maxValue(10000000)
+                    ->helperText('Customer can convert these to wallet money from their account.')
+                    ->visible(fn () => \App\Support\Modules::enabled('wallet')),
                 Forms\Components\Textarea::make('notes')->rows(3)->columnSpanFull()->helperText('শুধু স্টাফ দেখবে'),
             ]),
         ]);

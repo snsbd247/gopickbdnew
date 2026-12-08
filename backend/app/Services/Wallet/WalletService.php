@@ -171,6 +171,47 @@ class WalletService
         }
     }
 
+    // ---- লয়্যালটি পয়েন্ট (পুরনো সাইট থেকে আনা) ----
+
+    /** ১ পয়েন্টে কত টাকা (সেটিং); 0 = রূপান্তর বন্ধ */
+    public static function pointsRate(): float
+    {
+        return max(0, (float) app(SettingsRepository::class)->get('general.points_taka_per_point', 0));
+    }
+
+    /** একবারে সর্বনিম্ন কত পয়েন্ট রূপান্তর করা যায় (সেটিং) */
+    public static function pointsMin(): int
+    {
+        return max(1, (int) app(SettingsRepository::class)->get('general.points_min_convert', 1));
+    }
+
+    /** কাস্টমার নিজে পয়েন্ট → ওয়ালেটের টাকা। হিসাবে Cashback & rewards খরচ। */
+    public function convertPoints(Customer $c, int $points): WalletTransaction
+    {
+        $rate = self::pointsRate();
+        if (! self::on() || $rate <= 0) {
+            throw new RuntimeException('Points cannot be converted right now.');
+        }
+        $min = self::pointsMin();
+        if ($points < $min) {
+            throw new RuntimeException("Convert at least {$min} points.");
+        }
+
+        return DB::transaction(function () use ($c, $points, $rate) {
+            $row = Customer::lockForUpdate()->findOrFail($c->id);
+            if ($points > (int) $row->loyalty_points) {
+                throw new RuntimeException('You have only '.(int) $row->loyalty_points.' points.');
+            }
+            $amount = round($points * $rate, 2);
+            if ($amount <= 0) {
+                throw new RuntimeException('Points cannot be converted right now.');
+            }
+            $row->forceFill(['loyalty_points' => (int) $row->loyalty_points - $points])->save();
+
+            return $this->move($row, $amount, 'points_conversion', null, $points.' points', 'cashback');
+        });
+    }
+
     /** অ্যাডমিনের হাতে জমা/কাটা (goodwill, ভুল ঠিক করা) */
     public function adjust(Model $owner, float $amount, string $note, ?User $by = null): WalletTransaction
     {

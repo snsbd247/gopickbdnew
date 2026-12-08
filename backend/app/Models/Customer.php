@@ -12,7 +12,7 @@ class Customer extends Model
     protected $fillable = [
         'user_id', 'name', 'phone', 'email', 'whatsapp_status', 'whatsapp_checked_at', 'preferred_locale',
         'is_blocked', 'block_reason', 'last_risk_score', 'last_risk_level',
-        'total_orders', 'delivered_orders', 'returned_orders', 'cancelled_orders', 'total_spent', 'notes',
+        'total_orders', 'delivered_orders', 'returned_orders', 'cancelled_orders', 'total_spent', 'notes', 'loyalty_points',
     ];
 
     protected $attributes = [
@@ -27,6 +27,7 @@ class Customer extends Model
 
     protected $casts = [
         'is_blocked' => 'boolean',
+        'loyalty_points' => 'integer',
         'total_spent' => 'decimal:2',
         'whatsapp_checked_at' => 'datetime',
     ];
