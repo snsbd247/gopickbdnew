@@ -35,7 +35,7 @@ class BannerResource extends Resource
                     Forms\Components\TextInput::make('sort')->numeric()->default(0),
                 ]),
                 Bilingual::text('kicker', 'Small top line'),
-                Bilingual::textarea('title', 'Headline (new line = line break)', required: true, rows: 2),
+                Bilingual::textarea('title', 'Headline (new line = line break; empty = image-only banner, for pictures that already have text)', rows: 2),
                 Bilingual::textarea('subtitle', 'Sub text', rows: 2),
                 Bilingual::text('button_text', 'Button text'),
                 Forms\Components\Group::make([Bilingual::textarea('badge_text', 'Round badge (e.g. Special 30% OFF)', rows: 2)])

@@ -39,9 +39,16 @@ export default function HeroSlider({ slides }: { slides: Banner[] }) {
   const s = slides[i % n]
   const titleLines = s.title.split('\n')
   const href = s.link ? lp(s.link) : lp('/products')
+  // শিরোনাম নেই = ছবিতেই লেখা আছে: পুরো ছবি, উপরে কিছু নয়
+  const imageOnly = !s.title.trim() && !s.kicker && !s.subtitle
 
   return (
     <section className="relative overflow-hidden bg-pink-50" aria-roledescription="carousel" aria-label="Featured">
+      {imageOnly ? (
+        <Link to={href} className="block">
+          <img src={s.image} alt={s.button_text || t('home.banner')} className="block h-auto w-full" />
+        </Link>
+      ) : (
       <div className="relative md:h-[430px]">
         <img
           src={s.image}
@@ -73,6 +80,7 @@ export default function HeroSlider({ slides }: { slides: Banner[] }) {
           )}
         </div>
       </div>
+      )}
 
       {n > 1 && (
         <>
