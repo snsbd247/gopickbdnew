@@ -42,6 +42,10 @@
 
 ## লগ
 
+### 2026-12-09 — gopickbd: OTP SMS টেমপ্লেট (v1.14.10) ✅
+- মালিক: OTP SMS-এ "GoPick BD" পাশাপাশি দুবার, আর টেমপ্লেট এডিটের অপশন নেই।
+- কারণ: আমাদের লেখায় নাম একবার; দ্বিতীয়টা GreenWeb (নন-মাস্কিং) নিজে বসায়। OTP-কে Message templates-এ আনা হলো (`OtpService::message()`), লাইভে `{site}` বাদ। টেস্ট `AccountTest::test_otp_sms_text_comes_from_admin_template`।
+
 ### 2026-12-09 — gopickbd: IndexNow, মোবাইলে ৩ কলাম, OTP, অর্ডার বাটন (v1.14.9) ✅
 - মালিক: Bing-এ সাইট যোগ; মোবাইলে মাত্র ২টা প্রোডাক্ট (৪-৫টা চাইলেন); OTP যাচ্ছে না (GreenWeb টোকেন দিলেন); WhatsApp অর্ডার বাটন অন/অফ; 01717589069-এ OTP পাঠাতে বললেন।
 - IndexNow: `Services/Seo/IndexNow`, `Jobs/SubmitIndexNow`, `Observers/IndexNowObserver` (created/updated আলাদা — `wasRecentlyCreated` পরের save-এও true থাকে), `SeoController::indexNowKey`, কমান্ড `seo:indexnow`। লাইভে ৪২টা URL পাঠানো।

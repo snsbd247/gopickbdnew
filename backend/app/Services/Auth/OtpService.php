@@ -38,13 +38,24 @@ class OtpService
         ]);
 
         // SMS না গেলে "কোড পাঠানো হয়েছে" দেখানো যাবে না — কোড বাতিল, লগ, আর কাস্টমারকে জানানো
-        if (! $this->sms->send($phone, __('account.otp_sms', ['site' => \App\Support\Brand::name(), 'code' => $code, 'minutes' => self::TTL_MINUTES]))) {
+        if (! $this->sms->send($phone, $this->message($code))) {
             DB::table('otp_codes')->where('id', $id)->delete();
             \Illuminate\Support\Facades\Log::warning('otp_sms_failed', ['purpose' => $purpose]);
             throw ValidationException::withMessages(['phone' => __('account.otp_send_failed')]);
         }
 
         return $code;
+    }
+
+    /** SMS-এর লেখা: অ্যাডমিনের Message templates (key `otp`) থেকে; বন্ধ/ভুল হলে ডিফল্ট লেখা */
+    private function message(string $code): string
+    {
+        $vars = ['site' => \App\Support\Brand::name(), 'code' => $code, 'minutes' => self::TTL_MINUTES];
+        $body = rescue(fn () => \App\Models\MessageTemplate::where(['key' => 'otp', 'channel' => 'sms', 'locale' => app()->getLocale(), 'is_active' => true])->value('body'), null, false);
+        $text = $body ? \App\Models\MessageTemplate::render($body, $vars) : '';
+
+        // কোড না থাকলে SMS অর্থহীন — ডিফল্টে ফেরা
+        return str_contains($text, $code) ? $text : __('account.otp_sms', $vars);
     }
 
     /** সঠিক হলে কোড ব্যবহৃত হিসেবে চিহ্নিত করে true */

@@ -102,6 +102,19 @@ class AccountTest extends TestCase
         $this->postJson('/api/auth/otp-login', ['phone' => '01722222222', 'otp' => $code])->assertUnprocessable();
     }
 
+    public function test_otp_sms_text_comes_from_admin_template(): void
+    {
+        // মাইগ্রেশন টেমপ্লেট বসায়; অ্যাডমিন {site} বাদ দিলে সেই লেখাই যায়
+        \App\Models\MessageTemplate::where(['key' => 'otp', 'locale' => 'en'])->update(['body' => 'Your login code {code}, valid {minutes} min.']);
+        $this->postJson('/api/auth/otp', ['phone' => '01744444444', 'purpose' => 'login'])->assertOk();
+        $this->assertMatchesRegularExpression('/^Your login code \d{6}, valid 5 min\.$/', end(LogSmsSender::$sent)['message']);
+
+        // কোড ছাড়া লেখা হলে ডিফল্টে ফেরে
+        \App\Models\MessageTemplate::where(['key' => 'otp', 'locale' => 'en'])->update(['body' => 'Hello']);
+        $this->postJson('/api/auth/otp', ['phone' => '01744444445', 'purpose' => 'login'])->assertOk();
+        $this->assertStringContainsString('verification code', end(LogSmsSender::$sent)['message']);
+    }
+
     public function test_otp_login_creates_account_for_new_number_and_links_guest_orders(): void
     {
         // রিসেট: অ্যাকাউন্ট নেই — SMS যায় না, উত্তর একই

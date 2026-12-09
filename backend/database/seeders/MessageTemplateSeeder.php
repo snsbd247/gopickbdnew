@@ -36,6 +36,11 @@ class MessageTemplateSeeder extends Seeder
             ],
         ];
 
+        // OTP — শুধু SMS
+        foreach (['bn' => '{site} ভেরিফিকেশন কোড: {code} ({minutes} মিনিট মেয়াদ)। কাউকে জানাবেন না।', 'en' => '{site} verification code: {code} (valid for {minutes} minutes). Do not share it with anyone.'] as $locale => $body) {
+            MessageTemplate::firstOrCreate(['key' => 'otp', 'channel' => 'sms', 'locale' => $locale], ['body' => $body, 'is_active' => true]);
+        }
+
         foreach ($sms as $key => $byLocale) {
             foreach ($byLocale as $locale => $body) {
                 MessageTemplate::firstOrCreate(['key' => $key, 'channel' => 'sms', 'locale' => $locale], ['body' => $body, 'is_active' => true]);

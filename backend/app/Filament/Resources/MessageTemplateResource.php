@@ -30,11 +30,11 @@ class MessageTemplateResource extends Resource
 
     public static function form(Form $form): Form
     {
-        $vars = implode(' ', array_map(fn ($v) => '{'.$v.'}', MessageTemplate::VARIABLES));
+        $varsFor = fn (?MessageTemplate $r) => implode(' ', array_map(fn ($v) => '{'.$v.'}', $r?->key === 'otp' ? MessageTemplate::OTP_VARIABLES : MessageTemplate::VARIABLES));
 
         return $form->schema([
             Forms\Components\Section::make()->columns(3)->schema([
-                Forms\Components\Placeholder::make('event')->content(fn (?MessageTemplate $record) => MessageTemplate::EVENTS[$record?->key] ?? $record?->key),
+                Forms\Components\Placeholder::make('event')->content(fn (?MessageTemplate $record) => MessageTemplate::label($record?->key)),
                 Forms\Components\Placeholder::make('ch')->label('Channel / language')->content(fn (?MessageTemplate $record) => strtoupper((string) $record?->channel).' · '.$record?->locale),
                 Forms\Components\Toggle::make('is_active')->inline(false),
                 Forms\Components\TextInput::make('whatsapp_template_name')->label('Meta template name')->columnSpanFull()
@@ -44,7 +44,13 @@ class MessageTemplateResource extends Resource
                     ->label(fn (?MessageTemplate $record) => $record?->channel === 'whatsapp' ? 'Parameters in order (comma separated)' : 'SMS text')
                     ->helperText(fn (?MessageTemplate $record) => $record?->channel === 'whatsapp'
                         ? 'যেমন: name,order_no,total,track_url — টেমপ্লেটের {{1}}, {{2}}... এই ক্রমে বসবে'
-                        : "ভেরিয়েবল: {$vars}। বাংলা SMS ৭০ অক্ষরে এক SMS — ছোট রাখুন।"),
+                        : 'ভেরিয়েবল: '.$varsFor($record).'। বাংলা SMS ৭০ অক্ষরে এক SMS — ছোট রাখুন।'
+                            .($record?->key === 'otp' ? ' {code} অবশ্যই থাকতে হবে। কিছু SMS কোম্পানি নিজেই শুরুতে দোকানের নাম বসায় — তাহলে {site} বাদ দিন।' : ''))
+                    ->rule(fn (?MessageTemplate $record) => function (string $attribute, $value, \Closure $fail) use ($record) {
+                        if ($record?->key === 'otp' && ! str_contains((string) $value, '{code}')) {
+                            $fail('OTP text must contain {code}.');
+                        }
+                    }),
             ]),
         ]);
     }
@@ -54,7 +60,7 @@ class MessageTemplateResource extends Resource
         return $table
             ->defaultSort('key')
             ->columns([
-                Tables\Columns\TextColumn::make('key')->label('Event')->formatStateUsing(fn ($state) => MessageTemplate::EVENTS[$state] ?? $state),
+                Tables\Columns\TextColumn::make('key')->label('Event')->formatStateUsing(fn ($state) => MessageTemplate::label($state)),
                 Tables\Columns\TextColumn::make('channel')->badge()->color(fn ($state) => $state === 'whatsapp' ? 'success' : 'info'),
                 Tables\Columns\TextColumn::make('locale')->badge()->color('gray'),
                 Tables\Columns\TextColumn::make('body')->limit(70)->wrap(),

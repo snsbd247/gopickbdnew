@@ -2,6 +2,11 @@
 
 ভার্শন নম্বর থাকে `backend/VERSION` ফাইলে (অ্যাপে `config('app.version')`)। নতুন রিলিজে এখানে **উপরে** যোগ করতে হয়, আর প্রতিটা ক্লায়েন্ট-ইনস্টলে `php artisan app:update` চালাতে হয়।
 
+## 1.14.10 — 2026-12-09 (OTP SMS-এর লেখা অ্যাডমিন থেকে)
+- Settings → Message templates-এ নতুন "OTP code (login / password reset)" (শুধু SMS, en/bn; ভেরিয়েবল `{code}` `{minutes}` `{site}`)। `{code}` বাধ্যতামূলক; টেমপ্লেট বন্ধ বা কোড ছাড়া হলে ডিফল্ট লেখা যায়। notify টগলে OTP নেই (সবসময় যায়)।
+- মাইগ্রেশন `add_otp_message_templates` (আগে থাকলে বদলায় না)। `MessageTemplate::SYSTEM`, `label()`।
+- gopickbd: GreenWeb নিজেই শুরুতে প্রেরকের নাম বসায় বলে SMS-এ "GoPick BD" দুবার আসছিল — OTP লেখা থেকে `{site}` বাদ।
+
 ## 1.14.9 — 2026-12-09 (IndexNow, মোবাইলে ৩ কলাম, OTP ফিক্স, অর্ডার বাটনের অন/অফ)
 - **IndexNow (Bing ইত্যাদি):** প্রোডাক্ট/ক্যাটাগরি/পেজ তৈরি, বদল বা মুছলে (নাম, দাম, বিবরণ, slug, দেখা/লুকানো — স্টক নয়) queue job `SubmitIndexNow` দুই ভাষার URL পাঠায়। key সেটিং `seo.indexnow_key` (নিজে তৈরি হয়), ফাইল `/{key}.txt`। শুধু production আর অনলাইন স্টোর চালু থাকলে। অ্যাডমিন: Settings → Integrations-এ IndexNow অন/অফ (`seo.indexnow`, ডিফল্ট চালু)। কমান্ড `php artisan seo:indexnow` = সব পাবলিক URL।
 - **মোবাইলে প্রতি সারিতে ৩টা প্রোডাক্ট:** Settings → Theme → Products per row on mobile (২ / ৩; `theme.mobile_cols`)। ৩ হলে সার্ভার `<html data-mcols="3">` বসায়, ফোনে (৬৪০px-এর নিচে) ছোট কার্ড (Tailwind `m3:max-sm:`)।

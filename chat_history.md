@@ -7,6 +7,10 @@
 
 ---
 
+### 2026-12-09 — gopickbd: OTP SMS-এ নাম দুবার (v1.14.10)
+- **মালিক:** OTP পেয়েছেন; "Otp sms e GoPick BD pasapasi 2 bar asteche. Template edit er option pacci na"।
+- **সিদ্ধান্ত:** OTP-র লেখা Settings → Message templates থেকে এডিট করা যাবে; gopickbd-এ লেখা থেকে দোকানের নাম বাদ (SMS কোম্পানি নিজেই বসায়)।
+
 ### 2026-12-09 — gopickbd: Bing/IndexNow, মোবাইল গ্রিড, OTP, WhatsApp বাটন (v1.14.9)
 - **মালিক:** Bing Webmaster-এ সাইট যোগ করেছেন; মোবাইলে "মিনিমাম 4/5টা প্রোডাক্ট পাশাপাশি"; "OTP জাচ্ছে না" + GreenWeb টোকেন; "Whatsapp order ta on off korar system setting e thakle valo hoy"; 01717589069-এ অ্যাকাউন্ট করে OTP পাঠাতে বললেন; backlink কিভাবে বাড়াবেন জিজ্ঞেস করলেন (পরামর্শ দেয়া হয়েছে)।
 - **সিদ্ধান্ত:** মোবাইলে ৩টা (পড়ার মতো), অ্যাডমিন থেকে ২/৩ বদলানো যায়। OTP লগইনে নতুন অ্যাকাউন্ট নিজে তৈরি। WhatsApp আর Call বাটন দুটোরই অন/অফ।

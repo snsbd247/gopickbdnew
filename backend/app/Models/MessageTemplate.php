@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * মেসেজ টেমপ্লেট — অ্যাডমিন থেকে এডিট করা যায়।
- * ভেরিয়েবল: {name} {order_no} {total} {track_url} {courier} {tracking_code} {site}
+ * ভেরিয়েবল: {name} {order_no} {total} {track_url} {courier} {tracking_code} {site}; OTP: {code} {minutes} {site}
  * WhatsApp: whatsapp_template_name = Meta-তে অনুমোদিত টেমপ্লেট, body = প্যারামিটারের ক্রম (কমা দিয়ে)।
  */
 class MessageTemplate extends Model
@@ -18,6 +18,17 @@ class MessageTemplate extends Model
         'order_delivered' => 'Delivered',
         'order_cancelled' => 'Cancelled',
     ];
+
+    /** শুধু SMS, সবসময় যায় (notify টগল নেই, WhatsApp নেই) */
+    public const SYSTEM = ['otp' => 'OTP code (login / password reset)'];
+
+    public static function label(?string $key): ?string
+    {
+        return self::EVENTS[$key] ?? self::SYSTEM[$key] ?? $key;
+    }
+
+    /** ইভেন্ট অনুযায়ী ভেরিয়েবল — OTP-তে অর্ডারের তথ্য নেই */
+    public const OTP_VARIABLES = ['code', 'minutes', 'site'];
 
     public const VARIABLES = ['name', 'order_no', 'total', 'track_url', 'courier', 'tracking_code', 'site'];
 
