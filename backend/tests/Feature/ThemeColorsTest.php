@@ -114,4 +114,25 @@ class ThemeColorsTest extends TestCase
         $this->assertFalse(\App\Services\Theme\ThemeColors::adminMono());
         $this->assertSame('', $theme->adminStyleTag());
     }
+
+    public function test_admin_can_switch_website_between_boxed_and_full_width(): void
+    {
+        if (! is_file(public_path('app/index.html'))) {
+            $this->markTestSkipped('storefront build missing');
+        }
+        $this->actingAs($this->manager());
+        $this->assertFalse(ThemeColors::fullWidth());
+        $this->get(ThemeSettings::getUrl())->assertOk()->assertSee('Website layout');
+        $this->get('/lp/anything')->assertOk()->assertDontSee('data-layout="full"', false);
+
+        Livewire::test(ThemeSettings::class)->assertSet('data.layout', 'boxed')
+            ->set('data.layout', 'full')->call('save')->assertHasNoErrors();
+        $this->assertTrue(ThemeColors::fullWidth());
+        $this->get('/lp/anything')->assertOk()->assertSee('<html data-layout="full"', false);
+
+        Livewire::test(ThemeSettings::class)->assertSet('data.layout', 'full')
+            ->set('data.layout', 'boxed')->call('save')->assertHasNoErrors();
+        $this->assertFalse(ThemeColors::fullWidth());
+        $this->get('/lp/anything')->assertOk()->assertDontSee('data-layout="full"', false);
+    }
 }

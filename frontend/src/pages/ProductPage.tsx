@@ -319,7 +319,7 @@ export default function ProductPage() {
             <h2 className="heading text-center text-2xl md:text-[28px]">{t('product.related')}</h2>
             <Sprig flip />
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:gap-[18px] lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-[18px] lg:grid-cols-4 wide:xl:grid-cols-5 wide:2xl:grid-cols-6">
             {q.data!.related.map((r) => (
               <ProductCard key={r.id} product={r} />
             ))}

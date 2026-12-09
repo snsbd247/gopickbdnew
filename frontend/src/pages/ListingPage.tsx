@@ -159,7 +159,7 @@ export default function ListingPage() {
             <ErrorState onRetry={() => void list.refetch()} />
           ) : list.data && list.data.data.length > 0 ? (
             <>
-              <div className={`grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 ${list.isPlaceholderData ? 'opacity-60' : ''}`}>
+              <div className={`grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 wide:xl:grid-cols-5 wide:2xl:grid-cols-6 ${list.isPlaceholderData ? 'opacity-60' : ''}`}>
                 {list.data.data.map((p) => (
                   <ProductCard key={p.id} product={p} />
                 ))}

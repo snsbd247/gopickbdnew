@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Settings → Theme → Website layout = Full width (সার্ভার <html data-layout="full"> বসায়) */
+@custom-variant wide (html[data-layout="full"] &);
+
 /* ডিজাইন টোকেন — UI.md v2 (মালিকের রেফারেন্স ডিজাইন থেকে মাপা) */
 @theme {
   --color-brand: #8f2252;
@@ -55,6 +58,10 @@
 @layer components {
   .container-x {
     @apply mx-auto w-full max-w-[1200px] px-4 sm:px-6;
+  }
+  html[data-layout="full"] .container-x {
+    max-width: none;
+    padding-inline: clamp(1rem, 3vw, 3.5rem);
   }
   /* গ্লাস অ্যানিমেশন (মালিকের নির্দেশ, 2026-12-02): উপরে কাচের আভা, hover/ট্যাপে আলোর ঝিলিক, চাপলে একটু দেবে যায় */
   .btn-pill,

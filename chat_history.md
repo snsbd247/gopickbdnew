@@ -7,6 +7,16 @@
 
 ---
 
+### 2026-12-09 — gopickbd: Full width ওয়েবসাইট, প্রিন্টে Powered by বন্ধ (v1.14.4)
+- **মালিক:**
+  - "website ta box style a ache, client chacche eita full width korte"।
+  - "admin panel a system kore den, chaile box style kora jabe or full width kora jabe"।
+  - "protita report & invoice theke powered by Sync & Solutions IT bad den"।
+- **সিদ্ধান্ত:**
+  - Settings → Theme-এ Boxed / Full width অপশন; ডিফল্ট Boxed (অন্য ক্লায়েন্টের জন্য আগের মতো); gopickbd-তে Full width।
+  - ল্যান্ডিং পেজ সরু মোবাইল-স্টাইলেই থাকল।
+  - Powered by: gopickbd-র লাইভ `.env`-এ খালি; কোডের ডিফল্ট বদলায়নি।
+
 ### 2026-12-09 — gopickbd: অর্ডার পেজের সমস্যা (v1.14.3)
 - **মালিক:** "অর্ডার পেজ এ কি সমস্যা? চেক করে ফিক্সড করেন"।
 - **ফল:** সব ডেলিভারি জোন বন্ধ থাকায় চেকআউট আর ল্যান্ডিং পেজে অর্ডার নেয়া বন্ধ ছিল (সুইচের পর থেকে)। লাইভে জোন চালু করা হয়েছে; ইমপোর্ট ঠিক করা হয়েছে; জোন বন্ধ থাকলে ড্যাশবোর্ডে সতর্কবার্তা।

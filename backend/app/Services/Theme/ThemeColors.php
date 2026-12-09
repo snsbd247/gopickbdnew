@@ -34,6 +34,17 @@ class ThemeColors
      */
     public const ADMIN_STYLE = 'theme.admin_style';
 
+    /**
+     * ওয়েবসাইটের লেআউট (gopickbd-এর ক্লায়েন্টের অনুরোধ 2026-12-09): `boxed` = কনটেন্ট ১২০০px-এ মাঝখানে (ডিফল্ট),
+     * `full` = পুরো স্ক্রিনের চওড়ায়। ল্যান্ডিং পেজ আর অ্যাডমিন বদলায় না।
+     */
+    public const LAYOUT = 'theme.layout';
+
+    public static function fullWidth(): bool
+    {
+        return rescue(fn () => app(SettingsRepository::class)->get(self::LAYOUT) === 'full', false, report: false);
+    }
+
     /** মনোক্রোমের মূল আর গাঢ় রং (zinc) */
     public const MONO = ['#27272a', '#18181b'];
 

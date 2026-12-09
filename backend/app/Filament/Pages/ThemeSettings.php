@@ -34,7 +34,10 @@ class ThemeSettings extends Page implements HasForms
     public function mount(ThemeColors $theme): void
     {
         $this->adminWasMono = ThemeColors::adminMono();
-        $this->form->fill($theme->all() + ['admin_style' => ThemeColors::adminMono() ? 'mono' : 'brand']);
+        $this->form->fill($theme->all() + [
+            'admin_style' => ThemeColors::adminMono() ? 'mono' : 'brand',
+            'layout' => ThemeColors::fullWidth() ? 'full' : 'boxed',
+        ]);
     }
 
     public function form(Form $form): Form
@@ -49,6 +52,14 @@ class ThemeSettings extends Page implements HasForms
             Forms\Components\Section::make('Website colours')
                 ->description('These colours change the whole storefront and every landing page (and the admin panel when its style below is Brand colours). Lighter and darker shades (borders, soft backgrounds) are made automatically from these.')
                 ->columns(['md' => 2, 'xl' => 4])->schema($fields),
+            Forms\Components\Section::make('Website layout')
+                ->description('Width of the storefront pages. Landing pages and the admin panel do not change.')
+                ->schema([
+                    Forms\Components\Radio::make('layout')->label('Page width')->default('boxed')->required()->options([
+                        'boxed' => 'Boxed — content in the middle, up to 1200px wide',
+                        'full' => 'Full width — content uses the whole screen; more products per row on large screens',
+                    ]),
+                ]),
             // অ্যাডমিন প্যানেলের ধরন (মালিকের অনুরোধ 2026-12-04)
             Forms\Components\Section::make('Admin panel')
                 ->description('Only the admin panel. The website, landing pages and prints keep the colours above.')
@@ -76,6 +87,7 @@ class ThemeSettings extends Page implements HasForms
     {
         $state = $this->form->getState();
         $theme->save($state);
+        app(\App\Services\Settings\SettingsRepository::class)->set(ThemeColors::LAYOUT, ($state['layout'] ?? 'boxed') === 'full' ? 'full' : null);
         app(\App\Services\Settings\SettingsRepository::class)->set(ThemeColors::ADMIN_STYLE, ($state['admin_style'] ?? 'brand') === 'mono' ? 'mono' : null);
         // অ্যাডমিনের রং পেজ লোডের সময় বসে — ধরন বদলালে পেজ আবার খোলা
         $wasMono = (bool) $this->adminWasMono;

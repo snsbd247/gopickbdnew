@@ -2,6 +2,14 @@
 
 ভার্শন নম্বর থাকে `backend/VERSION` ফাইলে (অ্যাপে `config('app.version')`)। নতুন রিলিজে এখানে **উপরে** যোগ করতে হয়, আর প্রতিটা ক্লায়েন্ট-ইনস্টলে `php artisan app:update` চালাতে হয়।
 
+## 1.14.4 — 2026-12-09 (ওয়েবসাইট Boxed / Full width)
+- **Settings → Theme → Website layout:** Boxed (কনটেন্ট মাঝখানে, সর্বোচ্চ ১২০০px; ডিফল্ট, আগের মতো) অথবা Full width (পুরো স্ক্রিন জুড়ে)। সেটিং `theme.layout`।
+  - Full width হলে সার্ভার `<html data-layout="full">` বসায়। CSS-এ `.container-x`-এর সীমা থাকে না, দুই পাশে `clamp(1rem, 3vw, 3.5rem)` ফাঁকা থাকে।
+  - বড় স্ক্রিনে প্রতি সারিতে বেশি প্রোডাক্ট দেখায় (Tailwind `wide:` variant): হোম, লিস্টিং, সম্পর্কিত প্রোডাক্ট, ক্যাটাগরি।
+  - ল্যান্ডিং পেজ আর অ্যাডমিন বদলায় না।
+- **gopickbd (লাইভ সেটিং, কোড নয়):** Full width চালু; প্রিন্টের "Powered by" লেখা বন্ধ (`.env`-এ `APP_POWERED_BY=` খালি)।
+- **টেস্ট:** `ThemeColorsTest::test_admin_can_switch_website_between_boxed_and_full_width`।
+
 ## 1.14.3 — 2026-12-09 (চেকআউট বন্ধ থাকার ফিক্স)
 - **সমস্যা:** gopickbd-তে সাইট বদলের (2026-12-08) পর চেকআউট আর ল্যান্ডিং পেজে অর্ডার নেয়া যাচ্ছিল না। পেজে দেখাচ্ছিল "Online ordering is not available right now"।
 - **কারণ:** নতুন ইনস্টলে ডেলিভারি জোন ইচ্ছা করে বন্ধ থাকে (চার্জ না দিয়ে ভুলে ফ্রি ডেলিভারি ঠেকাতে)। `import:legacy-shop` পুরনো সাইটের চার্জ বসাত, কিন্তু জোন চালু করত না।

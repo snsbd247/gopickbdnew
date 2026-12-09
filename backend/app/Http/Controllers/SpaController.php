@@ -35,6 +35,10 @@ class SpaController extends Controller
         if ($theme !== '') {
             $html = str_replace('</head>', $theme.'</head>', $html);
         }
+        // ওয়েবসাইটের লেআউট (Settings → Theme): full হলে CSS-এ container-এর সীমা থাকে না
+        if (\App\Services\Theme\ThemeColors::fullWidth()) {
+            $html = preg_replace('/<html\b/','<html data-layout="full"', $html, 1);
+        }
         // White-label: লোগো/নাম পেজের সাথেই — API আসার আগেই হেডারে লোগো দেখা যায়
         $brand = rescue(fn () => \App\Support\Brand::forApi(), null, report: false);
         if ($brand) {

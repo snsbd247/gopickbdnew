@@ -56,7 +56,7 @@ export function CategoryTiles({ categories }: { categories: Category[] }) {
   return (
     <section className="container-x pt-9 pb-3">
       <SectionHeading center>{t('home.popular_categories')}</SectionHeading>
-      <div className="grid grid-cols-3 gap-2.5 sm:gap-3 md:grid-cols-5 lg:grid-cols-7">
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-3 md:grid-cols-5 lg:grid-cols-7 wide:2xl:grid-cols-9">
         {categories.slice(0, 14).map((c) => (
           <Link
             key={c.id}
@@ -117,7 +117,7 @@ export function PopularProducts({ products, categories }: { products: PC[]; cate
 /** এক লাইনে ৫টা × ২ লাইন (১০টা); মোবাইলে/ট্যাবলেটে প্রথম ৬টা — বাকিগুলো "View all"-এ */
 export function ProductGrid({ products }: { products: PC[] }) {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5 wide:xl:grid-cols-6 wide:2xl:grid-cols-7">
       {products.slice(0, 10).map((p, i) => (
         <div key={p.id} className={i >= 6 ? 'hidden lg:block' : undefined}>
           <ProductCard product={p} />
