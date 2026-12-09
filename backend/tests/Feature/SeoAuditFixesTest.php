@@ -90,6 +90,13 @@ class SeoAuditFixesTest extends TestCase
         $this->assertSame(['OnlineStore', 'WebSite'], array_column($home['jsonld'], '@type'));
         $this->assertSame('+8801560015287', $home['jsonld'][0]['telephone']);
 
+        // রিটার্ন পলিসি: দিন সেটিং থেকে
+        app(SettingsRepository::class)->set('general.returns_window', '2');
+        $policy = $inj->resolve('/')['jsonld'][0]['hasMerchantReturnPolicy'];
+        $this->assertSame('MerchantReturnPolicy', $policy['@type']);
+        $this->assertSame(2, $policy['merchantReturnDays']);
+        $this->assertSame('https://schema.org/MerchantReturnFiniteReturnWindow', $policy['returnPolicyCategory']);
+
         app(SettingsRepository::class)->set('seo.home_title_bn', 'বাংলা হোম টাইটেল');
         $this->assertSame('বাংলা হোম টাইটেল', $inj->resolve('bn')['title']);
         $this->assertSame('বাংলা হোম টাইটেল', $this->getJson('/api/home?lang=bn')->json('title'));

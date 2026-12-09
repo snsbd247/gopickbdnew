@@ -285,6 +285,24 @@ class MetaInjector
             'sameAs' => array_values(array_filter([
                 $s->get('general.facebook_url'), $s->get('general.instagram_url'), $s->get('general.youtube_url'), $s->get('general.tiktok_url'),
             ])) ?: null,
+            'hasMerchantReturnPolicy' => $this->returnPolicySchema($base),
+        ]);
+    }
+
+    /** রিটার্ন পলিসি — দিন Settings → General → Returns থেকে (Google সার্চে "N দিনের মধ্যে রিটার্ন" দেখাতে পারে) */
+    private function returnPolicySchema(string $base): array
+    {
+        $days = \App\Services\Returns\ReturnService::windowDays();
+        $slug = rescue(fn () => \App\Models\Page::where('slug', 'like', '%return%')->value('slug'), null, false);
+
+        return array_filter([
+            '@type' => 'MerchantReturnPolicy',
+            'applicableCountry' => 'BD',
+            'returnPolicyCategory' => $days > 0
+                ? 'https://schema.org/MerchantReturnFiniteReturnWindow'
+                : 'https://schema.org/MerchantReturnNotPermitted',
+            'merchantReturnDays' => $days > 0 ? $days : null,
+            'merchantReturnLink' => $slug ? $base.'/page/'.$slug : null,
         ]);
     }
 
