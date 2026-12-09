@@ -40,6 +40,8 @@
 ---
 
 
+## লগ
+
 ## 2026-12-09 — v1.14.6: SEO ফলো-আপ (gopickbd)
 - মালিক: "za za kora lagbe koro" → SEO অডিটের বাকি কাজ যা নিজে করা যায়।
 - **ডেটা স্ক্রিপ্ট (লোকালে আগে, তারপর লাইভে; ব্যাকআপ `gopickbd_app_before_v1146.sql.gz`):** ক্যাটাগরি `rain-gear`, `torch-lights` (প্রোডাক্ট সরানো, SEO টাইটেল/বিবরণ en+bn, ছবি, হোমে); `watch` বন্ধ; ব্যানার ৪ আর ৬-এর লিংক; ৫টা ব্র্যান্ড; ছবি ছোট করা (`opt/` ফোল্ডারে নতুন JPEG, আসল অক্ষত; প্রোডাক্ট 800px q80, ব্যানার 2000px q82, লোগো 512px PNG, favicon 192px)।
@@ -47,8 +49,6 @@
 - **লাইভ মাপ (Chrome, হোমপেজ):** LCP ডেস্কটপ ~1.5s / মোবাইল ~1.0s, CLS 0.006 / 0.058, মোট ~2.6 MB (আগে 3.6 MB, CLS 0.29/0.42)।
 - **ডেপ্লয়ের সময় ঘটনা:** Windows-এ `tar` "C:" পাথকে রিমোট ধরে ব্যর্থ হয়েছিল, স্ক্রিপ্ট আগেই `public/app` মুছে ফেলায় কয়েক সেকেন্ড সাইটের JS ছিল না; `app.prev` থেকে সাথে সাথে ফেরত। শিক্ষা: `tar --force-local`, আর পুরনো ফোল্ডার না মুছে উপরে এক্সট্র্যাক্ট।
 - **মালিকের হাতে বাকি:** Search Console যাচাই কোড, Google Business Profile ও রিভিউ, Facebook ডোমেইন যাচাই, Pathao-র সঠিক credential, রিটার্ন পলিসির দিন।
-
-## লগ
 
 ### 2026-12-09 — gopickbd: SEO অডিট আর ফিক্স (v1.14.5) ✅
 - **মালিক:** "ekhn seo korte hobe, joto gulo skill ache ar agent ache sob gulo kaje lagiye seo kore daw", "Claude SEO skill kew kaje lagaw"।
