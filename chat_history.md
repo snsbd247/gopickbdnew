@@ -7,6 +7,10 @@
 
 ---
 
+### 2026-12-09 — gopickbd: অর্ডার বাতিল আর এক বক্সে ট্র্যাকিং (v1.15.0)
+- **মালিক:** "Ekhane ki order cancelation request name akta option dewa jay? ... customer nijei order cancel korte parbe account na thakleo ... cancelation reason dewa lagbe. but order confirm hole r parbe na ... admin pannel e ... contact ba sms ba call datewise list"; আর "Order track e ... 2 box na diye ak box ... Enter your order no or mobile number"।
+- **সিদ্ধান্ত:** ফুটারে "Cancel Order"; কনফার্মের আগে আর আগাম টাকা না থাকলে নিজে বাতিল; গেস্টের মোবাইল মিলতে হবে; এক বক্সে খুঁজলে নাম/ঠিকানা দেখাবে না (অন্যের নম্বর দিয়ে কেউ ঠিকানা না দেখে); অ্যাডমিনে Cancellations তালিকা + কল/SMS/WhatsApp লগ।
+
 ### 2026-12-09 — gopickbd: "লাইভে আপডেট করেন আর বাকি কাজ শেষ করেন"
 - **করা হলো:** পেজগুলোর খালি ভাষার লেখা পূরণ (About-এর English; Privacy/Terms/Contact-এর বাংলা ঠিক ঘরে + English অনুবাদ); Meta CAPI test code মোছা।
 - **মালিকের হাতে বাকি:** Bing-এ sitemap, Facebook ডোমেইন Verify, Pathao credential, Google Business Profile, backlink।

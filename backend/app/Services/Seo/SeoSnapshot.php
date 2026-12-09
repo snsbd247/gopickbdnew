@@ -44,7 +44,8 @@ class SeoSnapshot
             $path === '/' => $this->home($t, $u),
             $path === '/products' => $this->listing($t('All Products', 'সব প্রোডাক্ট'), null, $t, $u),
             $path === '/track-order' => '<h1>'.$this->e($t('Track your order', 'অর্ডার ট্র্যাক করুন')).'</h1><p>'
-                .$this->e($t('Enter your order number and phone number to see the delivery status.', 'ডেলিভারির অবস্থা দেখতে অর্ডার নম্বর আর ফোন নম্বর দিন।')).'</p>',
+                .$this->e($t('Enter your order number or mobile number to see the delivery status.', 'ডেলিভারির অবস্থা দেখতে অর্ডার নম্বর বা মোবাইল নম্বর দিন।')).'</p>',
+            $path === '/cancel-order' => '<h1>'.$this->e($t('Cancel your order', 'অর্ডার বাতিল করুন')).'</h1>',
             (bool) preg_match('#^/category/([A-Za-z0-9\-_]+)$#', $path, $m) => $this->category($m[1], $t, $u),
             (bool) preg_match('#^/product/([A-Za-z0-9\-_]+)$#', $path, $m) => $this->product($m[1], $t, $u),
             (bool) preg_match('#^/page/([A-Za-z0-9\-_]+)$#', $path, $m) => $this->page($m[1]),

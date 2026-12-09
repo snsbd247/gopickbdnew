@@ -69,6 +69,13 @@ class OrderTracking
                 'status' => $s->courier_status,
             ] : null,
             'track_token' => $order->publicToken(),
+            'can_cancel' => CustomerCancellation::allowed($order),
         ];
+    }
+
+    /** শুধু অর্ডার নম্বর বা শুধু মোবাইল দিয়ে খুঁজলে: কাস্টমারের নাম, ফোন, ঠিকানা আর সই করা লিংক বাদ */
+    public function presentPublic(Order $order): array
+    {
+        return array_diff_key($this->present($order), array_flip(['name', 'phone', 'address', 'track_token']));
     }
 }

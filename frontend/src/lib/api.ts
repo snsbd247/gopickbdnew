@@ -189,6 +189,14 @@ export interface Tracking {
   items: { name: string; variant: string | null; qty: number; unit_price: number; line_total: number }[]
   courier: { name: string; tracking_code: string; tracking_url: string | null; status: string | null } | null
   track_token: string
+  /** কনফার্মের আগে আর আগাম টাকা না থাকলে কাস্টমার নিজে বাতিল করতে পারে */
+  can_cancel?: boolean
+}
+
+export interface CancelInput {
+  reason: string
+  note?: string
+  phone?: string
 }
 
 /** কাস্টমার অ্যাকাউন্ট আর ট্র্যাকিং API */
@@ -204,7 +212,7 @@ export const accountApi = {
   otpReset: (b: { phone: string; otp: string; password: string }, lang: Lang) => request<{ message: string }>('auth/password/otp-reset', lang, post(b)),
   forgotEmail: (email: string, lang: Lang) => request<{ message: string }>('auth/password/forgot', lang, post({ email })),
   resetEmail: (b: { email: string; token: string; password: string }, lang: Lang) => request<{ message: string }>('auth/password/reset', lang, post(b)),
-  orders: (page = 1) => request<{ data: { order_no: string; status: string; total: number; items_count: number; created_at: string }[]; meta: { current_page: number; last_page: number; total: number } }>(`me/orders?page=${page}`, 'en'),
+  orders: (page = 1) => request<{ data: { order_no: string; status: string; total: number; items_count: number; created_at: string; can_cancel?: boolean }[]; meta: { current_page: number; last_page: number; total: number } }>(`me/orders?page=${page}`, 'en'),
   order: (no: string) => request<{ data: Tracking & ReturnInfo }>(`me/orders/${encodeURIComponent(no)}`, 'en'),
   wallet: () => request<{ data: WalletInfo }>('me/wallet', 'en'),
   convertPoints: (points: number) => request<{ data: WalletInfo }>('me/wallet/convert-points', 'en', post({ points })),
@@ -215,6 +223,12 @@ export const accountApi = {
   deleteAddress: (id: number) => request<{ ok: boolean }>(`me/addresses/${id}`, 'en', { method: 'DELETE' }),
   syncWishlist: (add: number[], remove: number[] = []) => request<{ ids: number[] }>('me/wishlist/sync', 'en', post({ add, remove })),
   track: (orderNo: string, phone: string, lang: Lang) => request<{ data: Tracking }>('track', lang, post({ order_no: orderNo, phone })),
+  /** এক বক্স: অর্ডার নম্বর বা মোবাইল — সীমিত তথ্য (নাম/ঠিকানা নয়) */
+  search: (q: string, lang: Lang) => request<{ data: Tracking[] }>('track', lang, post({ q })),
+  cancelGuest: (orderNo: string, b: CancelInput, lang: Lang) =>
+    request<{ message: string; data: Tracking }>(`orders/${encodeURIComponent(orderNo)}/cancel`, lang, post(b)),
+  cancelMine: (orderNo: string, b: CancelInput, lang: Lang) =>
+    request<{ message: string; data: Tracking }>(`me/orders/${encodeURIComponent(orderNo)}/cancel`, lang, post(b)),
   trackSigned: (orderNo: string, token: string, lang: Lang) => request<{ data: Tracking }>(`track/${encodeURIComponent(orderNo)}?t=${encodeURIComponent(token)}`, lang),
 }
 

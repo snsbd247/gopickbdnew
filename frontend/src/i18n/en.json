@@ -115,7 +115,8 @@
     "call_order": "Call to Order",
     "categories": "Categories",
     "contact_us": "Contact Us",
-    "rights": "All rights reserved."
+    "rights": "All rights reserved.",
+    "cancel_order": "Cancel Order"
   },
   "common": {
     "loading": "Loading...",
@@ -262,7 +263,7 @@
   },
   "track": {
     "title": "Track Your Order",
-    "subtitle": "Enter your order number and mobile number.",
+    "subtitle": "Enter your order number or mobile number.",
     "order_no": "Order number",
     "phone": "Mobile number",
     "submit": "Track",
@@ -278,7 +279,12 @@
     "courier_pending": "Courier details will appear here once the parcel is handed over.",
     "items": "Items",
     "total": "Total",
-    "problem": "Any problem? Let us know"
+    "problem": "Any problem? Let us know",
+    "q_label": "Enter your order no or mobile number",
+    "q_ph": "Order number or 01XXXXXXXXX",
+    "results_n": "{{n}} orders found",
+    "status_cancelled": "Cancelled",
+    "status_returned": "Returned"
   },
   "payment": {
     "bkash_hint": "Pay securely with bKash",
@@ -348,5 +354,27 @@
     "points_convert": "Add {{amount}} to wallet",
     "points_done": "Added to your wallet.",
     "points_off": "Points cannot be converted right now."
+  },
+  "cancel": {
+    "page_title": "Cancel Your Order",
+    "subtitle": "Orders can be cancelled online until they are confirmed. After that, please call us.",
+    "hint": "Changed your mind? You can cancel this order until it is confirmed.",
+    "button": "Cancel order",
+    "title_order": "Cancel order {{no}}",
+    "reason_label": "Why are you cancelling?",
+    "reasons": {
+      "changed_mind": "Changed my mind",
+      "ordered_by_mistake": "Ordered by mistake",
+      "better_price": "Found a better price elsewhere",
+      "delivery_time": "Delivery takes too long",
+      "change_order": "Want to change product, size or address",
+      "other": "Other"
+    },
+    "note": "More details",
+    "note_required": "(required)",
+    "phone": "Mobile number used for this order",
+    "confirm": "Confirm cancellation",
+    "keep": "Keep my order",
+    "done": "Your order has been cancelled."
   }
 }

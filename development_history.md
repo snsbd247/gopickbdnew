@@ -42,6 +42,12 @@
 
 ## লগ
 
+### 2026-12-09 — gopickbd: কাস্টমারের নিজে অর্ডার বাতিল + এক বক্সে ট্র্যাকিং (v1.15.0) ✅
+- মালিক: ফুটারে "order cancellation" অপশন (গেস্ট অর্ডার নম্বর + মোবাইল দিয়ে, অ্যাকাউন্ট থাকলে My Orders থেকে), কারণ বাধ্যতামূলক, কনফার্মের পরে নয়; অ্যাডমিনে তারিখ অনুযায়ী তালিকা আর কল/SMS-এর রেকর্ড। সাথে: Track Order-এ দুই বক্সের বদলে এক বক্স।
+- নিরাপত্তার সিদ্ধান্ত: এক বক্সে (শুধু নম্বর/শুধু মোবাইল) খুঁজলে ব্যক্তিগত তথ্য নয়; বাতিলে মোবাইল মিলতে হয়; আগাম টাকা থাকলে অনলাইনে বাতিল নয় (রিফান্ড)।
+- নতুন: `order_cancellations` টেবিল, `CustomerCancellation` সার্ভিস, `OrderCancellationResource`, `CancelOrderBox.tsx`, `/cancel-order` রুট।
+- শিক্ষা: Filament closure-এ প্যারামিটারের নাম `$query` হতে হয় (`$q` দিলে খালি Builder → পেজ ভেঙে যায়)।
+
 ### 2026-12-09 — gopickbd: পেজের দুই ভাষার লেখা, Meta test code (ডাটা) ✅
 - পুরনো সাইট থেকে আনা Privacy/Terms/Contact-এর বাংলা লেখা English ঘরে ছিল, HTML এলোমেলো (`</p>` ছাড়া `<p>`, খালি `<h1>`)। লাইভে: বাংলা লেখা পরিষ্কার করে bn-এ, নতুন English অনুবাদ en-এ; About-এর English লেখা। DB ব্যাকআপ `gopickbd_app_before_pages.sql.gz`। IndexNow নিজে থেকে পাঠিয়েছে।
 - `marketing.capi_test_code` মোছা হলো — থাকলে আসল CAPI ইভেন্ট শুধু Test Events-এ যায়।

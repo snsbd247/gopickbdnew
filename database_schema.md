@@ -1,6 +1,6 @@
 # database_schema.md — ডাটাবেজ স্কিমা
 
-> **শেষ আপডেট:** 2026-12-08 (customers.loyalty_points; সেটিং general.points_taka_per_point/points_min_convert, homepage.show_popular_categories/show_popular_products; নতুন টেবিল legacy_imports; সেটিং theme.admin_style; pos_cash_movements.purpose/expense_id; রোলের ডিফল্ট পার্মিশন; চার্ট: cash_over_short, ডুপ্লিকেট খরচের হিসাব মেলানো; ওজনে বিক্রি: পরিমাণ/স্টক decimal(12,3), products.unit/sold_by_weight/qty_min/qty_step/scale_code, order_items.unit; users.avatar; products/product_variants.barcode §১৭; POS টেবিল §১৭) · **স্ট্যাটাস:** সব মাইগ্রেশন লেখা হয়েছে (ফেজ ১–৮ + v3)
+> **শেষ আপডেট:** 2026-12-09 (order_cancellations; customers.loyalty_points; সেটিং general.points_taka_per_point/points_min_convert, homepage.show_popular_categories/show_popular_products; নতুন টেবিল legacy_imports; সেটিং theme.admin_style; pos_cash_movements.purpose/expense_id; রোলের ডিফল্ট পার্মিশন; চার্ট: cash_over_short, ডুপ্লিকেট খরচের হিসাব মেলানো; ওজনে বিক্রি: পরিমাণ/স্টক decimal(12,3), products.unit/sold_by_weight/qty_min/qty_step/scale_code, order_items.unit; users.avatar; products/product_variants.barcode §১৭; POS টেবিল §১৭) · **স্ট্যাটাস:** সব মাইগ্রেশন লেখা হয়েছে (ফেজ ১–৮ + v3)
 > **নিয়ম:**
 > - কোনো মাইগ্রেশন যোগ বা পরিবর্তন করলে এই ফাইল আপডেট করতে হবে।
 > - নিচের "পরিবর্তনের লগ"-এ এন্ট্রি দিতে হবে।
@@ -398,10 +398,22 @@ supplier_id, purchase_id NULL, paid_on, amount, account_id (কোথা থে�
   - POS স্ক্যানে SKU-র আগে দেখা হয়।
 - **হিসাব:** 1040 Nagad (`nagad`)। POS বিক্রি → Customer receivable; প্রতিটা `order_payments` → পদ্ধতির হিসাব ডেবিট, receivable ক্রেডিট।
 
+## ১৮. কাস্টমারের নিজে বাতিল (v1.15.0)
+
+### order_cancellations
+- `order_id` → orders (cascade), `user_id` → users (nullable, অ্যাকাউন্ট থেকে হলে)
+- `channel` string(10): guest | account
+- `reason` string(30): changed_mind, ordered_by_mistake, better_price, delivery_time, change_order, other (`OrderCancellation::REASONS`, লেবেল `lang/*/cancel.php`)
+- `note` text nullable (other হলে বাধ্যতামূলক), `ip`
+- `follow_up` string(15) ডিফল্ট new: new | contacted | recovered | closed
+- `contacts` json: [{at, by, method (call/sms/whatsapp), note}]; `last_contacted_at`
+- index (follow_up, created_at), (created_at)
+
 ## ১০. পরিবর্তনের লগ
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-09 | মাইগ্রেশন `2026_12_09_120000_create_order_cancellations_table`: নতুন টেবিল `order_cancellations` (§১৮) + `Permissions::sync()` (মেন্যু Customer cancellations)। মাইগ্রেশন `2026_12_09_100000_add_otp_message_templates`: `message_templates`-এ key `otp` (SMS, en/bn)। |
 | 2026-12-08 | মাইগ্রেশন `2026_12_08_110000_add_loyalty_points_to_customers`: `customers.loyalty_points` (unsigned int, ডিফল্ট 0)। ওয়ালেটের নতুন লেনদেন টাইপ `points_conversion`। নতুন সেটিং `general.points_taka_per_point` (0 = বন্ধ), `general.points_min_convert`, `homepage.show_popular_categories`, `homepage.show_popular_products` (ডিফল্ট চালু)। `legacy_imports`-এ source `customer_points` (পয়েন্ট একবারই আনা)। v1.14.1। |
 | 2026-12-08 | মাইগ্রেশন `2026_12_08_100000_create_legacy_imports_table`: নতুন টেবিল `legacy_imports` (`source` পুরনো টেবিলের নাম, `legacy_id` পুরনো id, `target_id` নতুন id; unique source+legacy_id) — পুরনো সাইট থেকে ডেটা আনার মানচিত্র (`import:legacy-shop`), v1.14.0। |
 | 2026-12-04 | মাইগ্রেশন নেই — নতুন সেটিং `theme.admin_style` (`mono` = অ্যাডমিন মনোক্রোম; খালি = ব্র্যান্ডের রং), v1.13.12। |

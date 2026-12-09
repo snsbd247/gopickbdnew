@@ -1,0 +1,127 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\DeliveryZone;
+use App\Models\Order;
+use App\Models\OrderCancellation;
+use App\Models\Product;
+use App\Models\User;
+use App\Services\Order\OrderService;
+use App\Services\Order\OrderStatusService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/** এক বক্সে ট্র্যাকিং + কাস্টমারের নিজে বাতিল (কনফার্মের আগে) + অ্যাডমিনের Cancellations */
+class OrderCancellationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function order(string $phone = '01711222333'): Order
+    {
+        $zone = DeliveryZone::firstOrCreate(['area_type' => 'inside_dhaka'], ['name' => ['en' => 'Dhaka'], 'charge' => 60, 'is_active' => true]);
+
+        return app(OrderService::class)->place([
+            'name' => 'Karim', 'phone' => $phone, 'address' => 'House 9, Road 2, Dhaka',
+            'delivery_zone_id' => $zone->id, 'items' => [['product_id' => Product::factory()->create()->id, 'qty' => 1]],
+        ], Order::SOURCE_WEBSITE);
+    }
+
+    public function test_single_box_search_by_order_no_or_phone_hides_personal_details(): void
+    {
+        $a = $this->order();
+        $this->order(); // একই নম্বরে আরেকটা
+        $this->order('01899000111');
+
+        $one = $this->postJson('/api/track', ['q' => strtolower($a->order_no)])->assertOk()->json('data');
+        $this->assertCount(1, $one);
+        $this->assertSame($a->order_no, $one[0]['order_no']);
+        $this->assertTrue($one[0]['can_cancel']);
+        foreach (['name', 'phone', 'address', 'track_token'] as $k) {
+            $this->assertArrayNotHasKey($k, $one[0]);
+        }
+
+        $this->assertCount(2, $this->postJson('/api/track', ['q' => '+880 1711-222333'])->assertOk()->json('data'));
+        $this->postJson('/api/track', ['q' => '01700000000'])->assertUnprocessable()->assertJsonValidationErrors('q');
+
+        // পেজ আছে, কিন্তু গুগলে নয়
+        $this->get('/cancel-order')->assertOk()->assertSee('noindex, follow', false);
+
+        // পুরনো দুই-ঘরের ট্র্যাকিং আগের মতোই পুরো তথ্য দেয়
+        $this->postJson('/api/track', ['order_no' => $a->order_no, 'phone' => '01711222333'])->assertOk()->assertJsonPath('data.name', 'Karim');
+    }
+
+    public function test_guest_cancels_with_matching_phone_and_reason(): void
+    {
+        $o = $this->order();
+
+        $this->postJson("/api/orders/{$o->order_no}/cancel", ['phone' => '01711222334', 'reason' => 'changed_mind'])
+            ->assertUnprocessable()->assertJsonValidationErrors('phone');
+        $this->postJson("/api/orders/{$o->order_no}/cancel", ['phone' => '01711222333'])->assertJsonValidationErrors('reason');
+        $this->postJson("/api/orders/{$o->order_no}/cancel", ['phone' => '01711222333', 'reason' => 'other'])->assertJsonValidationErrors('note');
+        $this->assertSame(Order::PENDING, $o->fresh()->status);
+
+        $this->postJson("/api/orders/{$o->order_no}/cancel", ['phone' => '01711222333', 'reason' => 'better_price', 'note' => 'Cheaper nearby'])
+            ->assertOk()->assertJsonPath('data.status', Order::CANCELLED)->assertJsonPath('data.can_cancel', false);
+
+        $o->refresh();
+        $this->assertSame(Order::CANCELLED, $o->status);
+        $this->assertTrue((bool) $o->stock_released);
+        $this->assertSame('customer', $o->histories()->latest('id')->value('source'));
+        $c = OrderCancellation::firstOrFail();
+        $this->assertSame(['guest', 'better_price', 'Cheaper nearby', 'new'], [$c->channel, $c->reason, $c->note, $c->follow_up]);
+
+        // দ্বিতীয়বার নয়
+        $this->postJson("/api/orders/{$o->order_no}/cancel", ['phone' => '01711222333', 'reason' => 'changed_mind'])->assertJsonValidationErrors('reason');
+        $this->assertSame(1, OrderCancellation::count());
+    }
+
+    public function test_confirmed_or_prepaid_orders_cannot_be_cancelled_online(): void
+    {
+        $confirmed = $this->order();
+        app(OrderStatusService::class)->change($confirmed, Order::CONFIRMED);
+        $this->postJson("/api/orders/{$confirmed->order_no}/cancel", ['phone' => '01711222333', 'reason' => 'changed_mind'])
+            ->assertJsonValidationErrors(['reason' => 'confirmed']);
+
+        $paid = $this->order();
+        $paid->forceFill(['advance_paid' => 100])->save();
+        $this->postJson('/api/track', ['q' => $paid->order_no])->assertJsonPath('data.0.can_cancel', false);
+        $this->postJson("/api/orders/{$paid->order_no}/cancel", ['phone' => '01711222333', 'reason' => 'changed_mind'])
+            ->assertJsonValidationErrors('reason');
+
+        $this->assertSame(0, OrderCancellation::count());
+    }
+
+    public function test_customer_cancels_own_order_from_account_and_admin_sees_it(): void
+    {
+        $this->withHeaders(['Referer' => 'http://localhost', 'Origin' => 'http://localhost']);
+        $user = User::factory()->create(['type' => User::TYPE_CUSTOMER, 'phone' => '01711222333']);
+        $mine = $this->order();
+        $mine->forceFill(['user_id' => $user->id])->save();
+        $other = $this->order('01899000111');
+
+        $this->actingAs($user)->getJson('/api/me/orders')->assertOk()->assertJsonPath('data.0.can_cancel', true);
+        $this->actingAs($user)->postJson("/api/me/orders/{$other->order_no}/cancel", ['reason' => 'changed_mind'])->assertNotFound();
+        $this->actingAs($user)->postJson("/api/me/orders/{$mine->order_no}/cancel", ['reason' => 'ordered_by_mistake'])
+            ->assertOk()->assertJsonPath('data.status', Order::CANCELLED);
+        $this->assertSame('account', OrderCancellation::firstOrFail()->channel);
+    }
+
+    public function test_admin_sees_cancellations_gets_notified_and_logs_contact(): void
+    {
+        $admin = User::factory()->create(['type' => User::TYPE_ADMIN]);
+        $admin->assignRole(User::ROLE_SUPER_ADMIN);
+        $o = $this->order();
+        $this->postJson("/api/orders/{$o->order_no}/cancel", ['phone' => '01711222333', 'reason' => 'ordered_by_mistake'])->assertOk();
+
+        $this->assertGreaterThan(0, $admin->notifications()->count());
+        $this->actingAs($admin)->get('/admin/order-cancellations')->assertOk()->assertSee($o->order_no)->assertSee('Ordered by mistake');
+
+        $c = OrderCancellation::firstOrFail();
+        \App\Filament\Resources\OrderCancellationResource::logContact($c, 'call', 'Will order next week', 'contacted');
+        $c->refresh();
+        $this->assertSame('contacted', $c->follow_up);
+        $this->assertSame('call', $c->contacts[0]['method']);
+        $this->assertNotNull($c->last_contacted_at);
+    }
+}

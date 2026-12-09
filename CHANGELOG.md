@@ -2,6 +2,16 @@
 
 ভার্শন নম্বর থাকে `backend/VERSION` ফাইলে (অ্যাপে `config('app.version')`)। নতুন রিলিজে এখানে **উপরে** যোগ করতে হয়, আর প্রতিটা ক্লায়েন্ট-ইনস্টলে `php artisan app:update` চালাতে হয়।
 
+## 1.15.0 — 2026-12-09 (কাস্টমারের নিজে অর্ডার বাতিল, এক বক্সে ট্র্যাকিং)
+- **Track Order এক বক্সে:** অর্ডার নম্বর বা মোবাইল নম্বর — যেকোনো একটা (`POST /api/track {q}`)। মোবাইলে শেষ ১০টা অর্ডার। এভাবে খুঁজলে নাম, ফোন, ঠিকানা আর সই করা লিংক দেখানো হয় না (`OrderTracking::presentPublic`) — অন্যের নম্বর লিখে কেউ ঠিকানা দেখতে পারবে না। পুরনো `order_no + phone` আর সই করা লিংক আগের মতো পুরো তথ্য দেয়।
+- **কাস্টমারের নিজে বাতিল:** শুধু কনফার্মের আগে (pending / on hold) আর কোনো আগাম টাকা (বিকাশ/ওয়ালেট) না থাকলে (`CustomerCancellation::allowed`)। কারণ বাধ্যতামূলক (৬টা; "Other" হলে লেখা)।
+  - গেস্ট: ফুটার → Customer Service → **Cancel Order** (`/cancel-order`) বা Track Order পেজ; অর্ডারের মোবাইল নম্বর মিলতে হয় (`POST /api/orders/{no}/cancel`, throttle:track)।
+  - অ্যাকাউন্ট: My Orders-এ অর্ডারের পাশে "Cancel order" → অর্ডারের পাতায় ফর্ম (`POST /api/me/orders/{no}/cancel`)।
+  - বাতিল হয় `OrderStatusService` দিয়ে (source `customer`, স্টক ফেরত, কাস্টমারের SMS টেমপ্লেট আগের মতো), রেকর্ড `order_cancellations`, অ্যাডমিনদের ঘণ্টা-আইকনে নোটিফিকেশন।
+- **অ্যাডমিন → Cancellations** (Orders-এর নিচে, নতুন বাতিলের ব্যাজ): তারিখ, অর্ডার, কাস্টমার/ফোন, কারণ, গেস্ট/অ্যাকাউন্ট, ফলো-আপ স্ট্যাটাস (New / Contacted / Ordered again / Closed), শেষ যোগাযোগ। কার্ড (আজ, যোগাযোগ হয়নি...), ফিল্টার (তারিখ: আজ/গতকাল/৭/৩০ দিন/এই মাস/গত মাস, কারণ, ফলো-আপ)। বাটন: Call, Log contact (কল/SMS/WhatsApp + নোট, তারিখসহ ইতিহাস), Send SMS (queue, লগে যায়), WhatsApp। পার্মিশন `cancellations.view/edit`।
+- My Orders তালিকায় বাতিল/রিটার্ন অর্ডার আগে "Order placed" দেখাত — ঠিক করা হলো।
+- টেস্ট: `OrderCancellationTest` (৫টা)।
+
 ## 1.14.11 — 2026-12-09 (ফুটারের পেজ লিংক ঠিক)
 - ফুটারের লিংক কোডে বাঁধা slug (`about-us`, `return-policy`, `privacy-policy`) খুঁজত, আসল পেজের slug আলাদা হলে 404। এখন `/api/bootstrap`-এর `pages` (সব চালু পেজ, অ্যাডমিনের নামে, `role` = slug দেখে return/contact/privacy/terms/about) থেকে লিংক; FAQ/Support = return/contact ভূমিকার পেজ (না থাকলে লুকানো)।
 - `Page::localized()`: এক ভাষার শিরোনাম/লেখা খালি হলে অন্য ভাষারটা — API, SEO snapshot, meta-তে। পেজ API খালি `<h1></h1>` বাদ দেয়।

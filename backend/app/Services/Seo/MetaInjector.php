@@ -18,11 +18,11 @@ class MetaInjector
     public function __construct(private SettingsRepository $settings) {}
 
     /** SPA-র পরিচিত পাথ (এর বাইরে সব 404) — frontend/src/App.tsx-এর রাউটের সাথে মিল রাখতে হবে */
-    private const KNOWN = '#^/(|products|cart|checkout|track-order|login|register|forgot-password|reset-password|wishlist'
+    private const KNOWN = '#^/(|products|cart|checkout|track-order|cancel-order|login|register|forgot-password|reset-password|wishlist'
         .'|account(/.*)?|order/[^/]+/thank-you|track/[^/]+|category/[^/]+|product/[^/]+|page/[^/]+|lp/[^/]+(/thank-you)?)$#';
 
     /** সার্চে আসার দরকার নেই এমন পেজ (ব্যক্তিগত/লেনদেন/ইউটিলিটি) */
-    private const NOINDEX = '#^/(cart|checkout|track-order|login|register|forgot-password|reset-password|wishlist|account(/.*)?|order/.*|track/.*|lp/[^/]+/thank-you)$#';
+    private const NOINDEX = '#^/(cart|checkout|track-order|cancel-order|login|register|forgot-password|reset-password|wishlist|account(/.*)?|order/.*|track/.*|lp/[^/]+/thank-you)$#';
 
     /** @return array{lang:string,title:string,description:string,image:?string,url:string,type:string,alternates:array,status:int,robots:?string} */
     public function resolve(string $path): array
@@ -69,6 +69,8 @@ class MetaInjector
             $crumbs = [[$bn ? 'সব প্রোডাক্ট' : 'All Products', $url]];
         } elseif ($path === '/track-order') {
             $meta['title'] = $this->title($bn ? 'অর্ডার ট্র্যাক করুন' : 'Track Your Order', $site);
+        } elseif ($path === '/cancel-order') {
+            $meta['title'] = $this->title($bn ? 'অর্ডার বাতিল করুন' : 'Cancel Your Order', $site);
         } elseif (preg_match('#^/product/([A-Za-z0-9\-_]+)$#', $path, $m)) {
             $p = Product::visible()->where('slug', $m[1])->with(['mainImage', 'images', 'brand:id,name', 'category:id,name,slug', 'variants:id,product_id,stock'])
                 ->withAvg('approvedReviews', 'rating')->withCount('approvedReviews')->first();

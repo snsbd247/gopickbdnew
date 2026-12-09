@@ -56,6 +56,8 @@ class Permissions
             'dashboard' => ['Dashboard', 'Main', null, [Pages\Dashboard::class], ['view'], [self::M => ['view'], self::O => ['view'], self::S => ['view']]],
             'orders' => ['Orders', 'Main', null, [Resources\OrderResource::class], ['view', 'create', 'edit', 'export'],
                 [self::M => ['view', 'create', 'edit', 'export'], self::O => ['view', 'create', 'edit'], self::S => ['view']]],
+            'cancellations' => ['Customer cancellations', 'Main', 'storefront', [Resources\OrderCancellationResource::class], ['view', 'edit'],
+                [self::M => ['view', 'edit'], self::O => ['view', 'edit'], self::S => ['view']]],
             'products' => ['Products', 'Main', null, [Resources\ProductResource::class], self::CRUD, $all(self::CRUD)],
             'categories' => ['Categories', 'Main', null, [Resources\CategoryResource::class], self::CRUD, $all(self::CRUD)],
             'landing_pages' => ['Landing pages', 'Main', 'landing_pages', [Resources\LandingPageResource::class], self::CRUD, $all(self::CRUD)],

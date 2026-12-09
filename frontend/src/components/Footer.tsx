@@ -65,6 +65,7 @@ export default function Footer() {
         <div className="flex flex-col gap-2">
           <h2 className="mb-1 font-heading text-lg font-bold text-white">{t('footer.service')}</h2>
           <Link to={lp('/track-order')} className={linkCls}>{t('footer.track')}</Link>
+          <Link to={lp('/cancel-order')} className={linkCls}>{t('footer.cancel_order')}</Link>
           {returnSlug && <Link to={lp(`/page/${returnSlug}`)} className={linkCls}>{t('footer.faq')}</Link>}
           {contactSlug && <Link to={lp(`/page/${contactSlug}`)} className={linkCls}>{t('footer.support')}</Link>}
           {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className={linkCls}>{t('footer.wa_order')}</a>}

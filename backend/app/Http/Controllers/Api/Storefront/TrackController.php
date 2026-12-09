@@ -4,26 +4,51 @@ namespace App\Http\Controllers\Api\Storefront;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Services\Order\CustomerCancellation;
 use App\Services\Order\OrderTracking;
 use App\Support\Phone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
-/** অর্ডার ট্র্যাকিং: অর্ডার নম্বর + মোবাইল নম্বর, অথবা মেসেজের সই করা লিংক */
+/**
+ * অর্ডার ট্র্যাকিং:
+ * - এক বক্স (`q` = অর্ডার নম্বর বা মোবাইল) → সীমিত তথ্য (নাম/ফোন/ঠিকানা নয়), মোবাইলে শেষ ১০টা অর্ডার
+ * - অর্ডার নম্বর + মোবাইল → পুরো তথ্য; মেসেজের সই করা লিংক → পুরো তথ্য
+ * - কাস্টমারের নিজে বাতিল: অর্ডার নম্বর + মোবাইল মিলতে হবে
+ */
 class TrackController extends Controller
 {
+    public const PHONE_LIMIT = 10;
+
     public function lookup(Request $request, OrderTracking $tracking): JsonResponse
     {
-        $data = $request->validate(['order_no' => ['required', 'string', 'max:20'], 'phone' => ['required', 'string', 'max:20']]);
-        $phone = Phone::normalize($data['phone']);
-        $order = $phone ? Order::where('order_no', mb_strtoupper(trim($data['order_no'])))->where('phone', $phone)->first() : null;
+        if ($request->filled('q')) {
+            return $this->search($request, $tracking);
+        }
 
+        $data = $request->validate(['order_no' => ['required', 'string', 'max:20'], 'phone' => ['required', 'string', 'max:20']]);
+        $order = $this->match($data['order_no'], $data['phone']);
         if (! $order) {
             throw ValidationException::withMessages(['order_no' => __('track.not_found')]);
         }
 
         return response()->json(['data' => $tracking->present($order)]);
+    }
+
+    private function search(Request $request, OrderTracking $tracking): JsonResponse
+    {
+        $q = trim((string) $request->validate(['q' => ['required', 'string', 'max:30']])['q']);
+
+        $orders = Order::where('order_no', mb_strtoupper($q))->limit(1)->get();
+        if ($orders->isEmpty() && ($phone = Phone::normalize($q))) {
+            $orders = Order::where('phone', $phone)->latest('id')->limit(self::PHONE_LIMIT)->get();
+        }
+        if ($orders->isEmpty()) {
+            throw ValidationException::withMessages(['q' => __('track.not_found_any')]);
+        }
+
+        return response()->json(['data' => $orders->map(fn (Order $o) => $tracking->presentPublic($o))->values()]);
     }
 
     public function show(Request $request, string $orderNo, OrderTracking $tracking): JsonResponse
@@ -32,5 +57,26 @@ class TrackController extends Controller
         abort_unless($order && hash_equals($order->publicToken(), (string) $request->query('t')), 404);
 
         return response()->json(['data' => $tracking->present($order)]);
+    }
+
+    /** গেস্ট কাস্টমারের বাতিল — অর্ডার নম্বর + মোবাইল মিললে */
+    public function cancel(Request $request, string $orderNo, CustomerCancellation $svc, OrderTracking $tracking): JsonResponse
+    {
+        $data = $request->validate(['phone' => ['required', 'string', 'max:20']] + CustomerCancellation::rules());
+        $order = $this->match($orderNo, $data['phone']);
+        if (! $order) {
+            throw ValidationException::withMessages(['phone' => __('cancel.not_found')]);
+        }
+
+        $svc->cancel($order, $data['reason'], $data['note'] ?? null, 'guest', $request->user(), $request->ip());
+
+        return response()->json(['message' => __('cancel.done'), 'data' => $tracking->presentPublic($order->refresh())]);
+    }
+
+    private function match(string $orderNo, string $phone): ?Order
+    {
+        $phone = Phone::normalize($phone);
+
+        return $phone ? Order::where('order_no', mb_strtoupper(trim($orderNo)))->where('phone', $phone)->first() : null;
     }
 }

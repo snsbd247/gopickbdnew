@@ -46,6 +46,7 @@ function storeRoutes(prefix: string) {
       <Route path="checkout" element={wrap(<CheckoutPage />)} />
       <Route path="order/:orderNo/thank-you" element={wrap(<ThankYouPage />)} />
       <Route path="track-order" element={wrap(<TrackPage />)} />
+      <Route path="cancel-order" element={wrap(<TrackPage key="cancel" mode="cancel" />)} />
       <Route path="track/:orderNo" element={wrap(<TrackPage />)} />
       <Route path="login" element={wrap(<LoginPage />)} />
       <Route path="register" element={wrap(<RegisterPage />)} />

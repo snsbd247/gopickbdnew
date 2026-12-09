@@ -82,6 +82,8 @@ class AdminNavigation
                 self::page(Pages\Dashboard::class, 'Dashboard', 'heroicon-o-home', 1),
                 self::res(Resources\OrderResource::class, 'Orders', 'heroicon-o-shopping-cart', 2)
                     ->badge(fn () => Order::whereIn('status', [Order::PENDING, Order::ON_HOLD])->count() ?: null),
+                self::res(Resources\OrderCancellationResource::class, 'Cancellations', 'heroicon-o-x-circle', 2)
+                    ->badge(fn () => \App\Models\OrderCancellation::where('follow_up', 'new')->count() ?: null),
                 self::res(Resources\ProductResource::class, 'Products', 'heroicon-o-cube', 3),
                 self::res(Resources\CategoryResource::class, 'Categories', 'heroicon-o-squares-2x2', 4),
                 self::res(Resources\LandingPageResource::class, 'Landing Pages', 'heroicon-o-document-text', 5),

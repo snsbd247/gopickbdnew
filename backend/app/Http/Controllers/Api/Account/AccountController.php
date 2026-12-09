@@ -63,6 +63,7 @@ class AccountController extends Controller
                 'status' => $o->status,
                 'total' => (float) $o->total,
                 'items_count' => $o->items_count,
+                'can_cancel' => \App\Services\Order\CustomerCancellation::allowed($o),
                 'created_at' => $o->created_at?->toIso8601String(),
             ]),
             'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total()],
@@ -74,6 +75,16 @@ class AccountController extends Controller
         $order = Order::where('user_id', $request->user()->id)->where('order_no', $orderNo)->with('items')->firstOrFail();
 
         return response()->json(['data' => $tracking->present($order) + $this->returnInfo($order)]);
+    }
+
+    /** নিজের অর্ডার বাতিল (কনফার্মের আগে, কারণসহ) */
+    public function cancelOrder(Request $request, string $orderNo, \App\Services\Order\CustomerCancellation $svc, OrderTracking $tracking): JsonResponse
+    {
+        $data = $request->validate(\App\Services\Order\CustomerCancellation::rules());
+        $order = Order::where('user_id', $request->user()->id)->where('order_no', $orderNo)->firstOrFail();
+        $svc->cancel($order, $data['reason'], $data['note'] ?? null, 'account', $request->user(), $request->ip());
+
+        return response()->json(['message' => __('cancel.done'), 'data' => $tracking->present($order->refresh()) + $this->returnInfo($order)]);
     }
 
     /** ওয়ালেট (ফেজ ১৩): ব্যালেন্স + শেষ ৫০টা লেনদেন + লয়্যালটি পয়েন্ট */

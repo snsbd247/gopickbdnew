@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, Navigate, NavLink, Outlet, useLocation, useParams } from 'react-router-dom'
+import { Link, Navigate, NavLink, Outlet, useLocation, useParams, useSearchParams } from 'react-router-dom'
+import CancelOrderBox from '../components/CancelOrderBox'
 import ProductCard from '../components/ProductCard'
 import { ErrorState, Loading } from '../components/States'
 import ReturnBox from '../components/ReturnBox'
@@ -46,6 +47,12 @@ export function AccountLayout() {
   )
 }
 
+/** তালিকার স্ট্যাটাস লেবেল (processing = confirmed, on hold = placed) */
+const STATUS_LABEL: Record<string, string> = {
+  pending: 'pending', on_hold: 'pending', confirmed: 'confirmed', processing: 'confirmed', shipped: 'shipped',
+  delivered: 'delivered', partial_delivered: 'delivered', cancelled: 'cancelled', returned: 'returned',
+}
+
 export function AccountOrders() {
   const { t } = useTranslation()
   const lang = useLang()
@@ -59,17 +66,22 @@ export function AccountOrders() {
   return (
     <ul className="flex flex-col gap-3">
       {q.data.data.map((o) => (
-        <li key={o.order_no}>
+        <li key={o.order_no} className="flex flex-col gap-1.5">
           <Link to={lp(`/account/orders/${o.order_no}`)} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-4 text-ink no-underline hover:border-brand">
             <span className="flex flex-col">
               <span className="font-bold">{o.order_no}</span>
               <span className="text-sm text-muted">{toLocaleDigits(new Date(o.created_at).toLocaleDateString('en-GB'), lang)} · {t('account.items_n', { n: formatNumber(o.items_count, lang) })}</span>
             </span>
             <span className="flex items-center gap-3">
-              <span className="rounded-full bg-pink-50 px-3 py-1 text-xs font-semibold text-brand">{t(`track.status_${['pending', 'confirmed', 'shipped', 'delivered'].includes(o.status) ? o.status : 'pending'}`)}</span>
+              <span className="rounded-full bg-pink-50 px-3 py-1 text-xs font-semibold text-brand">{t(`track.status_${STATUS_LABEL[o.status] ?? 'pending'}`)}</span>
               <span className="font-bold text-brand">{formatPrice(o.total, lang)}</span>
             </span>
           </Link>
+          {o.can_cancel && (
+            <Link to={lp(`/account/orders/${o.order_no}?cancel=1`)} className="self-end text-sm font-semibold text-hero">
+              {t('cancel.button')}
+            </Link>
+          )}
         </li>
       ))}
     </ul>
@@ -78,12 +90,25 @@ export function AccountOrders() {
 
 export function AccountOrderDetail() {
   const { orderNo = '' } = useParams()
+  const { t } = useTranslation()
+  const [params] = useSearchParams()
+  const qc = useQueryClient()
+  const [cancelled, setCancelled] = useState(false)
   const q = useQuery({ queryKey: ['account', 'order', orderNo], queryFn: () => accountApi.order(orderNo) })
   if (q.isLoading) return <Loading />
   if (q.isError || !q.data) return <ErrorState />
   return (
     <div className="flex flex-col gap-6">
+      {cancelled && <p role="status" className="rounded-xl bg-[#E3F5EA] p-3 font-semibold text-[#1E7B45]">{t('cancel.done')}</p>}
       <TrackingView data={q.data.data} />
+      {q.data.data.can_cancel && (
+        <CancelOrderBox
+          orderNo={orderNo}
+          guest={false}
+          initialOpen={params.get('cancel') === '1'}
+          onDone={() => { setCancelled(true); void qc.invalidateQueries({ queryKey: ['account'] }) }}
+        />
+      )}
       <ReturnBox orderNo={orderNo} info={q.data.data} />
     </div>
   )
