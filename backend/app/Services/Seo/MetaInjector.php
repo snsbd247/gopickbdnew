@@ -195,6 +195,8 @@ class MetaInjector
                 'availability' => $p->totalStock() > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
                 'itemCondition' => 'https://schema.org/NewCondition',
                 'seller' => ['@id' => $base.'/#organization'],
+                // Google প্রোডাক্ট রেজাল্টে "N দিনের রিটার্ন" দেখাতে পারে
+                'hasMerchantReturnPolicy' => $this->returnPolicySchema($base),
             ],
         ]);
         if ($p->approved_reviews_count > 0) {

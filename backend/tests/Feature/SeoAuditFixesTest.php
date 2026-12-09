@@ -77,6 +77,7 @@ class SeoAuditFixesTest extends TestCase
         $this->assertSame(['Product', 'BreadcrumbList'], $types);
         $this->assertArrayNotHasKey('brand', $m['jsonld'][0]); // আসল ব্র্যান্ড না থাকলে দোকানের নাম ব্র্যান্ড নয়
         $this->assertSame('1200.00', $m['jsonld'][0]['offers']['price']);
+        $this->assertSame('MerchantReturnPolicy', $m['jsonld'][0]['offers']['hasMerchantReturnPolicy']['@type']);
 
         // লম্বা নাম: দোকানের নাম বাদ; বিবরণ ১৫৫-এর মধ্যে, শব্দ না কেটে
         $long = str_repeat('Very long product name ', 4);

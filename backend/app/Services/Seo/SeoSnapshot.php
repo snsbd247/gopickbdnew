@@ -125,7 +125,7 @@ class SeoSnapshot
         $crumbs[] = [$p->name, null];
 
         $imgs = $p->images->take(6)->values()->map(fn ($img, $i) => '<img src="'.$this->e(Storage::disk('public')->url($img->path)).'" alt="'
-            .$this->e($p->name.($i ? ' — '.($i + 1) : '')).'" width="600" height="600" loading="'.($i ? 'lazy' : 'eager').'">')->implode('');
+            .$this->e($img->alt ?: $p->name.($i ? ' — '.($i + 1) : '')).'" width="600" height="600" loading="'.($i ? 'lazy' : 'eager').'">')->implode('');
         $price = '<p>'.$this->e($t('Price', 'দাম')).': <strong>'.$this->money($p->effectivePrice()).'</strong>'
             .($p->isOnSale() ? ' <del>'.$this->money((float) $p->price).'</del>' : '')
             .' — '.$this->e($p->totalStock() > 0 ? $t('In stock', 'স্টকে আছে') : $t('Out of stock', 'স্টকে নেই')).'</p>';

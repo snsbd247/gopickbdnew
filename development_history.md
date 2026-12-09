@@ -42,6 +42,13 @@
 
 ## লগ
 
+### 2026-12-09 — gopickbd: রিটার্ন পলিসি schema + Daraz তুলনায় প্রোডাক্ট ঠিক (v1.14.7) ✅
+- মালিক: Search Console কোড, Facebook ডোমেইন কোড, রিটার্ন ২ দিন; তারপর Daraz-এর Police LED Shoulder Light পেজ বিশ্লেষণ করে আমাদের একই প্রোডাক্ট ঠিক করতে বললেন।
+- যাচাই কোড দুটো আর রিটার্ন ২ দিন লাইভ সেটিং-এ আগেই ছিল; মেটা ট্যাগ পেজে আসছে নিশ্চিত।
+- কোড: `MetaInjector::returnPolicySchema()` (OnlineStore + Offer), `SeoSnapshot`-এ ছবির alt; টেস্ট `SeoAuditFixesTest` (৫টা পাস)।
+- ডেটা (ব্যাকআপ `gopickbd_app_before_v1147.sql.gz`, `gopickbd_app_before_shoulder.sql.gz`): রিটার্ন পলিসি পেজ নতুন করে; শোল্ডার লাইটের বিবরণ/নাম/SEO/alt।
+- Daraz-এর পেজে: টাইটেল = পুরো নাম + "| Daraz.com.bd", meta description = পুরো বিবরণ (খুব লম্বা), Product schema (brand "No Brand", AggregateOffer, রিটার্ন "NotPermitted"), খালি breadcrumb, রিভিউ নেই। ওদের মূল শক্তি ডোমেইনের জোর। আমাদের বিবরণ হুবহু ওদের মতো ছিল — এটাই সবচেয়ে বড় সমস্যা ছিল, ঠিক করা হয়েছে।
+
 ### 2026-12-09 — gopickbd: SEO ফলো-আপ (v1.14.6) ✅
 - মালিক: "za za kora lagbe koro" → SEO অডিটের বাকি কাজ যা নিজে করা যায়।
 - **ডেটা স্ক্রিপ্ট (লোকালে আগে, তারপর লাইভে; ব্যাকআপ `gopickbd_app_before_v1146.sql.gz`):** ক্যাটাগরি `rain-gear`, `torch-lights` (প্রোডাক্ট সরানো, SEO টাইটেল/বিবরণ en+bn, ছবি, হোমে); `watch` বন্ধ; ব্যানার ৪ আর ৬-এর লিংক; ৫টা ব্র্যান্ড; ছবি ছোট করা (`opt/` ফোল্ডারে নতুন JPEG, আসল অক্ষত; প্রোডাক্ট 800px q80, ব্যানার 2000px q82, লোগো 512px PNG, favicon 192px)।
