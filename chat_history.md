@@ -7,6 +7,10 @@
 
 ---
 
+### 2026-12-09 — gopickbd: ফুটারের পেজ 404 (v1.14.11)
+- **মালিক:** "footer er page gula check koren. 404 asche sob gula"।
+- **সিদ্ধান্ত:** ফুটারের "Links" কলামে অ্যাডমিনের সব চালু পেজ (Pages-এ যোগ/বন্ধ করলেই ফুটারে আসে/যায়)।
+
 ### 2026-12-09 — gopickbd: OTP SMS-এ নাম দুবার (v1.14.10)
 - **মালিক:** OTP পেয়েছেন; "Otp sms e GoPick BD pasapasi 2 bar asteche. Template edit er option pacci na"।
 - **সিদ্ধান্ত:** OTP-র লেখা Settings → Message templates থেকে এডিট করা যাবে; gopickbd-এ লেখা থেকে দোকানের নাম বাদ (SMS কোম্পানি নিজেই বসায়)।

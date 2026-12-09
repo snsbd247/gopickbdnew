@@ -17,6 +17,11 @@ export default function Footer() {
   const address = lang === 'bn' ? s?.address_bn || s?.address_en : s?.address_en
   const wa = waLink(s?.whatsapp_number, '')
   const linkCls = 'text-on-dark no-underline hover:text-white'
+  // পেজের slug কোডে বাঁধা নয় — অ্যাডমিনের চালু পেজ থেকে (bootstrap API)
+  const pages = data?.pages ?? []
+  const pageOf = (role: string) => pages.find((p) => p.role === role)?.slug
+  const returnSlug = pageOf('return')
+  const contactSlug = pageOf('contact')
 
   const socials = [
     { href: s?.facebook_url, label: 'Facebook', bg: '#1877F2', text: 'f' },
@@ -52,18 +57,16 @@ export default function Footer() {
 
         <div className="flex flex-col gap-2">
           <h2 className="mb-1 font-heading text-lg font-bold text-white">{t('footer.links')}</h2>
-          <Link to={lp('/page/about-us')} className={linkCls}>{t('footer.about_us')}</Link>
-          <Link to={lp('/page/contact')} className={linkCls}>{t('footer.contact')}</Link>
-          <Link to={lp('/page/return-policy')} className={linkCls}>{t('footer.return_policy')}</Link>
-          <Link to={lp('/page/privacy-policy')} className={linkCls}>{t('footer.privacy')}</Link>
-          <Link to={lp('/page/terms')} className={linkCls}>{t('footer.terms')}</Link>
+          {pages.map((p) => (
+            <Link key={p.slug} to={lp(`/page/${p.slug}`)} className={linkCls}>{p.title}</Link>
+          ))}
         </div>
 
         <div className="flex flex-col gap-2">
           <h2 className="mb-1 font-heading text-lg font-bold text-white">{t('footer.service')}</h2>
           <Link to={lp('/track-order')} className={linkCls}>{t('footer.track')}</Link>
-          <Link to={lp('/page/return-policy')} className={linkCls}>{t('footer.faq')}</Link>
-          <Link to={lp('/page/contact')} className={linkCls}>{t('footer.support')}</Link>
+          {returnSlug && <Link to={lp(`/page/${returnSlug}`)} className={linkCls}>{t('footer.faq')}</Link>}
+          {contactSlug && <Link to={lp(`/page/${contactSlug}`)} className={linkCls}>{t('footer.support')}</Link>}
           {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className={linkCls}>{t('footer.wa_order')}</a>}
           {s?.phone && <a href={`tel:${s.phone}`} className={linkCls}>{t('footer.call_order')}</a>}
         </div>

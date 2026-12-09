@@ -31,6 +31,7 @@ class CatalogController extends Controller
             'categories' => CategoryResource::collection(
                 Category::active()->whereNull('parent_id')->with(['children' => fn ($q) => $q->active()])->orderBy('sort')->get()
             ),
+            'pages' => Page::footerLinks(),
             'locale' => app()->getLocale(),
         ]);
     }
@@ -124,6 +125,9 @@ class CatalogController extends Controller
     {
         $page = Page::where('slug', $slug)->where('is_active', true)->firstOrFail();
 
-        return response()->json(['data' => ['slug' => $page->slug, 'title' => $page->title, 'content' => \App\Support\SafeHtml::clean($page->content)]]);
+        // এক ভাষার লেখা খালি হলে অন্য ভাষারটা; খালি শিরোনাম ট্যাগ বাদ
+        $content = preg_replace('#<h([1-6])[^>]*>\s*</h\1>#i', '', \App\Support\SafeHtml::clean($page->localized('content')));
+
+        return response()->json(['data' => ['slug' => $page->slug, 'title' => $page->localized('title'), 'content' => $content]]);
     }
 }

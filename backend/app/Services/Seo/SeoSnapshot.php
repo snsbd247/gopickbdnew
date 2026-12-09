@@ -69,8 +69,8 @@ class SeoSnapshot
 
     private function footer(callable $u): string
     {
-        $links = Page::where('is_active', true)->orderBy('id')->get(['slug', 'title'])
-            ->map(fn (Page $p) => '<a href="'.$u('/page/'.$p->slug).'">'.$this->e($p->title).'</a>')->implode(' · ');
+        $links = Page::where('is_active', true)->orderBy('id')->get(['slug', 'title', 'content'])
+            ->map(fn (Page $p) => '<a href="'.$u('/page/'.$p->slug).'">'.$this->e($p->localized('title')).'</a>')->implode(' · ');
         $phone = trim((string) $this->settings->get('general.phone'));
 
         return '<footer><nav aria-label="Footer">'.$links.'</nav>'.($phone ? '<p>'.$this->e($phone).'</p>' : '').'</footer>';
@@ -140,7 +140,7 @@ class SeoSnapshot
     {
         $pg = Page::where('slug', $slug)->where('is_active', true)->first();
 
-        return $pg ? '<article><h1>'.$this->e($pg->title).'</h1>'.$this->richText((string) $pg->content).'</article>' : null;
+        return $pg ? '<article><h1>'.$this->e($pg->localized('title')).'</h1>'.$this->richText($pg->localized('content')).'</article>' : null;
     }
 
     private function productList($query, callable $u): string

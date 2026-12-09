@@ -113,6 +113,8 @@ export interface Bootstrap {
   settings: SiteSettings
   brand: Brand
   categories: Category[]
+  /** চালু পেজ (ফুটার); role = slug দেখে return/contact/privacy/terms/about */
+  pages?: { slug: string; title: string; role: string | null }[]
   locale: Lang
 }
 

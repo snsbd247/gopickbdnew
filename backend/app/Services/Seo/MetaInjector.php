@@ -114,9 +114,9 @@ class MetaInjector
         } elseif (preg_match('#^/page/([A-Za-z0-9\-_]+)$#', $path, $m)) {
             $pg = Page::where('slug', $m[1])->where('is_active', true)->first();
             if ($pg) {
-                $meta['title'] = $this->title((string) $pg->title, $site);
-                $meta['description'] = self::describe((string) $pg->content) ?: $meta['description'];
-                $crumbs = [[(string) $pg->title, $url]];
+                $meta['title'] = $this->title($pg->localized('title'), $site);
+                $meta['description'] = self::describe($pg->localized('content')) ?: $meta['description'];
+                $crumbs = [[$pg->localized('title'), $url]];
             } else {
                 $meta['status'] = 404;
             }

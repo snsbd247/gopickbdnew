@@ -42,6 +42,9 @@
 
 ## লগ
 
+### 2026-12-09 — gopickbd: ফুটারের পেজ 404 (v1.14.11) ✅
+- মালিক: ফুটারের পেজগুলো 404। কারণ: ফুটারে slug কোডে বাঁধা, লাইভের পেজ (পুরনো সাইট থেকে আনা) `about`, `privacy`, `terms`, `return-refund-policy`, `contact`। এখন লিংক অ্যাডমিনের চালু পেজ থেকে; About-এর English খালি ছিল → বাংলা দেখায়। ব্রাউজারে যাচাই: সব লিংক ঠিক, সব 200।
+
 ### 2026-12-09 — gopickbd: OTP SMS টেমপ্লেট (v1.14.10) ✅
 - মালিক: OTP SMS-এ "GoPick BD" পাশাপাশি দুবার, আর টেমপ্লেট এডিটের অপশন নেই।
 - কারণ: আমাদের লেখায় নাম একবার; দ্বিতীয়টা GreenWeb (নন-মাস্কিং) নিজে বসায়। OTP-কে Message templates-এ আনা হলো (`OtpService::message()`), লাইভে `{site}` বাদ। টেস্ট `AccountTest::test_otp_sms_text_comes_from_admin_template`।

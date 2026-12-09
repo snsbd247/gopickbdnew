@@ -2,6 +2,11 @@
 
 ভার্শন নম্বর থাকে `backend/VERSION` ফাইলে (অ্যাপে `config('app.version')`)। নতুন রিলিজে এখানে **উপরে** যোগ করতে হয়, আর প্রতিটা ক্লায়েন্ট-ইনস্টলে `php artisan app:update` চালাতে হয়।
 
+## 1.14.11 — 2026-12-09 (ফুটারের পেজ লিংক ঠিক)
+- ফুটারের লিংক কোডে বাঁধা slug (`about-us`, `return-policy`, `privacy-policy`) খুঁজত, আসল পেজের slug আলাদা হলে 404। এখন `/api/bootstrap`-এর `pages` (সব চালু পেজ, অ্যাডমিনের নামে, `role` = slug দেখে return/contact/privacy/terms/about) থেকে লিংক; FAQ/Support = return/contact ভূমিকার পেজ (না থাকলে লুকানো)।
+- `Page::localized()`: এক ভাষার শিরোনাম/লেখা খালি হলে অন্য ভাষারটা — API, SEO snapshot, meta-তে। পেজ API খালি `<h1></h1>` বাদ দেয়।
+- টেস্ট: `FooterPagesTest`।
+
 ## 1.14.10 — 2026-12-09 (OTP SMS-এর লেখা অ্যাডমিন থেকে)
 - Settings → Message templates-এ নতুন "OTP code (login / password reset)" (শুধু SMS, en/bn; ভেরিয়েবল `{code}` `{minutes}` `{site}`)। `{code}` বাধ্যতামূলক; টেমপ্লেট বন্ধ বা কোড ছাড়া হলে ডিফল্ট লেখা যায়। notify টগলে OTP নেই (সবসময় যায়)।
 - মাইগ্রেশন `add_otp_message_templates` (আগে থাকলে বদলায় না)। `MessageTemplate::SYSTEM`, `label()`।
