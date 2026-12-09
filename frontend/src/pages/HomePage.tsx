@@ -10,7 +10,8 @@ export default function HomePage() {
   const lang = useLang()
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['home', lang], queryFn: () => api.home(lang) })
 
-  if (isLoading) return <Loading className="py-40" />
+  // পুরো স্ক্রিন উঁচু — ডেটা আসার আগে ফুটার/নিউজলেটার উপরে উঠে পরে লাফিয়ে নামবে না (CLS)
+  if (isLoading) return <Loading className="min-h-[100svh] py-40" />
   if (isError || !data) return <ErrorState onRetry={() => void refetch()} />
 
   return (

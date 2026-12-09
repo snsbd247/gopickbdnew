@@ -7,6 +7,11 @@
 
 ---
 
+### 2026-12-09 — gopickbd: SEO ফলো-আপ (v1.14.6)
+- **মালিক:** "za za kora lagbe koro"; পরে "কাজ শেষ হলে লাইভে ডেপ্লয় করে দিবেন আর একটা রিপোর্ট দিবেন SEO এর কি কি করলেন"।
+- **সিদ্ধান্ত/কাজ:** নতুন ক্যাটাগরি Rain Gear ও Torch & Lights (Watch বন্ধ, মোছা নয়); প্রোডাক্টের নামে থাকা ৫টা ব্র্যান্ড বসানো (লেজার পয়েন্টারের ব্র্যান্ড অনিশ্চিত, তাই বাদ); ছবি ছোট (আসল রাখা); হোমপেজ CLS ফিক্স; লাইভে ডেপ্লয়; বাংলায় SEO রিপোর্ট দেয়া হয়েছে।
+- **খোলা:** Search Console কোড, GBP/রিভিউ, Facebook ডোমেইন যাচাই, Pathao credential, রিটার্ন পলিসির দিন।
+
 ### 2026-12-09 — gopickbd: SEO (v1.14.5)
 - **মালিক:** "ekhn seo korte hobe, joto gulo skill ache ar agent ache sob gulo kaje lagiye seo kore daw", "Claude SEO skill kew kaje lagaw"।
 - **সিদ্ধান্ত/কাজ:**
