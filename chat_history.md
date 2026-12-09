@@ -7,6 +7,10 @@
 
 ---
 
+### 2026-12-09 — gopickbd: "লাইভে আপডেট করেন আর বাকি কাজ শেষ করেন"
+- **করা হলো:** পেজগুলোর খালি ভাষার লেখা পূরণ (About-এর English; Privacy/Terms/Contact-এর বাংলা ঠিক ঘরে + English অনুবাদ); Meta CAPI test code মোছা।
+- **মালিকের হাতে বাকি:** Bing-এ sitemap, Facebook ডোমেইন Verify, Pathao credential, Google Business Profile, backlink।
+
 ### 2026-12-09 — gopickbd: ফুটারের পেজ 404 (v1.14.11)
 - **মালিক:** "footer er page gula check koren. 404 asche sob gula"।
 - **সিদ্ধান্ত:** ফুটারের "Links" কলামে অ্যাডমিনের সব চালু পেজ (Pages-এ যোগ/বন্ধ করলেই ফুটারে আসে/যায়)।

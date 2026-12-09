@@ -42,6 +42,10 @@
 
 ## লগ
 
+### 2026-12-09 — gopickbd: পেজের দুই ভাষার লেখা, Meta test code (ডাটা) ✅
+- পুরনো সাইট থেকে আনা Privacy/Terms/Contact-এর বাংলা লেখা English ঘরে ছিল, HTML এলোমেলো (`</p>` ছাড়া `<p>`, খালি `<h1>`)। লাইভে: বাংলা লেখা পরিষ্কার করে bn-এ, নতুন English অনুবাদ en-এ; About-এর English লেখা। DB ব্যাকআপ `gopickbd_app_before_pages.sql.gz`। IndexNow নিজে থেকে পাঠিয়েছে।
+- `marketing.capi_test_code` মোছা হলো — থাকলে আসল CAPI ইভেন্ট শুধু Test Events-এ যায়।
+
 ### 2026-12-09 — gopickbd: ফুটারের পেজ 404 (v1.14.11) ✅
 - মালিক: ফুটারের পেজগুলো 404। কারণ: ফুটারে slug কোডে বাঁধা, লাইভের পেজ (পুরনো সাইট থেকে আনা) `about`, `privacy`, `terms`, `return-refund-policy`, `contact`। এখন লিংক অ্যাডমিনের চালু পেজ থেকে; About-এর English খালি ছিল → বাংলা দেখায়। ব্রাউজারে যাচাই: সব লিংক ঠিক, সব 200।
 
