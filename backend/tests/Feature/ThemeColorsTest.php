@@ -123,16 +123,16 @@ class ThemeColorsTest extends TestCase
         $this->actingAs($this->manager());
         $this->assertFalse(ThemeColors::fullWidth());
         $this->get(ThemeSettings::getUrl())->assertOk()->assertSee('Website layout');
-        $this->get('/lp/anything')->assertOk()->assertDontSee('data-layout="full"', false);
+        $this->get('/products')->assertOk()->assertDontSee('data-layout="full"', false);
 
         Livewire::test(ThemeSettings::class)->assertSet('data.layout', 'boxed')
             ->set('data.layout', 'full')->call('save')->assertHasNoErrors();
         $this->assertTrue(ThemeColors::fullWidth());
-        $this->get('/lp/anything')->assertOk()->assertSee('<html data-layout="full"', false);
+        $this->get('/products')->assertOk()->assertSee('<html data-layout="full"', false);
 
         Livewire::test(ThemeSettings::class)->assertSet('data.layout', 'full')
             ->set('data.layout', 'boxed')->call('save')->assertHasNoErrors();
         $this->assertFalse(ThemeColors::fullWidth());
-        $this->get('/lp/anything')->assertOk()->assertDontSee('data-layout="full"', false);
+        $this->get('/products')->assertOk()->assertDontSee('data-layout="full"', false);
     }
 }

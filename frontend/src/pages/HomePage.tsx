@@ -15,6 +15,8 @@ export default function HomePage() {
 
   return (
     <>
+      {/* SEO: হোমপেজের একমাত্র H1 (দেখা যায় না, ব্যানারই দৃশ্যমান শিরোনাম) — সার্ভারের টাইটেলের সাথে মিল */}
+      {data.title && <h1 className="sr-only">{data.title}</h1>}
       <HeroSlider slides={data.hero} />
       <TrustStrip />
       {data.show?.categories !== false && <CategoryTiles categories={data.categories} />}

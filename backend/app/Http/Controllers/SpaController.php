@@ -12,8 +12,15 @@ use Illuminate\Http\Response;
  */
 class SpaController extends Controller
 {
-    public function __invoke(Request $request, MetaInjector $meta): Response
+    public function __invoke(Request $request, MetaInjector $meta): \Symfony\Component\HttpFoundation\Response
     {
+        // /en আর /en/... = ডিফল্ট ভাষা — ডুপ্লিকেট URL না রেখে মূল ঠিকানায় (SEO অডিট 2026-12-09)
+        $p = trim($request->path(), '/');
+        if ($p === 'en' || str_starts_with($p, 'en/')) {
+            $qs = $request->getQueryString();
+
+            return redirect('/'.ltrim(substr($p, 2), '/').($qs ? '?'.$qs : ''), 301);
+        }
         // অনলাইন স্টোর বন্ধ (শুধু POS — plan.md §১৪.গ): দোকানের পরিচয় পাতা
         if (! \App\Support\Modules::enabled('storefront')) {
             return $this->shopInfo($request);
@@ -29,7 +36,13 @@ class SpaController extends Controller
             );
         }
 
-        $html = $meta->inject((string) file_get_contents($index), $meta->resolve($request->path()));
+        $resolved = $meta->resolve($request->path());
+        $html = $meta->inject((string) file_get_contents($index), $resolved);
+        // সার্চ ইঞ্জিন/AI crawler-এর জন্য পেজের লেখা (React চালু হলে এটা বদলে নিজের রেন্ডার বসায়)
+        $snapshot = rescue(fn () => app(\App\Services\Seo\SeoSnapshot::class)->render($request->path(), $resolved), '', report: true);
+        if ($snapshot !== '') {
+            $html = str_replace('<div id="root"></div>', '<div id="root">'.$snapshot.'</div>', $html);
+        }
         // অ্যাডমিনের Theme colors (প্রথম পেইন্টেই নতুন রং)
         $theme = rescue(fn () => app(\App\Services\Theme\ThemeColors::class)->styleTag(), '', report: false);
         if ($theme !== '') {
@@ -46,7 +59,8 @@ class SpaController extends Controller
             $html = str_replace('</head>', '<script>window.__BRAND__='.$json.'</script></head>', $html);
         }
 
-        return response($html, 200, [
+        // অজানা পাথ বা মুছে যাওয়া প্রোডাক্ট/ক্যাটাগরি/পেজ: আসল 404 (React নিজের "পাওয়া যায়নি" দেখায়)
+        return response($html, $resolved['status'] ?? 200, [
             'Content-Type' => 'text/html; charset=UTF-8',
             'Cache-Control' => 'no-cache, private',
         ]);

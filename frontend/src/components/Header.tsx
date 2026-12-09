@@ -39,6 +39,7 @@ function SearchBox({ className = '' }: { className?: string }) {
       <input
         id="site-search"
         type="search"
+        aria-label={t('header.search')}
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder={t('header.search_placeholder')}

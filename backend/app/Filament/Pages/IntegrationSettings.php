@@ -46,6 +46,7 @@ class IntegrationSettings extends Page implements HasForms
         'fraud.enabled', 'fraud.threshold', 'fraud.min_parcels', 'fraud.action_hold', 'fraud.action_advance',
         'marketing.pixel_id', 'marketing.capi_test_code', 'marketing.purchase_on', 'marketing.exclude_risky', 'marketing.gtm_id', 'marketing.ga4_id',
         'seo.google_verification', 'seo.facebook_domain_verification', 'seo.bing_verification',
+        'seo.home_title_en', 'seo.home_title_bn', 'seo.home_description_en', 'seo.home_description_bn',
         'notify.order_placed', 'notify.order_confirmed', 'notify.order_shipped', 'notify.order_delivered', 'notify.order_cancelled',
     ];
 
@@ -165,6 +166,15 @@ class IntegrationSettings extends Page implements HasForms
                     Forms\Components\TextInput::make($f('marketing.gtm_id'))->label('Google Tag Manager ID')->placeholder('GTM-XXXXXXX')->regex('/^GTM-[A-Z0-9]{4,12}$/'),
                     Forms\Components\TextInput::make($f('marketing.ga4_id'))->label('Google Analytics 4 ID')->placeholder('G-XXXXXXXXXX')->regex('/^G-[A-Z0-9]{4,14}$/')
                         ->helperText('GTM থাকলে GA4 সাধারণত GTM-এর ভেতরেই সেট করুন; তখন এটা ফাঁকা রাখুন।'),
+                ]),
+            // হোমপেজের Google টাইটেল/বিবরণ (SEO অডিট 2026-12-09) — ফাঁকা থাকলে দোকানের নাম + tagline আর About
+            Forms\Components\Section::make('Homepage in Google search')
+                ->description('Title (best under 60 characters) and description (120–155 characters) shown in Google for the homepage. Leave empty to use the shop name, tagline and About text.')
+                ->columns(2)->schema([
+                    Forms\Components\TextInput::make($f('seo.home_title_en'))->label('Title (English)')->maxLength(70),
+                    Forms\Components\TextInput::make($f('seo.home_title_bn'))->label('Title (বাংলা)')->maxLength(70),
+                    Forms\Components\Textarea::make($f('seo.home_description_en'))->label('Description (English)')->rows(2)->maxLength(170),
+                    Forms\Components\Textarea::make($f('seo.home_description_bn'))->label('Description (বাংলা)')->rows(2)->maxLength(170),
                 ]),
             Forms\Components\Section::make('Domain verification')
                 ->description('Google Search Console / Facebook (Meta Business) / Bing যে meta tag দেয়, সেটা পুরোটা বা শুধু content-এর কোড পেস্ট করুন। সাইটের সব পেজের <head>-এ বসে যাবে।')

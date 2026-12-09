@@ -40,7 +40,12 @@ class CatalogController extends Controller
         $limit = fn ($q, $n) => $q->limit($n)->get();
         $settings = app(SettingsRepository::class);
 
+        $lang = app()->getLocale();
+        $tagline = (string) $settings->get('general.tagline_'.$lang, '');
+
         return response()->json([
+            // হোমপেজের H1 (SEO): Settings → Integrations → "Homepage in Google search", না থাকলে দোকানের নাম + tagline
+            'title' => (string) ($settings->get('seo.home_title_'.$lang) ?: (\App\Support\Brand::name().($tagline ? ' — '.$tagline : ''))),
             // অ্যাডমিন (Settings → Homepage) থেকে সেকশন দেখানো/লুকানো
             'show' => [
                 'categories' => (bool) $settings->get('homepage.show_popular_categories', true),

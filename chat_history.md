@@ -7,6 +7,14 @@
 
 ---
 
+### 2026-12-09 — gopickbd: SEO (v1.14.5)
+- **মালিক:** "ekhn seo korte hobe, joto gulo skill ache ar agent ache sob gulo kaje lagiye seo kore daw", "Claude SEO skill kew kaje lagaw"।
+- **সিদ্ধান্ত/কাজ:**
+  - seo-audit skill আর ১৪টা SEO agent দিয়ে পুরো অডিট।
+  - কোডে যা ঠিক করা যায় সব করা হয়েছে, আর SEO টাইটেল/বিবরণ ডেটা হিসেবে বসানো হয়েছে।
+  - দোকানের পণ্য সাজানো (নতুন ক্যাটাগরি), ছবি ছোট করা, Search Console/Business Profile — মালিকের সিদ্ধান্ত/অ্যাকাউন্ট লাগবে, জানানো হয়েছে।
+  - ল্যান্ডিং পেজ আগের মতো সার্চের বাইরে (বিজ্ঞাপনের জন্য, প্রোডাক্ট পেজের ডুপ্লিকেট)।
+
 ### 2026-12-09 — gopickbd: Full width ওয়েবসাইট, প্রিন্টে Powered by বন্ধ (v1.14.4)
 - **মালিক:**
   - "website ta box style a ache, client chacche eita full width korte"।

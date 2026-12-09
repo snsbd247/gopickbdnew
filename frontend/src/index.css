@@ -181,3 +181,12 @@
     animation-duration: 0.01s;
   }
 }
+
+/* সার্ভার থেকে আসা SEO লেখা (React চালু হওয়ার আগের মুহূর্তে) — পরিপাটি, ছোট ছবি */
+.seo-snapshot { font-size: 14px; line-height: 1.6; color: var(--color-ink-soft, #555); }
+.seo-snapshot h1 { font-size: 22px; font-weight: 700; margin: 12px 0; color: var(--color-ink, #222); }
+.seo-snapshot h2 { font-size: 17px; font-weight: 700; margin: 12px 0 6px; }
+.seo-snapshot img { display: inline-block; width: 64px; height: 64px; object-fit: cover; margin: 0 8px 0 0; vertical-align: middle; border-radius: 8px; }
+.seo-snapshot ul, .seo-snapshot ol { margin: 6px 0; }
+.seo-snapshot nav ol { display: flex; gap: 6px; flex-wrap: wrap; }
+.seo-snapshot nav ol li + li::before { content: "›"; margin-right: 6px; }

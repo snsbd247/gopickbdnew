@@ -18,6 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Facebook Pixel-এর কুকি (Laravel-এর encrypted কুকি নয়) — CAPI-র জন্য যেমন আছে তেমন পড়তে হবে
         $middleware->encryptCookies(except: ['_fbp', '_fbc']);
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+        // http → https, www → মূল ডোমেইন (APP_URL অনুযায়ী, শুধু production)
+        $middleware->web(prepend: [\App\Http\Middleware\CanonicalHost::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
