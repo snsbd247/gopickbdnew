@@ -141,6 +141,17 @@
   .prose-rich p {
     @apply mb-3;
   }
+  /* সাইজ চার্টের মতো টেবিল */
+  .prose-rich table {
+    @apply my-3 w-full max-w-lg border-collapse text-sm;
+  }
+  .prose-rich th,
+  .prose-rich td {
+    @apply border border-gray-200 px-3 py-1.5 text-left;
+  }
+  .prose-rich thead th {
+    @apply bg-pink-50 font-semibold;
+  }
 }
 
 .sr-only-focusable:not(:focus) {
