@@ -52,6 +52,10 @@ class SpaController extends Controller
         if (\App\Services\Theme\ThemeColors::fullWidth()) {
             $html = preg_replace('/<html\b/','<html data-layout="full"', $html, 1);
         }
+        // মোবাইলে প্রতি সারিতে ৩টা প্রোডাক্ট (Settings → Theme) — CSS-এ ছোট কার্ড
+        if (\App\Services\Theme\ThemeColors::mobileCols() === 3) {
+            $html = preg_replace('/<html\b/', '<html data-mcols="3"', $html, 1);
+        }
         // White-label: লোগো/নাম পেজের সাথেই — API আসার আগেই হেডারে লোগো দেখা যায়
         $brand = rescue(fn () => \App\Support\Brand::forApi(), null, report: false);
         if ($brand) {

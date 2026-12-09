@@ -77,12 +77,13 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['phone' => __('account.phone_taken')]);
         }
 
-        // লগইন/রিসেটে অ্যাকাউন্ট না থাকলেও একই উত্তর (নম্বর আছে কিনা বোঝা যাবে না)
-        // স্টাফ/ভেন্ডরের নম্বরে স্টোরফ্রন্টের OTP যায় না
+        // স্টাফ/ভেন্ডরের নম্বরে স্টোরফ্রন্টের OTP যায় না; সবসময় একই উত্তর (নম্বর কার, বোঝা যাবে না)
+        // লগইন: অ্যাকাউন্ট না থাকলেও OTP যায় — কোড মিললে অ্যাকাউন্ট তৈরি হয় (গেস্ট অর্ডারের কাস্টমার, 2026-12-09)
+        // রিসেট: শুধু আগের কাস্টমার অ্যাকাউন্ট থাকলে
+        $staff = User::where('phone', $phone)->where('type', '!=', User::TYPE_CUSTOMER)->exists();
         $isCustomer = User::where('phone', $phone)->where('type', User::TYPE_CUSTOMER)->exists();
-        $code = ($data['purpose'] === 'register' || $isCustomer)
-            ? $this->otp->send($phone, $data['purpose'], $request->ip())
-            : null;
+        $send = ! $staff && ($data['purpose'] !== 'reset' || $isCustomer);
+        $code = $send ? $this->otp->send($phone, $data['purpose'], $request->ip()) : null;
 
         return response()->json(array_filter([
             'sent' => true,
@@ -161,10 +162,17 @@ class AuthController extends Controller
         $data = $request->validate(['phone' => ['required', 'string'], 'otp' => ['required', 'digits:6']]);
         $phone = $this->phoneOrFail($data['phone']);
         $user = User::where('type', User::TYPE_CUSTOMER)->where('phone', $phone)->first();
+        $taken = ! $user && User::where('phone', $phone)->exists(); // স্টাফের নম্বর — কখনো কাস্টমার অ্যাকাউন্ট নয়
 
-        if (! $user || ! $this->otp->verify($phone, 'login', $data['otp'])) {
+        if ($taken || ! $this->otp->verify($phone, 'login', $data['otp'])) {
             throw ValidationException::withMessages(['otp' => __('account.otp_invalid')]);
         }
+        // প্রথমবার: OTP-তে প্রমাণিত নম্বর দিয়ে অ্যাকাউন্ট (নাম শেষ অর্ডার থেকে; পাসওয়ার্ড পরে দেয়া যায়)
+        $user ??= User::create([
+            'name' => \App\Models\Order::where('phone', $phone)->latest('id')->value('name') ?: $phone,
+            'phone' => $phone,
+            'type' => User::TYPE_CUSTOMER,
+        ]);
         $user->phone_verified_at ??= now();
         $user->save();
 

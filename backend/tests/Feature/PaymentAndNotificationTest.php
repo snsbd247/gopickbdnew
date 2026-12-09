@@ -215,7 +215,7 @@ class PaymentAndNotificationTest extends TestCase
         $order = $this->placeCod();
         Http::fake([
             'bulksmsbd.net/*' => Http::response(['response_code' => 1007, 'error_message' => 'Balance low']),
-            'api.greenweb.com.bd/*' => Http::response([['to' => '8801711000222', 'status' => 'SENT']]),
+            'api.bdbulksms.net/*' => Http::response([['to' => '+8801711000222', 'status' => 'SENT']]),
         ]);
 
         app(NotificationService::class)->send($order, 'order_placed');

@@ -37,6 +37,7 @@ class ThemeSettings extends Page implements HasForms
         $this->form->fill($theme->all() + [
             'admin_style' => ThemeColors::adminMono() ? 'mono' : 'brand',
             'layout' => ThemeColors::fullWidth() ? 'full' : 'boxed',
+            'mobile_cols' => (string) ThemeColors::mobileCols(),
         ]);
     }
 
@@ -58,6 +59,10 @@ class ThemeSettings extends Page implements HasForms
                     Forms\Components\Radio::make('layout')->label('Page width')->default('boxed')->required()->options([
                         'boxed' => 'Boxed — content in the middle, up to 1200px wide',
                         'full' => 'Full width — content uses the whole screen; more products per row on large screens',
+                    ]),
+                    Forms\Components\Radio::make('mobile_cols')->label('Products per row on mobile')->default('2')->required()->options([
+                        '2' => '2 — bigger cards',
+                        '3' => '3 — compact cards, more products on screen',
                     ]),
                 ]),
             // অ্যাডমিন প্যানেলের ধরন (মালিকের অনুরোধ 2026-12-04)
@@ -88,6 +93,7 @@ class ThemeSettings extends Page implements HasForms
         $state = $this->form->getState();
         $theme->save($state);
         app(\App\Services\Settings\SettingsRepository::class)->set(ThemeColors::LAYOUT, ($state['layout'] ?? 'boxed') === 'full' ? 'full' : null);
+        app(\App\Services\Settings\SettingsRepository::class)->set(ThemeColors::MOBILE_COLS, ($state['mobile_cols'] ?? '2') === '3' ? '3' : null);
         app(\App\Services\Settings\SettingsRepository::class)->set(ThemeColors::ADMIN_STYLE, ($state['admin_style'] ?? 'brand') === 'mono' ? 'mono' : null);
         // অ্যাডমিনের রং পেজ লোডের সময় বসে — ধরন বদলালে পেজ আবার খোলা
         $wasMono = (bool) $this->adminWasMono;

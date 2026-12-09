@@ -11,6 +11,8 @@ Route::get('/payments/bkash/callback', [\App\Http\Controllers\PaymentController:
 Route::get('/robots.txt', [\App\Http\Controllers\SeoController::class, 'robots']);
 Route::get('/sitemap.xml', [\App\Http\Controllers\SeoController::class, 'sitemap']);
 Route::get('/llms.txt', [\App\Http\Controllers\SeoController::class, 'llms']);
+// IndexNow key ফাইল (Bing ইত্যাদি যাচাই করে)
+Route::get('/{key}.txt', [\App\Http\Controllers\SeoController::class, 'indexNowKey'])->where('key', '[a-f0-9]{32}');
 Route::get('/feeds/facebook.csv', [\App\Http\Controllers\SeoController::class, 'facebookFeed'])->middleware('throttle:30,1');
 
 // অ্যাডমিন: প্রিন্টযোগ্য ইনভয়েস (?ids=1,2,3)

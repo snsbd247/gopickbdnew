@@ -26,7 +26,7 @@ export function ErrorState({ onRetry }: { onRetry?: () => void }) {
 
 export function SkeletonGrid({ n = 4 }: { n?: number }) {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4 wide:2xl:grid-cols-6">
+    <div className="grid grid-cols-2 gap-3 m3:max-sm:grid-cols-3 m3:max-sm:gap-2 sm:gap-5 lg:grid-cols-4 wide:2xl:grid-cols-6">
       {Array.from({ length: n }).map((_, i) => (
         <div key={i} className="animate-pulse overflow-hidden rounded-xl border border-line">
           <div className="aspect-[5/4] bg-pink-25" />

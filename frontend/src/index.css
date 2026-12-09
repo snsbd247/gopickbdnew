@@ -2,6 +2,8 @@
 
 /* Settings → Theme → Website layout = Full width (সার্ভার <html data-layout="full"> বসায়) */
 @custom-variant wide (html[data-layout="full"] &);
+/* Settings → Theme → মোবাইলে প্রতি সারিতে ৩টা প্রোডাক্ট (সার্ভার <html data-mcols="3"> বসায়) — m3:max-sm: = শুধু ফোনে */
+@custom-variant m3 (html[data-mcols="3"] &);
 
 /* ডিজাইন টোকেন — UI.md v2 (মালিকের রেফারেন্স ডিজাইন থেকে মাপা) */
 @theme {

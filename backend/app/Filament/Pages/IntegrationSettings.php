@@ -45,7 +45,7 @@ class IntegrationSettings extends Page implements HasForms
         'courier.default', 'courier.pathao.mode', 'courier.pathao.store_id',
         'fraud.enabled', 'fraud.threshold', 'fraud.min_parcels', 'fraud.action_hold', 'fraud.action_advance',
         'marketing.pixel_id', 'marketing.capi_test_code', 'marketing.purchase_on', 'marketing.exclude_risky', 'marketing.gtm_id', 'marketing.ga4_id',
-        'seo.google_verification', 'seo.facebook_domain_verification', 'seo.bing_verification',
+        'seo.google_verification', 'seo.facebook_domain_verification', 'seo.bing_verification', 'seo.indexnow',
         'seo.home_title_en', 'seo.home_title_bn', 'seo.home_description_en', 'seo.home_description_bn',
         'notify.order_placed', 'notify.order_confirmed', 'notify.order_shipped', 'notify.order_delivered', 'notify.order_cancelled',
     ];
@@ -71,6 +71,7 @@ class IntegrationSettings extends Page implements HasForms
         foreach (array_keys(MessageTemplate::EVENTS) as $e) {
             $fill[self::field('notify.'.$e)] = $s->get('notify.'.$e) ?? in_array($e, \App\Services\Notification\NotificationService::DEFAULT_ON, true);
         }
+        $fill[self::field('seo.indexnow')] = $s->get('seo.indexnow', '1') !== '0';
         $fill[self::field('payment.bkash.mode')] ??= 'sandbox';
         $fill[self::field('courier.default')] ??= 'pathao';
         $fill[self::field('courier.pathao.mode')] ??= 'sandbox';
@@ -189,6 +190,8 @@ class IntegrationSettings extends Page implements HasForms
                         ->dehydrateStateUsing(fn ($state) => \App\Services\Seo\MetaInjector::cleanCode($state))
                         ->rule(fn () => fn ($a, $v, $fail) => filled($v) && ! \App\Services\Seo\MetaInjector::cleanCode($v) ? $fail('Paste the meta tag or its code.') : null),
                     Forms\Components\Placeholder::make('sitemap')->label('Sitemap (Search Console-এ জমা দিন)')->content(url('/sitemap.xml')),
+                    Forms\Components\Toggle::make($f('seo.indexnow'))->label('IndexNow — notify Bing instantly')
+                        ->helperText('When a product, category or page is added or changed, Bing (and other IndexNow search engines) is told right away. Live site only.'),
                 ]),
             Forms\Components\Section::make('Send customer messages when…')->columns(3)->schema(
                 collect(MessageTemplate::EVENTS)->map(fn ($label, $e) => Forms\Components\Toggle::make($f('notify.'.$e))->label($label))->values()->all()

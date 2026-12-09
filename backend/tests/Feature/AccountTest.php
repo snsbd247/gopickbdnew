@@ -102,10 +102,24 @@ class AccountTest extends TestCase
         $this->postJson('/api/auth/otp-login', ['phone' => '01722222222', 'otp' => $code])->assertUnprocessable();
     }
 
-    public function test_otp_for_unknown_number_does_not_reveal_or_send(): void
+    public function test_otp_login_creates_account_for_new_number_and_links_guest_orders(): void
     {
-        $this->postJson('/api/auth/otp', ['phone' => '01733333333', 'purpose' => 'login'])->assertOk()->assertJsonPath('sent', true);
+        // রিসেট: অ্যাকাউন্ট নেই — SMS যায় না, উত্তর একই
+        $this->postJson('/api/auth/otp', ['phone' => '01733333333', 'purpose' => 'reset'])->assertOk()->assertJsonPath('sent', true);
         $this->assertCount(0, LogSmsSender::$sent);
+
+        // স্টাফের নম্বর: SMS নয়, লগইনও নয়
+        User::factory()->create(['phone' => '01755555555', 'type' => 'admin']);
+        $this->postJson('/api/auth/otp', ['phone' => '01755555555', 'purpose' => 'login'])->assertOk();
+        $this->assertCount(0, LogSmsSender::$sent);
+
+        // লগইন: নতুন নম্বরেও কোড যায়, মিললে অ্যাকাউন্ট তৈরি হয়
+        $this->postJson('/api/auth/otp', ['phone' => '01733333333', 'purpose' => 'login'])->assertOk();
+        $this->assertCount(1, LogSmsSender::$sent);
+        $this->postJson('/api/auth/otp-login', ['phone' => '01733333333', 'otp' => $this->lastOtp()])->assertOk();
+        $u = User::where('phone', '01733333333')->first();
+        $this->assertSame(User::TYPE_CUSTOMER, $u->type);
+        $this->assertNotNull($u->phone_verified_at);
     }
 
     public function test_otp_codes_are_hashed_and_rate_limited_per_number(): void

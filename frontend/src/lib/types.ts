@@ -82,6 +82,9 @@ export interface SiteSettings {
   tagline_bn: string | null
   phone: string | null
   whatsapp_number: string | null
+  /** প্রোডাক্ট পেজের অর্ডার বাটন: '0' = বন্ধ */
+  product_whatsapp?: string | null
+  product_call?: string | null
   email: string | null
   address_en: string | null
   address_bn: string | null

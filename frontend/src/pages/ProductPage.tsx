@@ -238,7 +238,7 @@ export default function ProductPage() {
 
           {/* WhatsApp / Messenger / কল */}
           <div className="grid grid-cols-3 gap-2.5">
-            {wa && (
+            {wa && s?.product_whatsapp !== '0' && (
               <a href={wa} target="_blank" rel="noopener noreferrer" className="btn-glass flex h-12 items-center justify-center gap-2 rounded-full bg-whatsapp text-[15px] font-semibold text-white no-underline hover:text-white">
                 <IconWhatsApp size={18} /> {t('product.order_whatsapp')}
               </a>
@@ -248,7 +248,7 @@ export default function ProductPage() {
                 <IconMessenger size={18} /> {t('product.order_messenger')}
               </a>
             )}
-            {s?.phone && (
+            {s?.phone && s?.product_call !== '0' && (
               <a href={`tel:${s.phone}`} className="btn-glass flex h-12 items-center justify-center gap-2 rounded-full border-[1.5px] border-ink text-[15px] font-semibold text-ink no-underline">
                 <IconPhone size={16} /> {t('product.order_call')}
               </a>
@@ -319,7 +319,7 @@ export default function ProductPage() {
             <h2 className="heading text-center text-2xl md:text-[28px]">{t('product.related')}</h2>
             <Sprig flip />
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:gap-[18px] lg:grid-cols-4 wide:xl:grid-cols-5 wide:2xl:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3 m3:max-sm:grid-cols-3 m3:max-sm:gap-2 sm:gap-[18px] lg:grid-cols-4 wide:xl:grid-cols-5 wide:2xl:grid-cols-6">
             {q.data!.related.map((r) => (
               <ProductCard key={r.id} product={r} />
             ))}

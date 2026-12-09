@@ -28,7 +28,7 @@ class OtpService
         }
 
         $code = (string) random_int(100000, 999999);
-        DB::table('otp_codes')->insert([
+        $id = DB::table('otp_codes')->insertGetId([
             'phone' => $phone,
             'purpose' => $purpose,
             'code_hash' => Hash::make($code),
@@ -37,7 +37,12 @@ class OtpService
             'created_at' => now(),
         ]);
 
-        $this->sms->send($phone, __('account.otp_sms', ['site' => \App\Support\Brand::name(), 'code' => $code, 'minutes' => self::TTL_MINUTES]));
+        // SMS না গেলে "কোড পাঠানো হয়েছে" দেখানো যাবে না — কোড বাতিল, লগ, আর কাস্টমারকে জানানো
+        if (! $this->sms->send($phone, __('account.otp_sms', ['site' => \App\Support\Brand::name(), 'code' => $code, 'minutes' => self::TTL_MINUTES]))) {
+            DB::table('otp_codes')->where('id', $id)->delete();
+            \Illuminate\Support\Facades\Log::warning('otp_sms_failed', ['purpose' => $purpose]);
+            throw ValidationException::withMessages(['phone' => __('account.otp_send_failed')]);
+        }
 
         return $code;
     }

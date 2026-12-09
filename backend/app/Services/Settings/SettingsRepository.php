@@ -24,6 +24,7 @@ class SettingsRepository
         'general.address_en', 'general.address_bn',
         'general.facebook_url', 'general.messenger_url', 'general.instagram_url',
         'general.youtube_url', 'general.tiktok_url', 'general.default_locale', 'general.about_en', 'general.about_bn',
+        'general.product_whatsapp', 'general.product_call', // প্রোডাক্ট পেজের অর্ডার বাটন ('0' = বন্ধ)
         // মার্কেটিং (ব্রাউজারে লোড হয়; টোকেন নয়)
         'marketing.pixel_id', 'marketing.gtm_id', 'marketing.ga4_id', 'marketing.purchase_on',
     ];

@@ -45,6 +45,14 @@ class ThemeColors
         return rescue(fn () => app(SettingsRepository::class)->get(self::LAYOUT) === 'full', false, report: false);
     }
 
+    /** মোবাইলে প্রতি সারিতে প্রোডাক্ট (Settings → Theme): '3' হলে ছোট কার্ড, নইলে ২টা */
+    public const MOBILE_COLS = 'theme.mobile_cols';
+
+    public static function mobileCols(): int
+    {
+        return rescue(fn () => app(SettingsRepository::class)->get(self::MOBILE_COLS) === '3', false, report: false) ? 3 : 2;
+    }
+
     /** মনোক্রোমের মূল আর গাঢ় রং (zinc) */
     public const MONO = ['#27272a', '#18181b'];
 

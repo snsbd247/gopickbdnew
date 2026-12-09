@@ -20,6 +20,14 @@ class SeoController extends Controller
         return rtrim(config('app.url'), '/');
     }
 
+    /** IndexNow-এর key ফাইল: `/{key}.txt` — সেটিং-এর key মিললে শুধু key লেখা, না মিললে 404 */
+    public function indexNowKey(string $key, SettingsRepository $s): Response
+    {
+        abort_unless(hash_equals((string) $s->get(\App\Services\Seo\IndexNow::KEY, ''), $key), 404);
+
+        return response($key, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+    }
+
     public function robots(): Response
     {
         // অনলাইন স্টোর বন্ধ (শুধু POS): সার্চ ইঞ্জিনে কিছু নয়

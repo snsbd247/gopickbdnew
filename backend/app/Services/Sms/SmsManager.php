@@ -89,9 +89,10 @@ class SmsManager implements SmsSender
 
     private function greenWeb(string $phone, string $message): array
     {
-        $res = Http::asForm()->timeout(15)->post('https://api.greenweb.com.bd/api.php?json', [
+        // GreenWeb-এর এখনকার API (bdbulksms.com/bd-bulk-sms-api.php): নম্বর +8801… বা 01… আকারে
+        $res = Http::asForm()->timeout(15)->post('https://api.bdbulksms.net/api.php?json', [
             'token' => $this->settings->get('sms.greenweb.token'),
-            'to' => self::intl($phone),
+            'to' => '+'.self::intl($phone),
             'message' => $message,
         ]);
         $first = ($res->json() ?? [])[0] ?? [];

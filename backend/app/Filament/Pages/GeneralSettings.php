@@ -49,6 +49,9 @@ class GeneralSettings extends Page implements HasForms
             // public/ ফোল্ডারের ফাইল (/images/...) আপলোড-বক্সে দেখানো যায় না — helper text-এ দেখায়
             $data[$f] = $v !== '' && ! str_starts_with($v, '/') ? $v : null;
         }
+        // প্রোডাক্ট পেজের অর্ডার বাটন: '0' = বন্ধ, খালি = চালু
+        $data['product_whatsapp'] = $settings->get('general.product_whatsapp') !== '0';
+        $data['product_call'] = $settings->get('general.product_call') !== '0';
         $data['min_order'] = $settings->get(\App\Services\Order\PriceCalculator::MIN_ORDER);
         $data['order_prefix'] = $settings->get(\App\Services\Order\OrderNumberGenerator::PREFIX);
         $data['free_over'] = $settings->get(\App\Services\Order\PriceCalculator::FREE_OVER);
@@ -122,6 +125,10 @@ class GeneralSettings extends Page implements HasForms
                 Forms\Components\TextInput::make('opening_hours')->label('Opening hours')->maxLength(120)
                     ->placeholder('Sat–Thu, 10am – 9pm')->helperText('Shown on the shop-info page when the online store is off'),
                 Forms\Components\TextInput::make('map_url')->label('Google Maps link')->url()->maxLength(500)->columnSpan(2),
+                Forms\Components\Toggle::make('product_whatsapp')->label('WhatsApp order button on product pages')
+                    ->helperText('Needs a WhatsApp number above'),
+                Forms\Components\Toggle::make('product_call')->label('Call to order button on product pages')
+                    ->helperText('Uses the phone number above'),
             ]),
             Forms\Components\Section::make('Social links')->columns(2)->schema([
                 Forms\Components\TextInput::make('facebook_url')->url(),
@@ -147,6 +154,8 @@ class GeneralSettings extends Page implements HasForms
         foreach (self::FIELDS as $field) {
             $settings->set('general.'.$field, $state[$field] ?? null);
         }
+        $settings->set('general.product_whatsapp', ($state['product_whatsapp'] ?? true) ? null : '0');
+        $settings->set('general.product_call', ($state['product_call'] ?? true) ? null : '0');
         foreach (self::IMAGES as $f => $key) {
             $new = $state[$f] ?? null;
             $old = (string) $settings->get($key);

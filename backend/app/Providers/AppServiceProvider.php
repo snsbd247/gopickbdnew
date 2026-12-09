@@ -73,6 +73,10 @@ class AppServiceProvider extends ServiceProvider
         \App\Models\Product::observe(\App\Observers\StockObserver::class);
         \App\Models\ProductVariant::observe(\App\Observers\StockObserver::class);
         \App\Models\StockMovement::observe(\App\Observers\AccountingObserver::class);
+        // IndexNow: পাবলিক পেজ বদলালে Bing ইত্যাদিকে জানানো (শুধু production)
+        foreach ([\App\Models\Product::class, \App\Models\Category::class, \App\Models\Page::class] as $model) {
+            $model::observe(\App\Observers\IndexNowObserver::class);
+        }
         RateLimiter::for('api', fn (Request $r) => Limit::perMinute(120)->by($r->ip()));
         RateLimiter::for('newsletter', fn (Request $r) => Limit::perMinute(5)->by($r->ip()));
         // অর্ডার: প্রতি IP মিনিটে ৫টা, ঘণ্টায় ২০টা (ফেক অর্ডার ঠেকাতে)
