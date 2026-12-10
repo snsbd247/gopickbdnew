@@ -17,7 +17,7 @@ class OrderCancellation extends Model
 
     protected $guarded = ['id'];
 
-    protected $casts = ['contacts' => 'array', 'last_contacted_at' => 'datetime'];
+    protected $casts = ['contacts' => 'array', 'last_contacted_at' => 'datetime', 'seen_at' => 'datetime'];
 
     public function order(): BelongsTo
     {

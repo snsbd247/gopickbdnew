@@ -15,6 +15,13 @@ class ListOrderCancellations extends ListRecords
 
     protected static string $resource = OrderCancellationResource::class;
 
+    /** পেজ খুললে সব নতুন বাতিল "দেখা হয়েছে" — মেন্যুর লাল ব্যাজ চলে যায় (যোগাযোগের হিসাব আলাদা: Not contacted কার্ড) */
+    public function mount(): void
+    {
+        parent::mount();
+        OrderCancellation::whereNull('seen_at')->update(['seen_at' => now()]);
+    }
+
     public function nrMeta(): array
     {
         return ['title' => 'Cancellations', 'subtitle' => 'Orders cancelled by customers, with reasons and follow-up calls / SMS', 'icon' => 'heroicon-o-x-circle', 'unit' => 'cancellations', 'search' => 'Search by order no, name or phone...'];

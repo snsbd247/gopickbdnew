@@ -42,6 +42,10 @@
 
 ## লগ
 
+### 2026-12-10 — gopickbd: Cancellations ব্যাজ যায় না (v1.15.3) ✅
+- মালিক: মেন্যুর Cancellations-এর লাল "1" যায় না। কারণ: ব্যাজ = follow_up `new`। এখন `seen_at` (নতুন কলাম) null-এর সংখ্যা; `ListOrderCancellations::mount()` পেজ খুললে seen_at বসায়।
+- মাইগ্রেশন `2026_12_10_120000_add_seen_at_to_order_cancellations`। টেস্ট `OrderCancellationTest` পাস।
+
 ### 2026-12-10 — gopickbd: অ্যাডমিন লগইন হচ্ছিল না (v1.15.2) ✅
 - মালিক: "admin panel login hocche na"। লাইভ access log: একটা ব্রাউজারে `/admin` → 403; ওই ব্রাউজারে ওয়েবসাইটে কাস্টমার অ্যাকাউন্টে লগইন (একই web সেশন) — Filament `canAccessPanel` false → 403, লগইন পেজ আসে না।
 - ফিক্স: `App\Http\Middleware\PanelAuthenticate` (Filament `Authenticate` subclass) দুই প্যানেলের authMiddleware-এ; কাস্টমার হলে লগআউট + সেশন invalidate → লগইন পেজ। আলাদা middleware হিসেবে দিলে Laravel-এর middleware priority Authenticate-কে আগে নিয়ে যায়, তাই subclass।

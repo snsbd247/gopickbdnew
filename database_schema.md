@@ -1,6 +1,6 @@
 # database_schema.md — ডাটাবেজ স্কিমা
 
-> **শেষ আপডেট:** 2026-12-10 (otp_codes.purpose-এ cancel; order_cancellations; customers.loyalty_points; সেটিং general.points_taka_per_point/points_min_convert, homepage.show_popular_categories/show_popular_products; নতুন টেবিল legacy_imports; সেটিং theme.admin_style; pos_cash_movements.purpose/expense_id; রোলের ডিফল্ট পার্মিশন; চার্ট: cash_over_short, ডুপ্লিকেট খরচের হিসাব মেলানো; ওজনে বিক্রি: পরিমাণ/স্টক decimal(12,3), products.unit/sold_by_weight/qty_min/qty_step/scale_code, order_items.unit; users.avatar; products/product_variants.barcode §১৭; POS টেবিল §১৭) · **স্ট্যাটাস:** সব মাইগ্রেশন লেখা হয়েছে (ফেজ ১–৮ + v3)
+> **শেষ আপডেট:** 2026-12-10 (order_cancellations.seen_at; otp_codes.purpose-এ cancel; order_cancellations; customers.loyalty_points; সেটিং general.points_taka_per_point/points_min_convert, homepage.show_popular_categories/show_popular_products; নতুন টেবিল legacy_imports; সেটিং theme.admin_style; pos_cash_movements.purpose/expense_id; রোলের ডিফল্ট পার্মিশন; চার্ট: cash_over_short, ডুপ্লিকেট খরচের হিসাব মেলানো; ওজনে বিক্রি: পরিমাণ/স্টক decimal(12,3), products.unit/sold_by_weight/qty_min/qty_step/scale_code, order_items.unit; users.avatar; products/product_variants.barcode §১৭; POS টেবিল §১৭) · **স্ট্যাটাস:** সব মাইগ্রেশন লেখা হয়েছে (ফেজ ১–৮ + v3)
 > **নিয়ম:**
 > - কোনো মাইগ্রেশন যোগ বা পরিবর্তন করলে এই ফাইল আপডেট করতে হবে।
 > - নিচের "পরিবর্তনের লগ"-এ এন্ট্রি দিতে হবে।
@@ -403,6 +403,7 @@ supplier_id, purchase_id NULL, paid_on, amount, account_id (কোথা থে�
 ### order_cancellations
 - `order_id` → orders (cascade), `user_id` → users (nullable, অ্যাকাউন্ট থেকে হলে)
 - `channel` string(10): guest | account
+- `seen_at` timestamp NULL INDEX: অ্যাডমিন Cancellations পেজ খুললে বসে (মেন্যুর লাল ব্যাজ = null-এর সংখ্যা)
 - `reason` string(30): changed_mind, ordered_by_mistake, better_price, delivery_time, change_order, other (`OrderCancellation::REASONS`, লেবেল `lang/*/cancel.php`)
 - `note` text nullable (other হলে বাধ্যতামূলক), `ip`
 - `follow_up` string(15) ডিফল্ট new: new | contacted | recovered | closed
@@ -413,6 +414,7 @@ supplier_id, purchase_id NULL, paid_on, amount, account_id (কোথা থে�
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-10 | মাইগ্রেশন `2026_12_10_120000_add_seen_at_to_order_cancellations`: `order_cancellations.seen_at` TIMESTAMP NULL INDEX — অ্যাডমিন Cancellations পেজ খুললে বসে; মেন্যুর ব্যাজ = null-এর সংখ্যা। |
 | 2026-12-10 | মাইগ্রেশন `2026_12_10_100000_add_cancel_purpose_to_otp_codes`: `otp_codes.purpose` ENUM-এ `cancel` (কাস্টমারের অর্ডার বাতিলে OTP)। |
 | 2026-12-09 | মাইগ্রেশন `2026_12_09_120000_create_order_cancellations_table`: নতুন টেবিল `order_cancellations` (§১৮) + `Permissions::sync()` (মেন্যু Customer cancellations)। মাইগ্রেশন `2026_12_09_100000_add_otp_message_templates`: `message_templates`-এ key `otp` (SMS, en/bn)। |
 | 2026-12-08 | মাইগ্রেশন `2026_12_08_110000_add_loyalty_points_to_customers`: `customers.loyalty_points` (unsigned int, ডিফল্ট 0)। ওয়ালেটের নতুন লেনদেন টাইপ `points_conversion`। নতুন সেটিং `general.points_taka_per_point` (0 = বন্ধ), `general.points_min_convert`, `homepage.show_popular_categories`, `homepage.show_popular_products` (ডিফল্ট চালু)। `legacy_imports`-এ source `customer_points` (পয়েন্ট একবারই আনা)। v1.14.1। |

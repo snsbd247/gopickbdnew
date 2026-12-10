@@ -148,7 +148,12 @@ class OrderCancellationTest extends TestCase
         $this->postJson("/api/orders/{$o->order_no}/cancel", ['phone' => '01711222333', 'reason' => 'ordered_by_mistake', 'otp' => $this->otp($o->order_no)])->assertOk();
 
         $this->assertGreaterThan(0, $admin->notifications()->count());
+        $this->assertNull(OrderCancellation::firstOrFail()->seen_at); // মেন্যুতে লাল ব্যাজ
         $this->actingAs($admin)->get('/admin/order-cancellations')->assertOk()->assertSee($o->order_no)->assertSee('Ordered by mistake');
+        // পেজ খুললে ব্যাজ চলে যায়, কিন্তু ফলো-আপ এখনো New
+        $this->assertNotNull(OrderCancellation::firstOrFail()->seen_at);
+        $this->assertSame(0, OrderCancellation::whereNull('seen_at')->count());
+        $this->assertSame('new', OrderCancellation::firstOrFail()->follow_up);
 
         $c = OrderCancellation::firstOrFail();
         \App\Filament\Resources\OrderCancellationResource::logContact($c, 'call', 'Will order next week', 'contacted');
