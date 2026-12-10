@@ -42,6 +42,11 @@
 
 ## লগ
 
+### 2026-12-10 — gopickbd: অ্যাডমিন লগইন হচ্ছিল না (v1.15.2) ✅
+- মালিক: "admin panel login hocche na"। লাইভ access log: একটা ব্রাউজারে `/admin` → 403; ওই ব্রাউজারে ওয়েবসাইটে কাস্টমার অ্যাকাউন্টে লগইন (একই web সেশন) — Filament `canAccessPanel` false → 403, লগইন পেজ আসে না।
+- ফিক্স: `App\Http\Middleware\PanelAuthenticate` (Filament `Authenticate` subclass) দুই প্যানেলের authMiddleware-এ; কাস্টমার হলে লগআউট + সেশন invalidate → লগইন পেজ। আলাদা middleware হিসেবে দিলে Laravel-এর middleware priority Authenticate-কে আগে নিয়ে যায়, তাই subclass।
+- টেস্ট: `AdminLoginWithCustomerSessionTest` (২টা) + `OrderCancellationTest` পাস।
+
 ### 2026-12-10 — gopickbd: অর্ডার বাতিলে OTP (v1.15.1) ✅
 - মালিক: সিকিউর না করলে যে কেউ বাতিল করতে পারে — অর্ডারের নম্বরে OTP যাবে, কোড দিলে তবেই বাতিল।
 - `CustomerCancellation::sendOtp()` (বাতিলযোগ্য হলে অর্ডারের `phone`-এ OTP, purpose `cancel`), `cancel(..., $otp)` কোড যাচাই করে; `rules()`-এ `otp` digits:6; `maskPhone()`। রুট `orders/{no}/cancel/otp`, `me/orders/{no}/cancel/otp` (throttle:otp)। অ্যাকাউন্ট থেকেও OTP লাগে (অর্ডারের নম্বরে)।

@@ -96,7 +96,7 @@ class AdminPanelProvider extends PanelProvider
                 DispatchServingFilamentEvent::class,
             ])
             ->authMiddleware([
-                Authenticate::class,
+                \App\Http\Middleware\PanelAuthenticate::class, // = Filament Authenticate + কাস্টমার সেশন হলে লগআউট → লগইন পেজ
                 \App\Http\Middleware\LandingRedirect::class,
                 \App\Http\Middleware\BlockOfflineChannel::class,
             ]);
