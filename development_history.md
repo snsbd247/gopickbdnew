@@ -42,6 +42,10 @@
 
 ## লগ
 
+### 2026-12-11 — মোবাইলে লেখাওয়ালা হিরো ব্যানার ছোট (v1.15.7) ✅
+- মালিক: nokshirong/smartpos365-এ মোবাইলে প্রথম স্ক্রিনে পণ্য নেই, কারণ লেখাওয়ালা ব্যানার লম্বা → উপায় ১ (কোডে ছোট) + তিনটা সাইটে।
+- `HeroSlider` TextSlide: ছবি absolute ডানে, গ্রেডিয়েন্ট সব স্ক্রিনে, লেখা `max-w-[62%]`, subtitle `hidden sm:block`, slider `h-[190px] sm:h-[300px] md:h-[430px]`।
+
 ### 2026-12-11 — gopickbd: মোবাইলের উপরের অংশ ছোট (v1.15.6) ✅
 - মালিক (মোবাইল স্ক্রিনশট): সার্চ বক্স, ট্রাস্টের ৪টা লেখা, উপরের "Home delivery all over Bangladesh" অনেক জায়গা নেয়; ছোট করলে প্রথম স্ক্রিনেই ৩-৪টা পণ্য দেখা যাবে।
 - `TopBar`, `Header` (SearchBox h-10), `HeroSlider` (pt), `Sections` (TrustStrip, SectionHeading, Popular ট্যাব overflow-x-auto) — শুধু `sm`/`md`-এর নিচে।

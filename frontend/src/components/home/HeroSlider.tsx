@@ -41,19 +41,20 @@ function Slide({ s, active }: { s: Banner; active: boolean }) {
   return (
     <div className="relative h-full bg-pink-50">
       <img src={s.image} alt={titleLines.join(' ')} draggable={false}
-        className="h-56 w-full object-cover sm:h-72 md:absolute md:top-0 md:right-0 md:h-full md:w-[64%]" />
-      <div aria-hidden className="absolute inset-0 hidden md:block"
+        className="absolute top-0 right-0 h-full w-[56%] object-cover md:w-[64%]" />
+      {/* মোবাইলেও ডেস্কটপের মতো পাশাপাশি — বাঁয়ে লেখা, ডানে ছবি (মালিক 2026-12-11: প্রথম স্ক্রিনে পণ্য দেখা যাক) */}
+      <div aria-hidden className="absolute inset-0"
         style={{ background: 'linear-gradient(90deg,var(--color-pink-50) 0%,var(--color-pink-50) 34%,color-mix(in srgb,var(--color-pink-50) 85%,transparent) 40%,color-mix(in srgb,var(--color-pink-50) 0%,transparent) 52%)' }} />
       <Leaves />
-      <div className="relative flex h-full flex-col justify-center gap-1 px-5 py-7 md:py-0 md:pl-[110px]">
-        {s.kicker && <span className="font-heading text-xl font-bold text-ink-soft md:text-[30px]">{s.kicker}</span>}
-        <h2 className="font-heading text-4xl leading-[1.08] font-extrabold text-hero md:text-[56px]">
+      <div className="relative flex h-full max-w-[62%] flex-col justify-center gap-0.5 py-3 pl-4 sm:gap-1 sm:pl-6 md:max-w-none md:py-0 md:pl-[110px]">
+        {s.kicker && <span className="font-heading text-xs font-bold text-ink-soft sm:text-lg md:text-[30px]">{s.kicker}</span>}
+        <h2 className="font-heading text-xl leading-[1.08] font-extrabold text-hero sm:text-3xl md:text-[56px]">
           {titleLines.map((l, k) => <span key={k} className="block">{l}</span>)}
         </h2>
-        {s.subtitle && <p className="mt-2.5 mb-5 max-w-md text-base leading-relaxed whitespace-pre-line text-ink-soft md:text-[19px]">{s.subtitle}</p>}
+        {s.subtitle && <p className="mt-2.5 mb-5 hidden max-w-md text-base leading-relaxed whitespace-pre-line text-ink-soft sm:block md:text-[19px]">{s.subtitle}</p>}
         {s.button_text && (
-          <Link to={href} tabIndex={active ? 0 : -1} className="btn-pill self-start px-7 text-base md:text-lg">
-            {s.button_text} <IconArrowRight size={18} />
+          <Link to={href} tabIndex={active ? 0 : -1} className="btn-pill mt-2 h-8 self-start px-3.5 text-xs sm:mt-0 sm:h-auto sm:px-7 sm:text-base md:text-lg">
+            {s.button_text} <IconArrowRight size={14} className="sm:h-[18px] sm:w-[18px]" />
           </Link>
         )}
       </div>
@@ -106,7 +107,7 @@ export default function HeroSlider({ slides }: { slides: Banner[] }) {
         onMouseUp={onUp}
       >
         <div
-          className={`flex select-none ${drag ? '' : 'transition-transform duration-700 ease-out motion-reduce:transition-none'} ${allImages ? 'aspect-[1200/378]' : 'md:h-[430px]'}`}
+          className={`flex select-none ${drag ? '' : 'transition-transform duration-700 ease-out motion-reduce:transition-none'} ${allImages ? 'aspect-[1200/378]' : 'h-[190px] sm:h-[300px] md:h-[430px]'}`}
           style={{ transform: `translateX(calc(${-i * 100}% + ${drag}px))` }}
         >
           {slides.map((s, k) => (
