@@ -9,9 +9,9 @@ import ProductCard from '../ProductCard'
 export function SectionHeading({ children, center, action }: { children: ReactNode; center?: boolean; action?: ReactNode }) {
   if (center) {
     return (
-      <div className="mb-6 flex items-center justify-center gap-3.5">
+      <div className="mb-3 flex items-center justify-center gap-3.5 md:mb-6">
         <Sprig />
-        <h2 className="heading text-center text-2xl md:text-[32px]">{children}</h2>
+        <h2 className="heading text-center text-xl md:text-[32px]">{children}</h2>
         <Sprig flip />
       </div>
     )
@@ -55,20 +55,21 @@ export function CategoryTiles({ categories }: { categories: Category[] }) {
   const lp = useLp()
   if (categories.length === 0) return null
   return (
-    <section className="container-x pt-9 pb-3">
+    <section className="container-x pt-4 pb-1 md:pt-9 md:pb-3">
       <SectionHeading center>{t('home.popular_categories')}</SectionHeading>
-      <div className="grid grid-cols-3 gap-2.5 sm:gap-3 md:grid-cols-5 lg:grid-cols-7 wide:2xl:grid-cols-9">
+      {/* মোবাইলে এক লাইনে ছোট টাইল, পাশে স্ক্রল (মালিক 2026-12-11: প্রথম স্ক্রিনে পণ্য দেখা যাক); sm থেকে আগের গ্রিড */}
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-3 sm:overflow-visible sm:px-0 sm:pb-0 md:grid-cols-5 lg:grid-cols-7 wide:2xl:grid-cols-9">
         {categories.slice(0, 14).map((c) => (
           <Link
             key={c.id}
             to={lp(`/category/${c.slug}`)}
-            className="group block overflow-hidden rounded-xl no-underline"
+            className="group block w-[88px] shrink-0 overflow-hidden rounded-xl no-underline sm:w-auto"
             style={{ background: c.tile_color ?? 'var(--color-pink-50)' }}
           >
             <div className="aspect-[5/4] overflow-hidden">
               {c.image && <img src={c.image} alt="" loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />}
             </div>
-            <span className="flex min-h-[3.1rem] items-center justify-center gap-1.5 px-1.5 py-2 text-center text-[13px] leading-tight font-semibold text-ink sm:text-[15px]">
+            <span className="flex min-h-[2.3rem] items-center justify-center gap-1.5 px-1 py-1 text-center text-[11px] leading-tight font-semibold text-ink sm:min-h-[3.1rem] sm:px-1.5 sm:py-2 sm:text-[15px]">
               <span className="line-clamp-2">
                 {c.name}
                 <IconArrowRight size={14} className="ml-1 hidden align-[-2px] sm:inline" />

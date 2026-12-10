@@ -48,7 +48,7 @@ function Slide({ s, active }: { s: Banner; active: boolean }) {
       <Leaves />
       <div className="relative flex h-full max-w-[62%] flex-col justify-center gap-0.5 py-3 pl-4 sm:gap-1 sm:pl-6 md:max-w-none md:py-0 md:pl-[110px]">
         {s.kicker && <span className="font-heading text-xs font-bold text-ink-soft sm:text-lg md:text-[30px]">{s.kicker}</span>}
-        <h2 className="font-heading text-xl leading-[1.08] font-extrabold text-hero sm:text-3xl md:text-[56px]">
+        <h2 className="font-heading text-[17px] leading-[1.1] font-extrabold text-hero sm:text-3xl md:text-[56px]">
           {titleLines.map((l, k) => <span key={k} className="block">{l}</span>)}
         </h2>
         {s.subtitle && <p className="mt-2.5 mb-5 hidden max-w-md text-base leading-relaxed whitespace-pre-line text-ink-soft sm:block md:text-[19px]">{s.subtitle}</p>}
