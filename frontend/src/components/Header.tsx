@@ -32,7 +32,7 @@ function SearchBox({ className = '' }: { className?: string }) {
   }
 
   return (
-    <form role="search" onSubmit={submit} className={`flex h-[46px] overflow-hidden rounded-full border-[1.5px] border-brand-border-strong bg-white ${className}`}>
+    <form role="search" onSubmit={submit} className={`flex h-10 overflow-hidden rounded-full md:h-[46px] border-[1.5px] border-brand-border-strong bg-white ${className}`}>
       <label htmlFor="site-search" className="sr-only">
         {t('header.search')}
       </label>
@@ -43,9 +43,9 @@ function SearchBox({ className = '' }: { className?: string }) {
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder={t('header.search_placeholder')}
-        className="min-w-0 flex-1 border-0 bg-transparent px-5 text-[15px] outline-none placeholder:text-muted-2"
+        className="min-w-0 flex-1 border-0 bg-transparent px-4 text-sm outline-none placeholder:text-muted-2 md:px-5 md:text-[15px]"
       />
-      <button type="submit" aria-label={t('header.search')} className="btn-glass flex w-14 items-center justify-center bg-brand text-white hover:bg-brand-dark">
+      <button type="submit" aria-label={t('header.search')} className="btn-glass flex w-12 items-center justify-center bg-brand text-white hover:bg-brand-dark md:w-14">
         <IconSearch size={20} strokeWidth={2} />
       </button>
     </form>
@@ -78,7 +78,7 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-40 bg-white shadow-[0_1px_0_var(--color-line)]">
-      <div className="container-x flex items-center gap-4 py-3 lg:gap-10">
+      <div className="container-x flex items-center gap-3 py-1.5 sm:gap-4 sm:py-3 lg:gap-10">
         <button
           type="button"
           className="-ml-2 flex h-11 w-11 items-center justify-center text-ink lg:hidden"
@@ -90,7 +90,7 @@ export default function Header() {
         </button>
 
         <Link to={lp('/')} aria-label={data?.brand?.name ?? t('header.home')} className="flex shrink-0 items-center no-underline">
-          <BrandLogo imgClassName="h-12 w-auto sm:h-[64px]" />
+          <BrandLogo imgClassName="h-10 w-auto sm:h-[64px]" />
         </Link>
 
         <SearchBox className="hidden max-w-[470px] flex-1 md:flex" />
@@ -114,7 +114,7 @@ export default function Header() {
         </nav>
       </div>
 
-      <div className="container-x pb-3 md:hidden">
+      <div className="container-x pb-2 md:hidden">
         <SearchBox />
       </div>
 

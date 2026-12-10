@@ -17,8 +17,8 @@ export function SectionHeading({ children, center, action }: { children: ReactNo
     )
   }
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <h2 className="heading text-2xl md:text-[28px]">{children}</h2>
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-2 md:mb-4 md:gap-3">
+      <h2 className="heading text-xl md:text-[28px]">{children}</h2>
       {action}
     </div>
   )
@@ -35,12 +35,12 @@ export function TrustStrip() {
   return (
     <section className="bg-pink-25">
       {/* মালিকের নির্দেশ (2026-12-11): ৪টা ছোট করে সব স্ক্রিনে এক লাইনে; মোবাইলে আইকন উপরে, লেখা নিচে */}
-      <ul className="container-x grid grid-cols-4 py-3 sm:py-3.5">
+      <ul className="container-x grid grid-cols-4 py-2 sm:py-3.5">
         {items.map(({ Icon, title, sub }, k) => (
-          <li key={title} className={`flex min-w-0 flex-col items-center gap-1 px-1 text-center sm:flex-row sm:justify-center sm:gap-2.5 sm:px-2 sm:text-left ${k < 3 ? 'border-r border-line-strong' : ''}`}>
-            <Icon size={26} strokeWidth={1.4} className="shrink-0 text-brand" />
+          <li key={title} className={`flex min-w-0 flex-col items-center gap-0.5 px-1 text-center sm:flex-row sm:justify-center sm:gap-2.5 sm:px-2 sm:text-left ${k < 3 ? 'border-r border-line-strong' : ''}`}>
+            <Icon size={26} strokeWidth={1.4} className="h-5 w-5 shrink-0 text-brand sm:h-[26px] sm:w-[26px]" />
             <div className="flex min-w-0 flex-col">
-              <span className="font-heading text-[11px] leading-tight font-bold sm:text-sm">{title}</span>
+              <span className="font-heading text-[10px] leading-tight font-bold sm:text-sm">{title}</span>
               <span className="hidden text-xs leading-tight text-muted sm:block">{sub}</span>
             </div>
           </li>
@@ -90,10 +90,10 @@ export function PopularProducts({ products, categories }: { products: PC[]; cate
   const shown = tab === 'all' ? products : products.filter((p) => p.category?.slug === tab)
 
   return (
-    <section className="container-x pt-8 pb-3">
+    <section className="container-x pt-4 pb-3 md:pt-8">
       <SectionHeading
         action={
-          <div className="flex flex-wrap gap-2" role="tablist" aria-label={t('home.popular_products')}>
+          <div className="-mx-4 flex w-[calc(100%+2rem)] gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:w-auto sm:flex-wrap sm:gap-2 sm:overflow-visible sm:px-0" role="tablist" aria-label={t('home.popular_products')}>
             {tabs.map((c) => (
               <button
                 key={c.slug}
@@ -101,7 +101,7 @@ export function PopularProducts({ products, categories }: { products: PC[]; cate
                 role="tab"
                 aria-selected={tab === c.slug}
                 onClick={() => setTab(c.slug)}
-                className={`h-9 rounded-full px-4 text-sm ${tab === c.slug ? 'bg-brand font-semibold text-white' : 'border border-line-strong bg-white text-ink hover:border-brand'}`}
+                className={`h-8 shrink-0 rounded-full px-3.5 text-[13px] whitespace-nowrap sm:h-9 sm:px-4 sm:text-sm ${tab === c.slug ? 'bg-brand font-semibold text-white' : 'border border-line-strong bg-white text-ink hover:border-brand'}`}
               >
                 {c.name}
               </button>

@@ -93,7 +93,7 @@ export default function HeroSlider({ slides }: { slides: Banner[] }) {
   }
 
   return (
-    <section className="container-x pt-4 md:pt-6" aria-roledescription="carousel" aria-label={t('home.banner')}>
+    <section className="container-x pt-2.5 md:pt-6" aria-roledescription="carousel" aria-label={t('home.banner')}>
       <div
         className="group relative overflow-hidden rounded-2xl bg-pink-50 shadow-[0_10px_30px_-12px_rgba(0,0,0,.25)] md:rounded-3xl"
         onMouseEnter={() => setPaused(true)}
@@ -130,7 +130,7 @@ export default function HeroSlider({ slides }: { slides: Banner[] }) {
         )}
       </div>
       {n > 1 && (
-        <div className="mt-3 flex justify-center gap-2">
+        <div className="mt-2 flex justify-center gap-2 md:mt-3">
           {slides.map((b, k) => (
             <button key={b.id} type="button" aria-label={`${k + 1} / ${n}`} aria-current={k === i} onClick={() => go(k)}
               className={`h-2.5 rounded-full transition-all duration-300 ${k === i ? 'w-8 bg-brand' : 'w-2.5 bg-line-strong hover:bg-brand/50'}`} />

@@ -42,6 +42,10 @@
 
 ## লগ
 
+### 2026-12-11 — gopickbd: মোবাইলের উপরের অংশ ছোট (v1.15.6) ✅
+- মালিক (মোবাইল স্ক্রিনশট): সার্চ বক্স, ট্রাস্টের ৪টা লেখা, উপরের "Home delivery all over Bangladesh" অনেক জায়গা নেয়; ছোট করলে প্রথম স্ক্রিনেই ৩-৪টা পণ্য দেখা যাবে।
+- `TopBar`, `Header` (SearchBox h-10), `HeroSlider` (pt), `Sections` (TrustStrip, SectionHeading, Popular ট্যাব overflow-x-auto) — শুধু `sm`/`md`-এর নিচে।
+
 ### 2026-12-11 — ট্রাস্ট স্ট্রিপ এক লাইনে (v1.15.5) ✅
 - মালিক (স্ক্রিনশট): "Aei 4ta ektu choto kore 1 line w kore diyen"। `TrustStrip`: `grid-cols-4` সব স্ক্রিনে, ছোট আইকন/লেখা, মাঝে বর্ডার। gopickbd, nokshirong, smartpos365 তিনটাতেই।
 

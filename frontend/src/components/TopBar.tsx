@@ -14,16 +14,17 @@ export default function TopBar() {
   const location = useLocation()
   const langLink = (l: 'en' | 'bn', label: string) =>
     l === lang ? (
-      <span aria-current="true" className="rounded-full bg-white px-2.5 py-0.5 font-semibold text-brand">{label}</span>
+      <span aria-current="true" className="rounded-full bg-white px-2 py-px font-semibold text-brand sm:px-2.5 sm:py-0.5">{label}</span>
     ) : (
-      <a href={switchLangPath(location.pathname, location.search, l)} lang={l} className="rounded-full px-2.5 py-0.5 text-white no-underline hover:bg-white/15 hover:text-white">
+      <a href={switchLangPath(location.pathname, location.search, l)} lang={l} className="rounded-full px-2 py-px text-white no-underline hover:bg-white/15 hover:text-white sm:px-2.5 sm:py-0.5">
         {label}
       </a>
     )
 
   return (
-    <div className="bg-brand text-sm text-white">
-      <div className="container-x flex items-center justify-between gap-4 py-2">
+    <div className="bg-brand text-xs text-white sm:text-sm">
+      {/* মোবাইলে এক লাইনে, ছোট (মালিক 2026-12-11: প্রথম স্ক্রিনেই ৩-৪টা পণ্য) */}
+      <div className="container-x flex items-center justify-between gap-2 py-1 sm:gap-4 sm:py-2">
         <div className="hidden items-center gap-5 md:flex">
           <span className="flex items-center gap-2">
             <IconTruck size={18} />
@@ -40,10 +41,10 @@ export default function TopBar() {
             {t('topbar.returns')}
           </span>
         </div>
-        <span className="md:hidden">{t('topbar.delivery')}</span>
-        <div className="flex items-center gap-3 sm:gap-5">
+        <span className="min-w-0 truncate whitespace-nowrap md:hidden">{t('topbar.delivery')}</span>
+        <div className="flex shrink-0 items-center gap-2.5 sm:gap-5">
           {/* ভাষা বদল — টপ বারে (মালিকের নির্দেশ, 2026-12-02) */}
-          <div role="group" aria-label={t('common.language_label')} className="flex items-center gap-0.5 rounded-full border border-white/30 p-0.5 text-[13px]">
+          <div role="group" aria-label={t('common.language_label')} className="flex items-center gap-0.5 rounded-full border border-white/30 p-0.5 text-[11px] sm:text-[13px]">
             {langLink('en', 'English')}
             {langLink('bn', 'বাংলা')}
           </div>
