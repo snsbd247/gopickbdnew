@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Services\Order\OrderService;
 use App\Services\Order\OrderStatusService;
+use App\Services\Sms\LogSmsSender;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -16,6 +17,21 @@ use Tests\TestCase;
 class OrderCancellationTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        LogSmsSender::$sent = [];
+    }
+
+    /** অর্ডারের নম্বরে OTP চেয়ে শেষ SMS-এর কোড */
+    private function otp(string $orderNo, string $phone = '01711222333'): string
+    {
+        $this->postJson("/api/orders/{$orderNo}/cancel/otp", ['phone' => $phone])->assertOk()->assertJsonPath('phone_hint', '017•••••333');
+        preg_match('/(\d{6})/', end(LogSmsSender::$sent)['message'], $m);
+
+        return $m[1];
+    }
 
     private function order(string $phone = '01711222333'): Order
     {
@@ -51,17 +67,27 @@ class OrderCancellationTest extends TestCase
         $this->postJson('/api/track', ['order_no' => $a->order_no, 'phone' => '01711222333'])->assertOk()->assertJsonPath('data.name', 'Karim');
     }
 
-    public function test_guest_cancels_with_matching_phone_and_reason(): void
+    public function test_guest_cancels_with_matching_phone_reason_and_otp(): void
     {
         $o = $this->order();
 
-        $this->postJson("/api/orders/{$o->order_no}/cancel", ['phone' => '01711222334', 'reason' => 'changed_mind'])
+        // ভুল নম্বরে কোড যায় না
+        $this->postJson("/api/orders/{$o->order_no}/cancel/otp", ['phone' => '01711222334'])->assertUnprocessable()->assertJsonValidationErrors('phone');
+        $this->assertSame([], LogSmsSender::$sent);
+
+        $this->postJson("/api/orders/{$o->order_no}/cancel", ['phone' => '01711222334', 'reason' => 'changed_mind', 'otp' => '123456'])
             ->assertUnprocessable()->assertJsonValidationErrors('phone');
-        $this->postJson("/api/orders/{$o->order_no}/cancel", ['phone' => '01711222333'])->assertJsonValidationErrors('reason');
-        $this->postJson("/api/orders/{$o->order_no}/cancel", ['phone' => '01711222333', 'reason' => 'other'])->assertJsonValidationErrors('note');
+        $this->postJson("/api/orders/{$o->order_no}/cancel", ['phone' => '01711222333', 'otp' => '123456'])->assertJsonValidationErrors('reason');
+        $this->postJson("/api/orders/{$o->order_no}/cancel", ['phone' => '01711222333', 'reason' => 'other', 'otp' => '123456'])->assertJsonValidationErrors('note');
+        // OTP ছাড়া বা ভুল OTP-তে বাতিল হয় না
+        $this->postJson("/api/orders/{$o->order_no}/cancel", ['phone' => '01711222333', 'reason' => 'changed_mind'])->assertJsonValidationErrors('otp');
+        $code = $this->otp($o->order_no);
+        $this->assertSame('01711222333', end(LogSmsSender::$sent)['phone']);
+        $this->postJson("/api/orders/{$o->order_no}/cancel", ['phone' => '01711222333', 'reason' => 'changed_mind', 'otp' => $code === '000000' ? '111111' : '000000'])
+            ->assertJsonValidationErrors('otp');
         $this->assertSame(Order::PENDING, $o->fresh()->status);
 
-        $this->postJson("/api/orders/{$o->order_no}/cancel", ['phone' => '01711222333', 'reason' => 'better_price', 'note' => 'Cheaper nearby'])
+        $this->postJson("/api/orders/{$o->order_no}/cancel", ['phone' => '01711222333', 'reason' => 'better_price', 'note' => 'Cheaper nearby', 'otp' => $code])
             ->assertOk()->assertJsonPath('data.status', Order::CANCELLED)->assertJsonPath('data.can_cancel', false);
 
         $o->refresh();
@@ -71,8 +97,9 @@ class OrderCancellationTest extends TestCase
         $c = OrderCancellation::firstOrFail();
         $this->assertSame(['guest', 'better_price', 'Cheaper nearby', 'new'], [$c->channel, $c->reason, $c->note, $c->follow_up]);
 
-        // দ্বিতীয়বার নয়
-        $this->postJson("/api/orders/{$o->order_no}/cancel", ['phone' => '01711222333', 'reason' => 'changed_mind'])->assertJsonValidationErrors('reason');
+        // দ্বিতীয়বার নয় — একই কোড আবার চলে না, নতুন কোডও যায় না
+        $this->postJson("/api/orders/{$o->order_no}/cancel", ['phone' => '01711222333', 'reason' => 'changed_mind', 'otp' => $code])->assertJsonValidationErrors('reason');
+        $this->postJson("/api/orders/{$o->order_no}/cancel/otp", ['phone' => '01711222333'])->assertJsonValidationErrors('reason');
         $this->assertSame(1, OrderCancellation::count());
     }
 
@@ -80,14 +107,16 @@ class OrderCancellationTest extends TestCase
     {
         $confirmed = $this->order();
         app(OrderStatusService::class)->change($confirmed, Order::CONFIRMED);
-        $this->postJson("/api/orders/{$confirmed->order_no}/cancel", ['phone' => '01711222333', 'reason' => 'changed_mind'])
+        $this->postJson("/api/orders/{$confirmed->order_no}/cancel/otp", ['phone' => '01711222333'])
             ->assertJsonValidationErrors(['reason' => 'confirmed']);
+        $this->postJson("/api/orders/{$confirmed->order_no}/cancel", ['phone' => '01711222333', 'reason' => 'changed_mind', 'otp' => '123456'])
+            ->assertJsonValidationErrors(['reason' => 'confirmed']);
+        $this->assertSame([], LogSmsSender::$sent);
 
         $paid = $this->order();
         $paid->forceFill(['advance_paid' => 100])->save();
         $this->postJson('/api/track', ['q' => $paid->order_no])->assertJsonPath('data.0.can_cancel', false);
-        $this->postJson("/api/orders/{$paid->order_no}/cancel", ['phone' => '01711222333', 'reason' => 'changed_mind'])
-            ->assertJsonValidationErrors('reason');
+        $this->postJson("/api/orders/{$paid->order_no}/cancel/otp", ['phone' => '01711222333'])->assertJsonValidationErrors('reason');
 
         $this->assertSame(0, OrderCancellation::count());
     }
@@ -101,8 +130,12 @@ class OrderCancellationTest extends TestCase
         $other = $this->order('01899000111');
 
         $this->actingAs($user)->getJson('/api/me/orders')->assertOk()->assertJsonPath('data.0.can_cancel', true);
-        $this->actingAs($user)->postJson("/api/me/orders/{$other->order_no}/cancel", ['reason' => 'changed_mind'])->assertNotFound();
-        $this->actingAs($user)->postJson("/api/me/orders/{$mine->order_no}/cancel", ['reason' => 'ordered_by_mistake'])
+        $this->actingAs($user)->postJson("/api/me/orders/{$other->order_no}/cancel/otp")->assertNotFound();
+        $this->actingAs($user)->postJson("/api/me/orders/{$other->order_no}/cancel", ['reason' => 'changed_mind', 'otp' => '123456'])->assertNotFound();
+        $this->actingAs($user)->postJson("/api/me/orders/{$mine->order_no}/cancel", ['reason' => 'ordered_by_mistake'])->assertJsonValidationErrors('otp');
+        $this->actingAs($user)->postJson("/api/me/orders/{$mine->order_no}/cancel/otp")->assertOk()->assertJsonPath('phone_hint', '017•••••333');
+        preg_match('/(\d{6})/', end(LogSmsSender::$sent)['message'], $m);
+        $this->actingAs($user)->postJson("/api/me/orders/{$mine->order_no}/cancel", ['reason' => 'ordered_by_mistake', 'otp' => $m[1]])
             ->assertOk()->assertJsonPath('data.status', Order::CANCELLED);
         $this->assertSame('account', OrderCancellation::firstOrFail()->channel);
     }
@@ -112,7 +145,7 @@ class OrderCancellationTest extends TestCase
         $admin = User::factory()->create(['type' => User::TYPE_ADMIN]);
         $admin->assignRole(User::ROLE_SUPER_ADMIN);
         $o = $this->order();
-        $this->postJson("/api/orders/{$o->order_no}/cancel", ['phone' => '01711222333', 'reason' => 'ordered_by_mistake'])->assertOk();
+        $this->postJson("/api/orders/{$o->order_no}/cancel", ['phone' => '01711222333', 'reason' => 'ordered_by_mistake', 'otp' => $this->otp($o->order_no)])->assertOk();
 
         $this->assertGreaterThan(0, $admin->notifications()->count());
         $this->actingAs($admin)->get('/admin/order-cancellations')->assertOk()->assertSee($o->order_no)->assertSee('Ordered by mistake');

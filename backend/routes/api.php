@@ -43,6 +43,7 @@ Route::middleware([SetLocale::class, 'throttle:api', 'module:storefront'])->grou
     // অর্ডার ট্র্যাকিং (ফেজ ৪)
     Route::post('track', [TrackController::class, 'lookup'])->middleware('throttle:track');
     Route::get('track/{orderNo}', [TrackController::class, 'show']);
+    Route::post('orders/{orderNo}/cancel/otp', [TrackController::class, 'cancelOtp'])->middleware('throttle:otp');
     Route::post('orders/{orderNo}/cancel', [TrackController::class, 'cancel'])->middleware('throttle:track');
 
     // কাস্টমার অ্যাকাউন্ট (ফেজ ৪) — ইমেইল বা ফোন+OTP, Sanctum SPA cookie
@@ -68,6 +69,7 @@ Route::middleware([SetLocale::class, 'throttle:api', 'module:storefront'])->grou
         Route::get('wallet', [AccountController::class, 'wallet']);
         Route::post('wallet/convert-points', [AccountController::class, 'convertPoints'])->middleware('throttle:checkout');
         Route::post('orders/{orderNo}/returns', [AccountController::class, 'requestReturn'])->middleware('throttle:checkout');
+        Route::post('orders/{orderNo}/cancel/otp', [AccountController::class, 'cancelOrderOtp'])->middleware('throttle:otp');
         Route::post('orders/{orderNo}/cancel', [AccountController::class, 'cancelOrder'])->middleware('throttle:checkout');
         Route::get('addresses', [AccountController::class, 'addresses']);
         Route::post('addresses', [AccountController::class, 'saveAddress']);

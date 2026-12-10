@@ -30,15 +30,43 @@ class CustomerCancellation
         return [
             'reason' => ['required', 'string', 'in:'.implode(',', OrderCancellation::REASONS)],
             'note' => ['nullable', 'string', 'max:500', 'required_if:reason,other'],
+            'otp' => ['required', 'digits:6'],
         ];
     }
 
-    public function cancel(Order $order, string $reason, ?string $note, string $channel, ?User $user = null, ?string $ip = null): OrderCancellation
+    /**
+     * ধাপ ১: অর্ডারের মোবাইল নম্বরে (যেটা দিয়ে অর্ডার হয়েছিল) OTP পাঠানো।
+     * বাতিলযোগ্য না হলে কোড যায় না। @return array{code: string, phone_hint: string}
+     */
+    public function sendOtp(Order $order, ?string $ip = null): array
+    {
+        $this->ensureAllowed($order);
+        $code = app(\App\Services\Auth\OtpService::class)->send($order->phone, 'cancel', $ip);
+
+        return ['code' => $code, 'phone_hint' => self::maskPhone($order->phone)];
+    }
+
+    /** 01711222333 → 017•••••333 (কোন নম্বরে কোড গেল, পুরো নম্বর না দেখিয়ে) */
+    public static function maskPhone(string $phone): string
+    {
+        return strlen($phone) > 6 ? substr($phone, 0, 3).str_repeat('•', strlen($phone) - 6).substr($phone, -3) : $phone;
+    }
+
+    private function ensureAllowed(Order $order): void
     {
         if (! self::allowed($order)) {
             throw ValidationException::withMessages(['reason' => __(
                 in_array($order->status, self::CANCELLABLE, true) ? 'cancel.paid' : 'cancel.too_late'
             )]);
+        }
+    }
+
+    /** ধাপ ২: অর্ডারের নম্বরে যাওয়া OTP মিললে তবেই বাতিল */
+    public function cancel(Order $order, string $reason, ?string $note, string $channel, ?User $user, ?string $ip, string $otp): OrderCancellation
+    {
+        $this->ensureAllowed($order);
+        if (! app(\App\Services\Auth\OtpService::class)->verify($order->phone, 'cancel', $otp)) {
+            throw ValidationException::withMessages(['otp' => __('account.otp_invalid')]);
         }
         $note = trim((string) $note) ?: null;
 

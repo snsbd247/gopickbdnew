@@ -7,6 +7,10 @@
 
 ---
 
+### 2026-12-10 — gopickbd: অর্ডার বাতিলে OTP (v1.15.1)
+- **মালিক:** "যে কেউ ক্যান্সেল করতে পারে সিকিউর্ড না করলে ... যে নাম্বার দিয়ে অর্ডার প্লেস করেছিলো অই নাম্বারে একটা ওটিপি যাবে অই ওটিপি দিলে তারপর ক্যান্সেল করতে পারবে ... লাইভে আপডেট ... গিটহাবেও পুশ"।
+- **সিদ্ধান্ত:** গেস্ট আর অ্যাকাউন্ট দুই জায়গাতেই OTP অর্ডারের মোবাইল নম্বরে; গেস্টকে আগের মতো মোবাইল নম্বরও মেলাতে হয় (না হলে অর্ডার নম্বর আন্দাজ করে কেউ কাস্টমারকে SMS পাঠাতে পারত)।
+
 ### 2026-12-09 — gopickbd: অর্ডার বাতিল আর এক বক্সে ট্র্যাকিং (v1.15.0)
 - **মালিক:** "Ekhane ki order cancelation request name akta option dewa jay? ... customer nijei order cancel korte parbe account na thakleo ... cancelation reason dewa lagbe. but order confirm hole r parbe na ... admin pannel e ... contact ba sms ba call datewise list"; আর "Order track e ... 2 box na diye ak box ... Enter your order no or mobile number"।
 - **সিদ্ধান্ত:** ফুটারে "Cancel Order"; কনফার্মের আগে আর আগাম টাকা না থাকলে নিজে বাতিল; গেস্টের মোবাইল মিলতে হবে; এক বক্সে খুঁজলে নাম/ঠিকানা দেখাবে না (অন্যের নম্বর দিয়ে কেউ ঠিকানা না দেখে); অ্যাডমিনে Cancellations তালিকা + কল/SMS/WhatsApp লগ।

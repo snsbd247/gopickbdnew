@@ -15,7 +15,7 @@ use Illuminate\Validation\ValidationException;
  * অর্ডার ট্র্যাকিং:
  * - এক বক্স (`q` = অর্ডার নম্বর বা মোবাইল) → সীমিত তথ্য (নাম/ফোন/ঠিকানা নয়), মোবাইলে শেষ ১০টা অর্ডার
  * - অর্ডার নম্বর + মোবাইল → পুরো তথ্য; মেসেজের সই করা লিংক → পুরো তথ্য
- * - কাস্টমারের নিজে বাতিল: অর্ডার নম্বর + মোবাইল মিলতে হবে
+ * - কাস্টমারের নিজে বাতিল: অর্ডার নম্বর + মোবাইল মিলতে হবে, তারপর অর্ডারের নম্বরে যাওয়া OTP
  */
 class TrackController extends Controller
 {
@@ -59,7 +59,30 @@ class TrackController extends Controller
         return response()->json(['data' => $tracking->present($order)]);
     }
 
-    /** গেস্ট কাস্টমারের বাতিল — অর্ডার নম্বর + মোবাইল মিললে */
+    /** গেস্ট বাতিলের ধাপ ১: অর্ডার নম্বর + মোবাইল মিললে অর্ডারের নম্বরে OTP */
+    public function cancelOtp(Request $request, string $orderNo, CustomerCancellation $svc): JsonResponse
+    {
+        $data = $request->validate(['phone' => ['required', 'string', 'max:20']]);
+        $order = $this->match($orderNo, $data['phone']);
+        if (! $order) {
+            throw ValidationException::withMessages(['phone' => __('cancel.not_found')]);
+        }
+
+        return self::otpResponse($svc->sendOtp($order, $request->ip()));
+    }
+
+    /** @param array{code: string, phone_hint: string} $r */
+    public static function otpResponse(array $r): JsonResponse
+    {
+        return response()->json(array_filter([
+            'sent' => true,
+            'phone_hint' => $r['phone_hint'],
+            // শুধু লোকাল ডেভেলপমেন্টে (আসল SMS নেই) — প্রোডাকশনে কখনো না
+            'debug_code' => app()->isLocal() && config('app.debug') ? $r['code'] : null,
+        ], fn ($v) => $v !== null));
+    }
+
+    /** গেস্ট বাতিলের ধাপ ২: অর্ডার নম্বর + মোবাইল + অর্ডারের নম্বরে যাওয়া OTP মিললে */
     public function cancel(Request $request, string $orderNo, CustomerCancellation $svc, OrderTracking $tracking): JsonResponse
     {
         $data = $request->validate(['phone' => ['required', 'string', 'max:20']] + CustomerCancellation::rules());
@@ -68,7 +91,7 @@ class TrackController extends Controller
             throw ValidationException::withMessages(['phone' => __('cancel.not_found')]);
         }
 
-        $svc->cancel($order, $data['reason'], $data['note'] ?? null, 'guest', $request->user(), $request->ip());
+        $svc->cancel($order, $data['reason'], $data['note'] ?? null, 'guest', $request->user(), $request->ip(), $data['otp']);
 
         return response()->json(['message' => __('cancel.done'), 'data' => $tracking->presentPublic($order->refresh())]);
     }

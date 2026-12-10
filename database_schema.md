@@ -1,6 +1,6 @@
 # database_schema.md — ডাটাবেজ স্কিমা
 
-> **শেষ আপডেট:** 2026-12-09 (order_cancellations; customers.loyalty_points; সেটিং general.points_taka_per_point/points_min_convert, homepage.show_popular_categories/show_popular_products; নতুন টেবিল legacy_imports; সেটিং theme.admin_style; pos_cash_movements.purpose/expense_id; রোলের ডিফল্ট পার্মিশন; চার্ট: cash_over_short, ডুপ্লিকেট খরচের হিসাব মেলানো; ওজনে বিক্রি: পরিমাণ/স্টক decimal(12,3), products.unit/sold_by_weight/qty_min/qty_step/scale_code, order_items.unit; users.avatar; products/product_variants.barcode §১৭; POS টেবিল §১৭) · **স্ট্যাটাস:** সব মাইগ্রেশন লেখা হয়েছে (ফেজ ১–৮ + v3)
+> **শেষ আপডেট:** 2026-12-10 (otp_codes.purpose-এ cancel; order_cancellations; customers.loyalty_points; সেটিং general.points_taka_per_point/points_min_convert, homepage.show_popular_categories/show_popular_products; নতুন টেবিল legacy_imports; সেটিং theme.admin_style; pos_cash_movements.purpose/expense_id; রোলের ডিফল্ট পার্মিশন; চার্ট: cash_over_short, ডুপ্লিকেট খরচের হিসাব মেলানো; ওজনে বিক্রি: পরিমাণ/স্টক decimal(12,3), products.unit/sold_by_weight/qty_min/qty_step/scale_code, order_items.unit; users.avatar; products/product_variants.barcode §১৭; POS টেবিল §১৭) · **স্ট্যাটাস:** সব মাইগ্রেশন লেখা হয়েছে (ফেজ ১–৮ + v3)
 > **নিয়ম:**
 > - কোনো মাইগ্রেশন যোগ বা পরিবর্তন করলে এই ফাইল আপডেট করতে হবে।
 > - নিচের "পরিবর্তনের লগ"-এ এন্ট্রি দিতে হবে।
@@ -60,7 +60,7 @@
 | is_default | BOOLEAN | |
 
 ### otp_codes
-| phone | VARCHAR(15) INDEX | purpose ENUM('register','login','reset') | code_hash | expires_at | attempts TINYINT | used_at NULL |
+| phone | VARCHAR(15) INDEX | purpose ENUM('register','login','reset','cancel') | code_hash | expires_at | attempts TINYINT | used_at NULL |
 
 ### blocked_entries
 | type ENUM('phone','ip') | value VARCHAR(64) INDEX | reason | blocked_by FK users |
@@ -413,6 +413,7 @@ supplier_id, purchase_id NULL, paid_on, amount, account_id (কোথা থে�
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-10 | মাইগ্রেশন `2026_12_10_100000_add_cancel_purpose_to_otp_codes`: `otp_codes.purpose` ENUM-এ `cancel` (কাস্টমারের অর্ডার বাতিলে OTP)। |
 | 2026-12-09 | মাইগ্রেশন `2026_12_09_120000_create_order_cancellations_table`: নতুন টেবিল `order_cancellations` (§১৮) + `Permissions::sync()` (মেন্যু Customer cancellations)। মাইগ্রেশন `2026_12_09_100000_add_otp_message_templates`: `message_templates`-এ key `otp` (SMS, en/bn)। |
 | 2026-12-08 | মাইগ্রেশন `2026_12_08_110000_add_loyalty_points_to_customers`: `customers.loyalty_points` (unsigned int, ডিফল্ট 0)। ওয়ালেটের নতুন লেনদেন টাইপ `points_conversion`। নতুন সেটিং `general.points_taka_per_point` (0 = বন্ধ), `general.points_min_convert`, `homepage.show_popular_categories`, `homepage.show_popular_products` (ডিফল্ট চালু)। `legacy_imports`-এ source `customer_points` (পয়েন্ট একবারই আনা)। v1.14.1। |
 | 2026-12-08 | মাইগ্রেশন `2026_12_08_100000_create_legacy_imports_table`: নতুন টেবিল `legacy_imports` (`source` পুরনো টেবিলের নাম, `legacy_id` পুরনো id, `target_id` নতুন id; unique source+legacy_id) — পুরনো সাইট থেকে ডেটা আনার মানচিত্র (`import:legacy-shop`), v1.14.0। |

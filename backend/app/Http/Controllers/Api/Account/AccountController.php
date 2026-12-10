@@ -78,11 +78,19 @@ class AccountController extends Controller
     }
 
     /** নিজের অর্ডার বাতিল (কনফার্মের আগে, কারণসহ) */
+    /** বাতিলের ধাপ ১: অর্ডারের মোবাইল নম্বরে OTP (অ্যাকাউন্টে লগইন থাকলেও) */
+    public function cancelOrderOtp(Request $request, string $orderNo, \App\Services\Order\CustomerCancellation $svc): JsonResponse
+    {
+        $order = Order::where('user_id', $request->user()->id)->where('order_no', $orderNo)->firstOrFail();
+
+        return \App\Http\Controllers\Api\Storefront\TrackController::otpResponse($svc->sendOtp($order, $request->ip()));
+    }
+
     public function cancelOrder(Request $request, string $orderNo, \App\Services\Order\CustomerCancellation $svc, OrderTracking $tracking): JsonResponse
     {
         $data = $request->validate(\App\Services\Order\CustomerCancellation::rules());
         $order = Order::where('user_id', $request->user()->id)->where('order_no', $orderNo)->firstOrFail();
-        $svc->cancel($order, $data['reason'], $data['note'] ?? null, 'account', $request->user(), $request->ip());
+        $svc->cancel($order, $data['reason'], $data['note'] ?? null, 'account', $request->user(), $request->ip(), $data['otp']);
 
         return response()->json(['message' => __('cancel.done'), 'data' => $tracking->present($order->refresh()) + $this->returnInfo($order)]);
     }

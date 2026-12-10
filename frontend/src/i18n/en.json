@@ -375,6 +375,12 @@
     "phone": "Mobile number used for this order",
     "confirm": "Confirm cancellation",
     "keep": "Keep my order",
-    "done": "Your order has been cancelled."
+    "done": "Your order has been cancelled.",
+    "send_code": "Send verification code",
+    "otp_sent": "We sent a 6-digit code by SMS to {{phone}} (the number used for this order).",
+    "otp_label": "Verification code",
+    "resend": "Resend code",
+    "resend_in": "Resend in {{s}}s",
+    "otp_why": "To keep your order safe, a code is sent to the mobile number used for this order."
   }
 }

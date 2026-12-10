@@ -197,6 +197,13 @@ export interface CancelInput {
   reason: string
   note?: string
   phone?: string
+  otp?: string
+}
+
+export interface CancelOtpSent {
+  sent: boolean
+  phone_hint: string
+  debug_code?: string
 }
 
 /** কাস্টমার অ্যাকাউন্ট আর ট্র্যাকিং API */
@@ -225,6 +232,10 @@ export const accountApi = {
   track: (orderNo: string, phone: string, lang: Lang) => request<{ data: Tracking }>('track', lang, post({ order_no: orderNo, phone })),
   /** এক বক্স: অর্ডার নম্বর বা মোবাইল — সীমিত তথ্য (নাম/ঠিকানা নয়) */
   search: (q: string, lang: Lang) => request<{ data: Tracking[] }>('track', lang, post({ q })),
+  cancelGuestOtp: (orderNo: string, phone: string, lang: Lang) =>
+    request<CancelOtpSent>(`orders/${encodeURIComponent(orderNo)}/cancel/otp`, lang, post({ phone })),
+  cancelMineOtp: (orderNo: string, lang: Lang) =>
+    request<CancelOtpSent>(`me/orders/${encodeURIComponent(orderNo)}/cancel/otp`, lang, post({})),
   cancelGuest: (orderNo: string, b: CancelInput, lang: Lang) =>
     request<{ message: string; data: Tracking }>(`orders/${encodeURIComponent(orderNo)}/cancel`, lang, post(b)),
   cancelMine: (orderNo: string, b: CancelInput, lang: Lang) =>
