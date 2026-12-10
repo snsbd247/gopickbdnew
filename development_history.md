@@ -42,6 +42,9 @@
 
 ## লগ
 
+### 2026-12-11 — nokshirong + smartpos365: মোবাইলে ৩ কলাম (সেটিং) ✅
+- মালিক: "দুটো সাইট ঠিক করে দেন"। লাইভ DB-তে `theme.mobile_cols` = `3` (Settings → Theme-এর মতোই, `SettingsRepository::set`), cache পরিষ্কার; `<html data-mcols="3">`। কোডে বদল নেই।
+
 ### 2026-12-11 — মোবাইলে ক্যাটাগরি এক লাইনে (v1.15.8) ✅
 - মালিক: "করেন" (প্রথম স্ক্রিনে পণ্য আনতে)। সেকশন বন্ধ না করে `CategoryTiles` মোবাইলে `flex overflow-x-auto` + `w-[88px]` টাইল; `SectionHeading center` মোবাইলে ছোট; হিরো শিরোনাম `text-[17px]`। তিনটা সাইটে।
 
