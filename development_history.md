@@ -42,6 +42,9 @@
 
 ## লগ
 
+### 2026-12-11 — ট্রাস্ট স্ট্রিপ এক লাইনে (v1.15.5) ✅
+- মালিক (স্ক্রিনশট): "Aei 4ta ektu choto kore 1 line w kore diyen"। `TrustStrip`: `grid-cols-4` সব স্ক্রিনে, ছোট আইকন/লেখা, মাঝে বর্ডার। gopickbd, nokshirong, smartpos365 তিনটাতেই।
+
 ### 2026-12-11 — gopickbd: Popular Products মোবাইলে সব + View all (v1.15.4) ✅
 - মালিক (মোবাইল স্ক্রিনশট): সব পণ্য হোমপেজে নেই, পরের পেজে যাওয়ার বা আরো দেখার অপশন নেই। কারণ: সাইটে ১০টা পণ্য (সব Featured), Popular ১০টাই পায়, কিন্তু মোবাইলে প্রথম ৬টা (`hidden lg:block`), আর এই সেকশনে View all ছিল না।
 - ফিক্স: `PopularProducts` → `ProductGrid mobileAll` + নিচে "View all products" বাটন (`/products` বা `/category/{tab}`)। i18n `home.view_all_products`।

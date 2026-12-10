@@ -34,13 +34,14 @@ export function TrustStrip() {
   ]
   return (
     <section className="bg-pink-25">
-      <ul className="container-x grid grid-cols-2 gap-y-5 py-5 lg:grid-cols-4">
+      {/* মালিকের নির্দেশ (2026-12-11): ৪টা ছোট করে সব স্ক্রিনে এক লাইনে; মোবাইলে আইকন উপরে, লেখা নিচে */}
+      <ul className="container-x grid grid-cols-4 py-3 sm:py-3.5">
         {items.map(({ Icon, title, sub }, k) => (
-          <li key={title} className={`flex items-center gap-3 px-2 sm:justify-center sm:gap-4 lg:px-4 ${k < 3 ? 'lg:border-r lg:border-line-strong' : ''}`}>
-            <Icon size={40} strokeWidth={1.3} className="shrink-0 text-brand" />
-            <div className="flex flex-col">
-              <span className="font-heading text-[15px] leading-tight font-bold sm:text-lg">{title}</span>
-              <span className="text-xs text-muted sm:text-sm">{sub}</span>
+          <li key={title} className={`flex min-w-0 flex-col items-center gap-1 px-1 text-center sm:flex-row sm:justify-center sm:gap-2.5 sm:px-2 sm:text-left ${k < 3 ? 'border-r border-line-strong' : ''}`}>
+            <Icon size={26} strokeWidth={1.4} className="shrink-0 text-brand" />
+            <div className="flex min-w-0 flex-col">
+              <span className="font-heading text-[11px] leading-tight font-bold sm:text-sm">{title}</span>
+              <span className="hidden text-xs leading-tight text-muted sm:block">{sub}</span>
             </div>
           </li>
         ))}

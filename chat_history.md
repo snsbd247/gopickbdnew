@@ -7,6 +7,10 @@
 
 ---
 
+### 2026-12-11 — ট্রাস্ট স্ট্রিপ এক লাইনে (v1.15.5)
+- **মালিক:** (স্ক্রিনশট) "Aei 4ta ektu choto kore 1 line w kore diyen"।
+- **সিদ্ধান্ত:** সব স্ক্রিনে এক লাইনে ৪টা, ছোট; মোবাইলে শুধু আইকন + শিরোনাম। আগের ধারায় তিনটা সাইটেই দেয়া হলো।
+
 ### 2026-12-11 — gopickbd: হোমপেজে সব পণ্য (v1.15.4)
 - **মালিক:** (স্ক্রিনশট) "sob products aei page e nai + next page e jawar option or more products o ase na"।
 - **সিদ্ধান্ত:** Popular Products মোবাইলেও সব দেখাবে, নিচে "View all products" (পুরো তালিকা, পেজ ভাগ করা)।
