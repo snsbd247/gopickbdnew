@@ -7,6 +7,10 @@
 
 ---
 
+### 2026-12-11 — gopickbd: হোমপেজে সব পণ্য (v1.15.4)
+- **মালিক:** (স্ক্রিনশট) "sob products aei page e nai + next page e jawar option or more products o ase na"।
+- **সিদ্ধান্ত:** Popular Products মোবাইলেও সব দেখাবে, নিচে "View all products" (পুরো তালিকা, পেজ ভাগ করা)।
+
 ### 2026-12-10 — gopickbd: Cancellations ব্যাজ (v1.15.3)
 - **মালিক:** (স্ক্রিনশট) "Aei notification ta jay na"।
 - **সিদ্ধান্ত:** ব্যাজ = দেখা হয়নি এমন নতুন বাতিল; Cancellations পেজ খুললেই চলে যায়। ফলো-আপ (New/Contacted) আলাদা থাকে।

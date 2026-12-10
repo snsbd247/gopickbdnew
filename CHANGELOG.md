@@ -2,6 +2,9 @@
 
 ভার্শন নম্বর থাকে `backend/VERSION` ফাইলে (অ্যাপে `config('app.version')`)। নতুন রিলিজে এখানে **উপরে** যোগ করতে হয়, আর প্রতিটা ক্লায়েন্ট-ইনস্টলে `php artisan app:update` চালাতে হয়।
 
+## 1.15.4 — 2026-12-11 (হোমপেজ Popular Products: মোবাইলে সব + View all)
+- মোবাইলে Popular Products-এ প্রথম ৬টার পরে বাকিগুলো লুকানো থাকত, আর "View all" ছিল না। এখন মোবাইলেও সব (সর্বোচ্চ ১০টা), নিচে "View all products" → `/products` (পেজ ভাগ করা, Next/Previous); ক্যাটাগরি ট্যাব বাছা থাকলে সেই ক্যাটাগরির পেজ। `ProductGrid`-এ `mobileAll`।
+
 ## 1.15.3 — 2026-12-10 (Cancellations ব্যাজ)
 - মেন্যুর লাল ব্যাজ আগে গুনত ফলো-আপ "New" — যোগাযোগ লগ না করা পর্যন্ত থেকে যেত। এখন গোনে অ্যাডমিন এখনো দেখেনি এমন বাতিল (`order_cancellations.seen_at`); Cancellations পেজ খুললেই চলে যায়। যোগাযোগ হয়নি এমনগুলো পেজের "Not contacted" কার্ডে।
 - মাইগ্রেশন `2026_12_10_120000_add_seen_at_to_order_cancellations`।

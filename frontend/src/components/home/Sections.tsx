@@ -82,6 +82,7 @@ export function CategoryTiles({ categories }: { categories: Category[] }) {
 
 export function PopularProducts({ products, categories }: { products: PC[]; categories: Category[] }) {
   const { t } = useTranslation()
+  const lp = useLp()
   const [tab, setTab] = useState<string>('all')
   if (products.length === 0) return null
   const tabs = [{ slug: 'all', name: t('home.all_products') }, ...categories.filter((c) => products.some((p) => p.category?.slug === c.slug))]
@@ -109,17 +110,23 @@ export function PopularProducts({ products, categories }: { products: PC[]; cate
       >
         {t('home.popular_products')}
       </SectionHeading>
-      <ProductGrid products={shown} />
+      {/* মোবাইলেও সব (মালিক: "sob products aei page e nai"), নিচে পুরো তালিকার লিংক (পেজ ভাগ করা) */}
+      <ProductGrid products={shown} mobileAll />
+      <div className="mt-5 flex justify-center">
+        <Link to={lp(tab === 'all' ? '/products' : `/category/${tab}`)} className="btn-pill-outline flex items-center gap-1.5 py-2.5 no-underline">
+          {t('home.view_all_products')} <IconArrowRight size={16} />
+        </Link>
+      </div>
     </section>
   )
 }
 
-/** এক লাইনে ৫টা × ২ লাইন (১০টা); মোবাইলে/ট্যাবলেটে প্রথম ৬টা — বাকিগুলো "View all"-এ */
-export function ProductGrid({ products }: { products: PC[] }) {
+/** এক লাইনে ৫টা × ২ লাইন (১০টা); মোবাইলে/ট্যাবলেটে প্রথম ৬টা — বাকিগুলো "View all"-এ (`mobileAll` হলে সব) */
+export function ProductGrid({ products, mobileAll = false }: { products: PC[]; mobileAll?: boolean }) {
   return (
     <div className="grid grid-cols-2 gap-3 m3:max-sm:grid-cols-3 m3:max-sm:gap-2 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5 wide:xl:grid-cols-6 wide:2xl:grid-cols-7">
       {products.slice(0, 10).map((p, i) => (
-        <div key={p.id} className={i >= 6 ? 'hidden lg:block' : undefined}>
+        <div key={p.id} className={i >= 6 && !mobileAll ? 'hidden lg:block' : undefined}>
           <ProductCard product={p} />
         </div>
       ))}

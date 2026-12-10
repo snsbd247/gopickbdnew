@@ -42,6 +42,10 @@
 
 ## লগ
 
+### 2026-12-11 — gopickbd: Popular Products মোবাইলে সব + View all (v1.15.4) ✅
+- মালিক (মোবাইল স্ক্রিনশট): সব পণ্য হোমপেজে নেই, পরের পেজে যাওয়ার বা আরো দেখার অপশন নেই। কারণ: সাইটে ১০টা পণ্য (সব Featured), Popular ১০টাই পায়, কিন্তু মোবাইলে প্রথম ৬টা (`hidden lg:block`), আর এই সেকশনে View all ছিল না।
+- ফিক্স: `PopularProducts` → `ProductGrid mobileAll` + নিচে "View all products" বাটন (`/products` বা `/category/{tab}`)। i18n `home.view_all_products`।
+
 ### 2026-12-10 — gopickbd: Cancellations ব্যাজ যায় না (v1.15.3) ✅
 - মালিক: মেন্যুর Cancellations-এর লাল "1" যায় না। কারণ: ব্যাজ = follow_up `new`। এখন `seen_at` (নতুন কলাম) null-এর সংখ্যা; `ListOrderCancellations::mount()` পেজ খুললে seen_at বসায়।
 - মাইগ্রেশন `2026_12_10_120000_add_seen_at_to_order_cancellations`। টেস্ট `OrderCancellationTest` পাস।

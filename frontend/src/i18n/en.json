@@ -37,7 +37,8 @@
     "reviews": "What Our Customers Say",
     "prev": "Previous",
     "banner": "Offer banner",
-    "next": "Next"
+    "next": "Next",
+    "view_all_products": "View all products"
   },
   "product": {
     "add_to_cart": "Add to Cart",
