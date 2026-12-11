@@ -64,7 +64,8 @@ function Slide({ s, active }: { s: Banner; active: boolean }) {
 
 /**
  * হিরো স্লাইডার — পেজের চওড়ায় (container), গোল কোণা, স্লাইড সরে বদলায়,
- * মোবাইলে সোয়াইপ, মাউস রাখলে থামে। শুধু-ছবি ব্যানার 1200×378 অনুপাতে।
+ * মোবাইলে সোয়াইপ, মাউস রাখলে থামে। শুধু-ছবি ব্যানার 1200×378 অনুপাতে, ডেস্কটপে সর্বোচ্চ 1200px চওড়া
+ * (পুরো-চওড়া লেআউটে ব্যানার যেন পুরো প্রথম স্ক্রিন না নেয়, মালিকের নির্দেশ 2026-12-11)।
  */
 export default function HeroSlider({ slides }: { slides: Banner[] }) {
   const { t } = useTranslation()
@@ -96,7 +97,7 @@ export default function HeroSlider({ slides }: { slides: Banner[] }) {
   return (
     <section className="container-x pt-2.5 md:pt-6" aria-roledescription="carousel" aria-label={t('home.banner')}>
       <div
-        className="group relative overflow-hidden rounded-2xl bg-pink-50 shadow-[0_10px_30px_-12px_rgba(0,0,0,.25)] md:rounded-3xl"
+        className={`group relative mx-auto overflow-hidden rounded-2xl bg-pink-50 shadow-[0_10px_30px_-12px_rgba(0,0,0,.25)] md:rounded-3xl ${allImages ? 'max-w-[1200px]' : ''}`}
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => { setPaused(false); onUp() }}
         onTouchStart={(e) => onDown(e.touches[0].clientX)}
@@ -107,7 +108,7 @@ export default function HeroSlider({ slides }: { slides: Banner[] }) {
         onMouseUp={onUp}
       >
         <div
-          className={`flex select-none ${drag ? '' : 'transition-transform duration-700 ease-out motion-reduce:transition-none'} ${allImages ? 'aspect-[1200/378]' : 'h-[190px] sm:h-[300px] md:h-[430px]'}`}
+          className={`flex select-none ${drag ? '' : 'transition-transform duration-700 ease-out motion-reduce:transition-none'} ${allImages ? 'aspect-[1200/378]' : 'h-[190px] sm:h-[300px] md:h-[360px]'}`}
           style={{ transform: `translateX(calc(${-i * 100}% + ${drag}px))` }}
         >
           {slides.map((s, k) => (

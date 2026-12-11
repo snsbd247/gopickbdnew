@@ -7,6 +7,11 @@
 
 ---
 
+### 2026-12-11 — ডেস্কটপ হিরো ছোট, Orders-এ Pending কার্ড (v1.15.13)
+- **মালিক:** "Dextop version e screen aei banner ei sob khaiya felce. 1st screen e kno products e ase na banner er jonno"
+- **মালিক:** "Ekhane pending order name, akta option diyen jekhane new order gula hold thakbe & confirm korbo, total order er pase pending order then j serial e ace sevabe thakbe."
+- **সিদ্ধান্ত:** ছবির ব্যানার ডেস্কটপে সর্বোচ্চ ১২০০px চওড়া (কাটা নয়), লেখাওয়ালা হিরো ৩৬০px। Pending কার্ড Total Orders-এর ঠিক পরে, শুধু `pending` status গোনে (On hold আলাদা থাকে, All Status ফিল্টারে "To call" দিয়ে দুটো একসাথে দেখা যায়)। প্রথমে শুধু gopickbd-এ লাইভ।
+
 ### 2026-12-11 — নিউজলেটার আইকন এক লাইনে (v1.15.12)
 - **মালিক:** "আইকোন টাও লিখার লাইনে করেন, এক কথায় জাইগা বেশি নেয়া যাবে না এইটার জন্য"।
 - **সিদ্ধান্ত:** মোবাইলে আইকন + লেখা এক লাইনে, ফাঁক কম; তিনটা সাইটে + GitHub (আগের নির্দেশের ধারায়)।

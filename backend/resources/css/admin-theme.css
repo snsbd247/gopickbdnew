@@ -483,6 +483,7 @@
 /* ৬টা কার্ড */
 .nr-ol-stats { display: grid; grid-template-columns: repeat(var(--nr-cols, 6), minmax(0, 1fr)); gap: 1.25rem; }
 @media (max-width: 1280px) { .nr-ol-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 701px) and (max-width: 1280px) { .nr-ol-stats.is-7 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 700px) { .nr-ol-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .nr-ol-stat { display: flex; align-items: center; gap: 1.1rem; border-radius: .7rem; padding: .95rem 1.1rem; min-height: 5.4rem; text-align: left; border: 1.5px solid transparent; transition: transform .1s; }
 .nr-ol-stat:hover { transform: translateY(-1px); }
@@ -492,6 +493,7 @@
 .nr-ol-stat .tx { display: flex; flex-direction: column; gap: .1rem; }
 .nr-ol-stat .tx span { font-size: .98rem; font-weight: 500; color: #1F1720; }
 .nr-ol-stat .tx strong { font-size: 1.95rem; font-weight: 700; color: #120D10; line-height: 1.1; }
+.nr-ol-stats.is-7 { gap: .9rem; } .nr-ol-stats.is-7 .nr-ol-stat { gap: .8rem; padding: .9rem; }
 .nr-ol-stat.t-pink { background: var(--nr-tint-2); color: var(--nr-brand-3); } .nr-ol-stat.t-pink .ic { background: var(--nr-tint-6); }
 .nr-ol-stat.t-green { background: #E5F6EB; color: #1E9E57; } .nr-ol-stat.t-green .ic { background: #C9EDD6; }
 .nr-ol-stat.t-purple { background: #EFEBFB; color: #6B45D8; } .nr-ol-stat.t-purple .ic { background: #DDD4F8; }

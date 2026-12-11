@@ -6,6 +6,8 @@
     $c = $this->statusCounts();
     $cards = [
         ['Total Orders', $c['total'], 'pink', 'heroicon-o-shopping-cart', null],
+        // নতুন অর্ডার এখানে অপেক্ষায় থাকে, কনফার্ম করলে Confirmed-এ যায় (মালিকের নির্দেশ 2026-12-11)
+        ['Pending', $c['pending'], 'amber', 'heroicon-o-clock', Order::PENDING],
         ['Confirmed', $c['confirmed'], 'green', 'heroicon-m-check', Order::CONFIRMED],
         ['Processing', $c['processing'], 'purple', 'heroicon-o-truck', Order::PROCESSING],
         ['Shipped', $c['shipped'], 'blue', 'heroicon-o-truck', Order::SHIPPED],
@@ -53,8 +55,8 @@
         </div>
     </header>
 
-    {{-- ৬টা কার্ড --}}
-    <section class="nr-ol-stats">
+    {{-- ৭টা কার্ড (Pending সহ) --}}
+    <section class="nr-ol-stats is-7" style="--nr-cols: {{ count($cards) }}">
         @foreach ($cards as [$label, $value, $tone, $icon, $status])
             <button type="button" class="nr-ol-stat t-{{ $tone }} {{ $this->status === $status && $status ? 'is-on' : '' }}" wire:click="setStatusFilter(@js($status))">
                 <span class="ic"><x-filament::icon :icon="$icon" /></span>

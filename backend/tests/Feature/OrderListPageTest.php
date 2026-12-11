@@ -49,7 +49,7 @@ class OrderListPageTest extends TestCase
 
         Livewire::test(ListOrders::class)
             ->assertSee(['Orders', 'Manage, track and process all customer orders', 'Create Order', 'Bulk Action', 'Export'])
-            ->assertSee(['Total Orders', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'])
+            ->assertSee(['Total Orders', 'Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'])
             ->assertSee(['All Orders (2)', 'Website (1)', 'Landing Page (0)', 'WhatsApp (0)', 'Facebook (0)', 'Phone (0)', 'Admin (1)'])
             ->assertSee(['All Dates', 'All Status', 'All Sources', 'All Payment', 'All Couriers', 'Search by Order ID, Phone, Name...', 'Filter'])
             ->assertSee(['Order ID', 'Customer', 'Source', 'Items', 'Amount', 'Payment', 'Courier', 'Order Status', 'Date &amp; Time'], false)
@@ -94,5 +94,18 @@ class OrderListPageTest extends TestCase
         $this->assertSame([Order::CONFIRMED, Order::CONFIRMED], [$a->fresh()->status, $b->fresh()->status]);
 
         Livewire::test(ListOrders::class)->set('status', Order::CONFIRMED)->callAction('exportCsv')->assertFileDownloaded();
+    }
+
+    public function test_pending_card_counts_new_orders_and_filters(): void
+    {
+        $this->order(Order::SOURCE_WEBSITE, '01911000011');
+        $this->order(Order::SOURCE_WEBSITE, '01911000012');
+        $this->order(Order::SOURCE_WEBSITE, '01911000013', Order::CONFIRMED);
+
+        $page = Livewire::test(ListOrders::class);
+        $this->assertSame(2, $page->instance()->statusCounts()['pending']);
+        $page->call('setStatusFilter', Order::PENDING)
+            ->assertSet('status', Order::PENDING)
+            ->assertCountTableRecords(2);
     }
 }

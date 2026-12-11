@@ -130,6 +130,7 @@ class ListOrders extends ListRecords
 
         return [
             'total' => (int) $c->sum(),
+            'pending' => (int) ($c[Order::PENDING] ?? 0),
             'confirmed' => (int) ($c[Order::CONFIRMED] ?? 0),
             'processing' => (int) ($c[Order::PROCESSING] ?? 0),
             'shipped' => (int) ($c[Order::SHIPPED] ?? 0),
