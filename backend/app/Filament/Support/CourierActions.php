@@ -9,7 +9,11 @@ use App\Services\Courier\PathaoDriver;
 use App\Services\Fraud\FraudCheckService;
 use Filament\Actions\Action as PageAction;
 use Filament\Forms;
+use App\Models\PathaoLocation;
+use App\Support\BdLocations;
 use Filament\Forms\Get;
+use Filament\Forms\Set;
+use Illuminate\Support\HtmlString;
 use Filament\Notifications\Notification;
 use Filament\Tables\Actions\Action as TableAction;
 use Filament\Tables\Actions\BulkAction;
@@ -22,39 +26,93 @@ class CourierActions
     private static function form(?Order $order): array
     {
         $pathao = app(PathaoDriver::class);
+        $loc = $order ? app(CourierManager::class)->locationDefaults($order) : [];
+        $sfDistrict = BdLocations::district($loc['district'] ?? null)['en'] ?? null;
+        $sfUpazila = BdLocations::upazilaKey($sfDistrict, $loc['upazila'] ?? null);
+        $compose = fn (Get $get) => BdLocations::compose($order?->address, $get('sf_area'), $get('sf_upazila'), $get('sf_district'));
+        $refresh = fn (Get $get, Set $set) => $set('address', $compose($get));
+        $is = fn (string $c) => fn (Get $get) => $get('courier') === $c;
 
         return [
             Forms\Components\Placeholder::make('risk')->hiddenLabel()
                 ->visible(fn () => $order?->risk_level === 'risky')
                 ->content('⚠ Risky customer (low delivery success). Please confirm by phone before sending.'),
+            Forms\Components\Placeholder::make('customer')->hiddenLabel()->visible((bool) $order)
+                ->content(fn () => new HtmlString('<div style="font-size:.85rem;line-height:1.45"><b>'.e($order?->name).'</b> · '.e($order?->phone)
+                    .' · COD ৳'.number_format((float) $order?->cod_amount).'<br><span style="color:#6b6470">'.e($order?->address).'</span></div>')),
             Forms\Components\ToggleButtons::make('courier')->required()->inline()->live()
                 ->default(app(CourierManager::class)->defaultCourier())
                 ->options(Shipment::COURIERS),
-            Forms\Components\Grid::make(3)->visible(fn (Get $get) => $get('courier') === 'pathao')->schema([
-                Forms\Components\Select::make('city_id')->label('City')->live()->searchable()
-                    ->default($order?->pathao_city_id)
-                    ->options(fn () => rescue(fn () => $pathao->locations('city'), [], false)),
-                Forms\Components\Select::make('zone_id')->label('Zone')->live()->searchable()
-                    ->default($order?->pathao_zone_id)
-                    ->options(fn (Get $get) => $get('city_id') ? rescue(fn () => $pathao->locations('zone', (int) $get('city_id')), [], false) : []),
+
+            // Pathao: Pathao-র নিজের তালিকা (বুকিংয়ে ওদের ID লাগে)
+            Forms\Components\Grid::make(3)->visible($is('pathao'))->schema([
+                Forms\Components\Select::make('city_id')->label('District')->live()->searchable()->required($is('pathao'))
+                    ->default($loc['city_id'] ?? null)
+                    ->options(fn () => rescue(fn () => $pathao->locations('city'), [], false))
+                    ->afterStateUpdated(function (Set $set) {
+                        $set('zone_id', null);
+                        $set('area_id', null);
+                    }),
+                Forms\Components\Select::make('zone_id')->label('Upazila / Thana')->live()->searchable()->required($is('pathao'))
+                    ->default($loc['zone_id'] ?? null)
+                    ->options(fn (Get $get) => $get('city_id') ? rescue(fn () => $pathao->locations('zone', (int) $get('city_id')), [], false) : [])
+                    ->afterStateUpdated(fn (Set $set) => $set('area_id', null)),
                 Forms\Components\Select::make('area_id')->label('Area (optional)')->searchable()
-                    ->default($order?->pathao_area_id)
+                    ->default($loc['area_id'] ?? null)
                     ->options(fn (Get $get) => $get('zone_id') ? rescue(fn () => $pathao->locations('area', (int) $get('zone_id')), [], false) : []),
                 Forms\Components\TextInput::make('weight')->label('Weight (kg)')->numeric()->default(0.5)->minValue(0.1),
             ]),
-            Forms\Components\Grid::make(3)->visible(fn (Get $get) => $get('courier') === 'manual')->schema([
-                Forms\Components\TextInput::make('courier_name')->required(fn (Get $get) => $get('courier') === 'manual'),
-                Forms\Components\TextInput::make('tracking_code')->required(fn (Get $get) => $get('courier') === 'manual'),
+
+            // Steadfast: API-তে জেলা/থানার ঘর নেই — বাছাই ঠিকানার শেষে যায়
+            Forms\Components\Grid::make(3)->visible($is('steadfast'))->schema([
+                Forms\Components\Select::make('sf_district')->label('District')->live()->searchable()->required($is('steadfast'))
+                    ->default($sfDistrict)
+                    ->options(BdLocations::districts())
+                    ->afterStateUpdated(function (Get $get, Set $set) use ($refresh) {
+                        $set('sf_upazila', null);
+                        $refresh($get, $set);
+                    }),
+                Forms\Components\Select::make('sf_upazila')->label('Upazila / Thana')->live()->searchable()->required($is('steadfast'))
+                    ->default($sfUpazila)
+                    ->options(fn (Get $get) => BdLocations::upazilas($get('sf_district')))
+                    ->afterStateUpdated($refresh),
+                Forms\Components\TextInput::make('sf_area')->label('Area (optional)')->maxLength(120)->live(onBlur: true)
+                    ->default($loc['area'] ?? null)
+                    ->afterStateUpdated($refresh),
+                Forms\Components\Textarea::make('address')->label('Address sent to Steadfast')->rows(2)->columnSpanFull()
+                    ->maxLength(250)->required($is('steadfast'))
+                    ->default(BdLocations::compose($order?->address, $loc['area'] ?? null, $sfUpazila, $sfDistrict))
+                    ->helperText('District / Thana / Area are added to the end automatically. You can still edit it.'),
+            ]),
+
+            Forms\Components\Grid::make(3)->visible($is('manual'))->schema([
+                Forms\Components\TextInput::make('courier_name')->required($is('manual')),
+                Forms\Components\TextInput::make('tracking_code')->required($is('manual')),
                 Forms\Components\TextInput::make('tracking_url')->url(),
             ]),
             Forms\Components\TextInput::make('note')->label('Note for courier')->maxLength(200),
         ];
     }
 
+    /** পপ-আপের ঘর → CourierManager::send()-এর opts (জেলা/থানা/এরিয়ার নামসহ) */
+    private static function opts(array $data): array
+    {
+        if (($data['courier'] ?? null) === 'pathao') {
+            $name = fn (string $type, $id) => $id ? PathaoLocation::where('type', $type)->where('pathao_id', $id)->value('name') : null;
+
+            return $data + ['district' => $name('city', $data['city_id'] ?? null), 'upazila' => $name('zone', $data['zone_id'] ?? null), 'area' => $name('area', $data['area_id'] ?? null) ?? ''];
+        }
+        if (($data['courier'] ?? null) === 'steadfast') {
+            return $data + ['district' => $data['sf_district'] ?? null, 'upazila' => $data['sf_upazila'] ?? null, 'area' => $data['sf_area'] ?? ''];
+        }
+
+        return $data;
+    }
+
     private static function run(Order $order, array $data): void
     {
         try {
-            $s = app(CourierManager::class)->send($order, $data['courier'], $data, auth()->user());
+            $s = app(CourierManager::class)->send($order, $data['courier'], self::opts($data), auth()->user());
             Notification::make()->title('Sent to '.$s->courierLabel())->body('Tracking: '.($s->tracking_code ?? '—'))->success()->send();
         } catch (Throwable $e) {
             Notification::make()->title('Could not send')->body($e->getMessage())->danger()->persistent()->send();

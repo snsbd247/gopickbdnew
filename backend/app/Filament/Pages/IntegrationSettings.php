@@ -205,6 +205,19 @@ class IntegrationSettings extends Page implements HasForms
         ]);
     }
 
+    protected function getHeaderActions(): array
+    {
+        return [
+            \Filament\Actions\Action::make('refreshPathaoLocations')->label('Refresh Pathao locations')->icon('heroicon-o-arrow-path')->color('gray')
+                ->visible(fn () => app(\App\Services\Courier\PathaoDriver::class)->configured())
+                ->requiresConfirmation()->modalDescription('Pathao-র জেলা আর থানার তালিকা নতুন করে আনা হবে (কয়েক মিনিট লাগতে পারে)। Create Shipment-এ তালিকা ভুল বা পুরনো মনে হলে ব্যবহার করুন।')
+                ->action(function () {
+                    \App\Jobs\RefreshPathaoLocations::dispatch();
+                    Notification::make()->title('Pathao locations will refresh in the background')->success()->send();
+                }),
+        ];
+    }
+
     public function save(SettingsRepository $s): void
     {
         $state = $this->form->getState();

@@ -16,6 +16,7 @@ use App\Services\Fraud\FraudCheckService;
 use App\Services\Order\OrderService;
 use App\Services\Order\OrderStatusService;
 use App\Services\Settings\SettingsRepository;
+use App\Support\BdLocations;
 use Database\Seeders\MessageTemplateSeeder;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -383,5 +384,78 @@ class CourierAndFraudTest extends TestCase
             ->assertJsonPath('data.courier.name', 'Steadfast')
             ->assertJsonPath('data.courier.tracking_code', 'ZZ9')
             ->assertJsonPath('data.steps.2.done', true);
+    }
+
+    public function test_bd_locations_list_guess_and_compose(): void
+    {
+        $this->assertCount(64, BdLocations::districts());
+        $this->assertArrayHasKey('Mirpur', BdLocations::upazilas('Dhaka'));
+        $this->assertArrayHasKey('Savar', BdLocations::upazilas('ঢাকা'));
+        $this->assertSame(['district' => 'Dhaka', 'upazila' => 'Sabujbag'], BdLocations::guess('140,South Madartek, Bashabo, Sabujbag, Dhaka 1214'));
+        $this->assertSame(['district' => 'Dhaka', 'upazila' => 'Mirpur'], BdLocations::guess('বাড়ি ১২, মিরপুর, ঢাকা'));
+        $this->assertSame(['district' => 'Gazipur', 'upazila' => 'Tongi'], BdLocations::guess('Station road, Tongi, Gazipur'));
+        $this->assertSame(['district' => null, 'upazila' => null], BdLocations::guess('House 1, Road 2'));
+        $this->assertSame('House 4, Banani, Dhaka, Road 8', BdLocations::compose('House 4, Banani, Dhaka', 'Road 8', 'Banani', 'Dhaka'));
+        $this->assertSame('Mirpur · মিরপুর', BdLocations::label('মিরপুর', 'ঢাকা'));
+    }
+
+    public function test_steadfast_popup_saves_location_and_adds_it_to_the_address(): void
+    {
+        $this->seed(RolesSeeder::class);
+        $staff = User::factory()->create(['type' => User::TYPE_ADMIN]);
+        $staff->assignRole(User::ROLE_ORDER_STAFF);
+        $this->steadfast();
+        Http::fake(['portal.packzy.com/api/v1/fraud_check/*' => Http::response([]), 'portal.packzy.com/api/v1/create_order' => Http::response(['consignment' => ['consignment_id' => 77, 'tracking_code' => 'T77', 'tracking_link' => 'https://steadfast.com.bd/tl/x']])]);
+        $order = $this->order('01722000131');
+        $order->update(['address' => 'House 9, South Madartek']);
+
+        $this->actingAs($staff);
+        Livewire::test(ViewOrder::class, ['record' => $order->getRouteKey()])
+            ->callAction('sendCourier', ['courier' => 'steadfast', 'sf_district' => 'Dhaka', 'sf_upazila' => 'Sabujbag', 'sf_area' => 'Bashabo'])
+            ->assertHasNoActionErrors();
+
+        $o = $order->fresh();
+        $this->assertSame(['Dhaka', 'Sabujbag', 'Bashabo'], [$o->district, $o->upazila, $o->area]);
+        $this->assertSame(Order::SHIPPED, $o->status);
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), '/create_order') && $r['recipient_address'] === 'House 9, South Madartek, Bashabo, Sabujbag, Dhaka');
+    }
+
+    public function test_pathao_matches_district_and_thana_and_bulk_send_uses_them(): void
+    {
+        $this->pathao();
+        Http::fake([
+            '*/issue-token' => Http::response(['access_token' => 'PT']),
+            '*/city-list' => Http::response(['data' => ['data' => [['city_id' => 1, 'city_name' => 'Dhaka'], ['city_id' => 2, 'city_name' => 'Chittagong']]]]),
+            '*/cities/1/zone-list' => Http::response(['data' => ['data' => [['zone_id' => 10, 'zone_name' => 'Bashabo'], ['zone_id' => 11, 'zone_name' => 'Mirpur']]]]),
+            '*/cities/2/zone-list' => Http::response(['data' => ['data' => [['zone_id' => 20, 'zone_name' => 'Panchlaish']]]]),
+            '*/aladdin/api/v1/orders' => Http::response(['data' => ['consignment_id' => 'PB1', 'order_status' => 'Pending']]),
+        ]);
+        $pathao = app(\App\Services\Courier\PathaoDriver::class);
+        $this->assertSame(2, $pathao->matchCity('Chattogram'));
+        $this->assertSame(2, $pathao->matchCity('চট্টগ্রাম'));
+        $this->assertSame(1, $pathao->matchCity('Dhaka'));
+
+        $order = $this->order('01722000132');
+        $order->update(['address' => 'House 9, Bashabo, Dhaka']);
+        $loc = app(CourierManager::class)->locationDefaults($order->fresh());
+        $this->assertSame(['Dhaka', 1, 10], [$loc['district'], $loc['city_id'], $loc['zone_id']]);
+
+        $lost = $this->order('01722000133');
+        $lost->update(['address' => 'House 1, Road 2']);
+
+        $r = app(CourierManager::class)->sendMany(collect([$order->fresh(), $lost->fresh()]), 'pathao');
+        $this->assertSame([$order->id], $r['ok']);
+        $this->assertStringContainsString('choose District / Thana', $r['failed'][$lost->order_no]);
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), '/aladdin/api/v1/orders') && $r['recipient_city'] === 1 && $r['recipient_zone'] === 10);
+        $this->assertSame([1, 10], [$order->fresh()->pathao_city_id, $order->fresh()->pathao_zone_id]);
+
+        // Edit পেজে জেলা বদলালে পুরনো Pathao ID মুছে যায়
+        $order->fresh()->update(['district' => 'Gazipur']);
+        $this->assertNull($order->fresh()->pathao_city_id);
+
+        // তালিকা রিফ্রেশ: সব জেলা + প্রতিটার থানা নতুন করে
+        \App\Jobs\RefreshPathaoLocations::dispatchSync();
+        $this->assertSame(2, \App\Models\PathaoLocation::where('type', 'city')->count());
+        $this->assertSame(3, \App\Models\PathaoLocation::where('type', 'zone')->count());
     }
 }

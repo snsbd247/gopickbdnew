@@ -42,6 +42,16 @@
 
 ## লগ
 
+### 2026-12-12 — Create Shipment-এ জেলা / থানা / এরিয়া, Pathao + Steadfast (v1.17.0) ✅
+- **মালিক:** অর্ডার এডিট পেজে বা Create Shipment পপ-আপে District, Upazila / Thana, Area বাছাই করে সাবমিট → কুরিয়ারে পোস্ট; "শুধু পাঠাও না, স্টেডফাস্ট এর জন্য ও"। প্ল্যান দেখিয়ে অনুমোদন নিয়ে কাজ।
+- **তালিকা:** `resources/data/bd-locations.json` — nuhil/bangladesh-geocode (MIT) থেকে ৬৪ জেলা + ৪৯৫ উপজেলা, সাথে হাতে ঢাকা মেট্রোর ৫০ থানা, চট্টগ্রাম মেট্রোর ১৫, Tongi/Fatullah/Siddhirganj (মোট ৫৬৩)। `App\Support\BdLocations`: `districts()`, `upazilas()`, `guess()` (ঠিকানার শব্দ, বাংলা/ইংরেজি; জেলার নাম থাকলে সেই জেলার থানা আগে), `compose()` (ঠিকানার শেষে না-থাকা অংশ), `label()` ("Dhaka · ঢাকা")।
+- **পপ-আপ** (`CourierActions::form`): নাম/ফোন/COD/ঠিকানা; Pathao → District/Upazila/Area = Pathao city/zone/area (তালিকা DB-তে ক্যাশ), Steadfast → `sf_district`/`sf_upazila`/`sf_area` + "Address sent to Steadfast" (বদলালে নিজে আপডেট)। `opts()` নামগুলো `CourierManager::send()`-এ দেয় → অর্ডারের district/upazila/area সেভ; Steadfast `recipient_address` = `opts.address` বা `compose()`।
+- **আগে-থেকে-পূরণ** `CourierManager::locationDefaults()`: অর্ডারে থাকলে → একই ফোন+একই ঠিকানার আগের অর্ডার → `guess()` → একই ফোনের আগের অর্ডার; Pathao চালু থাকলে `PathaoDriver::matchCity()` (পুরনো বানান: Chittagong, Comilla, Barisal…) আর `matchZone()` (ঠিকানায় zone-এর নাম, না হলে থানার নাম)।
+- **Bulk Pathao:** ID না থাকলে `locationDefaults()`; না মিললে "choose District / Thana (send one by one)"।
+- **Edit Order:** District/Upazila এখন Select (তালিকার বাইরের পুরনো মানও দেখায়), Area লেখা। `Order::saving` — জেলা/থানা বদলালে পুরনো Pathao ID মুছে যায়।
+- **Pathao তালিকা রিফ্রেশ:** `RefreshPathaoLocations` job, `pathao:locations [--now]`, সাপ্তাহিক (শুক্র ৪:৩০), Integrations-এ বাটন।
+- টেস্ট: `CourierAndFraudTest` — তালিকা/আন্দাজ/compose, Steadfast পপ-আপ (ঠিকানা "…, Bashabo, Sabujbag, Dhaka"), Pathao মেলানো + bulk; `OrderDetailsPageTest` এডিট ইংরেজি নামে।
+
 ### 2026-12-12 — Pathao webhook, Steadfast ট্র্যাকিং লিংক, স্টেপারের In Transit (v1.16.2) ✅
 - **Pathao webhook** (মালিক: "যা যা করা লাগবে করো"): `PathaoWebhookController` → `POST /api/webhooks/pathao`। `event=webhook_integration` → 202 + `X-Pathao-Merchant-Webhook-Integration-Secret` হেডার ফেরত (ডেটা বদলায় না); বাকিতে `X-PATHAO-Signature` = সেটিং `courier.pathao.webhook_secret` (hash_equals), না মিললে 401। শিপমেন্ট `consignment_id` বা `merchant_order_id` দিয়ে; স্ট্যাটাস `order_status_slug`/`order_status`/`order.<x>` → `CourierManager::apply()`। Integrations-এ "Pathao webhook secret" + "Pathao integration secret (only if Pathao asks)"। অফিসিয়াল ডক লগইনের পেছনে, তাই ফরম্যাট third-party প্যাকেজ (devrkb21/pathao-laravel) দেখে; সব হিট `courier_logs`-এ।
 - **Steadfast ট্র্যাকিং লিংক ভুল** (মালিকের স্ক্রিনশট: "This link is not available"): `SteadfastDriver` `/t/<tracking_code>` বানাত; Steadfast API নিজেই `tracking_link` (`/tl/<token>`) দেয় — এখন সেটা (`trackingLink()` শুধু steadfast.com.bd-র https)। ডেটা মাইগ্রেশন পুরনো শিপমেন্ট লগ থেকে ঠিক করে।

@@ -108,8 +108,8 @@ class OrderDetailsPageTest extends TestCase
         $this->get(route('admin.invoices', ['ids' => $this->order->id, 'autoprint' => 0]))->assertSee('INVOICE')->assertSee('৳2,200');
 
         Livewire::test(EditOrder::class, ['record' => $this->order->getRouteKey()])
-            ->fillForm(['district' => 'গাজীপুর', 'upazila' => 'টঙ্গী', 'area' => 'স্টেশন রোড'])
+            ->fillForm(['district' => 'Gazipur', 'upazila' => 'Tongi', 'area' => 'স্টেশন রোড'])
             ->call('save')->assertHasNoFormErrors();
-        $this->assertSame(['গাজীপুর', 'টঙ্গী', 'স্টেশন রোড'], [$this->order->fresh()->district, $this->order->fresh()->upazila, $this->order->fresh()->area]);
+        $this->assertSame(['Gazipur', 'Tongi', 'স্টেশন রোড'], [$this->order->fresh()->district, $this->order->fresh()->upazila, $this->order->fresh()->area]);
     }
 }

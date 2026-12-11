@@ -10,6 +10,7 @@ use App\Filament\Support\LogCallAction;
 use App\Models\OrderCall;
 use App\Filament\Support\OrderBadges;
 use App\Models\Order;
+use App\Support\BdLocations;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Infolists;
@@ -54,6 +55,12 @@ class OrderResource extends Resource
         return ['order_no', 'phone', 'name'];
     }
 
+    /** তালিকার বাইরের পুরনো মান হারিয়ে না যায় */
+    private static function keep(?string $value): array
+    {
+        return filled($value) ? [$value => $value] : [];
+    }
+
     public static function form(Form $form): Form
     {
         return $form->schema([
@@ -67,9 +74,14 @@ class OrderResource extends Resource
                     ->getOptionLabelFromRecordUsing(fn (\App\Models\DeliveryZone $record) => $record->name.' (৳'.number_format((float) $record->charge).')'),
                 Forms\Components\Textarea::make('address')->required()->rows(2)->columnSpanFull(),
                 Forms\Components\Grid::make(3)->columnSpanFull()->schema([
-                    Forms\Components\TextInput::make('district')->maxLength(80)->placeholder('ঢাকা'),
-                    Forms\Components\TextInput::make('upazila')->label('Upazila / Thana')->maxLength(80)->placeholder('মিরপুর'),
-                    Forms\Components\TextInput::make('area')->maxLength(120)->placeholder('মিরপুর-১১'),
+                    // v1.17.0: তালিকা থেকে বাছাই (৬৪ জেলা + উপজেলা/থানা); পুরনো লেখা মান তালিকায় না থাকলেও দেখায়
+                    Forms\Components\Select::make('district')->searchable()->live()
+                        ->options(fn (?Order $record) => BdLocations::districts() + self::keep($record?->district))
+                        ->afterStateUpdated(fn (Forms\Set $set) => $set('upazila', null)),
+                    Forms\Components\Select::make('upazila')->label('Upazila / Thana')->searchable()
+                        ->options(fn (Forms\Get $get, ?Order $record) => BdLocations::upazilas($get('district'))
+                            + ($get('district') === $record?->district ? self::keep($record?->upazila) : [])),
+                    Forms\Components\TextInput::make('area')->maxLength(120)->placeholder('e.g. Mirpur-11, Road 5'),
                 ]),
             ]),
             Forms\Components\Section::make('Charges')->columns(3)

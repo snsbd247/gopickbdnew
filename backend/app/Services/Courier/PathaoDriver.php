@@ -141,6 +141,70 @@ class PathaoDriver implements CourierDriver
     }
 
     /** শহর → জোন → এলাকা (DB ক্যাশ; না থাকলে API থেকে এনে রাখে) */
+    /** Pathao-র পুরনো বানান (আমাদের তালিকা নতুন সরকারি বানানে) */
+    private const CITY_ALIASES = [
+        'chattogram' => 'chittagong', 'cumilla' => 'comilla', 'barishal' => 'barisal', 'jashore' => 'jessore',
+        'bogura' => 'bogra', 'chapainababganj' => 'chapainawabganj', 'jhalokati' => 'jhalakathi',
+        'moulvibazar' => 'maulvibazar', 'netrakona' => 'netrokona', 'khagrachhari' => 'khagrachari',
+    ];
+
+    /** জেলার নাম (ইংরেজি/বাংলা) → Pathao city_id */
+    public function matchCity(?string $district): ?int
+    {
+        $d = \App\Support\BdLocations::district($district);
+        $names = array_unique(array_filter(array_map(fn ($x) => \App\Support\BdLocations::norm((string) $x), [$district, $d['en'] ?? null])));
+        if (! $names) {
+            return null;
+        }
+        $cities = $this->locations('city');
+        foreach ($names as $x) {
+            foreach ($cities as $id => $name) {
+                $n = \App\Support\BdLocations::norm($name);
+                if ($n === $x || $n === (self::CITY_ALIASES[$x] ?? null)) {
+                    return (int) $id;
+                }
+            }
+        }
+        foreach ($names as $x) {
+            foreach ($cities as $id => $name) {
+                if (strlen($x) >= 5 && levenshtein(\App\Support\BdLocations::norm($name), $x) <= 2) {
+                    return (int) $id;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /** ঠিকানায় Pathao-র zone-এর নাম থাকলে সেটা (লম্বা নাম আগে), না হলে থানার নাম দিয়ে */
+    public function matchZone(int $cityId, ?string $address, ?string $upazila): ?int
+    {
+        $zones = $this->locations('zone', $cityId);
+        $best = null;
+        $len = 0;
+        foreach ($zones as $id => $name) {
+            $l = mb_strlen(trim($name));
+            if ($l >= 4 && $l > $len && \App\Support\BdLocations::mentions($address, $name)) {
+                [$best, $len] = [(int) $id, $l];
+            }
+        }
+        if ($best) {
+            return $best;
+        }
+        $u = \App\Support\BdLocations::norm((string) $upazila);
+        if ($u === '') {
+            return null;
+        }
+        foreach ($zones as $id => $name) {
+            $n = \App\Support\BdLocations::norm($name);
+            if ($n === $u || (strlen($u) >= 4 && str_starts_with($n, $u))) {
+                return (int) $id;
+            }
+        }
+
+        return null;
+    }
+
     public function locations(string $type, ?int $parent = null): array
     {
         $q = PathaoLocation::where('type', $type)->when($parent, fn ($q) => $q->where('parent_pathao_id', $parent));

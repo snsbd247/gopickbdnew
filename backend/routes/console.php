@@ -15,6 +15,7 @@ Schedule::command('orders:cancel-unpaid --hours=2')->hourly()->withoutOverlappin
 
 // কুরিয়ারের স্ট্যাটাস (Pathao-তে webhook নেই ধরে; Steadfast webhook মিস হলেও ধরা পড়ে)
 Schedule::command('couriers:sync')->everyThirtyMinutes()->withoutOverlapping();
+Schedule::command('pathao:locations')->weeklyOn(5, '04:30'); // Pathao জেলা/থানা তালিকা (v1.17.0) — queue job
 
 // পুরনো মেয়াদোত্তীর্ণ OTP মুছে ফেলা
 Schedule::call(fn () => \Illuminate\Support\Facades\DB::table('otp_codes')->where('expires_at', '<', now()->subDay())->delete())->daily();

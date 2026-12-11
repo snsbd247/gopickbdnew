@@ -11,6 +11,16 @@ class Order extends Model
 {
     use SoftDeletes;
 
+    protected static function booted(): void
+    {
+        // জেলা/থানা বদলালে পুরনো Pathao city/zone/area আর মেলে না — মুছে দাও (একসাথে দিলে রাখো)
+        static::saving(function (Order $o) {
+            if ($o->exists && $o->isDirty(['district', 'upazila']) && ! $o->isDirty(['pathao_city_id', 'pathao_zone_id'])) {
+                $o->pathao_city_id = $o->pathao_zone_id = $o->pathao_area_id = null;
+            }
+        });
+    }
+
     // সোর্স — অ্যাডমিনে ব্যাজ হিসেবে দেখায়
     public const SOURCE_WEBSITE = 'website';
     public const SOURCE_LANDING = 'landing_page';

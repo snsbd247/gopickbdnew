@@ -2,6 +2,7 @@
 
 namespace App\Services\Courier;
 
+use App\Support\BdLocations;
 use App\Models\Order;
 use App\Models\Shipment;
 use App\Models\User;
@@ -36,6 +37,46 @@ class CourierManager
         return $this->settings->get('courier.default', 'pathao');
     }
 
+    /**
+     * Create Shipment পপ-আপ আর bulk send-এর আগে-থেকে-পূরণ (v1.17.0):
+     * অর্ডারে থাকলে সেটা → একই ফোন + একই ঠিকানার আগের অর্ডার → ঠিকানার লেখা থেকে আন্দাজ → একই ফোনের আগের অর্ডার।
+     * Pathao চালু থাকলে জেলা/থানা/ঠিকানা থেকে Pathao city/zone মেলায় (না মিললে ফাঁকা — স্টাফ বাছবে)।
+     *
+     * @return array{district:?string, upazila:?string, area:?string, city_id:?int, zone_id:?int, area_id:?int}
+     */
+    public function locationDefaults(Order $order): array
+    {
+        $d = [
+            'district' => $order->district ?: null, 'upazila' => $order->upazila ?: null, 'area' => $order->area ?: null,
+            'city_id' => $order->pathao_city_id, 'zone_id' => $order->pathao_zone_id, 'area_id' => $order->pathao_area_id,
+        ];
+        if (! $d['district']) {
+            $prev = Order::where('phone', $order->phone)->where('id', '!=', $order->id)
+                ->whereNotNull('district')->where('district', '!=', '')->latest('id')->first();
+            $same = $prev && BdLocations::norm((string) $prev->address) === BdLocations::norm((string) $order->address);
+            $guess = BdLocations::guess($order->address);
+            if ($same) {
+                $d = ['district' => $prev->district, 'upazila' => $prev->upazila, 'area' => $prev->area,
+                    'city_id' => $prev->pathao_city_id, 'zone_id' => $prev->pathao_zone_id, 'area_id' => $prev->pathao_area_id];
+            } elseif ($guess['district']) {
+                $d['district'] = $guess['district'];
+                $d['upazila'] = $guess['upazila'];
+            } elseif ($prev) {
+                $d['district'] = $prev->district;
+                $d['upazila'] = $prev->upazila;
+            }
+        }
+
+        $pathao = app(PathaoDriver::class);
+        if (! $d['city_id'] && $d['district'] && $pathao->configured()) {
+            $d['city_id'] = rescue(fn () => $pathao->matchCity($d['district']), null, false);
+            $d['zone_id'] = $d['city_id'] ? rescue(fn () => $pathao->matchZone($d['city_id'], $order->address, $d['upazila']), null, false) : null;
+            $d['area_id'] = null;
+        }
+
+        return $d;
+    }
+
     /** কুরিয়ারে পার্সেল এন্ট্রি → শিপমেন্ট → অর্ডার "shipped" → কাস্টমারকে ট্র্যাকিং মেসেজ */
     public function send(Order $order, string $courier, array $opts = [], ?User $by = null): Shipment
     {
@@ -64,6 +105,11 @@ class CourierManager
             $driver = $this->driver($courier);
             if (! $driver->configured()) {
                 throw new RuntimeException(ucfirst($courier).' API is not configured (Settings → Payment & messaging).');
+            }
+            // পপ-আপে বাছাই করা জেলা/থানা/এরিয়া অর্ডারে রাখা (Order Details-এ দেখায়, Steadfast-এর ঠিকানায় যায়)
+            $names = array_filter(\Illuminate\Support\Arr::only($opts, ['district', 'upazila', 'area']), fn ($v) => $v !== null);
+            if ($names) {
+                $order->update(array_map(fn ($v) => trim((string) $v) === '' ? null : trim((string) $v), $names));
             }
             $r = $driver->create($order, $opts);
         }
@@ -97,10 +143,15 @@ class CourierManager
         $failed = [];
         foreach ($orders as $order) {
             try {
-                if ($courier === 'pathao' && ! $order->pathao_city_id && ! $order->pathao_zone_id) {
-                    throw new RuntimeException("{$order->order_no}: choose Pathao city/zone (send one by one)");
+                $opts = [];
+                if ($courier === 'pathao' && ! ($order->pathao_city_id && $order->pathao_zone_id)) {
+                    $loc = $this->locationDefaults($order);
+                    if (! $loc['city_id'] || ! $loc['zone_id']) {
+                        throw new RuntimeException("{$order->order_no}: choose District / Thana (send one by one)");
+                    }
+                    $opts = ['city_id' => $loc['city_id'], 'zone_id' => $loc['zone_id'], 'area_id' => $loc['area_id'], 'district' => $loc['district'], 'upazila' => $loc['upazila']];
                 }
-                $ok[] = $this->send($order, $courier, [], $by)->order_id;
+                $ok[] = $this->send($order, $courier, $opts, $by)->order_id;
             } catch (Throwable $e) {
                 $failed[$order->order_no] = $e->getMessage();
             }

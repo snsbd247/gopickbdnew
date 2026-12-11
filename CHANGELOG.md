@@ -2,6 +2,13 @@
 
 ভার্শন নম্বর থাকে `backend/VERSION` ফাইলে (অ্যাপে `config('app.version')`)। নতুন রিলিজে এখানে **উপরে** যোগ করতে হয়, আর প্রতিটা ক্লায়েন্ট-ইনস্টলে `php artisan app:update` চালাতে হয়।
 
+## 1.17.0 — 2026-12-12 (কুরিয়ারে পাঠানোর সময় জেলা / থানা / এরিয়া)
+- Create Shipment পপ-আপে Pathao আর Steadfast দুটোতেই District → Upazila / Thana → Area বাছাই; বাছাই অর্ডারে সেভ হয়।
+- Steadfast-এ জেলা/থানা/এরিয়া ঠিকানার শেষে যায় (পাঠানোর আগে দেখা ও বদলানো যায়)।
+- আগে থেকে পূরণ: একই কাস্টমারের আগের অর্ডার বা ঠিকানার লেখা থেকে জেলা/থানা আন্দাজ।
+- Edit Order-এ জেলা আর থানা তালিকা থেকে বাছাই; Bulk Pathao নিজে থেকে জেলা/থানা মেলায়।
+- Settings → Payment & messaging-এ "Refresh Pathao locations"; প্রতি সপ্তাহে নিজে থেকেও।
+
 ## 1.16.2 — 2026-12-12 (Pathao webhook, Steadfast ট্র্যাকিং লিংক)
 - Pathao webhook: `/api/webhooks/pathao` — Pathao প্যানেলে URL আর secret বসালে ডেলিভারি/রিটার্ন সাথে সাথে আপডেট।
 - Steadfast-এর ট্র্যাকিং লিংক "This link is not available" দেখাত — এখন Steadfast-এর দেয়া আসল লিংক; পুরনো শিপমেন্টও ঠিক করা হয়েছে।

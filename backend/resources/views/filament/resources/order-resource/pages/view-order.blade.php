@@ -186,8 +186,8 @@
                 <div class="nr-card-head"><h3 class="nr-od-h"><x-filament::icon icon="heroicon-o-map-pin" />Delivery Address</h3></div>
                 <p class="nr-od-addr nr-bn">{{ $o->address }}</p>
                 <ul class="nr-od-list">
-                    <li><x-filament::icon icon="heroicon-o-map-pin" /><span>District:</span> <span class="nr-bn">{{ $o->district ?: ($o->deliveryZone?->name ?? '—') }}</span></li>
-                    <li><x-filament::icon icon="heroicon-o-map-pin" /><span>Upazila:</span> <span class="nr-bn">{{ $o->upazila ?: '—' }}</span></li>
+                    <li><x-filament::icon icon="heroicon-o-map-pin" /><span>District:</span> <span class="nr-bn">{{ $o->district ? \App\Support\BdLocations::label($o->district) : ($o->deliveryZone?->name ?? '—') }}</span></li>
+                    <li><x-filament::icon icon="heroicon-o-map-pin" /><span>Upazila:</span> <span class="nr-bn">{{ $o->upazila ? \App\Support\BdLocations::label($o->upazila, $o->district) : '—' }}</span></li>
                     <li><x-filament::icon icon="heroicon-o-map" /><span>Area:</span> <span class="nr-bn">{{ $o->area ?: '—' }}</span></li>
                 </ul>
             </section>

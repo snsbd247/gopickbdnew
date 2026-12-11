@@ -80,7 +80,8 @@ class SteadfastDriver implements CourierDriver
             'invoice' => $order->order_no,
             'recipient_name' => $order->name,
             'recipient_phone' => $order->phone,
-            'recipient_address' => mb_substr($order->address, 0, 250),
+            // জেলা/থানা/এরিয়া ঠিকানার শেষে (Steadfast-এর API-তে আলাদা ঘর নেই; ঠিকানা পড়ে হাব ঠিক করে)
+            'recipient_address' => mb_substr(trim((string) ($opts['address'] ?? '')) ?: \App\Support\BdLocations::compose($order->address, $order->area, $order->upazila, $order->district), 0, 250),
             'cod_amount' => (float) $order->cod_amount,
             'note' => $opts['note'] ?? $order->customer_note,
         ];
