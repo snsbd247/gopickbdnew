@@ -7,6 +7,10 @@
 
 ---
 
+### 2026-12-12 — Pathao webhook, Steadfast লিংক (v1.16.2)
+- **মালিক:** "যা যা করা লাগবে করো"; "Steadfast প্যানেলে webhook URL … বসানো হয়েছে"; অর্ডার ডিটেইলসের Steadfast ট্র্যাকিং লিংক খুললে "This link is not available" — "এইটাও চেক করে ফিক্সড করেন"।
+- **সিদ্ধান্ত:** Pathao webhook যোগ (secret দিয়ে যাচাই); Steadfast-এর দেয়া আসল লিংক ব্যবহার, পুরনোগুলো ঠিক; তিন সাইটে লাইভ + push।
+
 ### 2026-12-12 — হেডার, আপলোড, অর্ডার নম্বর, কুরিয়ার (v1.16.1)
 - **মালিক:** ডেস্কটপ হেডারের জায়গা কমানো; ছবি আপলোডে "This file type is not allowed"; "courier status Live tracking hobe to?" — উত্তর: ৩০ মিনিটে সিঙ্ক (Delivered/Returned নিজে থেকে), সাথে সাথে চাইলে Steadfast webhook; মালিক webhook token বসিয়েছেন। "আর পাঠাও এর টা?" — Pathao-র webhook নেই, ৩০ মিনিটের সিঙ্ক; Pathao key ভুল ছিল, মালিক ঠিক করেছেন। "Pathao আর steadfast আবার চেক করো" — দুটোই চলছে; Pathao-র ফ্রড উত্তর v2 (শুধু রেটিং) ধরা পড়ল, ঠিক করা হলো।
 - **মালিক:** "order no e laste 3 ta 0 … 1 theke suru hobe" → GP-YYMMDD-1।

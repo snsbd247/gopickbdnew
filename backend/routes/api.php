@@ -82,6 +82,8 @@ Route::middleware([SetLocale::class, 'throttle:api', 'module:storefront'])->grou
 
 // Steadfast webhook — ফেজ ৬ (Bearer token যাচাই)
 Route::post('webhooks/steadfast', \App\Http\Controllers\Webhook\SteadfastWebhookController::class);
+// Pathao webhook — v1.16.2 (X-PATHAO-Signature = webhook secret)
+Route::post('webhooks/pathao', \App\Http\Controllers\Webhook\PathaoWebhookController::class);
 
 // WhatsApp webhook (Meta) — ফেজ ৫ (রেট লিমিট গ্রুপের বাইরে)
 Route::get('webhooks/whatsapp', [\App\Http\Controllers\Webhook\WhatsAppWebhookController::class, 'verify']);

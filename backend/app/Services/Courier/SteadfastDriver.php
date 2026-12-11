@@ -96,7 +96,8 @@ class SteadfastDriver implements CourierDriver
         return [
             'consignment_id' => (string) $c['consignment_id'],
             'tracking_code' => $c['tracking_code'] ?? null,
-            'tracking_url' => ! empty($c['tracking_code']) ? 'https://steadfast.com.bd/t/'.$c['tracking_code'] : null,
+            // Steadfast নিজের লিংক দেয় (`/tl/<token>`); `/t/<tracking_code>` কাজ করে না (v1.16.2)
+            'tracking_url' => self::trackingLink($c['tracking_link'] ?? null),
             'status' => $c['status'] ?? 'in_review',
             'delivery_fee' => null,
         ];
@@ -108,6 +109,14 @@ class SteadfastDriver implements CourierDriver
         CourierLog::record('steadfast', 'status', ['cid' => $shipment->consignment_id], $res, $shipment->order_id, $shipment->id);
 
         return $res->successful() ? $res->json('delivery_status') : null;
+    }
+
+    /** শুধু Steadfast-এর নিজের https লিংক রাখা হয় */
+    public static function trackingLink(mixed $link): ?string
+    {
+        $link = is_string($link) ? trim($link) : '';
+
+        return preg_match('#^https://(www\.)?steadfast\.com\.bd/#i', $link) ? mb_substr($link, 0, 255) : null;
     }
 
     public function mapStatus(string $raw): ?string

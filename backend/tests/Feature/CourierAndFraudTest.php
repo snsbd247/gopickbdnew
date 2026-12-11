@@ -72,14 +72,16 @@ class CourierAndFraudTest extends TestCase
     {
         $this->steadfast();
         Http::fake(['portal.packzy.com/api/v1/fraud_check/*' => Http::response([]), 'portal.packzy.com/api/v1/create_order' => Http::response([
-            'status' => 200, 'consignment' => ['consignment_id' => 1424107, 'tracking_code' => '15BAEB8A', 'status' => 'in_review'],
+            'status' => 200, 'consignment' => ['consignment_id' => 1424107, 'tracking_code' => '15BAEB8A', 'tracking_link' => 'https://steadfast.com.bd/tl/AbC123', 'status' => 'in_review'],
         ])]);
         $order = $this->order();
 
         $s = app(CourierManager::class)->send($order, 'steadfast');
 
         $this->assertSame('15BAEB8A', $s->tracking_code);
-        $this->assertSame('https://steadfast.com.bd/t/15BAEB8A', $s->tracking_url);
+        $this->assertSame('https://steadfast.com.bd/tl/AbC123', $s->tracking_url); // Steadfast-এর নিজের লিংক, /t/<code> নয়
+        $this->assertNull(\App\Services\Courier\SteadfastDriver::trackingLink('javascript:alert(1)'));
+        $this->assertNull(\App\Services\Courier\SteadfastDriver::trackingLink(null));
         $this->assertEquals(1060, $s->cod_amount);
         $this->assertSame(Order::SHIPPED, $order->fresh()->status);
         Http::assertSent(fn ($r) => $r->method() === 'POST' && $r->hasHeader('Api-Key', 'K') && $r['invoice'] === $order->order_no && (float) $r['cod_amount'] === 1060.0);
@@ -140,6 +142,38 @@ class CourierAndFraudTest extends TestCase
         $this->assertSame(Order::DELIVERED, $order->fresh()->status);
         $this->assertTrue(Shipment::first()->is_final);
         $this->assertSame(1, $order->customer->fresh()->delivered_orders);
+    }
+
+    public function test_pathao_webhook_integration_and_signed_status_updates(): void
+    {
+        $this->pathao();
+        $this->s->set('courier.pathao.webhook_secret', 'PSEC', encrypted: true);
+        Http::fake([
+            '*/issue-token' => Http::response(['access_token' => 'PT']),
+            '*/aladdin/api/v1/orders' => Http::response(['data' => ['consignment_id' => 'PW1', 'order_status' => 'Pending']]),
+        ]);
+        $order = $this->order('01722000117');
+        app(CourierManager::class)->send($order, 'pathao', ['city_id' => 1, 'zone_id' => 2]);
+
+        // URL যাচাই: 202 + একই হেডার ফেরত, কিছু বদলায় না
+        $this->postJson('/api/webhooks/pathao', ['event' => 'webhook_integration'], ['X-Pathao-Merchant-Webhook-Integration-Secret' => 'abc-123'])
+            ->assertStatus(202)->assertHeader('X-Pathao-Merchant-Webhook-Integration-Secret', 'abc-123');
+
+        // secret ছাড়া বা ভুল secret → 401, স্ট্যাটাস বদলায় না
+        $this->postJson('/api/webhooks/pathao', ['event' => 'order.delivered', 'consignment_id' => 'PW1'])->assertUnauthorized();
+        $this->postJson('/api/webhooks/pathao', ['event' => 'order.delivered', 'consignment_id' => 'PW1'], ['X-PATHAO-Signature' => 'nope'])->assertUnauthorized();
+        $this->assertNotSame(Order::DELIVERED, $order->fresh()->status);
+
+        // মাঝের ইভেন্ট: শুধু courier_status
+        $this->postJson('/api/webhooks/pathao', ['event' => 'order.pickup-requested', 'consignment_id' => 'PW1'], ['X-PATHAO-Signature' => 'PSEC'])->assertStatus(202);
+        $this->assertSame('pickup-requested', Shipment::first()->courier_status);
+        $this->assertFalse((bool) Shipment::first()->is_final);
+
+        // ইভেন্টের নাম থেকে Delivered (merchant_order_id দিয়েও খোঁজে)
+        $this->postJson('/api/webhooks/pathao', ['event' => 'order.delivered', 'merchant_order_id' => $order->order_no], ['X-PATHAO-Signature' => 'PSEC'])->assertStatus(202);
+        $this->assertSame(Order::DELIVERED, $order->fresh()->status);
+        $this->assertTrue(Shipment::first()->is_final);
+        $this->assertSame(3, \App\Models\CourierLog::where("courier", "pathao")->where("action", "webhook")->count());
     }
 
     public function test_polling_sync_maps_pathao_return_and_restores_stock(): void

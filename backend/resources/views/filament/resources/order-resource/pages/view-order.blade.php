@@ -16,13 +16,19 @@
 
     // স্টেপার: [লেবেল, আইকন, সম্পন্ন হলে সময়]
     $flowIndex = array_search($o->status, [Order::PENDING, Order::CONFIRMED, Order::PROCESSING, Order::SHIPPED, Order::DELIVERED, Order::PARTIAL_DELIVERED], true);
+    // In Transit-এর সময়: শেষ সিঙ্কের সময়, কিন্তু Delivered-এর পরে নয় (সিঙ্ক ডেলিভারির পরেও চলে)
+    $deliveredAt = $reached(Order::DELIVERED) ?? $o->delivered_at;
+    $transitAt = ($ship && in_array($o->status, [Order::SHIPPED, Order::DELIVERED, Order::PARTIAL_DELIVERED, Order::RETURNED], true) && ($ship->last_synced_at || $o->delivered_at)) ? ($ship->last_synced_at ?? $ship->sent_at) : null;
+    if ($transitAt && $deliveredAt && $transitAt->gt($deliveredAt)) {
+        $transitAt = ($ship->sent_at && $ship->sent_at->lte($deliveredAt)) ? $ship->sent_at : $deliveredAt;
+    }
     $steps = [
         ['Order Placed', 'heroicon-o-shopping-cart', $o->created_at],
         ['Confirmed', 'heroicon-o-check-badge', $reached(Order::CONFIRMED) ?? $o->confirmed_at],
         ['Processing', 'heroicon-o-cube', $reached(Order::PROCESSING) ?? (in_array($o->status, [Order::SHIPPED, Order::DELIVERED, Order::PARTIAL_DELIVERED], true) ? ($o->shipped_at ?? null) : null)],
         ['Shipped', 'heroicon-o-truck', $reached(Order::SHIPPED) ?? $o->shipped_at],
-        ['In Transit', 'heroicon-o-map-pin', ($ship && in_array($o->status, [Order::SHIPPED, Order::DELIVERED, Order::PARTIAL_DELIVERED, Order::RETURNED], true) && ($ship->last_synced_at || $o->delivered_at)) ? ($ship->last_synced_at ?? $ship->sent_at) : null],
-        ['Delivered', 'heroicon-o-gift', $reached(Order::DELIVERED) ?? $o->delivered_at],
+        ['In Transit', 'heroicon-o-map-pin', $transitAt],
+        ['Delivered', 'heroicon-o-gift', $deliveredAt],
     ];
     $next = $this->nextStatus();
     $customerOrders = $o->customer?->total_orders ?? Order::where('phone', $o->phone)->count();

@@ -34,7 +34,7 @@ class IntegrationSettings extends Page implements HasForms
         'sms.bulksmsbd.api_key', 'sms.greenweb.token',
         'whatsapp.access_token', 'whatsapp.verify_token', 'whatsapp.app_secret',
         'courier.pathao.client_id', 'courier.pathao.client_secret', 'courier.pathao.username', 'courier.pathao.password',
-        'courier.steadfast.api_key', 'courier.steadfast.secret_key', 'courier.steadfast.webhook_token',
+        'courier.steadfast.api_key', 'courier.steadfast.secret_key', 'courier.steadfast.webhook_token', 'courier.pathao.webhook_secret',
         'marketing.capi_token',
     ];
 
@@ -42,7 +42,7 @@ class IntegrationSettings extends Page implements HasForms
         'payment.bkash.enabled', 'payment.bkash.mode',
         'sms.primary', 'sms.backup', 'sms.bulksmsbd.sender_id',
         'whatsapp.enabled', 'whatsapp.phone_number_id', 'whatsapp.language.bn', 'whatsapp.language.en',
-        'courier.default', 'courier.pathao.mode', 'courier.pathao.store_id',
+        'courier.default', 'courier.pathao.mode', 'courier.pathao.store_id', 'courier.pathao.integration_secret',
         'fraud.enabled', 'fraud.threshold', 'fraud.min_parcels', 'fraud.action_hold', 'fraud.action_advance',
         'marketing.pixel_id', 'marketing.capi_test_code', 'marketing.purchase_on', 'marketing.exclude_risky', 'marketing.gtm_id', 'marketing.ga4_id',
         'seo.google_verification', 'seo.facebook_domain_verification', 'seo.bing_verification', 'seo.indexnow',
@@ -135,7 +135,7 @@ class IntegrationSettings extends Page implements HasForms
                     Forms\Components\TextInput::make($f('whatsapp.language.en'))->label('Template language for English orders')->placeholder('en'),
                 ]),
             Forms\Components\Section::make('Couriers')
-                ->description(new HtmlString('মালিকের সিদ্ধান্ত: ডিফল্ট Pathao, শুধু বাটনে চাপলে পোস্ট। Steadfast webhook URL: <code>'.e(url('/api/webhooks/steadfast')).'</code> (Authorization: Bearer &lt;webhook token&gt;)'))
+                ->description(new HtmlString('মালিকের সিদ্ধান্ত: ডিফল্ট Pathao, শুধু বাটনে চাপলে পোস্ট। Steadfast webhook URL: <code>'.e(url('/api/webhooks/steadfast')).'</code> (Authorization: Bearer &lt;webhook token&gt;)<br>Pathao webhook URL: <code>'.e(url('/api/webhooks/pathao')).'</code> (Pathao প্যানেলে একই webhook secret দিন)'))
                 ->columns(2)->schema([
                     Forms\Components\Select::make($f('courier.default'))->label('Default courier')->options(['pathao' => 'Pathao', 'steadfast' => 'Steadfast']),
                     Forms\Components\Select::make($f('courier.pathao.mode'))->label('Pathao mode')->options(['sandbox' => 'Sandbox (test)', 'live' => 'Live']),
@@ -144,7 +144,9 @@ class IntegrationSettings extends Page implements HasForms
                     $this->secret('courier.pathao.username', 'Pathao username (email)'),
                     $this->secret('courier.pathao.password', 'Pathao password'),
                     Forms\Components\TextInput::make($f('courier.pathao.store_id'))->label('Pathao store ID'),
-                    Forms\Components\Placeholder::make('sp')->hiddenLabel()->content(''),
+                    $this->secret('courier.pathao.webhook_secret', 'Pathao webhook secret'),
+                    Forms\Components\TextInput::make($f('courier.pathao.integration_secret'))->label('Pathao integration secret (only if Pathao asks)')
+                        ->helperText('সাধারণত ফাঁকা রাখুন — Pathao নিজেই পাঠায়।'),
                     $this->secret('courier.steadfast.api_key', 'Steadfast API key'),
                     $this->secret('courier.steadfast.secret_key', 'Steadfast secret key'),
                     $this->secret('courier.steadfast.webhook_token', 'Steadfast webhook token'),

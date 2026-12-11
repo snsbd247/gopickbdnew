@@ -2,6 +2,11 @@
 
 ভার্শন নম্বর থাকে `backend/VERSION` ফাইলে (অ্যাপে `config('app.version')`)। নতুন রিলিজে এখানে **উপরে** যোগ করতে হয়, আর প্রতিটা ক্লায়েন্ট-ইনস্টলে `php artisan app:update` চালাতে হয়।
 
+## 1.16.2 — 2026-12-12 (Pathao webhook, Steadfast ট্র্যাকিং লিংক)
+- Pathao webhook: `/api/webhooks/pathao` — Pathao প্যানেলে URL আর secret বসালে ডেলিভারি/রিটার্ন সাথে সাথে আপডেট।
+- Steadfast-এর ট্র্যাকিং লিংক "This link is not available" দেখাত — এখন Steadfast-এর দেয়া আসল লিংক; পুরনো শিপমেন্টও ঠিক করা হয়েছে।
+- অর্ডার ডিটেইলসের স্টেপারে "In Transit"-এর সময় আর Delivered-এর পরে দেখায় না।
+
 ## 1.16.1 — 2026-12-12 (ছোট হেডার, ছবি আপলোড, অর্ডার নম্বর, Pathao রেটিং)
 - ডেস্কটপে উপরের লাল বার, লোগো-সার্চ আর মেনুর সারি ছোট।
 - Canva/AI-তে বানানো PNG আর "This file type is not allowed" দেখায় না।

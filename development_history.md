@@ -42,6 +42,12 @@
 
 ## লগ
 
+### 2026-12-12 — Pathao webhook, Steadfast ট্র্যাকিং লিংক, স্টেপারের In Transit (v1.16.2) ✅
+- **Pathao webhook** (মালিক: "যা যা করা লাগবে করো"): `PathaoWebhookController` → `POST /api/webhooks/pathao`। `event=webhook_integration` → 202 + `X-Pathao-Merchant-Webhook-Integration-Secret` হেডার ফেরত (ডেটা বদলায় না); বাকিতে `X-PATHAO-Signature` = সেটিং `courier.pathao.webhook_secret` (hash_equals), না মিললে 401। শিপমেন্ট `consignment_id` বা `merchant_order_id` দিয়ে; স্ট্যাটাস `order_status_slug`/`order_status`/`order.<x>` → `CourierManager::apply()`। Integrations-এ "Pathao webhook secret" + "Pathao integration secret (only if Pathao asks)"। অফিসিয়াল ডক লগইনের পেছনে, তাই ফরম্যাট third-party প্যাকেজ (devrkb21/pathao-laravel) দেখে; সব হিট `courier_logs`-এ।
+- **Steadfast ট্র্যাকিং লিংক ভুল** (মালিকের স্ক্রিনশট: "This link is not available"): `SteadfastDriver` `/t/<tracking_code>` বানাত; Steadfast API নিজেই `tracking_link` (`/tl/<token>`) দেয় — এখন সেটা (`trackingLink()` শুধু steadfast.com.bd-র https)। ডেটা মাইগ্রেশন পুরনো শিপমেন্ট লগ থেকে ঠিক করে।
+- **স্টেপারে In Transit-এর সময় Delivered-এর পরে** (অর্ডার ১১২: Delivered Dec 9, In Transit Dec 12 — শেষ সিঙ্কের সময়): এখন Delivered-এর পরে হলে পাঠানোর সময়।
+- Steadfast webhook URL মালিক Steadfast প্যানেলে বসিয়েছেন (gopickbd)। লাইভে এখনো হিট আসেনি — পরের স্ট্যাটাস বদলে আসবে।
+
 ### 2026-12-12 — ছোট হেডার, ছবি আপলোড, শূন্য ছাড়া অর্ডার নম্বর, Pathao v2 রেটিং, সেটিংসে key চেনা (v1.16.1) ✅
 - **ডেস্কটপ হেডার ছোট** (মালিক: "এই জাইগা টুকু যত টা মিনিমাইজ করা যায়"): `TopBar.tsx` `sm:py-1`, `sm:text-[13px]`, ভাষার পিল `sm:py-0`; `Header.tsx` সারি `sm:py-2`, লোগো ৬৪→৫২px, সার্চ ৪৬→৪২px, মেনুর লিংক `py-3.5`→`py-2.5`। মোবাইল বদলায়নি।
 - **ছবি আপলোডে "This file type is not allowed"** (Canva/AI-র ~২MB PNG): `UploadGuard` প্রথম ১০২৪ বাইটে `<svg`/`<script`/`<html` খুঁজত — XMP/C2PA metadata-তে মিলে আসল ছবি আটকাত। এখন `getimagesize()` সত্যিকারের PNG/JPEG/GIF/WebP চিনলে (আর MIME মিললে) লেখা খোঁজা হয় না; আটকালে `security` লগে কারণ। SVG/HTML/মুখোশ-পরা ফাইল আগের মতোই আটকায় (`SecurityHardeningTest`)।
