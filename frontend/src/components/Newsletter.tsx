@@ -19,10 +19,12 @@ export default function Newsletter() {
 
   return (
     <section className="bg-pink-50">
-      <div className="container-x flex flex-wrap items-center justify-center gap-x-7 gap-y-3 py-5 sm:gap-y-4 sm:py-6">
-        <IconMail size={36} className="h-7 w-7 text-brand sm:h-9 sm:w-9" strokeWidth={1.4} />
-        {/* মোবাইলে এক লাইনে — স্ক্রিনের চওড়া অনুযায়ী ছোট (মালিক 2026-12-11) */}
-        <p className="w-full text-center font-heading text-[3.2vw] font-bold whitespace-nowrap text-brand sm:w-auto sm:text-xl">{t('newsletter.title')}</p>
+      <div className="container-x flex flex-wrap items-center justify-center gap-x-7 gap-y-2.5 py-4 sm:gap-y-4 sm:py-6">
+        {/* মোবাইলে আইকন + লেখা এক লাইনে, স্ক্রিনের চওড়া অনুযায়ী ছোট (মালিক 2026-12-11: জায়গা কম নেবে) */}
+        <div className="flex w-full items-center justify-center gap-1.5 sm:w-auto sm:gap-7">
+          <IconMail size={36} className="h-[min(5.4vw,28px)] w-[min(5.4vw,28px)] shrink-0 text-brand sm:h-9 sm:w-9" strokeWidth={1.6} />
+          <p className="font-heading text-[min(3.6vw,20px)] font-bold whitespace-nowrap text-brand sm:text-xl">{t('newsletter.title')}</p>
+        </div>
         {m.isSuccess ? (
           <p role="status" className="font-semibold text-brand">
             {t('newsletter.thanks')}
