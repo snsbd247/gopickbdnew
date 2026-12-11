@@ -14,8 +14,13 @@ class RunFraudCheck implements ShouldQueue
 
     public int $tries = 2;
 
-    /** $actions=false → শুধু তথ্য (অর্ডার দেখার সময়), On hold/অগ্রিম নয় */
-    public function __construct(public int $orderId, public bool $actions = true) {}
+    /** false → শুধু তথ্য (অর্ডার দেখার সময়), On hold/অগ্রিম নয়। ক্লাসে ডিফল্ট — deploy-এর আগে queue-তে থাকা পুরনো job-এও কাজ করে */
+    public bool $actions = true;
+
+    public function __construct(public int $orderId, bool $actions = true)
+    {
+        $this->actions = $actions;
+    }
 
     public function handle(FraudCheckService $fraud): void
     {
