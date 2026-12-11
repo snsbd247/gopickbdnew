@@ -42,6 +42,9 @@
 
 ## লগ
 
+### 2026-12-11 — মোবাইল ফুটার (v1.15.9) ✅
+- মালিক (নমুনা ছবি): মোবাইলে ফুটার এভাবে — লোগোর পাশে লেখা, নিচে সোশ্যাল, Important Links | Customer Service পাশাপাশি। `Footer.tsx`: base `grid-cols-2`, ব্র্যান্ড ব্লক `col-span-2` + `flex-row`, ছোট লেখা/ফাঁক।
+
 ### 2026-12-11 — nokshirong + smartpos365: মোবাইলে ৩ কলাম (সেটিং) ✅
 - মালিক: "দুটো সাইট ঠিক করে দেন"। লাইভ DB-তে `theme.mobile_cols` = `3` (Settings → Theme-এর মতোই, `SettingsRepository::set`), cache পরিষ্কার; `<html data-mcols="3">`। কোডে বদল নেই।
 

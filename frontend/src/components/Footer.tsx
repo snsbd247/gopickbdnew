@@ -31,13 +31,16 @@ export default function Footer() {
   ].filter((x) => x.href)
 
   return (
-    <footer className="bg-brand-dark text-[15px] text-on-dark">
-      <div className="container-x grid grid-cols-1 gap-8 py-10 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="flex flex-col gap-3">
-          <BrandLogo variant="round" light imgClassName="h-28 w-28 rounded-full object-cover" />
-          <p className="leading-relaxed">{(lang === 'bn' ? s?.about_bn : s?.about_en) || t('footer.about')}</p>
+    <footer className="bg-brand-dark text-sm text-on-dark sm:text-[15px]">
+      {/* মোবাইল (মালিকের নমুনা 2026-12-11): লোগোর পাশে লেখা, নিচে সোশ্যাল; লিংকের কলাম দুটো করে পাশাপাশি */}
+      <div className="container-x grid grid-cols-2 gap-x-4 gap-y-6 py-7 sm:gap-8 sm:py-10 lg:grid-cols-5">
+        <div className="col-span-2 flex flex-col gap-3 sm:col-span-1">
+          <div className="flex items-center gap-3 sm:flex-col sm:items-start">
+            <BrandLogo variant="round" light className="shrink-0" imgClassName="h-16 w-16 rounded-full object-cover sm:h-28 sm:w-28" />
+            <p className="text-xs leading-relaxed sm:text-[15px]">{(lang === 'bn' ? s?.about_bn : s?.about_en) || t('footer.about')}</p>
+          </div>
           {socials.length > 0 && (
-            <div className="flex gap-2.5">
+            <div className="flex flex-wrap gap-2.5">
               {socials.map((x) => (
                 <a
                   key={x.label}
@@ -45,7 +48,7 @@ export default function Footer() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={x.label}
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold text-white no-underline hover:text-white"
+                  className="flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold text-white no-underline hover:text-white sm:h-8 sm:w-8"
                   style={{ background: x.bg }}
                 >
                   {x.text}
@@ -55,15 +58,15 @@ export default function Footer() {
           )}
         </div>
 
-        <div className="flex flex-col gap-2">
-          <h2 className="mb-1 font-heading text-lg font-bold text-white">{t('footer.links')}</h2>
+        <div className="flex min-w-0 flex-col gap-1.5 sm:gap-2">
+          <h2 className="mb-0.5 font-heading text-base font-bold text-white sm:mb-1 sm:text-lg">{t('footer.links')}</h2>
           {pages.map((p) => (
             <Link key={p.slug} to={lp(`/page/${p.slug}`)} className={linkCls}>{p.title}</Link>
           ))}
         </div>
 
-        <div className="flex flex-col gap-2">
-          <h2 className="mb-1 font-heading text-lg font-bold text-white">{t('footer.service')}</h2>
+        <div className="flex min-w-0 flex-col gap-1.5 sm:gap-2">
+          <h2 className="mb-0.5 font-heading text-base font-bold text-white sm:mb-1 sm:text-lg">{t('footer.service')}</h2>
           <Link to={lp('/track-order')} className={linkCls}>{t('footer.track')}</Link>
           <Link to={lp('/cancel-order')} className={linkCls}>{t('footer.cancel_order')}</Link>
           {returnSlug && <Link to={lp(`/page/${returnSlug}`)} className={linkCls}>{t('footer.faq')}</Link>}
@@ -72,8 +75,8 @@ export default function Footer() {
           {s?.phone && <a href={`tel:${s.phone}`} className={linkCls}>{t('footer.call_order')}</a>}
         </div>
 
-        <div className="flex flex-col gap-2">
-          <h2 className="mb-1 font-heading text-lg font-bold text-white">{t('footer.categories')}</h2>
+        <div className="flex min-w-0 flex-col gap-1.5 sm:gap-2">
+          <h2 className="mb-0.5 font-heading text-base font-bold text-white sm:mb-1 sm:text-lg">{t('footer.categories')}</h2>
           {(data?.categories ?? []).map((c) => (
             <Link key={c.id} to={lp(`/category/${c.slug}`)} className={linkCls}>
               {c.name}
@@ -81,8 +84,8 @@ export default function Footer() {
           ))}
         </div>
 
-        <div className="flex flex-col gap-2.5">
-          <h2 className="mb-1 font-heading text-lg font-bold text-white">{t('footer.contact_us')}</h2>
+        <div className="flex min-w-0 flex-col gap-2 sm:gap-2.5">
+          <h2 className="mb-0.5 font-heading text-base font-bold text-white sm:mb-1 sm:text-lg">{t('footer.contact_us')}</h2>
           {s?.phone && (
             <a href={`tel:${s.phone}`} className={`flex items-center gap-2.5 ${linkCls}`}>
               <IconPhone size={16} /> {s.phone}
