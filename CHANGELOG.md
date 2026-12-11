@@ -2,6 +2,10 @@
 
 ভার্শন নম্বর থাকে `backend/VERSION` ফাইলে (অ্যাপে `config('app.version')`)। নতুন রিলিজে এখানে **উপরে** যোগ করতে হয়, আর প্রতিটা ক্লায়েন্ট-ইনস্টলে `php artisan app:update` চালাতে হয়।
 
+## 1.17.1 — 2026-12-12 (জেলা/থানা মেলানো আরও ভালো)
+- ঠিকানার বানান একটু আলাদা হলেও থানা/জোন মেলে ("khilket" → Khilkhet, "chokbazar" → ChawkBazar, "Maniknagar" → Manik Nagar, "fotullah" → Fatullah)।
+- Pathao-তে "B. Baria" (Brahmanbaria) মেলে; Pathao-র ভেতরের জোন ("lost", "Pathao Central…") তালিকা থেকে বাদ।
+
 ## 1.17.0 — 2026-12-12 (কুরিয়ারে পাঠানোর সময় জেলা / থানা / এরিয়া)
 - Create Shipment পপ-আপে Pathao আর Steadfast দুটোতেই District → Upazila / Thana → Area বাছাই; বাছাই অর্ডারে সেভ হয়।
 - Steadfast-এ জেলা/থানা/এরিয়া ঠিকানার শেষে যায় (পাঠানোর আগে দেখা ও বদলানো যায়)।

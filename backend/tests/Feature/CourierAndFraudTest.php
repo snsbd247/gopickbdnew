@@ -397,6 +397,15 @@ class CourierAndFraudTest extends TestCase
         $this->assertSame(['district' => null, 'upazila' => null], BdLocations::guess('House 1, Road 2'));
         $this->assertSame('House 4, Banani, Dhaka, Road 8', BdLocations::compose('House 4, Banani, Dhaka', 'Road 8', 'Banani', 'Dhaka'));
         $this->assertSame('Mirpur · মিরপুর', BdLocations::label('মিরপুর', 'ঢাকা'));
+
+        // বানান একটু আলাদা হলেও মেলে; Pathao-র ভেতরের জোন ("lost") বাদ
+        $zones = [1 => 'Manik Nagar', 2 => 'Khilkhet', 3 => 'ChawkBazar (Dhaka)', 4 => 'Bashabo', 5 => 'lost', 6 => 'Mirpur 10'];
+        $this->assertSame(3, BdLocations::bestMatch('Puran dhaka chokbazar sahi mosjid', $zones));
+        $this->assertSame(1, BdLocations::bestMatch('Maniknagar Notun Rasta, Dhaka 1203', $zones));
+        $this->assertSame(2, BdLocations::bestMatch('Road 3, khilket, Dhaka', $zones));
+        $this->assertSame(6, BdLocations::bestMatch('House 5 mirpur-10 dhaka', $zones));
+        $this->assertNull(BdLocations::bestMatch('lost item road 4', $zones));
+        $this->assertSame(['district' => 'Narayanganj', 'upazila' => 'Fatullah'], BdLocations::guess('Eurotex knitwear ltd,nayamati,fotullah,narayangonj'));
     }
 
     public function test_steadfast_popup_saves_location_and_adds_it_to_the_address(): void

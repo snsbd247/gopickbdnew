@@ -120,6 +120,23 @@ final class BdLocations
         if ($best && (! $district || $district === $best[0] || $bestLen > 100)) {
             return ['district' => $best[0], 'upazila' => $best[1]];
         }
+        if (! $district) {
+            // বানান একটু আলাদা হলে ("narayangonj", "fotullah")
+            $district = self::bestMatch($address, array_combine(array_column(self::all(), 'en'), array_column(self::all(), 'en')));
+        }
+        $pool = [];
+        foreach (self::all() as $d) {
+            if (! $district || $d['en'] === $district) {
+                foreach ($d['upazilas'] as $u) {
+                    $pool[$d['en'].'|'.$u['en']] = $u['en'];
+                }
+            }
+        }
+        if ($hit = self::bestMatch($address, $pool)) {
+            [$dist, $up] = explode('|', (string) $hit, 2);
+
+            return ['district' => $dist, 'upazila' => $up];
+        }
 
         return ['district' => $district, 'upazila' => null];
     }
@@ -138,6 +155,79 @@ final class BdLocations
         }
 
         return implode(', ', array_filter([$address, ...$parts], fn ($x) => $x !== ''));
+    }
+
+    /**
+     * ঠিকানার সাথে সবচেয়ে মেলে এমন নাম (key ফেরত) — ৩ ধাপ:
+     * ১) হুবহু শব্দ (লম্বা নাম আগে) ২) স্পেস ছাড়া ("Maniknagar" = "Manik Nagar")
+     * ৩) ছোটখাটো বানান ভুল ("khilket" ≈ "Khilkhet", "chokbazar" ≈ "ChawkBazar") — ৬+ অক্ষর, ১-২ অক্ষরের তফাত।
+     * নামের ব্র্যাকেটের অংশ বাদ ("Kotwali (Dhaka)" → "Kotwali")।
+     *
+     * @param  array<int|string, string>  $names  key => নাম
+     */
+    public static function bestMatch(?string $address, array $names, bool $fuzzy = true): int|string|null
+    {
+        $words = array_values(array_filter(explode(' ', trim(mb_strtolower(preg_replace('/[^\p{L}\p{M}\p{N}]+/u', ' ', (string) $address))))));
+        if (! $words) {
+            return null;
+        }
+        $text = ' '.implode(' ', $words).' ';
+        $joined = implode('', $words);
+        $grams = $words;
+        foreach ($words as $i => $w) {
+            if (isset($words[$i + 1])) {
+                $grams[] = $w.$words[$i + 1];
+            }
+        }
+        $clean = [];
+        foreach ($names as $k => $n) {
+            $base = trim(preg_replace('/\(.*?\)/u', '', (string) $n));
+            if ($base !== '' && ! preg_match('/^(lost|on-?demand|pathao|document|bulk merchant|central)/i', $base)) {
+                $clean[$k] = [$base, self::norm($base)];
+            }
+        }
+        foreach ([1, 2, 3] as $tier) {
+            if ($tier === 3 && ! $fuzzy) {
+                break;
+            }
+            $best = null;
+            $score = -1;
+            foreach ($clean as $k => [$base, $n]) {
+                $len = mb_strlen($n);
+                $s = match ($tier) {
+                    1 => $len >= 4 && self::contains($text, $base) ? $len : -1,
+                    2 => $len >= 6 && str_contains($joined, $n) ? $len : -1,
+                    3 => $len >= 6 && preg_match('/^[a-z0-9]+$/', $n) ? self::fuzzyScore($grams, $n) : -1,
+                };
+                if ($s > $score) {
+                    [$best, $score] = [$k, $s];
+                }
+            }
+            if ($best !== null && $score >= 0) {
+                return $best;
+            }
+        }
+
+        return null;
+    }
+
+    /** শব্দ/জোড়া-শব্দের সাথে বানানের তফাত: ১ (৬–৮ অক্ষর) বা ২ (৯+), মিললে নামের দৈর্ঘ্য − তফাত×১০ */
+    private static function fuzzyScore(array $grams, string $n): int
+    {
+        $len = strlen($n);
+        $max = $len >= 9 ? 2 : 1;
+        $best = -1;
+        foreach ($grams as $g) {
+            if (abs(strlen($g) - $len) > $max || ! preg_match('/^[a-z0-9]+$/', $g)) {
+                continue;
+            }
+            $d = levenshtein($g, $n);
+            if ($d <= $max) {
+                $best = max($best, 100 + $len - $d * 10);
+            }
+        }
+
+        return $best;
     }
 
     /** ঠিকানার লেখায় নামটা আলাদা শব্দ হিসেবে আছে কি না */

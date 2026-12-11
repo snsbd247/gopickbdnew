@@ -42,6 +42,11 @@
 
 ## লগ
 
+### 2026-12-12 — জেলা/থানা মেলানো উন্নত (v1.17.1) ✅
+- লাইভে `pathao:locations --now`: gopickbd আর nokshirong — ৬৪ city, ৭৪০ zone (smartpos365-এ Pathao নেই)। সাম্প্রতিক ১২ অর্ডারে ৬টায় জোন নিজে মিলল; Brahmanbaria (Pathao: "B. Baria") মেলেনি, বানানভেদ (khilket, chokbazar, Maniknagar, fotullah/narayangonj) মেলেনি।
+- `BdLocations::bestMatch()` — ৩ ধাপ: হুবহু শব্দ → স্পেস ছাড়া → বানানের তফাত ১ (৬–৮ অক্ষর) / ২ (৯+), শব্দ আর পাশাপাশি দুই শব্দ জোড়া ধরে; নামের ব্র্যাকেট বাদ; Pathao-র ভেতরের জোন (lost, On-demand, Pathao Central…) বাদ। `matchZone()` আর `guess()` (জেলা/উপজেলা ফলব্যাক) এটা ব্যবহার করে। alias `brahmanbaria → bbaria`।
+- বাংলায় লেখা ঠিকানা Pathao-র ইংরেজি জোনে মেলে না (যেমন "শনির আখড়া") — স্টাফ বাছবে।
+
 ### 2026-12-12 — Create Shipment-এ জেলা / থানা / এরিয়া, Pathao + Steadfast (v1.17.0) ✅
 - **মালিক:** অর্ডার এডিট পেজে বা Create Shipment পপ-আপে District, Upazila / Thana, Area বাছাই করে সাবমিট → কুরিয়ারে পোস্ট; "শুধু পাঠাও না, স্টেডফাস্ট এর জন্য ও"। প্ল্যান দেখিয়ে অনুমোদন নিয়ে কাজ।
 - **তালিকা:** `resources/data/bd-locations.json` — nuhil/bangladesh-geocode (MIT) থেকে ৬৪ জেলা + ৪৯৫ উপজেলা, সাথে হাতে ঢাকা মেট্রোর ৫০ থানা, চট্টগ্রাম মেট্রোর ১৫, Tongi/Fatullah/Siddhirganj (মোট ৫৬৩)। `App\Support\BdLocations`: `districts()`, `upazilas()`, `guess()` (ঠিকানার শব্দ, বাংলা/ইংরেজি; জেলার নাম থাকলে সেই জেলার থানা আগে), `compose()` (ঠিকানার শেষে না-থাকা অংশ), `label()` ("Dhaka · ঢাকা")।

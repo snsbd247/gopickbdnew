@@ -145,7 +145,7 @@ class PathaoDriver implements CourierDriver
     private const CITY_ALIASES = [
         'chattogram' => 'chittagong', 'cumilla' => 'comilla', 'barishal' => 'barisal', 'jashore' => 'jessore',
         'bogura' => 'bogra', 'chapainababganj' => 'chapainawabganj', 'jhalokati' => 'jhalakathi',
-        'moulvibazar' => 'maulvibazar', 'netrakona' => 'netrokona', 'khagrachhari' => 'khagrachari',
+        'moulvibazar' => 'maulvibazar', 'netrakona' => 'netrokona', 'khagrachhari' => 'khagrachari', 'brahmanbaria' => 'bbaria',
     ];
 
     /** জেলার নাম (ইংরেজি/বাংলা) → Pathao city_id */
@@ -180,16 +180,8 @@ class PathaoDriver implements CourierDriver
     public function matchZone(int $cityId, ?string $address, ?string $upazila): ?int
     {
         $zones = $this->locations('zone', $cityId);
-        $best = null;
-        $len = 0;
-        foreach ($zones as $id => $name) {
-            $l = mb_strlen(trim($name));
-            if ($l >= 4 && $l > $len && \App\Support\BdLocations::mentions($address, $name)) {
-                [$best, $len] = [(int) $id, $l];
-            }
-        }
-        if ($best) {
-            return $best;
+        if ($best = \App\Support\BdLocations::bestMatch($address, $zones)) {
+            return (int) $best;
         }
         $u = \App\Support\BdLocations::norm((string) $upazila);
         if ($u === '') {
