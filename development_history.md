@@ -42,6 +42,16 @@
 
 ## লগ
 
+### 2026-12-12 — ফ্রড চেকে Steadfast + Pathao, অর্ডার ডিটেইলসে কুরিয়ার রেকর্ড (v1.16.0) ✅
+- মালিক: "ফ্রড চেকিং Steadfast ও পাঠাও ২ টা দিয়েই হবে"। আগে শুধু Pathao + নিজস্ব হিস্ট্রি ছিল (Steadfast-এর API তখন পাওয়া যায়নি)।
+  - `SteadfastDriver::customerSuccess()` → `GET /fraud_check/score/{phone}`। `parseScore()`: delivered_count/cancelled_count থাকলে সেটা; null হলে delivery/cancellation ratio × volume_range থেকে আনুমানিক (`estimated`); `total_reports` → `reports`। ভুল/429 হলে সোর্স ব্যর্থ, বাকিগুলো দিয়ে ফলাফল।
+  - `FraudCheckService`: Pathao আর Steadfast একই লুপে (যেটার key দেয়া আছে)। Integrations → Fraud check-এর বিবরণ বদলানো।
+  - সূত্র: Steadfast-এর Laravel প্যাকেজ আর একটা SDK-এর README (অফিসিয়াল Postman ডক সরাসরি পড়া হয়নি)। লাইভ key দিয়ে প্রথম আসল চেকের পরে `courier_logs` (action `fraud`) দেখে উত্তরের ঘর মিলিয়ে নিতে হবে।
+- মালিক: অর্ডার ডিটেইলসের Customer Information-এ ফ্রড তথ্য নিজে থেকে — কতটা ডেলিভারি, কতটা ক্যান্সেল, রেশিও।
+  - `view-order.blade.php`: "Courier record" বক্স — Total / Delivered / Cancelled / Success %, রঙিন বার, প্রতিটা সোর্সের লাইন (Pathao, Steadfast, This shop; `~` = আনুমানিক, fraud report, "couldn't check"), Re-check। CSS `.nr-od-fraud` (`admin-theme.css`)।
+  - `ViewOrder::autoFraudCheck()`: অর্ডারে চেক না থাকলে — ক্যাশ থাকলে সাথে সাথে লাগায় (API ছাড়া), নইলে `RunFraudCheck($id, actions: false)` queue-তে (১০ মিনিটে একবার), বক্সে `wire:poll.15s`। পুরনো অর্ডার দেখলে On hold/অগ্রিম হয় না।
+- টেস্ট: `CourierAndFraudTest` ১৩টা (নতুন ৩টা: দুই সোর্স একসাথে, আনুমানিক + 429, অর্ডার ডিটেইলসে অটো রেকর্ড)। পুরনো দুটো টেস্টে Steadfast fake ঠিক করা — Laravel মিলে-যাওয়া সব stub চালায়, তাই `'*'` sequence ফ্রড চেকের GET-এও খরচ হত।
+
 ### 2026-12-11 — হিরো স্লাইডার আবার পুরো চওড়া, পাশে কিনারার রং (v1.15.15) ✅
 - মালিক: "স্লাইডার গুলা সাইডে ছোট হয়ে আছে" (v1.15.13-এর ১২০০px সীমা)।
 - `HeroSlider.tsx`: শুধু-ছবি ব্যানারের ট্র্যাক `aspect-[1200/378] max-h-[390px] w-full` — পুরো চওড়া, উচ্চতা সর্বোচ্চ ৩৯০px (`w-full` না দিলে aspect-ratio + max-height চওড়াও কমিয়ে দেয়)। ছবি `object-contain` (কাটা পড়ে না); চওড়া স্ক্রিনে দুই পাশে `edgeBackground()` — canvas-এ ছবির বাঁ/ডান কিনারার রং উপর→নিচে মেপে দুটো খাড়া gradient। অন্য ডোমেইনের ছবিতে canvas আটকালে সাধারণ ব্যাকগ্রাউন্ড।

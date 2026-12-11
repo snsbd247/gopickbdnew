@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\Shipment;
 use App\Models\User;
 use App\Services\Courier\CourierManager;
+use App\Services\Courier\SteadfastDriver;
 use App\Services\Fraud\FraudCheckService;
 use App\Services\Order\OrderService;
 use App\Services\Order\OrderStatusService;
@@ -70,7 +71,7 @@ class CourierAndFraudTest extends TestCase
     public function test_send_to_steadfast_marks_shipped_and_sends_tracking_message(): void
     {
         $this->steadfast();
-        Http::fake(['portal.packzy.com/api/v1/create_order' => Http::response([
+        Http::fake(['portal.packzy.com/api/v1/fraud_check/*' => Http::response([]), 'portal.packzy.com/api/v1/create_order' => Http::response([
             'status' => 200, 'consignment' => ['consignment_id' => 1424107, 'tracking_code' => '15BAEB8A', 'status' => 'in_review'],
         ])]);
         $order = $this->order();
@@ -81,7 +82,7 @@ class CourierAndFraudTest extends TestCase
         $this->assertSame('https://steadfast.com.bd/t/15BAEB8A', $s->tracking_url);
         $this->assertEquals(1060, $s->cod_amount);
         $this->assertSame(Order::SHIPPED, $order->fresh()->status);
-        Http::assertSent(fn ($r) => $r->hasHeader('Api-Key', 'K') && $r['invoice'] === $order->order_no && (float) $r['cod_amount'] === 1060.0);
+        Http::assertSent(fn ($r) => $r->method() === 'POST' && $r->hasHeader('Api-Key', 'K') && $r['invoice'] === $order->order_no && (float) $r['cod_amount'] === 1060.0);
 
         $msg = NotificationLog::where('template_key', 'order_shipped')->firstOrFail();
         $this->assertStringContainsString('15BAEB8A', $msg->message);
@@ -168,9 +169,11 @@ class CourierAndFraudTest extends TestCase
     public function test_bulk_send_skips_ineligible_orders_with_reason(): void
     {
         $this->steadfast();
-        Http::fake(['*' => Http::sequence()
+        // নতুন অর্ডারের ফ্রড চেকও Steadfast-এ যায় — Laravel মিলে-যাওয়া সব stub চালায়, তাই sequence শুধু create_order-এ
+        Http::fake(['portal.packzy.com/api/v1/create_order' => Http::sequence()
             ->push(['consignment' => ['consignment_id' => 1, 'tracking_code' => 'A']])
-            ->push(['consignment' => ['consignment_id' => 2, 'tracking_code' => 'B']])]);
+            ->push(['consignment' => ['consignment_id' => 2, 'tracking_code' => 'B']]),
+            'portal.packzy.com/api/v1/fraud_check/*' => Http::response([])]);
         $a = $this->order('01722000117');
         $b = $this->order('01722000118');
         $pending = $this->order('01722000119', Order::PENDING);
@@ -236,6 +239,78 @@ class CourierAndFraudTest extends TestCase
         Http::fake();
         $this->assertSame($c->id, $svc->check('01722000123')->id); // ২৪ ঘণ্টা ক্যাশ
         Http::assertNothingSent();
+    }
+
+    public function test_steadfast_and_pathao_are_both_used_for_fraud_check(): void
+    {
+        $this->pathao();
+        $this->steadfast();
+        Http::fake([
+            '*/issue-token' => Http::response(['access_token' => 'PT']),
+            '*/user/success' => Http::response(['data' => ['customer' => ['total_delivery' => 4, 'successful_delivery' => 1]]]),
+            'portal.packzy.com/api/v1/fraud_check/score/*' => Http::response([
+                'phone' => '01722000130', 'delivery_ratio' => 25, 'cancellation_ratio' => 75, 'volume_range' => '4',
+                'delivered_count' => 1, 'cancelled_count' => 3, 'total_reports' => 2, 'score' => null, 'scoring_disabled' => true,
+            ]),
+        ]);
+
+        $c = app(FraudCheckService::class)->check('01722000130');
+
+        $this->assertSame(['total' => 4, 'delivered' => 1, 'returned' => 3, 'reports' => 2], $c->breakdown['steadfast']);
+        $this->assertSame(['total' => 4, 'delivered' => 1, 'returned' => 3], $c->breakdown['pathao']);
+        $this->assertSame(['internal' => true, 'pathao' => true, 'steadfast' => true], $c->sources_ok);
+        $this->assertEquals(25, $c->success_ratio);
+        $this->assertSame('risky', $c->risk_level);
+        Http::assertSent(fn ($r) => str_contains($r->url(), '/fraud_check/score/01722000130') && $r->hasHeader('Api-Key', 'K') && $r->hasHeader('Secret-Key', 'S'));
+    }
+
+    public function test_steadfast_score_without_counts_is_estimated_and_failure_is_tolerated(): void
+    {
+        $this->assertSame(['total' => 50, 'delivered' => 46, 'returned' => 4, 'estimated' => true],
+            SteadfastDriver::parseScore(['delivery_ratio' => 92, 'cancellation_ratio' => 7, 'volume_range' => '50+', 'delivered_count' => null, 'cancelled_count' => null]));
+        $this->assertSame(['total' => 0, 'delivered' => 0, 'returned' => 0],
+            SteadfastDriver::parseScore(['delivery_ratio' => null, 'volume_band' => 'none', 'volume_range' => null]));
+
+        $this->steadfast();
+        Http::fake(['*' => Http::response(['error' => 'Rate limit exceeded. You have reached your maximum allowed searches.'], 429)]);
+        $c = app(FraudCheckService::class)->check('01722000131');
+        $this->assertFalse($c->sources_ok['steadfast']);
+        $this->assertSame('new', $c->risk_level);
+    }
+
+    public function test_order_details_shows_courier_record_automatically(): void
+    {
+        $this->seed(RolesSeeder::class);
+        $staff = User::factory()->create(['type' => User::TYPE_ADMIN]);
+        $staff->assignRole(User::ROLE_ORDER_STAFF);
+        $this->actingAs($staff);
+
+        // ক্যাশে ফলাফল আছে, অর্ডারে লাগানো নেই → পেজ খুললেই লাগে, API কল ছাড়া, স্ট্যাটাস বদলায় না
+        $order = $this->order('01722000140', Order::PENDING);
+        $order->forceFill(['fraud_check_id' => null, 'risk_level' => null])->save();
+        FraudCheck::query()->delete();
+        FraudCheck::create([
+            'phone' => '01722000140', 'total_parcels' => 10, 'delivered' => 3, 'returned' => 7, 'success_ratio' => 30,
+            'breakdown' => ['internal' => ['total' => 0, 'delivered' => 0, 'returned' => 0], 'steadfast' => ['total' => 10, 'delivered' => 3, 'returned' => 7, 'reports' => 1]],
+            'sources_ok' => ['internal' => true, 'steadfast' => true, 'pathao' => false], 'risk_score' => 70, 'risk_level' => 'risky', 'expires_at' => now()->addDay(),
+        ]);
+        Http::fake();
+
+        Livewire::test(ViewOrder::class, ['record' => $order->getRouteKey()])
+            ->assertSee(['Courier record', 'Delivered', 'Cancelled', '30%', 'Steadfast', '3 delivered · 7 cancelled', '1 fraud report', 'Pathao', "couldn't check"], false);
+        Http::assertNothingSent();
+        $this->assertNotNull($order->fresh()->fraud_check_id);
+        $this->assertSame(Order::PENDING, $order->fresh()->status);
+
+        // ক্যাশ নেই → queue-তে শুধু-তথ্যের চেক (একবার)
+        \Illuminate\Support\Facades\Queue::fake();
+        $other = $this->order('01722000141', Order::PENDING);
+        $other->forceFill(['fraud_check_id' => null])->save();
+        FraudCheck::query()->delete();
+        Livewire::test(ViewOrder::class, ['record' => $other->getRouteKey()])->assertSee('Checking Pathao');
+        Livewire::test(ViewOrder::class, ['record' => $other->getRouteKey()]);
+        \Illuminate\Support\Facades\Queue::assertPushed(\App\Jobs\RunFraudCheck::class, fn ($j) => $j->orderId === $other->id && $j->actions === false);
+        $this->assertCount(1, \Illuminate\Support\Facades\Queue::pushed(\App\Jobs\RunFraudCheck::class, fn ($j) => $j->actions === false)); // দ্বিতীয়বার খুললে আবার নয়
     }
 
     public function test_tracking_shows_courier_and_admin_sends_from_view_page(): void

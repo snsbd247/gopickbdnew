@@ -261,7 +261,8 @@ class OrderResource extends Resource
                     Infolists\Components\TextEntry::make('fraudCheck.updated_at')->label('Checked')->since(),
                     Infolists\Components\TextEntry::make('fraud_breakdown')->label('By source')->columnSpanFull()
                         ->state(fn (Order $r) => collect($r->fraudCheck?->breakdown ?? [])
-                            ->map(fn ($v, $k) => ucfirst($k).': '.$v['delivered'].' delivered / '.$v['returned'].' returned (total '.$v['total'].')')->implode(' · ')),
+                            ->map(fn ($v, $k) => ucfirst($k).': '.(! empty($v['estimated']) ? '~' : '').$v['delivered'].' delivered / '.$v['returned'].' returned (total '.$v['total'].')'
+                                .(! empty($v['reports']) ? ', '.$v['reports'].' fraud report(s)' : ''))->implode(' · ')),
                 ]),
             Infolists\Components\Section::make('bKash payments')->collapsible()
                 ->visible(fn (Order $r) => $r->payments()->exists() || $r->requires_advance || $r->payment_method === 'bkash')

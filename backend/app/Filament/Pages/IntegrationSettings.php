@@ -146,7 +146,7 @@ class IntegrationSettings extends Page implements HasForms
                     $this->secret('courier.steadfast.webhook_token', 'Steadfast webhook token'),
                 ]),
             Forms\Components\Section::make('Fraud check')
-                ->description('Pathao-র অফিসিয়াল সাকসেস রেট + এই সাইটের আগের অর্ডার। Steadfast-এর অফিসিয়াল ফ্রড API পাওয়া যায়নি।')
+                ->description('Pathao আর Steadfast দুটোর অফিসিয়াল কাস্টমার রেকর্ড (যেটার key দেয়া আছে) + এই সাইটের আগের অর্ডার। ফলাফল ২৪ ঘণ্টা ক্যাশ থাকে।')
                 ->columns(3)->schema([
                     Forms\Components\Toggle::make($f('fraud.enabled'))->label('Check every new order'),
                     Forms\Components\TextInput::make($f('fraud.threshold'))->label('Risky below (%)')->numeric()->minValue(1)->maxValue(100),

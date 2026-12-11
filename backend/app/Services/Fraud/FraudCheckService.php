@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\FraudCheck;
 use App\Models\Order;
 use App\Services\Courier\PathaoDriver;
+use App\Services\Courier\SteadfastDriver;
 use App\Services\Order\OrderStatusService;
 use App\Services\Payment\BkashClient;
 use App\Services\Settings\SettingsRepository;
@@ -15,7 +16,7 @@ use Throwable;
  * ফ্রড চেক (মালিকের সিদ্ধান্ত: শুধু কুরিয়ারের অফিসিয়াল ডাটা + নিজস্ব হিস্ট্রি)।
  *  - Pathao: মার্চেন্ট API-র কাস্টমার সাকসেস রেট
  *  - internal: এই সাইটের আগের অর্ডার (Steadfast-এ পাঠানো সহ) — ডেলিভারড বনাম রিটার্ন
- *  - Steadfast: অফিসিয়াল পাবলিক ফ্রড API পাওয়া যায়নি (2026-12) — পেলে এখানে ড্রাইভার যোগ হবে
+ *  - Steadfast: মার্চেন্ট API-র /fraud_check/score (সব মার্চেন্টের ডেলিভারি/ক্যান্সেল) — মালিকের নির্দেশ 2026-12-11
  * ফলাফল ২৪ ঘণ্টা ক্যাশ। একটা সোর্স ব্যর্থ হলেও বাকিগুলো দিয়ে ফলাফল।
  */
 class FraudCheckService
@@ -23,6 +24,7 @@ class FraudCheckService
     public function __construct(
         private SettingsRepository $settings,
         private PathaoDriver $pathao,
+        private SteadfastDriver $steadfast,
     ) {}
 
     public function enabled(): bool
@@ -56,15 +58,18 @@ class FraudCheckService
         $breakdown['internal'] = $this->internal($phone, $excludeOrderId);
         $sourcesOk['internal'] = true;
 
-        if ($this->pathao->configured()) {
+        foreach (['pathao' => $this->pathao, 'steadfast' => $this->steadfast] as $name => $driver) {
+            if (! $driver->configured()) {
+                continue;
+            }
             try {
-                $r = $this->pathao->customerSuccess($phone);
-                $sourcesOk['pathao'] = $r !== null;
+                $r = $driver->customerSuccess($phone);
+                $sourcesOk[$name] = $r !== null;
                 if ($r) {
-                    $breakdown['pathao'] = $r;
+                    $breakdown[$name] = $r;
                 }
             } catch (Throwable $e) {
-                $sourcesOk['pathao'] = false;
+                $sourcesOk[$name] = false;
                 report($e);
             }
         }
@@ -124,6 +129,21 @@ class FraudCheckService
         $returned = (clone $q)->where('status', Order::RETURNED)->count();
 
         return ['total' => (clone $q)->count(), 'delivered' => $delivered, 'returned' => $returned];
+    }
+
+    /** শুধু তথ্য: চেক (ক্যাশ থাকলে API ছাড়া) + অর্ডারে লাগানো — On hold/অগ্রিমের মতো অ্যাকশন নয় (পুরনো অর্ডার দেখার সময়) */
+    public function attach(Order $order): FraudCheck
+    {
+        $check = $this->check($order->phone, false, null, $order->id);
+        $order->update(['fraud_check_id' => $check->id, 'risk_score' => $check->risk_score, 'risk_level' => $check->risk_level]);
+
+        return $check;
+    }
+
+    /** ২৪ ঘণ্টার ক্যাশে থাকা ফলাফল (বাইরের API কল ছাড়া) */
+    public function cached(string $phone): ?FraudCheck
+    {
+        return FraudCheck::where('phone', $phone)->where('expires_at', '>', now())->latest('id')->first();
     }
 
     /**

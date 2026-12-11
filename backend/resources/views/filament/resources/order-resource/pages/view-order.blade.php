@@ -27,6 +27,24 @@
     $next = $this->nextStatus();
     $customerOrders = $o->customer?->total_orders ?? Order::where('phone', $o->phone)->count();
     $returning = $customerOrders > 1;
+
+    // কুরিয়ার রেকর্ড (ফ্রড চেক): মোট + প্রতিটা সোর্স — ডেলিভারি, ক্যান্সেল/রিটার্ন, সাকসেস রেশিও
+    $fc = $o->fraudCheck;
+    $ratioOf = fn (int $ok, int $bad) => $ok + $bad > 0 ? (int) floor($ok / ($ok + $bad) * 100) : null;
+    $fraudRows = collect($fc?->breakdown ?? [])->map(fn ($v, $k) => [
+        'label' => ['pathao' => 'Pathao', 'steadfast' => 'Steadfast', 'internal' => 'This shop'][$k] ?? ucfirst($k),
+        'delivered' => (int) ($v['delivered'] ?? 0), 'returned' => (int) ($v['returned'] ?? 0),
+        'ratio' => $ratioOf((int) ($v['delivered'] ?? 0), (int) ($v['returned'] ?? 0)),
+        'estimated' => ! empty($v['estimated']), 'reports' => (int) ($v['reports'] ?? 0),
+        'failed' => false,
+    ])->values();
+    foreach ((array) ($fc?->sources_ok ?? []) as $src => $ok) {
+        if (! $ok && ! isset(($fc->breakdown ?? [])[$src])) {
+            $fraudRows->push(['label' => ucfirst($src), 'failed' => true]);
+        }
+    }
+    $fraudRatio = $fc ? ($fc->success_ratio !== null ? (int) floor((float) $fc->success_ratio) : null) : null;
+    $fraudTone = ['safe' => 'ok', 'caution' => 'warn', 'risky' => 'bad'][$o->risk_level] ?? 'none';
     $wa = 'https://wa.me/88'.ltrim($o->phone, '+').'?text='.rawurlencode('প্রিয় '.$o->name.', আপনার অর্ডার '.$o->order_no.' সম্পর্কে '.\App\Support\Brand::name().' থেকে বলছি।');
     $courierName = $ship ? ($ship->courier === 'manual' ? preg_replace('/\s*\(demo\)/i', '', $ship->courier_name ?: 'Courier') : ucfirst($ship->courier)) : null;
     $payLabel = $o->payment_method === 'bkash' ? 'bKash' : 'Cash on Delivery (COD)';
@@ -115,6 +133,43 @@
                     <li><x-filament::icon icon="heroicon-o-identification" /><span>Customer Type:</span>
                         <span class="nr-pill {{ $o->customer?->is_blocked ? 'st-cancelled' : ($returning ? 'nr-pill-violet' : 'st-shipped') }}">{{ $o->customer?->is_blocked ? 'Blocked' : ($returning ? 'Returning Customer' : 'New Customer') }}</span></li>
                 </ul>
+
+                {{-- কুরিয়ার রেকর্ড — নিজে থেকে (Pathao + Steadfast + এই দোকান) --}}
+                <div class="nr-od-fraud t-{{ $fraudTone }}" @if (! $fc) wire:poll.15s @endif>
+                    @if ($fc)
+                        <div class="top">
+                            <span class="ttl"><x-filament::icon icon="heroicon-o-shield-check" />Courier record</span>
+                            <span class="nr-pill {{ ['safe' => 'st-shipped', 'caution' => 'st-processing', 'risky' => 'st-cancelled'][$o->risk_level] ?? 'nr-pill-gray' }}">{{ ucfirst($o->risk_level ?? 'new') }}</span>
+                        </div>
+                        <div class="nums">
+                            <div><strong>{{ $fc->delivered + $fc->returned }}</strong><span>Total</span></div>
+                            <div class="ok"><strong>{{ $fc->delivered }}</strong><span>Delivered</span></div>
+                            <div class="bad"><strong>{{ $fc->returned }}</strong><span>Cancelled</span></div>
+                            <div class="ratio"><strong>{{ $fraudRatio !== null ? $fraudRatio.'%' : '—' }}</strong><span>Success</span></div>
+                        </div>
+                        <div class="bar" role="img" aria-label="Success {{ $fraudRatio ?? 0 }}%"><span style="width: {{ $fraudRatio ?? 0 }}%"></span></div>
+                        <ul class="src">
+                            @foreach ($fraudRows as $r)
+                                <li>
+                                    <b>{{ $r['label'] }}</b>
+                                    @if ($r['failed'])
+                                        <span class="muted">couldn't check</span>
+                                    @elseif ($r['delivered'] + $r['returned'] === 0)
+                                        <span class="muted">no parcels yet</span>
+                                    @else
+                                        <span>{{ $r['estimated'] ? '~' : '' }}{{ $r['delivered'] }} delivered · {{ $r['estimated'] ? '~' : '' }}{{ $r['returned'] }} cancelled</span>
+                                        <em>{{ $r['ratio'] }}%</em>
+                                    @endif
+                                    @if (! empty($r['reports']))<span class="rep">{{ $r['reports'] }} fraud report{{ $r['reports'] > 1 ? 's' : '' }}</span>@endif
+                                </li>
+                            @endforeach
+                        </ul>
+                        <p class="foot">Checked {{ $fc->updated_at?->diffForHumans() }} · <button type="button" wire:click="mountAction('fraudCheck')">Re-check</button></p>
+                    @else
+                        <div class="top"><span class="ttl"><x-filament::icon icon="heroicon-o-shield-check" />Courier record</span></div>
+                        <p class="muted">Checking Pathao &amp; Steadfast records… <button type="button" wire:click="mountAction('fraudCheck')">Check now</button></p>
+                    @endif
+                </div>
             </section>
 
             {{-- ঠিকানা --}}

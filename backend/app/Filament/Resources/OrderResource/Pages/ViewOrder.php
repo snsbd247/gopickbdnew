@@ -5,14 +5,17 @@ namespace App\Filament\Resources\OrderResource\Pages;
 use App\Filament\Resources\OrderResource;
 use App\Filament\Support\CourierActions;
 use App\Filament\Support\LogCallAction;
+use App\Jobs\RunFraudCheck;
 use App\Jobs\SendCustomSms;
 use App\Models\Order;
+use App\Services\Fraud\FraudCheckService;
 use App\Services\Order\OrderStatusService;
 use Filament\Actions;
 use Filament\Forms;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Support\Enums\IconPosition;
+use Illuminate\Support\Facades\Cache;
 use InvalidArgumentException;
 use Throwable;
 
@@ -21,6 +24,34 @@ class ViewOrder extends ViewRecord
 {
     protected static string $resource = OrderResource::class;
     protected static string $view = 'filament.resources.order-resource.pages.view-order';
+
+    public function mount(int|string $record): void
+    {
+        parent::mount($record);
+        $this->autoFraudCheck();
+    }
+
+    /**
+     * Customer Information-এ ফ্রড তথ্য নিজে থেকে (মালিকের নির্দেশ 2026-12-12):
+     * চেক না থাকলে — ক্যাশ থাকলে সাথে সাথে লাগায়, নইলে queue-তে চেক (১০ মিনিটে একবার), শুধু তথ্য, অ্যাকশন নয়।
+     */
+    private function autoFraudCheck(): void
+    {
+        $o = $this->record;
+        $fraud = app(FraudCheckService::class);
+        if ($o->fraud_check_id || ! $o->phone || ! $fraud->enabled()) {
+            return;
+        }
+        if ($fraud->cached($o->phone)) {
+            $fraud->attach($o);
+            $o->refresh();
+
+            return;
+        }
+        if (Cache::add('fraud-view:'.$o->id, 1, now()->addMinutes(10))) {
+            RunFraudCheck::dispatch($o->id, false);
+        }
+    }
 
     /** স্বাভাবিক ধাপ (স্টেপার আর "Mark as …") */
     public const FLOW = [Order::PENDING, Order::CONFIRMED, Order::PROCESSING, Order::SHIPPED, Order::DELIVERED];

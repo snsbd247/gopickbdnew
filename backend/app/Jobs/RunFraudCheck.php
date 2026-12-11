@@ -14,12 +14,13 @@ class RunFraudCheck implements ShouldQueue
 
     public int $tries = 2;
 
-    public function __construct(public int $orderId) {}
+    /** $actions=false → শুধু তথ্য (অর্ডার দেখার সময়), On hold/অগ্রিম নয় */
+    public function __construct(public int $orderId, public bool $actions = true) {}
 
     public function handle(FraudCheckService $fraud): void
     {
         if (($order = Order::find($this->orderId)) && $fraud->enabled()) {
-            $fraud->checkOrder($order);
+            $this->actions ? $fraud->checkOrder($order) : $fraud->attach($order);
         }
     }
 }

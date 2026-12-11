@@ -32,6 +32,48 @@ class SteadfastDriver implements CourierDriver
         ]);
     }
 
+    /**
+     * কাস্টমারের ডেলিভারি রেকর্ড (সব মার্চেন্ট মিলিয়ে) — GET /fraud_check/score/{phone}।
+     * পুরনো /fraud_check/{phone} 2026-09-27 থেকে সব ০ দেয়, তাই ব্যবহার হয় না।
+     * delivered_count/cancelled_count অনেক সময় null (Steadfast দেখায় না) — তখন হার × volume_range থেকে আনুমানিক সংখ্যা।
+     * সার্চের কোটা ছোট (মার্চেন্টের বুকিং অনুযায়ী) — ফলাফল FraudCheckService ২৪ ঘণ্টা ক্যাশ করে।
+     */
+    public function customerSuccess(string $phone): ?array
+    {
+        $res = $this->http()->get(self::BASE.'/fraud_check/score/'.rawurlencode($phone));
+        CourierLog::record('steadfast', 'fraud', ['phone' => $phone], $res);
+        if (! $res->successful()) {
+            return null;
+        }
+
+        return self::parseScore((array) $res->json());
+    }
+
+    /** @return array{total:int, delivered:int, returned:int, estimated?:bool, reports?:int} */
+    public static function parseScore(array $d): array
+    {
+        $reports = (int) ($d['total_reports'] ?? 0);
+        $extra = $reports > 0 ? ['reports' => $reports] : [];
+
+        if (isset($d['delivered_count']) || isset($d['cancelled_count'])) {
+            $ok = (int) ($d['delivered_count'] ?? 0);
+            $bad = (int) ($d['cancelled_count'] ?? 0);
+
+            return ['total' => $ok + $bad, 'delivered' => $ok, 'returned' => $bad] + $extra;
+        }
+
+        // সংখ্যা নেই: volume_range ("2", "10+", "50+") × হার থেকে আনুমানিক
+        $n = (int) preg_replace('/\D.*/', '', (string) ($d['volume_range'] ?? ''));
+        if ($n > 0 && isset($d['delivery_ratio'])) {
+            $ok = (int) round($n * (float) $d['delivery_ratio'] / 100);
+            $bad = isset($d['cancellation_ratio']) ? (int) round($n * (float) $d['cancellation_ratio'] / 100) : max(0, $n - $ok);
+
+            return ['total' => $ok + $bad, 'delivered' => $ok, 'returned' => $bad, 'estimated' => true] + $extra;
+        }
+
+        return ['total' => 0, 'delivered' => 0, 'returned' => 0] + $extra;
+    }
+
     public function create(Order $order, array $opts): array
     {
         $body = [

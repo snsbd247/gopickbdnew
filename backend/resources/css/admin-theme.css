@@ -1203,3 +1203,30 @@ input.nr-select { background-image: none; padding-right: .9rem; }
 .nr-roles-foot .nr-muted { flex: 1 1 18rem; }
 .nr-roles > * { min-width: 0; }
 @media (max-width: 900px) { .nr-roles { grid-template-columns: minmax(0, 1fr); } }
+
+/* Order Details → Customer Information: কুরিয়ার রেকর্ড (ফ্রড চেক, 2026-12-12) */
+.nr-od-fraud { margin-top: .9rem; border: 1px solid #EEE6EA; border-radius: .7rem; padding: .8rem .9rem; background: #FCFAFB; }
+.nr-od-fraud .top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .6rem; }
+.nr-od-fraud .ttl { display: inline-flex; align-items: center; gap: .4rem; font-weight: 600; font-size: .9rem; color: #1F1720; }
+.nr-od-fraud .ttl svg { width: 1.1rem; height: 1.1rem; }
+.nr-od-fraud .nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; text-align: center; }
+.nr-od-fraud .nums div { background: #fff; border: 1px solid #F0EBEE; border-radius: .5rem; padding: .4rem .2rem; }
+.nr-od-fraud .nums strong { display: block; font-size: 1.15rem; line-height: 1.2; color: #120D10; }
+.nr-od-fraud .nums span { font-size: .72rem; color: #6B6168; }
+.nr-od-fraud .nums .ok strong { color: #1E9E57; }
+.nr-od-fraud .nums .bad strong { color: #D9363E; }
+.nr-od-fraud .bar { height: .45rem; border-radius: 999px; background: #FBD5D8; overflow: hidden; margin: .65rem 0 .5rem; }
+.nr-od-fraud .bar span { display: block; height: 100%; border-radius: inherit; background: #22A35A; }
+.nr-od-fraud.t-warn .bar span { background: #E8A317; }
+.nr-od-fraud.t-bad .bar span { background: #E0353B; }
+.nr-od-fraud.t-warn .nums .ratio strong { color: #B97800; }
+.nr-od-fraud.t-bad .nums .ratio strong { color: #D02B36; }
+.nr-od-fraud.t-ok .nums .ratio strong { color: #1B8A49; }
+.nr-od-fraud .src { list-style: none; margin: 0; padding: 0; font-size: .8rem; }
+.nr-od-fraud .src li { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; padding: .3rem 0; border-top: 1px dashed #EEE6EA; }
+.nr-od-fraud .src b { min-width: 4.6rem; font-weight: 600; color: #1F1720; }
+.nr-od-fraud .src em { margin-left: auto; font-style: normal; font-weight: 700; color: #1F1720; }
+.nr-od-fraud .src .rep { color: #D9363E; font-weight: 600; }
+.nr-od-fraud .muted { color: #8A8088; font-size: .8rem; }
+.nr-od-fraud .foot { margin: .45rem 0 0; font-size: .72rem; color: #8A8088; }
+.nr-od-fraud button { color: var(--nr-brand-3, #B0123B); font-weight: 600; text-decoration: underline; }
