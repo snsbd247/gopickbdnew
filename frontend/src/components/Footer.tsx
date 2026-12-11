@@ -30,6 +30,8 @@ export default function Footer() {
     { href: s?.tiktok_url, label: 'TikTok', bg: '#111111', text: '♪' },
   ].filter((x) => x.href)
 
+  const about = (lang === 'bn' ? s?.about_bn || s?.tagline_bn : s?.about_en || s?.tagline_en) || ''
+
   return (
     <footer className="bg-brand-dark text-sm text-on-dark sm:text-[15px]">
       {/* মোবাইল (মালিকের নমুনা 2026-12-11): লোগোর পাশে লেখা, নিচে সোশ্যাল; লিংকের কলাম দুটো করে পাশাপাশি */}
@@ -37,7 +39,8 @@ export default function Footer() {
         <div className="col-span-2 flex flex-col gap-3 sm:col-span-1">
           <div className="flex items-center gap-3 sm:flex-col sm:items-start">
             <BrandLogo variant="round" light className="shrink-0" imgClassName="h-16 w-16 rounded-full object-cover sm:h-28 sm:w-28" />
-            <p className="text-xs leading-relaxed sm:text-[15px]">{(lang === 'bn' ? s?.about_bn : s?.about_en) || t('footer.about')}</p>
+            {/* About খালি হলে দোকানের tagline — কোডের কোনো দোকান-নির্দিষ্ট লেখা নয় (white-label) */}
+            {about && <p className="text-xs leading-relaxed sm:text-[15px]">{about}</p>}
           </div>
           {socials.length > 0 && (
             <div className="flex flex-wrap gap-2.5">
@@ -88,12 +91,12 @@ export default function Footer() {
           <h2 className="mb-0.5 font-heading text-base font-bold text-white sm:mb-1 sm:text-lg">{t('footer.contact_us')}</h2>
           {s?.phone && (
             <a href={`tel:${s.phone}`} className={`flex items-center gap-2.5 ${linkCls}`}>
-              <IconPhone size={16} /> {s.phone}
+              <IconPhone size={16} className="shrink-0" /> {s.phone}
             </a>
           )}
           {wa && (
             <a href={wa} target="_blank" rel="noopener noreferrer" className={`flex items-center gap-2.5 ${linkCls}`}>
-              <span className="flex h-[18px] w-[18px] items-center justify-center rounded-full bg-whatsapp text-white">
+              <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-whatsapp text-white">
                 <IconWhatsApp size={11} strokeWidth={2.6} />
               </span>
               {t('topbar.whatsapp')}
@@ -101,7 +104,7 @@ export default function Footer() {
           )}
           {s?.email && (
             <a href={`mailto:${s.email}`} className={`flex items-center gap-2.5 ${linkCls}`}>
-              <IconMail size={16} /> {s.email}
+              <IconMail size={16} className="shrink-0" /> <span className="min-w-0 break-all">{s.email}</span>
             </a>
           )}
           {address && (
@@ -111,8 +114,12 @@ export default function Footer() {
           )}
         </div>
       </div>
-      <div className="border-t border-white/10 py-4 text-center text-sm text-on-dark-2">
-        © {YEAR} {data?.brand?.name ?? s?.site_name}. {t('footer.rights')}
+      {/* © বছর দোকান. All rights reserved. Developed by … — মোবাইলে দুই লাইনে; নিচে ফাঁক যাতে ভাসমান WhatsApp বাটন না ঢাকে */}
+      <div className="border-t border-white/10 px-4 pt-4 pb-20 text-center text-xs leading-relaxed text-on-dark-2 sm:text-sm md:pb-4">
+        <span>© {YEAR} {data?.brand?.name ?? s?.site_name}. {t('footer.rights')}</span>
+        {data?.brand?.developed_by && (
+          <span className="block sm:ml-1 sm:inline">{t('footer.developed_by', { name: data.brand.developed_by })}</span>
+        )}
       </div>
     </footer>
   )

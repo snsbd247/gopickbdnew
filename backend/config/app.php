@@ -18,6 +18,9 @@ return [
     // সফটওয়্যার নির্মাতার নাম — প্রতিটা প্রিন্টের ফুটারের মাঝখানে (দোকানের নাম নয়; খালি দিলে দেখায় না)
     'powered_by' => env('APP_POWERED_BY', 'Powered by Sync & Solutions IT'),
 
+    // ওয়েবসাইটের ফুটারের কপিরাইটে "Developed by …" (মালিকের নির্দেশ 2026-12-11; খালি দিলে দেখায় না)
+    'developed_by' => env('APP_DEVELOPED_BY', 'Sync & Solutions IT'),
+
     // সফটওয়্যারের ভার্শন (ফেজ ৯) — backend/VERSION ফাইল থেকে; পরিবর্তনের তালিকা: CHANGELOG.md
     'version' => trim((string) @file_get_contents(base_path('VERSION'))) ?: 'dev',
 

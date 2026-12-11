@@ -107,6 +107,8 @@ export interface Brand {
   logo: string | null
   logo_round: string | null
   favicon: string
+  /** ফুটারের কপিরাইটে "Developed by …" (config app.developed_by) */
+  developed_by?: string | null
 }
 
 export interface Bootstrap {

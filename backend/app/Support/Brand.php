@@ -74,6 +74,7 @@ class Brand
             'logo' => self::logo(),
             'logo_round' => self::logoRound(),
             'favicon' => self::favicon(),
+            'developed_by' => (string) config('app.developed_by') ?: null,
         ];
     }
 }

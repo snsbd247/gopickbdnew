@@ -101,7 +101,6 @@
     "error": "Please enter a valid email."
   },
   "footer": {
-    "about": "Clothing, home textiles and care products — quality you can trust, delivered across Bangladesh.",
     "links": "Important Links",
     "about_us": "About Us",
     "contact": "Contact",
@@ -117,7 +116,8 @@
     "categories": "Categories",
     "contact_us": "Contact Us",
     "rights": "All rights reserved.",
-    "cancel_order": "Cancel Order"
+    "cancel_order": "Cancel Order",
+    "developed_by": "Developed by {{name}}"
   },
   "common": {
     "loading": "Loading...",

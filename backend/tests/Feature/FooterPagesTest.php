@@ -18,6 +18,8 @@ class FooterPagesTest extends TestCase
         Page::create(['slug' => 'return-refund-policy', 'title' => ['en' => 'Returns'], 'content' => ['en' => '<p>2 days</p>'], 'is_active' => true]);
         Page::create(['slug' => 'hidden', 'title' => ['en' => 'Hidden'], 'content' => ['en' => 'x'], 'is_active' => false]);
 
+        // ফুটারের কপিরাইটে "Developed by …" (config থেকে)
+        $this->getJson('/api/bootstrap?lang=en')->assertJsonPath('brand.developed_by', config('app.developed_by'));
         $pages = $this->getJson('/api/bootstrap?lang=en')->assertOk()->json('pages');
         $this->assertSame(['about', 'return-refund-policy'], array_column($pages, 'slug'));
         $this->assertSame(['about', 'return'], array_column($pages, 'role'));

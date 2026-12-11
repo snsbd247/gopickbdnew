@@ -42,6 +42,10 @@
 
 ## লগ
 
+### 2026-12-11 — ফুটারের কপিরাইট + Developed by (v1.15.10) ✅
+- মালিক: "© [year] [Company_Name]. All rights reserved. Developed by Sync & Solutions IT", মোবাইলেও দেখা যাবে; তিনটা সাইটে + GitHub।
+- config `app.developed_by` (env `APP_DEVELOPED_BY`), `Brand::forApi()`-এ `developed_by`, `Footer.tsx` কপিরাইট লাইন (মোবাইলে `pb-20`)। About খালি হলে tagline (আগের কোডের ডিফল্ট লেখা ছিল কাপড়ের দোকানের)। ইমেইল আইকন `shrink-0`। টেস্ট `FooterPagesTest` পাস।
+
 ### 2026-12-11 — মোবাইল ফুটার (v1.15.9) ✅
 - মালিক (নমুনা ছবি): মোবাইলে ফুটার এভাবে — লোগোর পাশে লেখা, নিচে সোশ্যাল, Important Links | Customer Service পাশাপাশি। `Footer.tsx`: base `grid-cols-2`, ব্র্যান্ড ব্লক `col-span-2` + `flex-row`, ছোট লেখা/ফাঁক।
 
