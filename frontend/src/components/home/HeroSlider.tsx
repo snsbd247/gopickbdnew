@@ -23,6 +23,32 @@ function Leaves() {
   )
 }
 
+/**
+ * ছবির বাঁ আর ডান কিনারার রং (উপর→নিচে) → দুই পাশের ব্যাকগ্রাউন্ড, যাতে চওড়া স্ক্রিনে ব্যানার পাশ পর্যন্ত
+ * ছড়ানো মনে হয়। অন্য ডোমেইনের ছবিতে (canvas আটকে যায়) null — তখন সাধারণ ব্যাকগ্রাউন্ড।
+ */
+function edgeBackground(img: HTMLImageElement): string | null {
+  try {
+    const w = 48, h = 16
+    const c = document.createElement('canvas')
+    c.width = w
+    c.height = h
+    const ctx = c.getContext('2d', { willReadFrequently: true })
+    if (!ctx) return null
+    ctx.drawImage(img, 0, 0, w, h)
+    // প্রতি পাশে উপর→নিচে সারি ধরে রং, যাতে কিনারার সাথে মিলে যায়
+    const column = (x: number) => {
+      const d = ctx.getImageData(x, 0, 1, h).data
+      const stops: string[] = []
+      for (let y = 0; y < h; y++) stops.push(`rgb(${d[y * 4]},${d[y * 4 + 1]},${d[y * 4 + 2]})`)
+      return `linear-gradient(to bottom, ${stops.join(', ')})`
+    }
+    return `${column(0)} left / 50% 100% no-repeat, ${column(w - 1)} right / 50% 100% no-repeat`
+  } catch {
+    return null
+  }
+}
+
 /** একটা স্লাইড: শিরোনাম না থাকলে শুধু ছবি (লেখা ছবির ভেতরেই), নইলে রেফারেন্স ডিজাইনের লেখা + ছবি */
 function Slide({ s, active }: { s: Banner; active: boolean }) {
   const { t } = useTranslation()
@@ -30,11 +56,15 @@ function Slide({ s, active }: { s: Banner; active: boolean }) {
   const titleLines = s.title.split('\n')
   const href = s.link ? lp(s.link) : lp('/products')
   const imageOnly = !s.title.trim() && !s.kicker && !s.subtitle
+  const [edges, setEdges] = useState<string | null>(null)
 
   if (imageOnly) {
     return (
-      <Link to={href} className="block h-full w-full" tabIndex={active ? 0 : -1} draggable={false}>
-        <img src={s.image} alt={s.button_text || t('home.banner')} className="block h-full w-full object-cover" draggable={false} />
+      <Link to={href} className="block h-full w-full" style={edges ? { background: edges } : undefined} tabIndex={active ? 0 : -1} draggable={false}>
+        {/* চওড়া স্ক্রিনে উচ্চতা সীমিত — ব্যানার পুরোটা মাঝখানে (কাটা পড়ে না), দুই পাশে ছবির কিনারার রং */}
+        <img src={s.image} alt={s.button_text || t('home.banner')} draggable={false}
+          onLoad={(e) => setEdges(edgeBackground(e.currentTarget))}
+          className="block h-full w-full object-contain" />
       </Link>
     )
   }
@@ -64,8 +94,8 @@ function Slide({ s, active }: { s: Banner; active: boolean }) {
 
 /**
  * হিরো স্লাইডার — পেজের চওড়ায় (container), গোল কোণা, স্লাইড সরে বদলায়,
- * মোবাইলে সোয়াইপ, মাউস রাখলে থামে। শুধু-ছবি ব্যানার 1200×378 অনুপাতে, ডেস্কটপে সর্বোচ্চ 1200px চওড়া
- * (পুরো-চওড়া লেআউটে ব্যানার যেন পুরো প্রথম স্ক্রিন না নেয়, মালিকের নির্দেশ 2026-12-11)।
+ * মোবাইলে সোয়াইপ, মাউস রাখলে থামে। শুধু-ছবি ব্যানার 1200×378 অনুপাতে, পুরো চওড়া কিন্তু সর্বোচ্চ ৩৯০px উঁচু —
+ * চওড়া স্ক্রিনে ব্যানার মাঝখানে, দুই পাশে ঝাপসা ছবি (মালিকের নির্দেশ 2026-12-11)।
  */
 export default function HeroSlider({ slides }: { slides: Banner[] }) {
   const { t } = useTranslation()
@@ -97,7 +127,7 @@ export default function HeroSlider({ slides }: { slides: Banner[] }) {
   return (
     <section className="container-x pt-2.5 md:pt-6" aria-roledescription="carousel" aria-label={t('home.banner')}>
       <div
-        className={`group relative mx-auto overflow-hidden rounded-2xl bg-pink-50 shadow-[0_10px_30px_-12px_rgba(0,0,0,.25)] md:rounded-3xl ${allImages ? 'max-w-[1200px]' : ''}`}
+        className={`group relative mx-auto overflow-hidden rounded-2xl bg-pink-50 shadow-[0_10px_30px_-12px_rgba(0,0,0,.25)] md:rounded-3xl`}
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => { setPaused(false); onUp() }}
         onTouchStart={(e) => onDown(e.touches[0].clientX)}
@@ -108,7 +138,7 @@ export default function HeroSlider({ slides }: { slides: Banner[] }) {
         onMouseUp={onUp}
       >
         <div
-          className={`flex select-none ${drag ? '' : 'transition-transform duration-700 ease-out motion-reduce:transition-none'} ${allImages ? 'aspect-[1200/378]' : 'h-[190px] sm:h-[300px] md:h-[360px]'}`}
+          className={`flex select-none ${drag ? '' : 'transition-transform duration-700 ease-out motion-reduce:transition-none'} ${allImages ? 'aspect-[1200/378] max-h-[390px] w-full' : 'h-[190px] sm:h-[300px] md:h-[360px]'}`}
           style={{ transform: `translateX(calc(${-i * 100}% + ${drag}px))` }}
         >
           {slides.map((s, k) => (
