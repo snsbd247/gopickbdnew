@@ -92,6 +92,16 @@ class SecurityHardeningTest extends TestCase
         $this->assertTrue(UploadGuard::dangerous($svg));
         $this->assertTrue(UploadGuard::dangerous($disguised));
         $this->assertFalse(UploadGuard::dangerous(UploadedFile::fake()->image('photo.png', 20, 20)));
+
+        // Canva/AI-র PNG: শুরুতেই লেখাভরা metadata (XMP) — আসল ছবি, তাই আটকাবে না (2026-12-12)
+        $png = (string) UploadedFile::fake()->image('ad.png', 30, 30)->getContent();
+        $text = "XML:com.adobe.xmp\0<x:xmpmeta><svg><html><script>caption</script></html></svg></x:xmpmeta>";
+        $chunk = pack('N', strlen($text)).'tEXt'.$text.pack('N', crc32('tEXt'.$text));
+        $withMeta = substr($png, 0, 33).$chunk.substr($png, 33); // signature(8) + IHDR(25)-এর পরে
+        $this->assertNotFalse(getimagesizefromstring($withMeta));
+        $this->assertFalse(UploadGuard::dangerous(UploadedFile::fake()->createWithContent('GoPick BD Ad.png', $withMeta)));
+        // ছবির নাম দিয়ে SVG/HTML এখনো আটকায়
+        $this->assertTrue(UploadGuard::dangerous(UploadedFile::fake()->createWithContent('x.png', '<svg onload="alert(1)"></svg>')));
     }
 
     public function test_order_staff_cannot_delete_customers_and_webhook_needs_secret(): void

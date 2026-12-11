@@ -91,7 +91,7 @@ class GeneralSettings extends Page implements HasForms
                 ]),
             Forms\Components\Section::make('Order numbers')->columns(2)->schema([
                 Forms\Components\TextInput::make('order_prefix')->label('Order number starts with')->maxLength(6)->placeholder(\App\Services\Order\OrderNumberGenerator::DEFAULT_PREFIX)
-                    ->rule('regex:/^[A-Za-z0-9]*$/')->helperText(fn ($state) => 'Letters/numbers only. Next order: '.(strtoupper((string) $state) ?: \App\Services\Order\OrderNumberGenerator::DEFAULT_PREFIX).'-'.now()->format('ymd').'-0001'),
+                    ->rule('regex:/^[A-Za-z0-9]*$/')->helperText(fn ($state) => 'Letters/numbers only. Next order: '.(strtoupper((string) $state) ?: \App\Services\Order\OrderNumberGenerator::DEFAULT_PREFIX).'-'.now()->format('ymd').'-1'),
             ]),
             Forms\Components\Section::make('Returns')->columns(3)->visible(fn () => \App\Support\Modules::enabled('returns'))->schema([
                 Forms\Components\TextInput::make('returns_window')->label('Customers can ask for a return within (days after delivery)')

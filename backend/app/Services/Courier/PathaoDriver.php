@@ -134,8 +134,10 @@ class PathaoDriver implements CourierDriver
 
         $total = (int) ($c['total_delivery'] ?? 0);
         $ok = (int) ($c['successful_delivery'] ?? 0);
+        // v2 (2026-12): show_count=false হলে সংখ্যা দেয় না, শুধু customer_rating (যেমন "excellent_customer")
+        $rating = $res->json('data.customer_rating') ?? ($c['customer_rating'] ?? null);
 
-        return ['total' => $total, 'delivered' => $ok, 'returned' => max(0, $total - $ok)];
+        return ['total' => $total, 'delivered' => $ok, 'returned' => max(0, $total - $ok)] + ($rating ? ['rating' => (string) $rating] : []);
     }
 
     /** শহর → জোন → এলাকা (DB ক্যাশ; না থাকলে API থেকে এনে রাখে) */

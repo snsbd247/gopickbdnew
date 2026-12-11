@@ -46,7 +46,7 @@ class CheckoutTest extends TestCase
         ]))->assertCreated();
 
         $order = Order::where('order_no', $res->json('order_no'))->firstOrFail();
-        $this->assertMatchesRegularExpression('/^ORD-\d{6}-0001$/', $order->order_no);
+        $this->assertMatchesRegularExpression('/^ORD-\d{6}-1$/', $order->order_no);
         $this->assertSame(Order::SOURCE_WEBSITE, $order->source);
         $this->assertSame(Order::PENDING, $order->status);
         $this->assertEquals(2560, $order->subtotal);
@@ -162,7 +162,13 @@ class CheckoutTest extends TestCase
         $this->postJson('/api/checkout', $this->payload([['product_id' => $p->id, 'qty' => 1]]))->assertCreated();
 
         $this->assertEquals([false, true], Order::orderBy('id')->pluck('is_duplicate_suspect')->all());
-        $this->assertSame(['ORD-'.now()->format('ymd').'-0001', 'ORD-'.now()->format('ymd').'-0002'], Order::orderBy('id')->pluck('order_no')->all());
+        $this->assertSame(['ORD-'.now()->format('ymd').'-1', 'ORD-'.now()->format('ymd').'-2'], Order::orderBy('id')->pluck('order_no')->all());
+
+        // সামনে শূন্য নেই, তাই সংখ্যা হিসেবে পরেরটা: পুরনো -0009 আর -10 থাকলে → -11 (লেখা হিসেবে "-9" বড় দেখাত)
+        $day = 'ORD-'.now()->format('ymd').'-';
+        Order::query()->latest('id')->first()->forceFill(['order_no' => $day.'0009'])->save();
+        Order::query()->oldest('id')->first()->forceFill(['order_no' => $day.'10'])->save();
+        $this->assertSame($day.'11', \Illuminate\Support\Facades\DB::transaction(fn () => app(\App\Services\Order\OrderNumberGenerator::class)->next()));
     }
 
     public function test_honeypot_rejects_bots(): void

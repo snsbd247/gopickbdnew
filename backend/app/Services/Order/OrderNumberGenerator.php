@@ -5,7 +5,10 @@ namespace App\Services\Order;
 use App\Models\Order;
 use Illuminate\Support\Facades\DB;
 
-/** PREFIX-YYMMDD-XXXX (দিনের ক্রমিক নম্বর)। চেকআউটের transaction-এর ভেতরে ডাকতে হবে। */
+/**
+ * PREFIX-YYMMDD-N — দিনের ক্রমিক নম্বর ১ থেকে, সামনে শূন্য ছাড়া (GP-261212-1; মালিকের নির্দেশ 2026-12-12, আগে -0001)।
+ * চেকআউটের transaction-এর ভেতরে ডাকতে হবে।
+ */
 class OrderNumberGenerator
 {
     /** অর্ডার নম্বরের শুরু — Settings → General (দোকানভেদে আলাদা, কোডে কোনো দোকানের নাম নয়) */
@@ -24,15 +27,14 @@ class OrderNumberGenerator
     {
         $prefix = self::prefix().'-'.now()->format('ymd').'-';
 
-        $last = Order::withTrashed()
+        // সংখ্যা হিসেবে সবচেয়ে বড় (লেখা হিসেবে সাজালে "-10" < "-9" হয়); পুরনো "-0004" ধাঁচও ঠিক পড়ে
+        $rows = Order::withTrashed()
             ->where('order_no', 'like', $prefix.'%')
             ->lockForUpdate()
-            ->orderByDesc('order_no')
-            ->value('order_no');
+            ->pluck('order_no');
+        $max = $rows->map(fn ($no) => (int) substr((string) $no, strlen($prefix)))->max() ?? 0;
 
-        $seq = $last ? ((int) substr($last, -4)) + 1 : 1;
-
-        return $prefix.str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
+        return $prefix.($max + 1);
     }
 
     /** একই সময়ে দুটো অর্ডারে নম্বর মিলে গেলে আবার চেষ্টা */

@@ -37,6 +37,8 @@
         'ratio' => $ratioOf((int) ($v['delivered'] ?? 0), (int) ($v['returned'] ?? 0)),
         'estimated' => ! empty($v['estimated']), 'reports' => (int) ($v['reports'] ?? 0),
         'failed' => false,
+        'rating' => ! empty($v['rating']) ? ucfirst(str_replace('_', ' ', (string) $v['rating'])) : null,
+        'risky_rating' => \App\Services\Fraud\FraudCheckService::riskyRating($v['rating'] ?? null),
     ])->values();
     foreach ((array) ($fc?->sources_ok ?? []) as $src => $ok) {
         if (! $ok && ! isset(($fc->breakdown ?? [])[$src])) {
@@ -155,10 +157,11 @@
                                     @if ($r['failed'])
                                         <span class="muted">couldn't check</span>
                                     @elseif ($r['delivered'] + $r['returned'] === 0)
-                                        <span class="muted">no parcels yet</span>
+                                        <span class="{{ $r['risky_rating'] ? 'rep' : 'muted' }}">{{ $r['rating'] ?? 'no parcels yet' }}</span>
                                     @else
                                         <span>{{ $r['estimated'] ? '~' : '' }}{{ $r['delivered'] }} delivered · {{ $r['estimated'] ? '~' : '' }}{{ $r['returned'] }} cancelled</span>
                                         <em>{{ $r['ratio'] }}%</em>
+                                        @if ($r['rating'])<span class="{{ $r['risky_rating'] ? 'rep' : 'muted' }}">{{ $r['rating'] }}</span>@endif
                                     @endif
                                     @if (! empty($r['reports']))<span class="rep">{{ $r['reports'] }} fraud report{{ $r['reports'] > 1 ? 's' : '' }}</span>@endif
                                 </li>

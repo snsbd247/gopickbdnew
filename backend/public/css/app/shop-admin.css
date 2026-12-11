@@ -1230,3 +1230,104 @@ input.nr-select { background-image: none; padding-right: .9rem; }
 .nr-od-fraud .muted { color: #8A8088; font-size: .8rem; }
 .nr-od-fraud .foot { margin: .45rem 0 0; font-size: .72rem; color: #8A8088; }
 .nr-od-fraud button { color: var(--nr-brand-3, #B0123B); font-weight: 600; text-decoration: underline; }
+
+/* ===== কমপ্যাক্ট অ্যাডমিন (মালিকের নির্দেশ 2026-12-12): প্রতিটা পেজে ফাঁক/প্যাডিং কম, কার্ডে লেবেল আর সংখ্যা এক লাইনে ===== */
+@media (min-width: 701px) {
+    .fi-main { padding: .5rem 1.1rem 1rem !important; }
+    .fi-page > section { gap: .7rem !important; padding-top: .5rem !important; padding-bottom: .75rem !important; }
+    .fi-page.nr-ol > section { padding-top: .2rem !important; }
+    .fi-page.nr-od > section { gap: .75rem !important; }
+    .fi-header { gap: .5rem !important; }
+    .fi-header-heading { font-size: 1.45rem !important; line-height: 1.2 !important; }
+
+    /* পেজের শিরোনাম + বাটন */
+    .nr-ol-wrap { gap: .6rem; }
+    .nr-ol-title { gap: .7rem; align-items: center; }
+    .nr-ol-title > svg { width: 1.75rem; height: 1.75rem; margin-top: 0; }
+    .nr-ol-title h1 { font-size: 1.45rem; }
+    .nr-ol-title p { margin: 0; font-size: .82rem; }
+    .nr-ol-actions { gap: .55rem; }
+    .nr-ol-btn { height: 2.25rem; padding: 0 .85rem; font-size: .9rem; gap: .4rem; }
+    .nr-ol-btn svg { width: 1.1rem; height: 1.1rem; }
+    .nr-ol-btn.create { padding: 0 .9rem; }
+
+    /* স্ট্যাট কার্ড (Orders, Products, Customers, নানা তালিকা) — লেবেল আর সংখ্যা পাশাপাশি */
+    .nr-ol-stats, .nr-ol-stats.is-7 { gap: .6rem; }
+    .nr-ol-stat, .nr-ol-stats.is-7 .nr-ol-stat { min-height: 0; padding: .5rem .7rem; gap: .6rem; border-radius: .6rem; }
+    .nr-ol-stat .ic { width: 2.1rem; height: 2.1rem; border-radius: .5rem; }
+    .nr-ol-stat .ic svg { width: 1.2rem; height: 1.2rem; }
+    .nr-ol-stat .tx { flex-direction: row; align-items: baseline; flex-wrap: wrap; gap: .1rem .5rem; min-width: 0; }
+    .nr-ol-stat .tx span { font-size: .85rem; white-space: nowrap; }
+    .nr-ol-stat .tx strong { font-size: 1.3rem; }
+
+    /* ড্যাশবোর্ডের স্ট্যাট কার্ড */
+    .nr-stat { min-height: 0; padding: .7rem .85rem; gap: .7rem; border-radius: .7rem; }
+    .nr-stat-value { font-size: 1.4rem; }
+    .nr-stat-label { font-size: .86rem; }
+    .nr-stat-hint { font-size: .78rem; }
+    .nr-icon-box { width: 2.4rem; height: 2.4rem; border-radius: .6rem; }
+    .nr-icon-box .nr-icon, .nr-icon-box svg { width: 1.3rem; height: 1.3rem; }
+    .nr-dash-grid { gap: .7rem; }
+
+    /* কার্ড */
+    .nr-card { padding: .75rem .9rem; border-radius: .75rem; }
+    .nr-card-head { margin-bottom: .5rem; }
+    .nr-card-tinted .nr-card-head { margin: -.75rem -.9rem .6rem; padding: .55rem .9rem; border-radius: .75rem .75rem 0 0; }
+
+    /* সোর্স ট্যাব */
+    .nr-ol .fi-tabs { padding: .2rem !important; }
+    .nr-ol .fi-tabs-item { padding: .35rem .7rem !important; gap: .4rem !important; }
+    .nr-ol .fi-tabs-item-label { font-size: .88rem !important; }
+    .nr-ol .fi-tabs-item-icon { width: 1.1rem !important; height: 1.1rem !important; }
+
+    /* ফিল্টার সারি */
+    .nr-ol-filters { gap: .5rem; }
+    .nr-ol-filters select { height: 2.2rem; font-size: .86rem; padding-left: .7rem; }
+    .nr-ol-filters .sel.date select { padding-left: 2.1rem; }
+    .nr-ol-filters .sel > svg { width: 1.05rem; height: 1.05rem; left: .7rem; }
+    .nr-ol-filters .search input { height: 2.2rem; font-size: .86rem; padding-left: 2.3rem; }
+    .nr-ol-filters .search svg { width: 1.05rem; height: 1.05rem; left: .75rem; }
+    .nr-ol-filterbtn { height: 2.2rem; padding: 0 .95rem; font-size: .88rem; }
+
+    /* টেবিল (নিজস্ব + Filament) */
+    .nr-table thead th { padding: .45rem .75rem; }
+    .nr-table td { padding: .42rem .75rem; }
+    .nr-ol .fi-ta-header-cell, .nr-ol .fi-ta-actions-header-cell { padding-top: .5rem !important; padding-bottom: .5rem !important; }
+    .nr-ol .fi-ta-header-cell-label { font-size: .88rem !important; }
+    .nr-ol .fi-ta-cell { padding-top: 0 !important; padding-bottom: 0 !important; }
+    .nr-ol .fi-ta-cell [class*="py-4"] { padding-top: .35rem !important; padding-bottom: .35rem !important; }
+    .fi-ta-header-cell, .fi-ta-actions-header-cell { padding-top: .55rem !important; padding-bottom: .55rem !important; }
+    .fi-ta-cell [class*="py-4"] { padding-top: .45rem !important; padding-bottom: .45rem !important; }
+    .fi-ta-header-toolbar { padding-top: .5rem !important; padding-bottom: .5rem !important; }
+
+    /* Filament ফর্ম/সেকশন (Settings, Edit পেজ) */
+    .fi-section-header { padding: .7rem 1rem !important; }
+    .fi-section-content { padding: 1rem !important; }
+    .fi-section:not(.fi-section-has-header) > .fi-section-content-ctn > .fi-section-content { padding: 1rem !important; }
+    .fi-fo-component-ctn { gap: 1rem !important; }
+    .fi-in-component-ctn { gap: .9rem !important; }
+
+    /* Orders তালিকার লেখা/ব্যাজ ছোট — সারি নিচু, এক পাতায় বেশি অর্ডার */
+    .nr-ol .fi-ta-text-item-label, .nr-ol .fi-ta-text-item { font-size: .875rem !important; }
+    .nr-ol .nr-col-id .fi-ta-text-item-label { font-size: .9rem !important; }
+    .nr-ol .nr-col-cust .fi-ta-text-item-description, .nr-ol .nr-col-cust p { font-size: .8rem !important; }
+    .nr-ol .nr-pill { font-size: .8rem; padding: .15rem .55rem; }
+    .nr-ol .nr-courier { font-size: .86rem; }
+    .nr-ol .nr-bkash { font-size: .95rem; }
+    .nr-ol .fi-pagination-overview, .nr-ol .fi-pagination-item-label { font-size: .86rem !important; }
+    .nr-ol .fi-ta-text-item-label, .nr-ol .fi-ta-text-item, .nr-ol .fi-ta-text-item-description, .nr-ol .nr-col-cust p { line-height: 1.3 !important; }
+    .nr-ol .nr-sub-line { font-size: .78rem; line-height: 1.25; color: #6B6168; }
+
+    /* ড্যাশবোর্ডের শুভেচ্ছা ব্যানার আর পণ্যের নাম */
+    .nr-hero { padding: .65rem 1rem !important; min-height: 0 !important; }
+    .nr-hero h2 { font-size: 1.2rem; }
+    .nr-hero p { font-size: .84rem; margin-top: .1rem; }
+    .nr-prod-cell b { font-size: .88rem; line-height: 1.3; }
+
+    /* ৭টা কার্ডে জায়গা কম — সংখ্যা যেন লেবেলের পাশেই থাকে */
+    .nr-ol-stats.is-7 .nr-ol-stat { padding: .45rem .55rem; gap: .45rem; }
+    .nr-ol-stats.is-7 .nr-ol-stat .ic { width: 1.85rem; height: 1.85rem; }
+    .nr-ol-stats.is-7 .nr-ol-stat .ic svg { width: 1.05rem; height: 1.05rem; }
+    .nr-ol-stats.is-7 .nr-ol-stat .tx span { font-size: .8rem; }
+    .nr-ol-stats.is-7 .nr-ol-stat .tx strong { font-size: 1.2rem; }
+}

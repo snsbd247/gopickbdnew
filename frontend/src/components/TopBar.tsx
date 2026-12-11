@@ -14,17 +14,17 @@ export default function TopBar() {
   const location = useLocation()
   const langLink = (l: 'en' | 'bn', label: string) =>
     l === lang ? (
-      <span aria-current="true" className="rounded-full bg-white px-2 py-px font-semibold text-brand sm:px-2.5 sm:py-0.5">{label}</span>
+      <span aria-current="true" className="rounded-full bg-white px-2 py-px font-semibold text-brand sm:px-2.5 sm:py-0">{label}</span>
     ) : (
-      <a href={switchLangPath(location.pathname, location.search, l)} lang={l} className="rounded-full px-2 py-px text-white no-underline hover:bg-white/15 hover:text-white sm:px-2.5 sm:py-0.5">
+      <a href={switchLangPath(location.pathname, location.search, l)} lang={l} className="rounded-full px-2 py-px text-white no-underline hover:bg-white/15 hover:text-white sm:px-2.5 sm:py-0">
         {label}
       </a>
     )
 
   return (
-    <div className="bg-brand text-xs text-white sm:text-sm">
+    <div className="bg-brand text-xs text-white sm:text-[13px]">
       {/* মোবাইলে এক লাইনে, ছোট (মালিক 2026-12-11: প্রথম স্ক্রিনেই ৩-৪টা পণ্য) */}
-      <div className="container-x flex items-center justify-between gap-2 py-1 sm:gap-4 sm:py-2">
+      <div className="container-x flex items-center justify-between gap-2 py-1 sm:gap-4 sm:py-1">
         <div className="hidden items-center gap-5 md:flex">
           <span className="flex items-center gap-2">
             <IconTruck size={18} />

@@ -34,7 +34,9 @@ class AdminAccessTest extends TestCase
     {
         $customer = User::factory()->create(['type' => User::TYPE_CUSTOMER]);
 
-        $this->actingAs($customer)->get('/admin')->assertForbidden();
+        // v1.15.2 থেকে: কাস্টমার সেশন হলে 403 নয় — লগআউট করে অ্যাডমিনের লগইন পেজে (যাতে অ্যাডমিন লগইন করতে পারে)
+        $this->actingAs($customer)->get('/admin')->assertRedirect('/admin/login');
+        $this->assertGuest();
     }
 
     public function test_inactive_admin_cannot_open_admin_panel(): void

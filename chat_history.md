@@ -7,6 +7,13 @@
 
 ---
 
+### 2026-12-12 — হেডার, আপলোড, অর্ডার নম্বর, কুরিয়ার (v1.16.1)
+- **মালিক:** ডেস্কটপ হেডারের জায়গা কমানো; ছবি আপলোডে "This file type is not allowed"; "courier status Live tracking hobe to?" — উত্তর: ৩০ মিনিটে সিঙ্ক (Delivered/Returned নিজে থেকে), সাথে সাথে চাইলে Steadfast webhook; মালিক webhook token বসিয়েছেন। "আর পাঠাও এর টা?" — Pathao-র webhook নেই, ৩০ মিনিটের সিঙ্ক; Pathao key ভুল ছিল, মালিক ঠিক করেছেন। "Pathao আর steadfast আবার চেক করো" — দুটোই চলছে; Pathao-র ফ্রড উত্তর v2 (শুধু রেটিং) ধরা পড়ল, ঠিক করা হলো।
+- **মালিক:** "order no e laste 3 ta 0 … 1 theke suru hobe" → GP-YYMMDD-1।
+- **মালিক:** Settings-এ চোখের বাটন চাপলে ফাঁকা → শেষ ৪ অক্ষর দেখানো হয়, পুরো key নয়।
+- **মালিক:** "Admin pannel er prottekta page ei onek boro boro space … total order 119 niche na aisa samne asle" → সব অ্যাডমিন পেজ ডেস্কটপে কমপ্যাক্ট, স্ট্যাট কার্ডে লেবেল-সংখ্যা পাশাপাশি।
+- **সিদ্ধান্ত:** Pathao webhook যোগ করা হবে কি না মালিক জানাবেন (অফিসিয়াল ডক দেখে করতে হবে)। তিন সাইটে লাইভ + push।
+
 ### 2026-12-12 — ফ্রড চেক Steadfast + Pathao, Customer Information-এ ফ্রড তথ্য (v1.16.0)
 - **মালিক:** Search Console-এর "Soft 404" (`/category/showpiece`) আর "Duplicate" (`http://gopickbd.com/`) — দুটোই পুরনো সাইটের, এখন ঠিক আছে (404 + noindex, http→https 301); মালিককে Validate Fix আর sitemap submit করতে বলা হয়েছে।
 - **মালিক:** "ফ্রড চেকিং Steadfast ও পাঠাও ২ টা দিয়েই হবে"; "অর্ডার ডিটেইলস Customer Information এ যদি অটোমেটিক ফ্রড ইনফো দেখানো যায় … কত টা ক্যান্সেল … কতটা ডেলিভেরি … সাথে রেশিও"; "কাজ শেষ হলে ৩ টা সাইট এই আপডেট করে দিয়ে গিটহাবে পুশ করে দিবে"।

@@ -17,8 +17,28 @@ class UploadGuard
             || str_contains($mime, 'javascript') || str_contains($mime, 'php') || str_contains($mime, 'x-sh')) {
             return true;
         }
+        // সত্যিকারের ছবি (PNG/JPEG/GIF/WebP — PHP হেডার পড়ে চেনে): লেখা খোঁজা হয় না। Canva/AI-র ছবিতে শুরুতেই
+        // XMP/C2PA metadata থাকে, তাতে লেখা মিলে আসল ছবি আটকে যেত (মালিকের অভিযোগ 2026-12-12)। এগুলো ছবি হিসেবেই সার্ভ হয়।
+        if (self::isRasterImage($file->getRealPath(), $mime)) {
+            return false;
+        }
         $head = strtolower((string) @file_get_contents($file->getRealPath(), false, null, 0, 1024));
+        foreach (['<script', '<?php', '<svg', '<html'] as $needle) {
+            if (str_contains($head, $needle)) {
+                \Illuminate\Support\Facades\Log::channel('security')->warning('Upload blocked', ['name' => $file->getClientOriginalName(), 'mime' => $mime, 'found' => $needle]);
 
-        return str_contains($head, '<script') || str_contains($head, '<?php') || str_contains($head, '<svg') || str_contains($head, '<html');
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function isRasterImage(string $path, string $mime): bool
+    {
+        $types = [IMAGETYPE_PNG => 'image/png', IMAGETYPE_JPEG => 'image/jpeg', IMAGETYPE_GIF => 'image/gif', IMAGETYPE_WEBP => 'image/webp'];
+        $info = @getimagesize($path);
+
+        return is_array($info) && isset($types[$info[2]]) && $types[$info[2]] === $mime && $info[0] > 0 && $info[1] > 0;
     }
 }

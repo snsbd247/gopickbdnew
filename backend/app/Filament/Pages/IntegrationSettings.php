@@ -86,11 +86,15 @@ class IntegrationSettings extends Page implements HasForms
 
     private function secret(string $key, string $label): Forms\Components\TextInput
     {
-        $isSet = (bool) app(SettingsRepository::class)->get($key);
+        $value = (string) app(SettingsRepository::class)->get($key);
+        $isSet = $value !== '';
+        // সেভ করা key ব্রাউজারে পাঠানো হয় না (ঘর খালি থাকে, চোখ শুধু নতুন টাইপ করা লেখা দেখায়) —
+        // চেনার জন্য শেষ ৪ অক্ষর দেখায়; পাসওয়ার্ড/ছোট মানে কিছুই না (মালিকের অভিযোগ 2026-12-12)
+        $hint = $isSet && ! str_contains($key, 'password') && mb_strlen($value) >= 12 ? ' · ends with …'.e(mb_substr($value, -4)) : '';
 
         return Forms\Components\TextInput::make(self::field($key))->label($label)->password()->revealable()
-            ->placeholder($isSet ? '•••••••• (saved — leave empty to keep)' : 'Not set')
-            ->helperText($isSet ? new HtmlString('<span style="color:#14663A">✓ Saved</span>') : null);
+            ->placeholder($isSet ? '•••••••• saved — type a new value to replace' : 'Not set')
+            ->helperText($isSet ? new HtmlString('<span style="color:#14663A">✓ Saved'.$hint.'</span> <span style="color:#8A8088">(hidden for safety — not shown here)</span>') : null);
     }
 
     public function form(Form $form): Form

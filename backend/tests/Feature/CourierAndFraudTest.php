@@ -264,6 +264,24 @@ class CourierAndFraudTest extends TestCase
         Http::assertSent(fn ($r) => str_contains($r->url(), '/fraud_check/score/01722000130') && $r->hasHeader('Api-Key', 'K') && $r->hasHeader('Secret-Key', 'S'));
     }
 
+    public function test_pathao_v2_rating_without_counts_is_kept_and_risky_rating_means_caution(): void
+    {
+        $this->pathao();
+        // একটা fake-এ ক্রমানুসারে দুই উত্তর (দ্বিতীয় Http::fake দিলে প্রথম stub-ই আগে মেলে)
+        Http::fake([
+            '*/issue-token' => Http::response(['access_token' => 'PT']),
+            '*/user/success' => Http::sequence()
+                ->push(['message' => 'user success rate', 'code' => 200, 'data' => ['version' => 'v2', 'show_count' => false, 'customer_rating' => 'excellent_customer']])
+                ->push(['data' => ['version' => 'v2', 'show_count' => false, 'customer_rating' => 'risky_customer']]),
+        ]);
+        $c = app(FraudCheckService::class)->check('01722000150');
+        $this->assertSame(['total' => 0, 'delivered' => 0, 'returned' => 0, 'rating' => 'excellent_customer'], $c->breakdown['pathao']);
+        $this->assertSame('new', $c->risk_level);
+
+        $r = app(FraudCheckService::class)->check('01722000151');
+        $this->assertSame('caution', $r->risk_level); // শুধু রেটিং দিয়ে risky/On hold নয়
+    }
+
     public function test_steadfast_score_without_counts_is_estimated_and_failure_is_tolerated(): void
     {
         $this->assertSame(['total' => 50, 'delivered' => 46, 'returned' => 4, 'estimated' => true],

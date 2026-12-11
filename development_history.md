@@ -42,6 +42,16 @@
 
 ## লগ
 
+### 2026-12-12 — ছোট হেডার, ছবি আপলোড, শূন্য ছাড়া অর্ডার নম্বর, Pathao v2 রেটিং, সেটিংসে key চেনা (v1.16.1) ✅
+- **ডেস্কটপ হেডার ছোট** (মালিক: "এই জাইগা টুকু যত টা মিনিমাইজ করা যায়"): `TopBar.tsx` `sm:py-1`, `sm:text-[13px]`, ভাষার পিল `sm:py-0`; `Header.tsx` সারি `sm:py-2`, লোগো ৬৪→৫২px, সার্চ ৪৬→৪২px, মেনুর লিংক `py-3.5`→`py-2.5`। মোবাইল বদলায়নি।
+- **ছবি আপলোডে "This file type is not allowed"** (Canva/AI-র ~২MB PNG): `UploadGuard` প্রথম ১০২৪ বাইটে `<svg`/`<script`/`<html` খুঁজত — XMP/C2PA metadata-তে মিলে আসল ছবি আটকাত। এখন `getimagesize()` সত্যিকারের PNG/JPEG/GIF/WebP চিনলে (আর MIME মিললে) লেখা খোঁজা হয় না; আটকালে `security` লগে কারণ। SVG/HTML/মুখোশ-পরা ফাইল আগের মতোই আটকায় (`SecurityHardeningTest`)।
+- **অর্ডার নম্বর শূন্য ছাড়া** (মালিক: "0 dorkar nai serially 1 theke"): `OrderNumberGenerator` → `PREFIX-YYMMDD-N` (GP-261212-1)। শেষ নম্বর সংখ্যা হিসেবে (MAX), পুরনো `-0004` ধাঁচ থেকেও ক্রম চলে। General settings-এর উদাহরণ `-1`।
+- **Pathao ফ্রড চেক v2:** Pathao এখন `show_count:false` + `customer_rating` (যেমন `excellent_customer`) দেয়, সংখ্যা নয় — `PathaoDriver` রেটিং রাখে (`rating`), Customer Information-এ দেখায়; সংখ্যা কোথাও না থাকলে ঝুঁকির রেটিং (risk/fraud/bad/poor) → `caution` (On hold নয়)। লাইভে Pathao লগইন এখন সফল (মালিক key ঠিক করেছেন)।
+- **Settings → Integrations-এ চোখের বাটন ফাঁকা দেখাত:** সেভ করা key ব্রাউজারে যায় না (ইচ্ছাকৃত)। এখন "✓ Saved · ends with …abcd" (পাসওয়ার্ড বাদে) + "(hidden for safety)"।
+- **অ্যাডমিন কমপ্যাক্ট** (মালিক: "prottek page e gap gula komaile … total order 119 niche na aisa samne"): `admin-theme.css`-এর শেষে `@media (min-width:701px)` ব্লক — `.fi-main` প্যাডিং, পেজ হেডার, `.nr-ol-stat` লেবেল+সংখ্যা এক লাইনে, `.nr-stat`/`.nr-card`/`.nr-hero` ছোট, `.nr-table` আর Filament `.fi-ta-*` সেলের প্যাডিং, ফর্ম সেকশনের গ্যাপ। Orders সারি ~৬০→৪৮px। মোবাইল (≤৭০০px) বদলায়নি। লোকালে Orders/Products/Customers/Dashboard স্ক্রিনশটে যাচাই।
+- **পুরনো টেস্ট:** `AdminAccessTest::test_customer_cannot_open_admin_panel` v1.15.2-এর আচরণে (লগআউট → `/admin/login`) আপডেট। পুরো স্যুট (v1.16.0): ২৮৯-এর মধ্যে ২৮৮ পাস, ফেল ছিল শুধু এটা।
+- Steadfast webhook token মালিক বসিয়েছেন (লাইভে যাচাই: সেট আছে, token ছাড়া POST → 401); Steadfast প্যানেলে URL + token বসানো বাকি।
+
 ### 2026-12-12 — ফ্রড চেকে Steadfast + Pathao, অর্ডার ডিটেইলসে কুরিয়ার রেকর্ড (v1.16.0) ✅
 - মালিক: "ফ্রড চেকিং Steadfast ও পাঠাও ২ টা দিয়েই হবে"। আগে শুধু Pathao + নিজস্ব হিস্ট্রি ছিল (Steadfast-এর API তখন পাওয়া যায়নি)।
   - `SteadfastDriver::customerSuccess()` → `GET /fraud_check/score/{phone}`। `parseScore()`: delivered_count/cancelled_count থাকলে সেটা; null হলে delivery/cancellation ratio × volume_range থেকে আনুমানিক (`estimated`); `total_reports` → `reports`। ভুল/429 হলে সোর্স ব্যর্থ, বাকিগুলো দিয়ে ফলাফল।

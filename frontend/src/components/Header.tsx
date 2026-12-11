@@ -32,7 +32,7 @@ function SearchBox({ className = '' }: { className?: string }) {
   }
 
   return (
-    <form role="search" onSubmit={submit} className={`flex h-10 overflow-hidden rounded-full md:h-[46px] border-[1.5px] border-brand-border-strong bg-white ${className}`}>
+    <form role="search" onSubmit={submit} className={`flex h-10 overflow-hidden rounded-full md:h-[42px] border-[1.5px] border-brand-border-strong bg-white ${className}`}>
       <label htmlFor="site-search" className="sr-only">
         {t('header.search')}
       </label>
@@ -74,11 +74,11 @@ export default function Header() {
   }
 
   const navCls = ({ isActive }: { isActive: boolean }) =>
-    `py-3.5 no-underline whitespace-nowrap ${isActive ? 'text-brand' : 'text-ink hover:text-brand'}`
+    `py-2.5 no-underline whitespace-nowrap ${isActive ? 'text-brand' : 'text-ink hover:text-brand'}`
 
   return (
     <header className="sticky top-0 z-40 bg-white shadow-[0_1px_0_var(--color-line)]">
-      <div className="container-x flex items-center gap-3 py-1.5 sm:gap-4 sm:py-3 lg:gap-10">
+      <div className="container-x flex items-center gap-3 py-1.5 sm:gap-4 sm:py-2 lg:gap-10">
         <button
           type="button"
           className="-ml-2 flex h-11 w-11 items-center justify-center text-ink lg:hidden"
@@ -90,7 +90,7 @@ export default function Header() {
         </button>
 
         <Link to={lp('/')} aria-label={data?.brand?.name ?? t('header.home')} className="flex shrink-0 items-center no-underline">
-          <BrandLogo imgClassName="h-10 w-auto sm:h-[64px]" />
+          <BrandLogo imgClassName="h-10 w-auto sm:h-[52px]" />
         </Link>
 
         <SearchBox className="hidden max-w-[470px] flex-1 md:flex" />
@@ -126,7 +126,7 @@ export default function Header() {
               type="button"
               onClick={() => setCatsOpen((v) => !v)}
               aria-expanded={catsOpen}
-              className="flex items-center gap-2.5 py-3.5 font-semibold text-ink"
+              className="flex items-center gap-2.5 py-2.5 font-semibold text-ink"
             >
               <IconMenu size={20} />
               {t('header.all_categories')}
@@ -155,7 +155,7 @@ export default function Header() {
           <NavLink to={lp('/products?sort=popular')} className={navCls}>
             {t('header.offers')}
           </NavLink>
-          <Link to={lp('/products?sort=popular')} className="ml-auto flex items-center gap-1.5 py-3.5 font-bold text-hero no-underline hover:text-brand-dark">
+          <Link to={lp('/products?sort=popular')} className="ml-auto flex items-center gap-1.5 py-2.5 font-bold text-hero no-underline hover:text-brand-dark">
             <IconFlame />
             {t('header.special_offer')}
           </Link>

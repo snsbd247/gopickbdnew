@@ -81,6 +81,10 @@ class FraudCheckService
         $ratio = $decided > 0 ? round($delivered / $decided * 100, 2) : null;
 
         [$score, $level] = $this->score($ratio, $decided, $phone);
+        // সংখ্যা কোথাও নেই, কিন্তু কুরিয়ারের রেটিং ঝুঁকির কথা বলে → caution (শুধু রেটিং দিয়ে On hold নয়)
+        if ($decided === 0 && $level === 'new' && collect($breakdown)->contains(fn ($b) => self::riskyRating($b['rating'] ?? null))) {
+            [$score, $level] = [60, 'caution'];
+        }
 
         $check = FraudCheck::create([
             'phone' => $phone,
@@ -120,6 +124,12 @@ class FraudCheckService
         };
 
         return [max(0, min(100, $score)), $level];
+    }
+
+    /** Pathao-র customer_rating ঝুঁকির কথা বলে কি না (risky/fraud/bad) */
+    public static function riskyRating(?string $rating): bool
+    {
+        return $rating !== null && (bool) preg_match('/risk|fraud|bad|poor/i', $rating);
     }
 
     private function internal(string $phone, ?int $excludeOrderId): array
