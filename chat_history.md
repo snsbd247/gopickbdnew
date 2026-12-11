@@ -7,6 +7,10 @@
 
 ---
 
+### 2026-12-11 — লোডের সময় ঝলক (v1.15.14)
+- **মালিক:** "homepage load er time a ki jeno age dekhai tarpor site asche. check kore fixed koro"
+- **সিদ্ধান্ত:** সার্ভারের SEO লেখা মুছে না দিয়ে চোখের আড়ালে রাখা (Google/ক্রলারের জন্য থাকে)। আগের মেসেজে v1.15.13 nokshirong আর smartpos365-এও দেয়া হয়েছে।
+
 ### 2026-12-11 — ডেস্কটপ হিরো ছোট, Orders-এ Pending কার্ড (v1.15.13)
 - **মালিক:** "Dextop version e screen aei banner ei sob khaiya felce. 1st screen e kno products e ase na banner er jonno"
 - **মালিক:** "Ekhane pending order name, akta option diyen jekhane new order gula hold thakbe & confirm korbo, total order er pase pending order then j serial e ace sevabe thakbe."
