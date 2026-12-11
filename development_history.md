@@ -42,6 +42,9 @@
 
 ## লগ
 
+### 2026-12-11 — নিউজলেটারের শিরোনাম মোবাইলে এক লাইনে (v1.15.11) ✅
+- মালিক: মোবাইলে শিরোনাম ২ লাইনে যায়, ছোট করে ১ লাইনে; তিনটা সাইটে + GitHub। `Newsletter.tsx`: `w-full text-[3.2vw] whitespace-nowrap sm:w-auto sm:text-xl`। ৩৬০/৩৯৩px-এ en/bn মেপে দেখা — overflow নেই।
+
 ### 2026-12-11 — ফুটারের কপিরাইট + Developed by (v1.15.10) ✅
 - মালিক: "© [year] [Company_Name]. All rights reserved. Developed by Sync & Solutions IT", মোবাইলেও দেখা যাবে; তিনটা সাইটে + GitHub।
 - config `app.developed_by` (env `APP_DEVELOPED_BY`), `Brand::forApi()`-এ `developed_by`, `Footer.tsx` কপিরাইট লাইন (মোবাইলে `pb-20`)। About খালি হলে tagline (আগের কোডের ডিফল্ট লেখা ছিল কাপড়ের দোকানের)। ইমেইল আইকন `shrink-0`। টেস্ট `FooterPagesTest` পাস।

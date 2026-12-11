@@ -2,6 +2,9 @@
 
 ভার্শন নম্বর থাকে `backend/VERSION` ফাইলে (অ্যাপে `config('app.version')`)। নতুন রিলিজে এখানে **উপরে** যোগ করতে হয়, আর প্রতিটা ক্লায়েন্ট-ইনস্টলে `php artisan app:update` চালাতে হয়।
 
+## 1.15.11 — 2026-12-11 (নিউজলেটারের শিরোনাম মোবাইলে এক লাইনে)
+- "Get news of new collections & special offers first" মোবাইলে দুই লাইনে যেত। এখন মোবাইলে `text-[3.2vw]` + `whitespace-nowrap`, তাই সবসময় এক লাইনে (৩৬০px-এ ১১.৫px, ৩৯৩px-এ ১২.৬px)। আইকন ছোট। `sm` থেকে আগের মতো।
+
 ## 1.15.10 — 2026-12-11 (ফুটারের কপিরাইট, ফুটারের ছোট ফিক্স)
 - কপিরাইট: "© বছর দোকানের নাম. All rights reserved. Developed by Sync & Solutions IT"।
   - নাম আসে config `app.developed_by`-এ (env `APP_DEVELOPED_BY`, ডিফল্ট "Sync & Solutions IT"; খালি = দেখায় না)।
