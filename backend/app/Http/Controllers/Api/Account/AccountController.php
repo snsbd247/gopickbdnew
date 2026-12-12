@@ -77,6 +77,14 @@ class AccountController extends Controller
         return response()->json(['data' => $tracking->present($order) + $this->returnInfo($order)]);
     }
 
+    /** আগের অর্ডারের পণ্য কার্টে আবার (এখনকার দাম; বন্ধ/স্টক-শেষ পণ্য বাদ, নাম ফেরত) — v1.18.0 */
+    public function reorder(Request $request, string $orderNo, \App\Services\Order\Reorder $reorder): JsonResponse
+    {
+        $order = Order::where('user_id', $request->user()->id)->where('order_no', $orderNo)->firstOrFail();
+
+        return response()->json(['data' => $reorder->cartItems($order)]);
+    }
+
     /** নিজের অর্ডার বাতিল (কনফার্মের আগে, কারণসহ) */
     /** বাতিলের ধাপ ১: অর্ডারের মোবাইল নম্বরে OTP (অ্যাকাউন্টে লগইন থাকলেও) */
     public function cancelOrderOtp(Request $request, string $orderNo, \App\Services\Order\CustomerCancellation $svc): JsonResponse

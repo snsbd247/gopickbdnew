@@ -151,7 +151,9 @@ class WalletService
     public function cashbackOnDelivered(Order $o): void
     {
         $pct = self::cashbackPercent();
-        if ($pct <= 0 || ! $o->customer?->user_id || WalletTransaction::where('type', 'cashback')->where('reference_type', $o->getMorphClass())->where('reference_id', $o->id)->exists()) {
+        // আগে দেয়া ক্যাশব্যাক ফেরত নেয়া হলে (ডেলিভারি উল্টানো) আবার ডেলিভারিতে আবার পাবে
+        $net = (float) WalletTransaction::whereIn('type', ['cashback', 'cashback_reversal'])->where('reference_type', $o->getMorphClass())->where('reference_id', $o->id)->sum('amount');
+        if ($pct <= 0 || ! $o->customer?->user_id || $net > 0.009) {
             return;
         }
         $amount = round(max(0, (float) $o->subtotal - (float) $o->discount) * $pct / 100, 2);

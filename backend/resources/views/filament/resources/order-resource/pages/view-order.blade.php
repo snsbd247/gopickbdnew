@@ -17,7 +17,8 @@
     // স্টেপার: [লেবেল, আইকন, সম্পন্ন হলে সময়]
     $flowIndex = array_search($o->status, [Order::PENDING, Order::CONFIRMED, Order::PROCESSING, Order::SHIPPED, Order::DELIVERED, Order::PARTIAL_DELIVERED], true);
     // In Transit-এর সময়: শেষ সিঙ্কের সময়, কিন্তু Delivered-এর পরে নয় (সিঙ্ক ডেলিভারির পরেও চলে)
-    $deliveredAt = $reached(Order::DELIVERED) ?? $o->delivered_at;
+    // delivered_at থেকে (ডেলিভারি উল্টালে null হয় — হিস্ট্রিতে পুরনো Delivered থাকলেও টিক দেখায় না)
+    $deliveredAt = $o->delivered_at;
     $transitAt = ($ship && in_array($o->status, [Order::SHIPPED, Order::DELIVERED, Order::PARTIAL_DELIVERED, Order::RETURNED], true) && ($ship->last_synced_at || $o->delivered_at)) ? ($ship->last_synced_at ?? $ship->sent_at) : null;
     if ($transitAt && $deliveredAt && $transitAt->gt($deliveredAt)) {
         $transitAt = ($ship->sent_at && $ship->sent_at->lte($deliveredAt)) ? $ship->sent_at : $deliveredAt;
@@ -30,6 +31,15 @@
         ['In Transit', 'heroicon-o-map-pin', $transitAt],
         ['Delivered', 'heroicon-o-gift', $deliveredAt],
     ];
+    // স্ট্যাটাস পেছনে গেলে (ডেলিভারি উল্টানো) পরের ধাপের পুরনো টিক নয় — বাতিল/ফেরতে আগের মতোই
+    if (! $isClosed) {
+        $rank = match ($o->status) { Order::CONFIRMED => 1, Order::PROCESSING => 2, Order::SHIPPED => 3, Order::DELIVERED, Order::PARTIAL_DELIVERED => 5, default => 0 };
+        foreach ([1 => 1, 2 => 2, 3 => 3, 4 => 3, 5 => 5] as $i => $need) {
+            if ($need > $rank) {
+                $steps[$i][2] = null;
+            }
+        }
+    }
     $next = $this->nextStatus();
     $customerOrders = $o->customer?->total_orders ?? Order::where('phone', $o->phone)->count();
     $returning = $customerOrders > 1;

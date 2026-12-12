@@ -108,6 +108,28 @@ class ViewOrder extends ViewRecord
             ->form([Forms\Components\Textarea::make('note')->rows(2)->maxLength(500)])
             ->action(fn (array $data) => $this->applyStatus($status, $data['note'] ?? null)))->values()->all();
 
+        // ভুল করে Delivered হলে উল্টানো (v1.18.0) — শুধু Super Admin / Manager, কারণ বাধ্যতামূলক
+        $statusActions[] = Actions\Action::make('undoDelivery')->label('Undo delivery')->icon('heroicon-o-arrow-uturn-left')->color('danger')
+            ->visible(fn () => in_array($this->record->status, [Order::DELIVERED, Order::PARTIAL_DELIVERED], true)
+                && auth()->user()?->hasAnyRole([\App\Models\User::ROLE_SUPER_ADMIN, \App\Models\User::ROLE_MANAGER]))
+            ->modalHeading('Undo delivery?')
+            ->modalDescription('Use this only if the order was marked Delivered by mistake. Customer delivered count, the accounting entry, cashback and vendor earning for this delivery are reversed. No message is sent to the customer.')
+            ->form([
+                Forms\Components\ToggleButtons::make('to')->label('Move back to')->inline()->required()
+                    ->options([Order::SHIPPED => 'Shipped (with courier)', Order::CONFIRMED => 'Confirmed (send again)'])
+                    ->default(fn () => $this->record->shipments()->exists() ? Order::SHIPPED : Order::CONFIRMED),
+                Forms\Components\Textarea::make('reason')->label('Why?')->required()->rows(2)->maxLength(300),
+            ])
+            ->action(function (array $data) {
+                try {
+                    app(\App\Services\Order\OrderStatusService::class)->undoDelivery($this->record, $data['to'], $data['reason'], auth()->user());
+                    \Filament\Notifications\Notification::make()->title('Delivery undone — order is '.Order::STATUSES[$data['to']].' now')->success()->send();
+                } catch (\InvalidArgumentException $e) {
+                    \Filament\Notifications\Notification::make()->title($e->getMessage())->danger()->persistent()->send();
+                }
+                $this->record->refresh();
+            });
+
         return [
             // POS বিক্রি: থার্মাল রসিদ আবার প্রিন্ট (plan.md §১৪.ঘ)
             Actions\Action::make('printReceipt')->label('Print POS receipt')->icon('heroicon-o-receipt-percent')->color('gray')
@@ -118,6 +140,10 @@ class ViewOrder extends ViewRecord
             Actions\Action::make('printSlip')->label('Print Packing Slip')->icon('heroicon-o-cube')->color('gray')
                 ->url(fn () => route('admin.invoices', ['ids' => $this->record->id, 'slip' => 1]))->openUrlInNewTab(),
             Actions\EditAction::make()->label('Edit Order')->icon('heroicon-o-pencil')->color('gray'),
+            // একই কাস্টমার + পণ্য দিয়ে নতুন অর্ডার (v1.18.0) — New Order পেজে আগে থেকে পূরণ
+            Actions\Action::make('reorder')->label('Reorder')->icon('heroicon-o-arrow-path')->color('gray')
+                ->visible(fn () => OrderResource::canCreate() && $this->record->source !== Order::SOURCE_POS)
+                ->url(fn () => OrderResource::getUrl('create', ['reorder' => $this->record->id])),
             Actions\ActionGroup::make($statusActions)
                 ->label('Update Status')->button()->color('primary')
                 ->icon('heroicon-m-chevron-down')->iconPosition(IconPosition::After)

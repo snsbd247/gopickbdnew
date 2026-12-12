@@ -52,6 +52,25 @@ class CreateOrder extends CreateRecord
                 ])->values()->all() ?: [['qty' => 1]],
             ]);
         }
+
+        // পুরনো অর্ডার থেকে "Reorder" (v1.18.0): কাস্টমার, ঠিকানা, পণ্য আগে থেকে — দাম এখনকার
+        $old = request()->integer('reorder') ? Order::find(request()->integer('reorder')) : null;
+        if ($old) {
+            $r = app(\App\Services\Order\Reorder::class)->lines($old);
+            $this->form->fill([
+                'source' => Order::SOURCE_PHONE,
+                'phone' => $old->phone, 'name' => $old->name, 'address' => $old->address,
+                'district' => $old->district, 'upazila' => $old->upazila, 'area' => $old->area,
+                'delivery_zone_id' => $old->delivery_zone_id,
+                'admin_note' => 'Reorder of '.$old->order_no,
+                'items' => collect($r['lines'])->map(fn ($l) => [
+                    'product_id' => $l['product']->id, 'variant_id' => $l['variant']?->id, 'qty' => $l['qty'],
+                ])->values()->all() ?: [['qty' => 1]],
+            ]);
+            if ($r['skipped']) {
+                Notification::make()->title('Not available any more: '.implode(', ', $r['skipped']))->warning()->persistent()->send();
+            }
+        }
     }
 
     public function form(Form $form): Form
@@ -97,8 +116,11 @@ class CreateOrder extends CreateRecord
                     Forms\Components\TextInput::make('name')->required()->maxLength(120),
                     Forms\Components\Textarea::make('address')->required()->rows(2)->minLength(8)->columnSpanFull(),
                     Forms\Components\Grid::make(3)->columnSpanFull()->schema([
-                        Forms\Components\TextInput::make('district')->maxLength(80),
-                        Forms\Components\TextInput::make('upazila')->label('Upazila / Thana')->maxLength(80),
+                        Forms\Components\Select::make('district')->searchable()->live()
+                            ->options(fn (Get $get) => \App\Support\BdLocations::districts() + (filled($get('district')) ? [$get('district') => $get('district')] : []))
+                            ->afterStateUpdated(fn (Set $set) => $set('upazila', null)),
+                        Forms\Components\Select::make('upazila')->label('Upazila / Thana')->searchable()
+                            ->options(fn (Get $get) => \App\Support\BdLocations::upazilas($get('district')) + (filled($get('upazila')) ? [$get('upazila') => $get('upazila')] : [])),
                         Forms\Components\TextInput::make('area')->maxLength(120),
                     ]),
                     Forms\Components\Select::make('delivery_zone_id')->label('Delivery area')->required()->live()

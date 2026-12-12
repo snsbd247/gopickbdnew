@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, Navigate, NavLink, Outlet, useLocation, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import CancelOrderBox from '../components/CancelOrderBox'
 import ProductCard from '../components/ProductCard'
 import { ErrorState, Loading } from '../components/States'
 import ReturnBox from '../components/ReturnBox'
 import TrackingView from '../components/TrackingView'
 import { useAuth } from '../context/AuthContext'
+import { useCart } from '../context/CartContext'
 import { useWishlist } from '../context/WishlistContext'
 import { useLang, useLp } from '../hooks/useLang'
 import { accountApi, api, ApiError, type Address } from '../lib/api'
@@ -53,6 +54,36 @@ const STATUS_LABEL: Record<string, string> = {
   delivered: 'delivered', partial_delivered: 'delivered', cancelled: 'cancelled', returned: 'returned',
 }
 
+/** "Reorder": আগের অর্ডারের পণ্য কার্টে যোগ করে কার্ট পেজে (দাম এখনকার; বন্ধ/স্টক-শেষ পণ্য বাদ) — v1.18.0 */
+function ReorderButton({ orderNo, className = '' }: { orderNo: string; className?: string }) {
+  const { t } = useTranslation()
+  const lp = useLp()
+  const navigate = useNavigate()
+  const cart = useCart()
+  const [note, setNote] = useState<string | null>(null)
+  const m = useMutation({
+    mutationFn: () => accountApi.reorder(orderNo),
+    onSuccess: (r) => {
+      const { items, skipped } = r.data
+      if (!items.length) {
+        setNote(t('account.reorder_none'))
+        return
+      }
+      items.forEach(({ qty, ...item }) => cart.add(item, qty))
+      navigate(lp('/cart'), { state: skipped.length ? { notice: t('account.reorder_skipped', { names: skipped.join(', ') }) } : undefined })
+    },
+    onError: () => setNote(t('account.reorder_none')),
+  })
+  return (
+    <span className={`flex flex-col items-end gap-1 ${className}`}>
+      <button type="button" onClick={() => m.mutate()} disabled={m.isPending} className="text-sm font-semibold text-brand underline-offset-2 hover:underline disabled:opacity-60">
+        ↻ {m.isPending ? t('account.reorder_busy') : t('account.reorder')}
+      </button>
+      {note && <span role="status" className="text-xs text-muted">{note}</span>}
+    </span>
+  )
+}
+
 export function AccountOrders() {
   const { t } = useTranslation()
   const lang = useLang()
@@ -77,11 +108,14 @@ export function AccountOrders() {
               <span className="font-bold text-brand">{formatPrice(o.total, lang)}</span>
             </span>
           </Link>
-          {o.can_cancel && (
-            <Link to={lp(`/account/orders/${o.order_no}?cancel=1`)} className="self-end text-sm font-semibold text-hero">
-              {t('cancel.button')}
-            </Link>
-          )}
+          <span className="flex items-start justify-end gap-4">
+            {o.can_cancel && (
+              <Link to={lp(`/account/orders/${o.order_no}?cancel=1`)} className="text-sm font-semibold text-hero">
+                {t('cancel.button')}
+              </Link>
+            )}
+            <ReorderButton orderNo={o.order_no} />
+          </span>
         </li>
       ))}
     </ul>
@@ -100,6 +134,7 @@ export function AccountOrderDetail() {
   return (
     <div className="flex flex-col gap-6">
       {cancelled && <p role="status" className="rounded-xl bg-[#E3F5EA] p-3 font-semibold text-[#1E7B45]">{t('cancel.done')}</p>}
+      <ReorderButton orderNo={orderNo} className="self-end" />
       <TrackingView data={q.data.data} />
       {q.data.data.can_cancel && (
         <CancelOrderBox

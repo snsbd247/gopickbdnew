@@ -87,6 +87,11 @@ class AutoPoster
         $this->safely(fn () => $this->ledger->reverseFor($o, 'order.delivered', 'order '.$o->order_no.' returned'));
     }
 
+    public function orderDeliveryUndone(Order $o): void
+    {
+        $this->safely(fn () => $this->ledger->reverseFor($o, 'order.delivered', 'order '.$o->order_no.' delivery undone'));
+    }
+
     public function paymentCompleted(Payment $p): void
     {
         $this->safely(fn () => $this->ledger->post(now(), [

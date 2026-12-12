@@ -1,3 +1,4 @@
+import type { CartItem } from '../context/CartContext'
 import type {
   Bootstrap,
   Category,
@@ -221,6 +222,8 @@ export const accountApi = {
   resetEmail: (b: { email: string; token: string; password: string }, lang: Lang) => request<{ message: string }>('auth/password/reset', lang, post(b)),
   orders: (page = 1) => request<{ data: { order_no: string; status: string; total: number; items_count: number; created_at: string; can_cancel?: boolean }[]; meta: { current_page: number; last_page: number; total: number } }>(`me/orders?page=${page}`, 'en'),
   order: (no: string) => request<{ data: Tracking & ReturnInfo }>(`me/orders/${encodeURIComponent(no)}`, 'en'),
+  /** আগের অর্ডারের পণ্য — কার্টে যোগের জন্য (এখনকার দাম) */
+  reorder: (no: string) => request<{ data: { items: (Omit<CartItem, 'qty'> & { qty: number })[]; skipped: string[] } }>(`me/orders/${encodeURIComponent(no)}/reorder`, 'en'),
   wallet: () => request<{ data: WalletInfo }>('me/wallet', 'en'),
   convertPoints: (points: number) => request<{ data: WalletInfo }>('me/wallet/convert-points', 'en', post({ points })),
   requestReturn: (no: string, form: FormData) =>

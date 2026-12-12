@@ -42,6 +42,14 @@
 
 ## লগ
 
+### 2026-12-12 — ভুল ডেলিভারি ফেরানো + Reorder (v1.18.0) ✅
+- **মালিক:** অর্ডার ১১২ ভুল করে Delivered; আবার Confirmed/Shipped করার উপায়, আর অ্যাডমিন ও কাস্টমার পোর্টালে Reorder।
+- **Undo delivery:** `OrderStatusService::undoDelivery($order, SHIPPED|CONFIRMED, reason)` — Delivered/Partial থেকেই; COD settle হলে আটকায়; `delivered_at` (Confirmed হলে `shipped_at`-ও) মোছে; শেষ শিপমেন্ট `is_final` = Confirmed হলে true (নতুন পাঠানো), Shipped হলে false (সিঙ্ক আবার চলে); কাস্টমারের `delivered_orders`/`total_spent` কমে; হিস্ট্রিতে "Delivery undone: কারণ"। ক্যাশব্যাক ফেরত, ভেন্ডরের pending আয় মোছে (paid হলে reverseOrder)। `AccountingObserver` → `AutoPoster::orderDeliveryUndone` (Ledger::reverseFor → আবার ডেলিভারিতে নতুন এন্ট্রি)। `WalletService::cashbackOnDelivered` এখন নেট ক্যাশব্যাক দেখে (আবার ডেলিভারিতে আবার দেয়)।
+- **ViewOrder:** Update Status-এ "Undo delivery" (Super admin/Manager); হেডারে "Reorder" → `orders/create?reorder={id}`। অর্ডার ডিটেইলসের স্টেপার এখন `delivered_at` আর বর্তমান স্ট্যাটাস দেখে টিক দেয় (undo-র পরে পুরনো টিক থাকে না)।
+- **CreateOrder:** `?reorder=` → ফোন, নাম, ঠিকানা, জেলা/থানা/এরিয়া, ডেলিভারি জোন, পণ্য (`App\Services\Order\Reorder::lines`); বাদ পড়া পণ্যের নোটিশ। জেলা/থানা এখানেও তালিকা থেকে।
+- **কাস্টমার:** `GET /api/me/orders/{orderNo}/reorder` → `{items, skipped}` (শুধু নিজের অর্ডার, এখনকার দাম, স্টকে নেই/বন্ধ পণ্য বাদ); React `ReorderButton` (My orders + অর্ডার ডিটেইল) → কার্টে যোগ → `/cart`-এ নোটিশ।
+- টেস্ট: নতুন `OrderUndoAndReorderTest` (৫টা) + সংশ্লিষ্ট স্যুট।
+
 ### 2026-12-12 — জেলা/থানা মেলানো উন্নত (v1.17.1) ✅
 - লাইভে `pathao:locations --now`: gopickbd আর nokshirong — ৬৪ city, ৭৪০ zone (smartpos365-এ Pathao নেই)। সাম্প্রতিক ১২ অর্ডারে ৬টায় জোন নিজে মিলল; Brahmanbaria (Pathao: "B. Baria") মেলেনি, বানানভেদ (khilket, chokbazar, Maniknagar, fotullah/narayangonj) মেলেনি।
 - `BdLocations::bestMatch()` — ৩ ধাপ: হুবহু শব্দ → স্পেস ছাড়া → বানানের তফাত ১ (৬–৮ অক্ষর) / ২ (৯+), শব্দ আর পাশাপাশি দুই শব্দ জোড়া ধরে; নামের ব্র্যাকেট বাদ; Pathao-র ভেতরের জোন (lost, On-demand, Pathao Central…) বাদ। `matchZone()` আর `guess()` (জেলা/উপজেলা ফলব্যাক) এটা ব্যবহার করে। alias `brahmanbaria → bbaria`।

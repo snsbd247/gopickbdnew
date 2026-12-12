@@ -7,6 +7,10 @@
 
 ---
 
+### 2026-12-12 — ভুল ডেলিভারি ফেরানো + Reorder (v1.18.0)
+- **মালিক:** "Order unfortunately Delivered hoye geche, eta abr confirmed ba shiped korar kno way …? admin pannel theke and customer portal thekeo order er pase jodi reorder option thake tahole valo hobe"; কাজ শেষে ৩ সাইট আপডেট + GitHub push।
+- **সিদ্ধান্ত:** Update Status-এ "Undo delivery" (কারণ বাধ্যতামূলক, শুধু Super admin/Manager, COD settle হলে নয়) — হিসাব/ক্যাশব্যাক/ভেন্ডর আয় উল্টে যায়। Reorder: অ্যাডমিনে নতুন অর্ডার ফর্ম আগে থেকে পূরণ; কাস্টমারের পণ্য কার্টে, দাম এখনকার।
+
 ### 2026-12-12 — কুরিয়ারে জেলা/থানা/এরিয়া (v1.17.0)
 - **মালিক:** Pathao আর Steadfast-এর credential দিয়ে চেক করতে বললেন — সব আগে থেকেই ঠিক বসানো, লাইভে যাচাই (Steadfast webhook 200, Pathao লগইন সফল); Pathao webhook secret মালিক বসালেন, যাচাই সফল।
 - **মালিক:** "অর্ডার ইডিট পেজ এ District, Upazila / Thana, Area সিলেক্ট … অথবা … Create Shipment … পপ আপ … সাবমিট করলে কুরিয়ারে পোস্টিং … আগে আমাকে প্ল্যান দেখান"; পরে "শুধু পাঠাও না, স্টেডফাস্ট এর জন্য ও করতে হবে"; "এই কাজ শেষ করে ৩ টা সাইট ই আপডেট করে গিটহাবে পুশ করে দিবেন"।

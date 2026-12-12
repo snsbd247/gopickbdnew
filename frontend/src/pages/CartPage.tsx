@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { IconArrowRight, IconCart, IconClose } from '../components/Icons'
 import { useCart } from '../context/CartContext'
 import { useLang, useLp } from '../hooks/useLang'
@@ -13,6 +13,8 @@ export default function CartPage() {
   const lp = useLp()
   const cart = useCart()
   const quote = useQuote()
+  // "Reorder" থেকে এলে: কোন পণ্য এখন পাওয়া যায়নি
+  const notice = (useLocation().state as { notice?: string } | null)?.notice
 
   if (cart.items.length === 0) {
     return (
@@ -37,6 +39,7 @@ export default function CartPage() {
   return (
     <div className="container-x py-8">
       <h1 className="heading mb-6 text-3xl">{t('cart.title')}</h1>
+      {notice && <p role="status" className="mb-4 rounded-xl bg-[#FFF4DB] p-3 text-sm font-semibold text-[#8A5A00]">{notice}</p>}
       <div className="flex flex-wrap gap-6">
         <ul className="flex min-w-0 flex-[999_1_520px] flex-col gap-3">
           {cart.items.map((i) => {

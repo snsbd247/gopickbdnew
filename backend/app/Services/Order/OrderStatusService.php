@@ -129,6 +129,80 @@ class OrderStatusService
         return $updated;
     }
 
+    /**
+     * ভুল করে Delivered হলে উল্টানো (v1.18.0, মালিকের অনুরোধ) — সাধারণ স্ট্যাটাস-নিয়মের বাইরে, শুধু Super Admin/Manager।
+     * Delivered/Partial → Shipped (কুরিয়ার ট্র্যাকিং আবার চালু) বা Confirmed (নতুন করে পাঠানো যাবে)।
+     * উল্টায়: delivered_at, কাস্টমারের delivered/total_spent, হিসাবের "order.delivered" এন্ট্রি (AccountingObserver),
+     * ওয়ালেট ক্যাশব্যাক, ভেন্ডরের আয়। কাস্টমারকে কোনো মেসেজ যায় না। কুরিয়ারের COD সেটেল হয়ে গেলে আটকায়।
+     */
+    public function undoDelivery(Order $order, string $to, string $reason, ?User $by = null): Order
+    {
+        $delivered = [Order::DELIVERED, Order::PARTIAL_DELIVERED];
+        if (! in_array($to, [Order::SHIPPED, Order::CONFIRMED], true)) {
+            throw new InvalidArgumentException('Delivery can only be undone to Shipped or Confirmed.');
+        }
+        if (trim($reason) === '') {
+            throw new InvalidArgumentException('Please write why the delivery is being undone.');
+        }
+
+        $from = null;
+        $updated = DB::transaction(function () use ($order, $to, $reason, $by, $delivered, &$from) {
+            /** @var Order $order */
+            $order = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            if (! in_array($order->status, $delivered, true)) {
+                throw new InvalidArgumentException('Only a delivered order can be undone (it is '.(Order::STATUSES[$order->status] ?? $order->status).' now).');
+            }
+            if ($order->shipments()->where('cod_settled', true)->exists()) {
+                throw new InvalidArgumentException('The courier has already settled the COD for this order — undo the settlement first.');
+            }
+
+            $from = $order->status;
+            $order->status = $to;
+            $order->delivered_at = null;
+            if ($to === Order::CONFIRMED) {
+                $order->shipped_at = null;
+            }
+            $order->save();
+
+            $latest = $order->shipments()->latest('id')->first();
+            if ($latest) {
+                // Shipped → কুরিয়ারের সিঙ্ক/webhook আবার চলবে; Confirmed → শিপমেন্ট বন্ধ, নতুন করে পাঠানো যাবে
+                $latest->update(['is_final' => $to === Order::CONFIRMED]);
+            }
+
+            $customer = $order->customer;
+            $customer?->forceFill([
+                'delivered_orders' => max(0, $customer->delivered_orders - 1),
+                'total_spent' => max(0, (float) $customer->total_spent - (float) $order->total),
+            ])->save();
+
+            $order->histories()->create([
+                'from_status' => $from,
+                'to_status' => $to,
+                'note' => 'Delivery undone: '.trim($reason),
+                'changed_by' => $by?->id,
+                'source' => 'admin',
+            ]);
+
+            return $order;
+        });
+
+        if (\App\Services\Wallet\WalletService::on()) {
+            rescue(fn () => app(\App\Services\Wallet\WalletService::class)->reverseCashback($updated), report: true);
+        }
+        if (\App\Services\Marketplace\VendorService::on()) {
+            rescue(function () use ($updated) {
+                $earnings = \App\Models\VendorEarning::where('order_id', $updated->id);
+                // সেটেল হয়নি → মুছে দাও (আবার ডেলিভারি হলে নতুন করে হিসাব); সেটেল হয়ে গেলে উল্টো এন্ট্রি
+                $earnings->clone()->where('status', '!=', 'pending')->exists()
+                    ? app(\App\Services\Marketplace\VendorService::class)->reverseOrder($updated)
+                    : $earnings->delete();
+            }, report: true);
+        }
+
+        return $updated;
+    }
+
     private function releaseStock(Order $order): void
     {
         // যে গুদাম থেকে গিয়েছিল সেখানে ফেরত + লেজার (ফেজ ১১)

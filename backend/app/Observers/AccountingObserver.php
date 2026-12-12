@@ -69,6 +69,8 @@ class AccountingObserver
             $this->poster()->orderDelivered($o);
         } elseif ($o->status === Order::RETURNED && in_array($from, $delivered, true)) {
             $this->poster()->orderReturnedAfterDelivery($o);
+        } elseif (in_array($from, $delivered, true) && ! in_array($o->status, $delivered, true)) {
+            $this->poster()->orderDeliveryUndone($o); // ভুল ডেলিভারি উল্টানো (v1.18.0)
         }
     }
 
