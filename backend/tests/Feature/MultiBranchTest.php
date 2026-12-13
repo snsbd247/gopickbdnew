@@ -217,7 +217,8 @@ class MultiBranchTest extends TestCase
         $this->branch('Mirpur', 'MRP');
         $this->assertNotNull(Modules::validate(['branches' => false, 'storefront' => true]));
         $this->assertNull(Modules::validate(['branches' => true, 'storefront' => true]));
-        $this->assertFalse(Modules::isBuilt('offline_sync')); // আসন্ন মডিউল
+        $this->assertTrue(Modules::isBuilt('offline_sync')); // v1.20.0-এ তৈরি, ডিফল্টে বন্ধ
+        $this->assertFalse(Modules::isBuilt('wholesale')); // আসন্ন মডিউল
         $this->assertFalse(Modules::enabled('offline_sync'));
     }
 }

@@ -91,6 +91,10 @@ class Branches
         if (! $u) {
             return null;
         }
+        // শাখার কম্পিউটারে (অফলাইন সিংক) সবাই শুধু এই শাখা
+        if ($local = \App\Sync\Node::branchId()) {
+            return [$local];
+        }
 
         return self::canSeeAll($u) ? null : self::assignedIds($u);
     }
@@ -151,6 +155,9 @@ class Branches
     /** নতুন রেকর্ড কোন শাখায় — বাছা শাখা → স্টাফের প্রথম শাখা → Head office */
     public static function currentId(): int
     {
+        if ($local = \App\Sync\Node::branchId()) {
+            return $local;
+        }
         if (! self::enabled()) {
             return self::headOfficeId();
         }

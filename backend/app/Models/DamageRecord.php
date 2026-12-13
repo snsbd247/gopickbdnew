@@ -58,7 +58,7 @@ class DamageRecord extends Model
 
     public static function nextNumber(): string
     {
-        $base = 'DM-'.now()->format('ym').'-';
+        $base = 'DM-'.\App\Sync\Node::tag().now()->format('ym').'-';
         $last = self::where('damage_no', 'like', $base.'%')->orderByDesc('damage_no')->value('damage_no');
 
         return $base.str_pad((string) ($last ? (int) substr($last, strlen($base)) + 1 : 1), 4, '0', STR_PAD_LEFT);

@@ -30,7 +30,7 @@ class Modules
         'multivendor' => ['Multi-vendor & commission', 'Vendors with their own panel (/vendor), product approval, commission, vendor wallet and payouts.', false, null],
         'branches' => ['Multi-branch', 'Several shops/branches: staff work in their own branch; orders, POS, cash, expenses, accounts (one company, branch-wise view), HR and reports per branch; branch code in order numbers; see stock in other branches. Online orders ship from the online (default) warehouse.', false, null],
         // ---------- আসন্ন (তৈরি হয়নি — সবসময় বন্ধ; ৪র্থ ঘর = কবে, 'soon' = পরে ঠিক হবে)
-        'offline_sync' => ['Offline sync (local + cloud)', 'Run the admin on a computer in each branch; keeps working without internet and syncs with the cloud automatically when the connection is back.', false, '9'],
+        'offline_sync' => ['Offline sync (branch computers)', 'Run the admin/POS on a computer in each branch: it keeps working without internet and syncs with this site automatically when the connection is back. One computer per branch; products, prices and settings are changed here, branch sales/expenses/stock there. Conflict-free: every record has one owner.', false, null],
         'more_couriers' => ['More couriers', 'RedX, Paperfly, eCourier, Sundarban — one-click booking and tracking like Pathao and Steadfast.', false, 'soon'],
         'more_gateways' => ['More payment gateways', 'Nagad, SSLCommerz (cards and all mobile wallets), Rocket.', false, 'soon'],
         'wholesale' => ['Wholesale & dealer (B2B)', 'Wholesale price levels, dealer credit limit, due collection, quotation → sales order.', false, 'soon'],
@@ -65,6 +65,7 @@ class Modules
     public const NEEDS = [
         'landing_pages' => [['storefront'], 'Needs the online store.'],
         'multivendor' => [['storefront', 'pos'], 'Needs the online store or POS (somewhere to sell).'],
+        'offline_sync' => [['branches'], 'Needs Multi-branch: each computer works for one branch.'],
         'branches' => [['inventory'], 'Needs Inventory (multi-warehouse): each branch keeps stock in its own warehouses.'],
     ];
 

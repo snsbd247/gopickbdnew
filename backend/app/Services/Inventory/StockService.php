@@ -85,7 +85,7 @@ class StockService
 
             return StockMovement::create([
                 'product_id' => $productId, 'product_variant_id' => $variantId, 'warehouse_id' => $warehouseId,
-                'qty' => $qty, 'stock_after' => $row->qty, 'type' => $type,
+                'qty' => $qty, 'affects_total' => $updateTotal, 'stock_after' => $row->qty, 'type' => $type,
                 'reference_type' => $ref?->getMorphClass(), 'reference_id' => $ref?->getKey(),
                 'unit_cost' => $cost ?? $this->cost($productId), 'note' => $note ? mb_substr($note, 0, 255) : null,
                 'created_by' => auth()->id(),

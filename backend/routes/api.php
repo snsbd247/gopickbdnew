@@ -89,3 +89,17 @@ Route::post('webhooks/pathao', \App\Http\Controllers\Webhook\PathaoWebhookContro
 // WhatsApp webhook (Meta) — ফেজ ৫ (রেট লিমিট গ্রুপের বাইরে)
 Route::get('webhooks/whatsapp', [\App\Http\Controllers\Webhook\WhatsAppWebhookController::class, 'verify']);
 Route::post('webhooks/whatsapp', [\App\Http\Controllers\Webhook\WhatsAppWebhookController::class, 'handle']);
+
+// অফলাইন সিংক (plan.md §১৪.ছ) — শাখার কম্পিউটার ↔ এই সাইট। pair ছাড়া সব রুটে device token।
+Route::prefix('sync')->middleware('module:offline_sync')->group(function () {
+    $c = \App\Http\Controllers\Api\SyncController::class;
+    Route::post('pair', [$c, 'pair'])->middleware('throttle:10,1');
+    Route::middleware('throttle:600,1')->group(function () use ($c) {
+        Route::get('ping', [$c, 'ping']);
+        Route::post('push', [$c, 'push']);
+        Route::get('pull', [$c, 'pull']);
+        Route::get('begin', [$c, 'begin']);
+        Route::get('snapshot', [$c, 'snapshot']);
+        Route::get('stock', [$c, 'stock']);
+    });
+});

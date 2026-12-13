@@ -15,10 +15,31 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(SettingsRepository::class);
         // SMS: অ্যাডমিন সেটিংসে BulkSMSBD/GreenWeb দিলে আসল SMS, না দিলে শুধু লগ
         $this->app->bind(\App\Services\Sms\SmsSender::class, \App\Services\Sms\SmsManager::class);
+
+        // অফলাইন সিংক (plan.md §১৪.ছ): সব Eloquent লেখা SyncBuilder দিয়ে (সিংক বন্ধ থাকলে সরাসরি চলে যায়)
+        \Closure::bind(static fn () => \Illuminate\Database\Eloquent\Model::$builder = \App\Sync\SyncBuilder::class, null, \Illuminate\Database\Eloquent\Model::class)();
+        // সিংক চালু নোডে ID-র ভাগ: প্রতিটা DB কানেকশনের শুরুতে
+        if ($sql = \App\Sync\Node::initSql()) {
+            $attr = PHP_VERSION_ID >= 80500 ? \Pdo\Mysql::ATTR_INIT_COMMAND : \PDO::MYSQL_ATTR_INIT_COMMAND;
+            foreach (['mysql', 'mariadb'] as $c) {
+                config(["database.connections.$c.options" => (config("database.connections.$c.options") ?? []) + [$attr => $sql]]);
+            }
+        }
     }
 
     public function boot(): void
     {
+        // শাখার কম্পিউটারে বাইরের সার্ভিস (কুরিয়ার, SMS, বিকাশ, ফ্রড চেক) নয় — শুধু মূল সাইটের সাথে সিংক
+        if (\App\Sync\Node::isLocal()) {
+            \Illuminate\Support\Facades\Http::globalRequestMiddleware(function ($request) {
+                if ($request->getUri()->getHost() !== parse_url((string) \App\Sync\Node::get('cloud_url'), PHP_URL_HOST)) {
+                    throw new \RuntimeException('Couriers, SMS, bKash and fraud checks run on the main site only, not on the branch computer.');
+                }
+
+                return $request;
+            });
+        }
+
         // Shareholder (শুধু দেখা) — plan.md §১৪.ঙ-খ
         $readOnly = \App\Support\ReadOnlyAccess::class;
         \Illuminate\Support\Facades\Gate::before(fn ($user, string $ability) => $user instanceof \App\Models\User && $readOnly::isReadOnly($user)

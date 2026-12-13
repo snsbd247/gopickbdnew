@@ -55,7 +55,7 @@ class StockTransfer extends Model
 
     public static function nextNumber(): string
     {
-        $base = 'TR-'.now()->format('ym').'-';
+        $base = 'TR-'.\App\Sync\Node::tag().now()->format('ym').'-';
         $last = self::withoutGlobalScope('branch')->where('transfer_no', 'like', $base.'%')->orderByDesc('transfer_no')->value('transfer_no');
 
         return $base.str_pad((string) ($last ? (int) substr($last, strlen($base)) + 1 : 1), 4, '0', STR_PAD_LEFT);

@@ -37,6 +37,10 @@ foreach ($d in 'storage\logs', 'storage\framework\cache\data', 'storage\framewor
     New-Item -ItemType Directory -Force (Join-Path $stage "backend\$d") | Out-Null
 }
 
+# শাখার কম্পিউটারের ইনস্টলার + বাংলা গাইড (অফলাইন সিংক)
+New-Item -ItemType Directory -Force (Join-Path $stage 'deploy') | Out-Null
+Copy-Item -Recurse (Join-Path $PSScriptRoot 'branch-pc') (Join-Path $stage 'deploy\branch-pc')
+
 Write-Host '3/4 Installing PHP packages (no dev)...'
 Push-Location (Join-Path $stage 'backend')
 composer install --no-dev --optimize-autoloader --no-interaction --no-progress
@@ -47,7 +51,7 @@ Write-Host '4/4 Zipping...'
 New-Item -ItemType Directory -Force $outDir | Out-Null
 if (Test-Path $zip) { Remove-Item $zip }
 # Windows-এর tar (bsdtar) zip বানাতে পারে এবং লম্বা পাথ/লুকানো ফাইল ঠিকমতো রাখে
-& "$env:SystemRoot\System32\tar.exe" -a -c -f $zip -C $stage backend
+& "$env:SystemRoot\System32\tar.exe" -a -c -f $zip -C $stage backend deploy
 if ($LASTEXITCODE -ne 0) { throw 'zip failed' }
 Remove-Item -Recurse -Force $stage
 

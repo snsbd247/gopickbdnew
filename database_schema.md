@@ -1,6 +1,6 @@
 # database_schema.md — ডাটাবেজ স্কিমা
 
-> **শেষ আপডেট:** 2026-12-13 (Multi-branch: `branches`, `branch_user`, ৮টা টেবিলে `branch_id`, ট্রান্সফারের `in_transit`; ডেটা মাইগ্রেশন: Steadfast শিপমেন্টের ভুল `tracking_url` ঠিক; order_cancellations.seen_at; otp_codes.purpose-এ cancel; order_cancellations; customers.loyalty_points; সেটিং general.points_taka_per_point/points_min_convert, homepage.show_popular_categories/show_popular_products; নতুন টেবিল legacy_imports; সেটিং theme.admin_style; pos_cash_movements.purpose/expense_id; রোলের ডিফল্ট পার্মিশন; চার্ট: cash_over_short, ডুপ্লিকেট খরচের হিসাব মেলানো; ওজনে বিক্রি: পরিমাণ/স্টক decimal(12,3), products.unit/sold_by_weight/qty_min/qty_step/scale_code, order_items.unit; users.avatar; products/product_variants.barcode §১৭; POS টেবিল §১৭) · **স্ট্যাটাস:** সব মাইগ্রেশন লেখা হয়েছে (ফেজ ১–৮ + v3)
+> **শেষ আপডেট:** 2026-12-14 (অফলাইন সিংক: `sync_*` টেবিল, `stock_movements.affects_total`; Multi-branch: `branches`, `branch_user`, ৮টা টেবিলে `branch_id`, ট্রান্সফারের `in_transit`; ডেটা মাইগ্রেশন: Steadfast শিপমেন্টের ভুল `tracking_url` ঠিক; order_cancellations.seen_at; otp_codes.purpose-এ cancel; order_cancellations; customers.loyalty_points; সেটিং general.points_taka_per_point/points_min_convert, homepage.show_popular_categories/show_popular_products; নতুন টেবিল legacy_imports; সেটিং theme.admin_style; pos_cash_movements.purpose/expense_id; রোলের ডিফল্ট পার্মিশন; চার্ট: cash_over_short, ডুপ্লিকেট খরচের হিসাব মেলানো; ওজনে বিক্রি: পরিমাণ/স্টক decimal(12,3), products.unit/sold_by_weight/qty_min/qty_step/scale_code, order_items.unit; users.avatar; products/product_variants.barcode §১৭; POS টেবিল §১৭) · **স্ট্যাটাস:** সব মাইগ্রেশন লেখা হয়েছে (ফেজ ১–৮ + v3)
 > **নিয়ম:**
 > - কোনো মাইগ্রেশন যোগ বা পরিবর্তন করলে এই ফাইল আপডেট করতে হবে।
 > - নিচের "পরিবর্তনের লগ"-এ এন্ট্রি দিতে হবে।
@@ -430,10 +430,23 @@ supplier_id, purchase_id NULL, paid_on, amount, account_id (কোথা থে�
 - `status` ENUM-এ `in_transit` যোগ (draft → in_transit → completed); `sent_at` datetime NULL, `received_by` → users NULL
 - দুই শাখার মধ্যে: Send (পাঠানো গুদাম থেকে বের) → Receive (পাওয়া গুদামে ঢোকে)। একই শাখায় আগের মতো এক ধাপ।
 
+## ২০. অফলাইন সিংক (v1.20.0, plan.md §১৪.ছ)
+| টেবিল | কলাম | কাজ |
+|---|---|---|
+| `sync_changes` | id, tbl, row_id, op (u/d/m), branch_id, branch2_id, origin_device_id, created_at | প্রতিটা নোডের পরিবর্তনের নোট (outbox); ক্লাউডে PC-গুলো এখান থেকে টানে; ৬০ দিন পরে মোছে |
+| `sync_devices` | id, name, branch_id (FK), slot (unique ২..৯৯), token_hash, pair_code_hash, pair_expires_at, paired_at, last_seen_at, last_push_seq, pending, app_version, last_ip, is_active, created_by, timestamps | ক্লাউডে: শাখার কম্পিউটার (প্রতি শাখায় একটা) |
+| `sync_aliases` | id, tbl, from_id, to_id, created_at; unique(tbl, from_id) | একই ফোনের কাস্টমার এক হলে পুরনো id → আসল id |
+| `sync_issues` | id, device_id, tbl, row_id, kind, message, payload, resolved_at, timestamps | মেলানো যায়নি এমন সারি (Settings → Offline sync) |
+| `sync_state` | key (PK), value, updated_at | শাখার PC-র cursor, শেষ সিংক, snapshot checksum |
+| `stock_movements` | + `affects_total` bool (ডিফল্ট 1; ট্রান্সফারে 0) | অন্য নোডে একই হিসাব (মোট স্টক বদলায় কিনা) |
+
+নোডের পরিচয় DB-তে নয়, `storage/app/sync/node.json`-এ (role, slot, টোকেন — gitignored)। সিংক চালু নোডে `auto_increment_increment=100`, offset = slot।
+
 ## ১০. পরিবর্তনের লগ
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-14 | মাইগ্রেশন `2026_12_14_100000_create_sync_tables`: `sync_changes`, `sync_devices`, `sync_aliases`, `sync_issues`, `sync_state`; `stock_movements.affects_total` — §২০ |
 | 2026-12-13 | মাইগ্রেশন `2026_12_13_100000_create_branches`: নতুন টেবিল `branches`, `branch_user`; ৮টা টেবিলে `branch_id`; `stock_transfers.status`-এ `in_transit`, `sent_at`, `received_by`; সব পুরনো রেকর্ড → Head office; `Permissions::sync()` (Branches, See all branches) — §১৯ |
 | 2026-12-12 | ডেটা মাইগ্রেশন `2026_12_12_100000_fix_steadfast_tracking_links`: Steadfast শিপমেন্টের `tracking_url` (`steadfast.com.bd/t/<code>`, কাজ করে না) → `courier_logs` (action create)-এর `consignment.tracking_link`; না পেলে NULL। টেবিল বদলায়নি। |
 | 2026-12-10 | মাইগ্রেশন `2026_12_10_120000_add_seen_at_to_order_cancellations`: `order_cancellations.seen_at` TIMESTAMP NULL INDEX — অ্যাডমিন Cancellations পেজ খুললে বসে; মেন্যুর ব্যাজ = null-এর সংখ্যা। |

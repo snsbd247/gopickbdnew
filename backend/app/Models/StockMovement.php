@@ -18,9 +18,9 @@ class StockMovement extends Model
         'manual' => 'Product edit / import', 'return' => 'Customer return', 'damage' => 'Damaged', 'supplier_return' => 'Returned to supplier',
     ];
 
-    protected $fillable = ['product_id', 'product_variant_id', 'warehouse_id', 'qty', 'stock_after', 'type', 'reference_type', 'reference_id', 'unit_cost', 'note', 'created_by'];
+    protected $fillable = ['product_id', 'product_variant_id', 'warehouse_id', 'qty', 'affects_total', 'stock_after', 'type', 'reference_type', 'reference_id', 'unit_cost', 'note', 'created_by'];
 
-    protected $casts = ['qty' => 'float', 'stock_after' => 'float', 'unit_cost' => 'decimal:2', 'created_at' => 'datetime'];
+    protected $casts = ['qty' => 'float', 'affects_total' => 'boolean', 'stock_after' => 'float', 'unit_cost' => 'decimal:2', 'created_at' => 'datetime'];
 
     public function product(): BelongsTo
     {

@@ -8,14 +8,22 @@ use Illuminate\Support\Facades\Schedule;
 | Redis/সুপারভাইজার নেই, তাই কিউ এখানেই প্রতি মিনিটে খালি করা হয়।
 */
 
+// অফলাইন সিংক (plan.md §১৪.ছ): শাখার কম্পিউটারে বাইরের সার্ভিসের কাজ চলে না (শুধু মূল সাইটে)
+$cloudOnly = fn () => ! \App\Sync\Node::isLocal();
+Schedule::command('sync:run')->everyMinute()->withoutOverlapping(10)->when(fn () => \App\Sync\Node::isLocal());
+Schedule::command('sync:backup')->dailyAt('13:30')->when(fn () => \App\Sync\Node::isLocal());
+// ক্লাউডে পুরনো সিংক নোট পরিষ্কার (সব PC নিয়ে নেওয়ার পর, ৬০ দিন)
+Schedule::call(fn () => \Illuminate\Support\Facades\DB::table('sync_changes')->where('created_at', '<', now()->subDays(60))->delete())
+    ->daily()->name('sync-prune')->when(fn () => \App\Sync\Node::isCloud());
+
 Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')
     ->everyMinute()->withoutOverlapping()->runInBackground();
 
-Schedule::command('orders:cancel-unpaid --hours=2')->hourly()->withoutOverlapping();
+Schedule::command('orders:cancel-unpaid --hours=2')->hourly()->withoutOverlapping()->when($cloudOnly);
 
 // কুরিয়ারের স্ট্যাটাস (Pathao-তে webhook নেই ধরে; Steadfast webhook মিস হলেও ধরা পড়ে)
-Schedule::command('couriers:sync')->everyThirtyMinutes()->withoutOverlapping();
-Schedule::command('pathao:locations')->weeklyOn(5, '04:30'); // Pathao জেলা/থানা তালিকা (v1.17.0) — queue job
+Schedule::command('couriers:sync')->everyThirtyMinutes()->withoutOverlapping()->when($cloudOnly);
+Schedule::command('pathao:locations')->weeklyOn(5, '04:30')->when($cloudOnly); // Pathao জেলা/থানা তালিকা (v1.17.0) — queue job
 
 // পুরনো মেয়াদোত্তীর্ণ OTP মুছে ফেলা
 Schedule::call(fn () => \Illuminate\Support\Facades\DB::table('otp_codes')->where('expires_at', '<', now()->subDay())->delete())->daily();
@@ -25,8 +33,8 @@ Schedule::call(fn () => \Illuminate\Support\Facades\Cache::put('scheduler.heartb
     ->everyMinute()->name('scheduler-heartbeat');
 
 // ব্যাকআপ: প্রতিদিন রাত ৩টায় DB, প্রতি সপ্তাহে ছবিসহ
-Schedule::command('backup:run')->dailyAt('03:00')->withoutOverlapping();
-Schedule::command('backup:run --with-uploads --no-mail')->weeklyOn(5, '03:30')->withoutOverlapping();
+Schedule::command('backup:run')->dailyAt('03:00')->withoutOverlapping()->when($cloudOnly);
+Schedule::command('backup:run --with-uploads --no-mail')->weeklyOn(5, '03:30')->withoutOverlapping()->when($cloudOnly);
 
 // পুরনো লগ পরিষ্কার (DB ছোট রাখতে)
 Schedule::call(function () {
@@ -38,4 +46,4 @@ Schedule::call(function () {
 Schedule::command('queue:prune-failed --hours=720')->daily();
 
 // মাল্টি-ভেন্ডর (ফেজ ১৫): হোল্ডের দিন পার হওয়া আয় ভেন্ডরের ওয়ালেটে
-Schedule::command('marketplace:settle')->dailyAt('02:30')->withoutOverlapping();
+Schedule::command('marketplace:settle')->dailyAt('02:30')->withoutOverlapping()->when($cloudOnly);

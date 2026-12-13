@@ -1,0 +1,92 @@
+﻿# শাখার কম্পিউটারে দোকানের সফটওয়্যার বসানো (অফলাইন সিংক - plan.md §১৪.ছ ধাপ ৪)
+#
+# যা লাগবে (আগে থেকে): XAMPP (PHP 8.2+ আর MySQL/MariaDB) - সাধারণত C:\xampp
+# release zip খুলে যে ফোল্ডারে backend আছে, সেখান থেকে চালান (অ্যাডমিন PowerShell):
+#   powershell -ExecutionPolicy Bypass -File install.ps1 -CloudUrl https://shop.com -PairCode ABCD-EFGH
+#
+# কী করে:
+#   1) .env বানায় (লোকাল DB, নতুন APP_KEY) - কোনো পাসওয়ার্ড/টোকেন স্ক্রিপ্টে লেখা থাকে না
+#   2) DB তৈরি + মাইগ্রেশন
+#   3) মূল সাইটের সাথে জোড়া (sync:pair) - শুরুর ডেটা নামায়
+#   4) Windows Task Scheduler-এ দুটো কাজ: প্রতি মিনিটে scheduler (সিংক, কিউ, ব্যাকআপ) আর চালু হলেই সার্ভার
+#   5) ডেস্কটপে শর্টকাট: http://localhost:PORT/admin
+
+param(
+    [Parameter(Mandatory = $true)][string]$CloudUrl,
+    [Parameter(Mandatory = $true)][string]$PairCode,
+    [string]$AppDir = (Join-Path (Split-Path -Parent $PSScriptRoot) 'backend'),
+    [string]$Php = 'C:\xampp\php\php.exe',
+    [string]$Mysql = 'C:\xampp\mysql\bin\mysql.exe',
+    [string]$DbName = 'shop_branch',
+    [string]$DbUser = 'root',
+    [string]$DbPass = '',
+    [int]$Port = 8080,
+    [string]$TaskPrefix = 'ShopBranch',
+    [switch]$NoTasks   # শুধু পরীক্ষার জন্য: Task Scheduler/শর্টকাট বানায় না
+)
+
+$ErrorActionPreference = 'Stop'
+function Step($m) { Write-Host "`n== $m" -ForegroundColor Cyan }
+
+if (-not (Test-Path (Join-Path $AppDir 'artisan'))) { throw "App not found in $AppDir (artisan missing). Use -AppDir." }
+if (-not (Test-Path $Php)) { throw "PHP not found: $Php (install XAMPP or pass -Php)" }
+if (-not (Test-Path $Mysql)) { throw "MySQL client not found: $Mysql (pass -Mysql)" }
+
+Step '1/6 Checking PHP'
+$ver = & $Php -r 'echo PHP_VERSION;'
+if ([version]($ver -replace '[^0-9.].*$', '') -lt [version]'8.2') { throw "PHP $ver is too old - need 8.2 or newer." }
+$mods = & $Php -m
+foreach ($m in 'pdo_mysql', 'mbstring', 'openssl', 'curl', 'fileinfo', 'intl', 'gd', 'zip') {
+    if ($mods -notcontains $m) { throw "PHP extension '$m' is off - enable it in php.ini (remove ; before extension=$m)." }
+}
+Write-Host "PHP $ver OK"
+
+Step '2/6 Writing .env'
+$envFile = Join-Path $AppDir '.env'
+if (Test-Path $envFile) {
+    Copy-Item $envFile "$envFile.before-install" -Force
+}
+$lines = @(
+    'APP_NAME="Shop branch"', 'APP_ENV=production', 'APP_KEY=', 'APP_DEBUG=false', 'APP_TIMEZONE=Asia/Dhaka',
+    "APP_URL=http://localhost:$Port", 'APP_LOCALE=en', 'APP_FALLBACK_LOCALE=en',
+    'LOG_CHANNEL=daily', 'LOG_LEVEL=warning',
+    'DB_CONNECTION=mysql', 'DB_HOST=127.0.0.1', 'DB_PORT=3306', "DB_DATABASE=$DbName", "DB_USERNAME=$DbUser", "DB_PASSWORD=$DbPass",
+    'DB_COLLATION=utf8mb4_unicode_ci',
+    'SESSION_DRIVER=file', 'SESSION_LIFETIME=720', 'CACHE_STORE=file', 'QUEUE_CONNECTION=database', 'FILESYSTEM_DISK=public', 'MAIL_MAILER=log'
+)
+Set-Content -Path $envFile -Value $lines -Encoding ascii
+Push-Location $AppDir
+& $Php artisan key:generate --force
+if ($LASTEXITCODE -ne 0) { throw 'key:generate failed' }
+
+Step '3/6 Database'
+$pw = @(); if ($DbPass -ne '') { $pw = @("-p$DbPass") }
+& $Mysql -u $DbUser @pw -e "CREATE DATABASE IF NOT EXISTS ``$DbName`` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+if ($LASTEXITCODE -ne 0) { throw 'Could not create the database (is MySQL running in XAMPP?)' }
+& $Php artisan migrate --force
+if ($LASTEXITCODE -ne 0) { throw 'migrate failed' }
+& $Php artisan storage:link 2>$null
+
+Step '4/6 Pairing with the main site (downloads data - a few minutes)'
+& $Php artisan sync:pair $CloudUrl $PairCode --force
+if ($LASTEXITCODE -ne 0) { throw 'Pairing failed - check the internet and the code (valid 30 minutes).' }
+& $Php artisan optimize
+& $Php artisan filament:optimize
+
+if ($NoTasks) { Pop-Location; Write-Host "`nInstalled (no tasks)." -ForegroundColor Green; exit 0 }
+
+Step '5/6 Scheduled tasks'
+$sched = "`"$Php`" `"$AppDir\artisan`" schedule:run"
+schtasks /Create /F /TN "$TaskPrefix-Scheduler" /SC MINUTE /MO 1 /RU SYSTEM /TR "cmd /c cd /d `"$AppDir`" && $sched" | Out-Null
+$server = Join-Path $PSScriptRoot 'start-server.bat'
+schtasks /Create /F /TN "$TaskPrefix-Server" /SC ONSTART /RU SYSTEM /TR "`"$server`" `"$Php`" `"$AppDir`" $Port" | Out-Null
+schtasks /Run /TN "$TaskPrefix-Server" | Out-Null
+Write-Host 'Tasks created: scheduler every minute, server at start-up.'
+
+Step '6/6 Desktop shortcut'
+$desk = [Environment]::GetFolderPath('CommonDesktopDirectory')
+Set-Content -Path (Join-Path $desk 'Shop (branch).url') -Value @('[InternetShortcut]', "URL=http://localhost:$Port/admin") -Encoding ascii
+Pop-Location
+
+Write-Host "`nDone. Open http://localhost:$Port/admin (same login as the main site)." -ForegroundColor Green
+Write-Host "Other computers in the shop can use http://<this-PC-IP>:$Port/admin (allow port $Port in Windows Firewall)."

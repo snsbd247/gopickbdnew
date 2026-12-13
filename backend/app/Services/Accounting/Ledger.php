@@ -225,7 +225,7 @@ class Ledger
         $prefix = match ($type) {
             'payment' => 'PV', 'receipt' => 'RV', 'contra' => 'CV', 'auto' => 'AJ', 'opening' => 'OB', 'closing' => 'CL', default => 'JV',
         };
-        $base = $prefix.'-'.$date->format('ym').'-';
+        $base = $prefix.'-'.\App\Sync\Node::tag().$date->format('ym').'-'; // শাখার PC-তে শাখার কোড (অফলাইন সিংক — নম্বর কখনো মেলে না)
         $last = JournalEntry::withoutGlobalScope('branch')->where('entry_no', 'like', $base.'%')->lockForUpdate()->orderByDesc('entry_no')->value('entry_no');
         $n = $last ? ((int) substr($last, strlen($base))) + 1 : 1;
 

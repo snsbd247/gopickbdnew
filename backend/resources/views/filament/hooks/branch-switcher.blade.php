@@ -23,3 +23,14 @@
         <span class="nr-branch-switch" title="Your branch"><x-filament::icon icon="heroicon-o-building-storefront" /><span>{{ $only->name }}</span></span>
     @endif
 @endif
+@if (\App\Sync\Node::isLocal())
+    @php
+        $okAt = \App\Sync\Agent::state('last_ok_at');
+        $online = $okAt && now()->diffInMinutes(\Illuminate\Support\Carbon::parse($okAt)) < 3;
+        $wait = \App\Sync\Agent::pending();
+    @endphp
+    <a href="{{ \App\Filament\Pages\OfflineSync::getUrl() }}" class="nr-sync-badge {{ $online ? 'is-on' : 'is-off' }}"
+       title="{{ $online ? 'Connected to the main site' : 'No connection — working on this computer; syncs automatically later' }}">
+        <span class="dot"></span>{{ $online ? 'Online' : 'Offline' }}@if ($wait > 0)<small>· {{ $wait }} waiting</small>@endif
+    </a>
+@endif
