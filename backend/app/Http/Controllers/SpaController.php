@@ -14,6 +14,10 @@ class SpaController extends Controller
 {
     public function __invoke(Request $request, MetaInjector $meta): \Symfony\Component\HttpFoundation\Response
     {
+        // শাখার কম্পিউটারে দোকানের ওয়েবসাইট নয়, শুধু অ্যাডমিন/POS
+        if (\App\Sync\Node::isLocal()) {
+            return redirect('/admin');
+        }
         // /en আর /en/... = ডিফল্ট ভাষা — ডুপ্লিকেট URL না রেখে মূল ঠিকানায় (SEO অডিট 2026-12-09)
         $p = trim($request->path(), '/');
         if ($p === 'en' || str_starts_with($p, 'en/')) {

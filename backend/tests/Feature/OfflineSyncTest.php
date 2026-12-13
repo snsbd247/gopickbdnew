@@ -323,4 +323,17 @@ class OfflineSyncTest extends TestCase
         $this->assertSame(0, \App\Sync\Files::fetch());
         \Illuminate\Support\Facades\Http::assertSentCount(2); // .. আর .php কখনো চাওয়া হয় না; 404 আবার নয়
     }
+
+    public function test_branch_computer_works_in_a_subfolder_over_http(): void
+    {
+        $r = \Illuminate\Http\Request::create('http://10.0.0.5/shop/admin', 'GET', [], [], [], ['SCRIPT_NAME' => '/shop/index.php', 'SCRIPT_FILENAME' => public_path('index.php')]);
+        $this->assertSame('/shop', $r->getBaseUrl());
+        \App\Sync\LocalWeb::apply($r);
+        $this->assertSame('http://10.0.0.5/shop/storage', config('filesystems.disks.public.url'));
+        $this->assertSame('/shop', config('session.path'));
+        $this->assertFalse(config('session.secure')); // HTTP-তে secure কুকি হলে লগইন হতো না
+        $this->assertSame('/shop/livewire/update', app(\Livewire\Mechanisms\HandleRequests\HandleRequests::class)->getUpdateUri());
+        Node::fake(['role' => 'local', 'slot' => 2, 'branch_id' => 1, 'branch_code' => 'MRP', 'cloud_url' => 'https://main.test']);
+        $this->get('/')->assertRedirect('/admin');
+    }
 }

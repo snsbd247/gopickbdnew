@@ -22,6 +22,8 @@ param(
     [string]$DbPass = '',
     [int]$Port = 8080,
     [string]$TaskPrefix = 'ShopBranch',
+    [string]$Htdocs = '',    # Apache দিয়েও খুলতে: -Htdocs C:\xampp\htdocs -WebPath shop  =>  http://localhost/shop
+    [string]$WebPath = '',
     [switch]$NoTasks   # শুধু পরীক্ষার জন্য: Task Scheduler/শর্টকাট বানায় না
 )
 
@@ -68,6 +70,12 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not create the database (is MySQL runnin
 & $Php artisan migrate --force
 if ($LASTEXITCODE -ne 0) { throw 'migrate failed' }
 & $Php artisan storage:link 2>$null
+
+if ($Htdocs -ne '' -and $WebPath -ne '') {
+    $link = Join-Path $Htdocs $WebPath
+    if (Test-Path $link) { Write-Host "$link already exists - left as it is." }
+    else { New-Item -ItemType Junction -Path $link -Target (Join-Path $AppDir 'public') | Out-Null; Write-Host "Also at http://localhost/$WebPath/admin" }
+}
 
 Step '4/6 Pairing with the main site (downloads data - a few minutes)'
 & $Php artisan sync:pair $CloudUrl $PairCode --force

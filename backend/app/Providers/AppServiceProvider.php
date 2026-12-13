@@ -31,6 +31,9 @@ class AppServiceProvider extends ServiceProvider
     {
         // শাখার কম্পিউটারে বাইরের সার্ভিস (কুরিয়ার, SMS, বিকাশ, ফ্রড চেক) নয় — শুধু মূল সাইটের সাথে সিংক
         if (\App\Sync\Node::isLocal()) {
+            if (! $this->app->runningInConsole()) {
+                \App\Sync\LocalWeb::apply(request());
+            }
             \Illuminate\Support\Facades\Http::globalRequestMiddleware(function ($request) {
                 if ($request->getUri()->getHost() !== parse_url((string) \App\Sync\Node::get('cloud_url'), PHP_URL_HOST)) {
                     throw new \RuntimeException('Couriers, SMS, bKash and fraud checks run on the main site only, not on the branch computer.');
