@@ -47,7 +47,7 @@ class Files
             if (Cache::has($skip)) {
                 continue;
             }
-            $res = Http::timeout(30)->connectTimeout(8)->get($base.implode('/', array_map('rawurlencode', explode('/', $p))));
+            $res = Http::timeout(30)->connectTimeout(8)->withOptions(Node::httpOptions())->get($base.implode('/', array_map('rawurlencode', explode('/', $p))));
             if (! $res->successful() || ! str_starts_with((string) $res->header('Content-Type'), 'image/')) {
                 Cache::put($skip, 1, now()->addDay());
 

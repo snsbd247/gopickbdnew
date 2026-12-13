@@ -32,13 +32,13 @@ class Agent
         return Http::baseUrl(rtrim($url ?? (string) Node::get('cloud_url'), '/').'/api/sync')
             ->withToken($token ?? (string) Node::get('token'))
             ->withHeaders(['X-Sync-Schema' => Node::schema(), 'X-App-Version' => Node::version()])
-            ->acceptJson()->timeout(60)->connectTimeout(8);
+            ->acceptJson()->timeout(60)->connectTimeout(8)->withOptions(Node::httpOptions());
     }
 
     /** ক্লাউডের সাথে জোড়া: node.json লেখে */
     public static function pair(string $url, string $code): array
     {
-        $res = Http::baseUrl(rtrim($url, '/').'/api/sync')->acceptJson()->timeout(30)
+        $res = Http::baseUrl(rtrim($url, '/').'/api/sync')->acceptJson()->timeout(30)->withOptions(Node::httpOptions())
             ->post('pair', ['code' => $code, 'schema' => Node::schema()]);
         if (! $res->successful()) {
             throw new \RuntimeException('Pairing failed: '.($res->json('message') ?: 'HTTP '.$res->status()));

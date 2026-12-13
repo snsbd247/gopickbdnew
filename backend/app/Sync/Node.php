@@ -147,4 +147,15 @@ class Node
 
         return $slot ? 'SET SESSION auto_increment_increment='.self::STEP.', auto_increment_offset='.$slot : null;
     }
+
+    /**
+     * মূল সাইটে কলের অপশন: Windows/XAMPP-এর PHP-তে প্রায়ই CA তালিকা থাকে না (cURL error 60) —
+     * তখন সাথের Mozilla তালিকা। SSL যাচাই কখনো বন্ধ হয় না।
+     */
+    public static function httpOptions(): array
+    {
+        $ca = resource_path('certs/cacert.pem');
+
+        return PHP_OS_FAMILY === 'Windows' && ! ini_get('curl.cainfo') && ! ini_get('openssl.cafile') && is_file($ca) ? ['verify' => $ca] : [];
+    }
 }

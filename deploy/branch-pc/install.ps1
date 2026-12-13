@@ -14,7 +14,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$CloudUrl,
     [Parameter(Mandatory = $true)][string]$PairCode,
-    [string]$AppDir = (Join-Path (Split-Path -Parent $PSScriptRoot) 'backend'),
+    [string]$AppDir = '',
     [string]$Php = 'C:\xampp\php\php.exe',
     [string]$Mysql = 'C:\xampp\mysql\bin\mysql.exe',
     [string]$DbName = 'shop_branch',
@@ -26,6 +26,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# param()-এর ভেতরে PowerShell 5.1-এ $PSScriptRoot খালি থাকে, তাই এখানে; backend = deploy\branch-pc-এর দুই ধাপ উপরে
+if (-not $AppDir) { $AppDir = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'backend' }
 function Step($m) { Write-Host "`n== $m" -ForegroundColor Cyan }
 
 if (-not (Test-Path (Join-Path $AppDir 'artisan'))) { throw "App not found in $AppDir (artisan missing). Use -AppDir." }
