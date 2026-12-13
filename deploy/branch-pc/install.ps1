@@ -8,7 +8,7 @@
 #   1) .env বানায় (লোকাল DB, নতুন APP_KEY) - কোনো পাসওয়ার্ড/টোকেন স্ক্রিপ্টে লেখা থাকে না
 #   2) DB তৈরি + মাইগ্রেশন
 #   3) মূল সাইটের সাথে জোড়া (sync:pair) - শুরুর ডেটা নামায়
-#   4) Windows Task Scheduler-এ দুটো কাজ: প্রতি মিনিটে scheduler (সিংক, কিউ, ব্যাকআপ) আর চালু হলেই সার্ভার
+#   4) Windows Task Scheduler-এ দুটো কাজ: প্রতি মিনিটে scheduler (সিংক, কিউ, ব্যাকআপ) আর সার্ভার (অ্যাডমিন ছাড়াও চলে)
 #   5) ডেস্কটপে শর্টকাট: http://localhost:PORT/admin
 
 param(
@@ -76,15 +76,26 @@ if ($LASTEXITCODE -ne 0) { throw 'Pairing failed - check the internet and the co
 if ($NoTasks) { Pop-Location; Write-Host "`nInstalled (no tasks)." -ForegroundColor Green; exit 0 }
 
 Step '5/6 Scheduled tasks'
-$sched = "`"$Php`" `"$AppDir\artisan`" schedule:run"
-schtasks /Create /F /TN "$TaskPrefix-Scheduler" /SC MINUTE /MO 1 /RU SYSTEM /TR "cmd /c cd /d `"$AppDir`" && $sched" | Out-Null
-$server = Join-Path $PSScriptRoot 'start-server.bat'
-schtasks /Create /F /TN "$TaskPrefix-Server" /SC ONSTART /RU SYSTEM /TR "`"$server`" `"$Php`" `"$AppDir`" $Port" | Out-Null
-schtasks /Run /TN "$TaskPrefix-Server" | Out-Null
-Write-Host 'Tasks created: scheduler every minute, server at start-up.'
+# অ্যাডমিন PowerShell: SYSTEM হিসেবে (লগইন ছাড়াও চলে)। সাধারণ ইউজার: ওই ইউজার লগইন করা থাকলে চলে।
+$admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+$hidden = Join-Path $PSScriptRoot 'run-hidden.vbs'
+function New-ShopTask($Name, $Bat, $More, $Limit) {
+    $arg = "`"$hidden`" `"$(Join-Path $PSScriptRoot $Bat)`" `"$Php`" `"$AppDir`" $More".Trim()
+    $act = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\wscript.exe" -Argument $arg
+    # প্রতি মিনিটে; আগেরটা চলতে থাকলে নতুন শুরু হয় না (সার্ভার বন্ধ হয়ে গেলে এক মিনিটে আবার চালু)
+    $trg = New-ScheduledTaskTrigger -Once -At (Get-Date).Date -RepetitionInterval (New-TimeSpan -Minutes 1)
+    $set = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit $Limit
+    $p = @{ TaskName = $Name; Action = $act; Trigger = $trg; Settings = $set; Force = $true }
+    if ($admin) { $p.Principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest }
+    Register-ScheduledTask @p | Out-Null
+    Start-ScheduledTask -TaskName $Name
+}
+New-ShopTask "$TaskPrefix-Server" 'start-server.bat' "$Port" ([TimeSpan]::Zero)
+New-ShopTask "$TaskPrefix-Scheduler" 'run-scheduler.bat' '' (New-TimeSpan -Minutes 30)
+Write-Host "Tasks created ($(if ($admin) { 'run always' } else { 'run while this user is logged in' }))."
 
 Step '6/6 Desktop shortcut'
-$desk = [Environment]::GetFolderPath('CommonDesktopDirectory')
+$desk = [Environment]::GetFolderPath($(if ($admin) { 'CommonDesktopDirectory' } else { 'Desktop' }))
 Set-Content -Path (Join-Path $desk 'Shop (branch).url') -Value @('[InternetShortcut]', "URL=http://localhost:$Port/admin") -Encoding ascii
 Pop-Location
 

@@ -305,4 +305,22 @@ class OfflineSyncTest extends TestCase
         $this->expectException(AuthorizationException::class);
         Expense::create(['branch_id' => $b2->id, 'expense_category_id' => $cat->id, 'expense_date' => now(), 'amount' => 1, 'method' => 'cash']);
     }
+
+    public function test_branch_computer_downloads_missing_pictures_once(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $p = Product::factory()->create();
+        foreach (['products/a b.jpg', 'products/gone.jpg', '../evil.jpg', 'products/x.php'] as $path) {
+            DB::table('product_images')->insert(['product_id' => $p->id, 'path' => $path, 'sort' => 0]);
+        }
+        Node::fake(['role' => 'local', 'slot' => 2, 'branch_id' => 1, 'branch_code' => 'MRP', 'cloud_url' => 'https://main.test']);
+        \Illuminate\Support\Facades\Http::fake([
+            'main.test/storage/products/a%20b.jpg' => \Illuminate\Support\Facades\Http::response('IMG', 200, ['Content-Type' => 'image/jpeg']),
+            '*' => \Illuminate\Support\Facades\Http::response('no', 404),
+        ]);
+        $this->assertSame(1, \App\Sync\Files::fetch());
+        \Illuminate\Support\Facades\Storage::disk('public')->assertExists('products/a b.jpg');
+        $this->assertSame(0, \App\Sync\Files::fetch());
+        \Illuminate\Support\Facades\Http::assertSentCount(2); // .. আর .php কখনো চাওয়া হয় না; 404 আবার নয়
+    }
 }

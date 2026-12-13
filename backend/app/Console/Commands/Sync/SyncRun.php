@@ -3,6 +3,7 @@
 namespace App\Console\Commands\Sync;
 
 use App\Sync\Agent;
+use App\Sync\Files;
 use App\Sync\Node;
 use Illuminate\Console\Command;
 
@@ -24,6 +25,13 @@ class SyncRun extends Command
         $r['ok']
             ? $this->info("Synced: sent {$r['pushed']}, received {$r['pulled']}")
             : $this->warn('Offline / failed: '.$r['error'].' — will retry.');
+        if ($r['ok']) {
+            try {
+                Files::fetch();
+            } catch (\Throwable $e) {
+                $this->warn('Pictures: '.$e->getMessage());
+            }
+        }
 
         return self::SUCCESS;
     }

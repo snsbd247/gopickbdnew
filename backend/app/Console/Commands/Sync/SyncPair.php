@@ -3,6 +3,7 @@
 namespace App\Console\Commands\Sync;
 
 use App\Sync\Agent;
+use App\Sync\Files;
 use App\Sync\Node;
 use Illuminate\Console\Command;
 
@@ -29,6 +30,11 @@ class SyncPair extends Command
             $d = Agent::pair((string) $this->argument('url'), (string) $this->argument('code'));
             $this->info("Paired: {$d['name']} → branch {$d['branch_name']} ({$d['branch_code']}). Downloading data...");
             Agent::bootstrap(fn ($m) => $this->line('  '.$m));
+            try {
+                $this->line('  pictures: '.Files::fetch(5000));
+            } catch (\Throwable $e) {
+                $this->warn('  Pictures will be downloaded later: '.$e->getMessage());
+            }
             $this->info('Done. This computer now works for branch '.$d['branch_name'].' — sync runs every minute.');
         } catch (\Throwable $e) {
             $this->error($e->getMessage());
