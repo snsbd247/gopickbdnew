@@ -7,6 +7,10 @@
 
 ---
 
+### 2026-12-13 — Steadfast ট্র্যাকিং নম্বর (v1.18.1)
+- **মালিক:** Steadfast-এর ওয়েবসাইটে ট্র্যাকিং নম্বর কাজ করে না। **উত্তর:** Steadfast শুধু লিংক নেয়; অ্যাডমিনে নম্বরে ক্লিক বা কাস্টমারের ট্র্যাকিং পেজের বাটন কাজ করে।
+- **মালিক:** "den" → **সিদ্ধান্ত:** Tracking Number-এর পাশে "Copy link" বাটন।
+
 ### 2026-12-12 — ভুল ডেলিভারি ফেরানো + Reorder (v1.18.0)
 - **মালিক:** "Order unfortunately Delivered hoye geche, eta abr confirmed ba shiped korar kno way …? admin pannel theke and customer portal thekeo order er pase jodi reorder option thake tahole valo hobe"; কাজ শেষে ৩ সাইট আপডেট + GitHub push।
 - **সিদ্ধান্ত:** Update Status-এ "Undo delivery" (কারণ বাধ্যতামূলক, শুধু Super admin/Manager, COD settle হলে নয়) — হিসাব/ক্যাশব্যাক/ভেন্ডর আয় উল্টে যায়। Reorder: অ্যাডমিনে নতুন অর্ডার ফর্ম আগে থেকে পূরণ; কাস্টমারের পণ্য কার্টে, দাম এখনকার।

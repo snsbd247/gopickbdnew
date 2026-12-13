@@ -42,6 +42,11 @@
 
 ## লগ
 
+### 2026-12-13 — ট্র্যাকিং লিংক কপি বাটন (v1.18.1) ✅
+- **মালিক:** "steadfast website e aei tracking no kaz kore na"। যাচাই: Steadfast এখন শুধু নিজের `/tl/<token>` লিংকে ট্র্যাক দেখায়; `SFR…` কোড (সাইটে বা `/tl/<code>`) → 404। আমাদের সেভ করা লিংক (API-র `tracking_link`) সব শিপমেন্টে 200।
+- অর্ডার ডিটেইলস (`view-order.blade.php`) — লিংক থাকলে "Copy link" বাটন (`@js` দিয়ে লিংক, Alpine clipboard); CSS `.nr-od-track`, `.nr-od-copy` (`admin-theme.css` + `public/css/app/shop-admin.css`)।
+- টেস্ট: `OrderUndoAndReorderTest::test_order_page_has_copy_tracking_link_button`।
+
 ### 2026-12-12 — ভুল ডেলিভারি ফেরানো + Reorder (v1.18.0) ✅
 - **মালিক:** অর্ডার ১১২ ভুল করে Delivered; আবার Confirmed/Shipped করার উপায়, আর অ্যাডমিন ও কাস্টমার পোর্টালে Reorder।
 - **Undo delivery:** `OrderStatusService::undoDelivery($order, SHIPPED|CONFIRMED, reason)` — Delivered/Partial থেকেই; COD settle হলে আটকায়; `delivered_at` (Confirmed হলে `shipped_at`-ও) মোছে; শেষ শিপমেন্ট `is_final` = Confirmed হলে true (নতুন পাঠানো), Shipped হলে false (সিঙ্ক আবার চলে); কাস্টমারের `delivered_orders`/`total_spent` কমে; হিস্ট্রিতে "Delivery undone: কারণ"। ক্যাশব্যাক ফেরত, ভেন্ডরের pending আয় মোছে (paid হলে reverseOrder)। `AccountingObserver` → `AutoPoster::orderDeliveryUndone` (Ledger::reverseFor → আবার ডেলিভারিতে নতুন এন্ট্রি)। `WalletService::cashbackOnDelivered` এখন নেট ক্যাশব্যাক দেখে (আবার ডেলিভারিতে আবার দেয়)।

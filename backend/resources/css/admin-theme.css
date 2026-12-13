@@ -341,6 +341,10 @@
 .nr-od-cap { font-size: .9rem; color: #2A2026; font-weight: 500; }
 .nr-od-no { display: inline-flex; align-items: center; gap: .45rem; font-size: 1.4rem; font-weight: 700; color: #1A1318; }
 .nr-od-no button svg { width: 1.2rem; height: 1.2rem; color: #2A2026; }
+.nr-od-track { display: inline-flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.nr-od-copy { display: inline-flex; align-items: center; gap: .25rem; padding: .15rem .5rem; border: 1px solid #E5E0E3; border-radius: 999px; font-size: .75rem; font-weight: 600; color: #2A2026; background: #fff; }
+.nr-od-copy:hover { background: #F6F3F5; }
+.nr-od-copy svg { width: .9rem; height: .9rem; }
 .nr-pill-violet { background: #ECE7FC; color: #4B33B8; }
 .nr-od-sep { width: 1px; align-self: stretch; background: #F0D6E0; margin: .2rem 0; }
 .nr-od-date { display: flex; gap: .8rem; align-items: flex-start; }

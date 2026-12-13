@@ -158,4 +158,15 @@ class OrderUndoAndReorderTest extends TestCase
         $other = User::factory()->create();
         $this->actingAs($other, 'sanctum')->getJson('/api/me/orders/'.$o->order_no.'/reorder')->assertNotFound();
     }
+
+    public function test_order_page_has_copy_tracking_link_button(): void
+    {
+        $o = $this->order();
+        Shipment::create(['order_id' => $o->id, 'courier' => 'steadfast', 'consignment_id' => '999', 'tracking_code' => 'SFR261212STABC', 'tracking_url' => 'https://steadfast.com.bd/tl/AbCdEf123', 'cod_amount' => $o->total, 'sent_at' => now()]);
+
+        $this->actingAs($this->admin)
+            ->get(\App\Filament\Resources\OrderResource::getUrl('view', ['record' => $o->getRouteKey()]))
+            ->assertOk()->assertSee('SFR261212STABC')->assertSee('Copy link')
+            ->assertSee('https:\/\/steadfast.com.bd\/tl\/AbCdEf123', false);
+    }
 }

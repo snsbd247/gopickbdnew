@@ -270,7 +270,16 @@
                 </dd></div>
                 <div><dt>Tracking Number</dt><dd>
                     @if ($ship?->tracking_code)
-                        @if ($ship->tracking_url)<a class="nr-od-link" href="{{ $ship->tracking_url }}" target="_blank" rel="noopener">{{ $ship->tracking_code }}</a>@else{{ $ship->tracking_code }}@endif
+                        @if ($ship->tracking_url)
+                            <span class="nr-od-track" x-data="{ c: false }">
+                                <a class="nr-od-link" href="{{ $ship->tracking_url }}" target="_blank" rel="noopener">{{ $ship->tracking_code }}</a>
+                                {{-- কুরিয়ারের সাইটে শুধু কোড চলে না (Steadfast) — কাস্টমারকে পাঠানোর জন্য পুরো লিংক কপি (v1.18.1) --}}
+                                <button type="button" class="nr-od-copy" title="Copy tracking link" x-on:click="navigator.clipboard.writeText(@js($ship->tracking_url)); c = true; setTimeout(() => c = false, 1500)">
+                                    <x-filament::icon x-show="! c" icon="heroicon-o-link" /><x-filament::icon x-show="c" x-cloak icon="heroicon-m-check" />
+                                    <span x-text="c ? 'Copied' : 'Copy link'">Copy link</span>
+                                </button>
+                            </span>
+                        @else{{ $ship->tracking_code }}@endif
                     @else — @endif
                 </dd></div>
             </dl>
