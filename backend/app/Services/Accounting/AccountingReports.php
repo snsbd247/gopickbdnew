@@ -33,6 +33,7 @@ class AccountingReports
         $opening = $this->ledger->balance($a, Carbon::parse($from)->subDay());
         $rows = DB::table('journal_lines as l')->join('journal_entries as e', 'e.id', '=', 'l.journal_entry_id')
             ->where('l.account_id', $a->id)->whereBetween('e.entry_date', [$from, $to])
+            ->when(\App\Support\Branches::filterIds() !== null, fn ($q) => $q->whereIn('e.branch_id', \App\Support\Branches::filterIds()))
             ->orderBy('e.entry_date')->orderBy('e.id')
             ->get(['e.id', 'e.entry_no', 'e.entry_date', 'e.type', 'e.narration', 'l.memo', 'l.debit', 'l.credit']);
         $bal = $opening;
@@ -141,7 +142,7 @@ class AccountingReports
     public function closeYear(string $yearEnd): ?\App\Models\JournalEntry
     {
         $end = Carbon::parse($yearEnd)->endOfDay();
-        $t = $this->ledger->totals($end);
+        $t = \App\Support\Branches::withoutFilter(fn () => $this->ledger->totals($end)); // ক্লোজিং সব শাখা মিলিয়ে
         $lines = [];
         $net = 0.0;
         foreach (Account::where('is_group', false)->whereIn('type', ['income', 'expense'])->get() as $a) {

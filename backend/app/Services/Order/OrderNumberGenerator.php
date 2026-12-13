@@ -23,12 +23,20 @@ class OrderNumberGenerator
         return $p !== '' ? substr($p, 0, 6) : self::DEFAULT_PREFIX;
     }
 
-    public function next(): string
+    /**
+     * Multi-branch চালু থাকলে শাখার কোডসহ, প্রতিটা শাখার আলাদা ক্রম: SP-MRP-261213-5 (Head office-এ কোড ছাড়া, আগের মতো)।
+     */
+    public function next(?int $branchId = null): string
     {
-        $prefix = self::prefix().'-'.now()->format('ymd').'-';
+        $code = '';
+        if (\App\Support\Branches::enabled()) {
+            $b = \App\Models\Branch::find($branchId ?? \App\Support\Branches::currentId());
+            $code = $b && ! $b->is_head_office ? $b->code.'-' : '';
+        }
+        $prefix = self::prefix().'-'.$code.now()->format('ymd').'-';
 
         // সংখ্যা হিসেবে সবচেয়ে বড় (লেখা হিসেবে সাজালে "-10" < "-9" হয়); পুরনো "-0004" ধাঁচও ঠিক পড়ে
-        $rows = Order::withTrashed()
+        $rows = Order::withTrashed()->withoutGlobalScope('branch')
             ->where('order_no', 'like', $prefix.'%')
             ->lockForUpdate()
             ->pluck('order_no');

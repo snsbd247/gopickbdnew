@@ -62,7 +62,7 @@ class PosReport extends Page
                 ->selectRaw('users.name, count(*) as n, sum(orders.total) as total')->groupBy('users.id', 'users.name')->orderByDesc('total')->get(),
             'counters' => (clone $pos)->join('pos_sessions', 'pos_sessions.id', '=', 'orders.pos_session_id')->join('pos_terminals', 'pos_terminals.id', '=', 'pos_sessions.pos_terminal_id')
                 ->selectRaw('pos_terminals.name, count(*) as n, sum(orders.total) as total')->groupBy('pos_terminals.id', 'pos_terminals.name')->orderByDesc('total')->get(),
-            'top' => DB::table('order_items')->join('orders', 'orders.id', '=', 'order_items.order_id')
+            'top' => \App\Support\Branches::apply(DB::table('order_items')->join('orders', 'orders.id', '=', 'order_items.order_id'), 'orders.branch_id')
                 ->where('orders.source', Order::SOURCE_POS)->whereBetween('orders.created_at', $range)->where('orders.status', '!=', Order::CANCELLED)->whereNull('orders.deleted_at')
                 ->selectRaw('order_items.product_name, order_items.variant_label, sum(order_items.qty) as qty, sum(order_items.line_total) as total')
                 ->groupBy('order_items.product_name', 'order_items.variant_label')->orderByDesc('qty')->limit(15)->get(),

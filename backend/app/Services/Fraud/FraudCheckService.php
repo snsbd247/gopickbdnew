@@ -134,7 +134,7 @@ class FraudCheckService
 
     private function internal(string $phone, ?int $excludeOrderId): array
     {
-        $q = Order::where('phone', $phone)->when($excludeOrderId, fn ($q) => $q->whereKeyNot($excludeOrderId));
+        $q = Order::withoutGlobalScope('branch')->where('phone', $phone)->when($excludeOrderId, fn ($q) => $q->whereKeyNot($excludeOrderId));
         $delivered = (clone $q)->whereIn('status', [Order::DELIVERED, Order::PARTIAL_DELIVERED])->count();
         $returned = (clone $q)->where('status', Order::RETURNED)->count();
 

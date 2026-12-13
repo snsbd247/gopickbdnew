@@ -36,10 +36,13 @@ class PriceCalculator
      * @param  bool  $online  ওয়েবসাইটের কাস্টমার: ওজনের পণ্যের সর্বনিম্ন/ধাপ আর সর্বনিম্ন অর্ডার যাচাই হয়
      */
     public function quote(array $items, ?int $zoneId, ?string $couponCode = null, ?string $phone = null, bool $lock = false, array $overrides = [], bool $freeDelivery = false,
-        int $maxQty = self::MAX_QTY_PER_LINE, float $extraDiscount = 0, bool $online = false): array
+        int $maxQty = self::MAX_QTY_PER_LINE, float $extraDiscount = 0, bool $online = false, ?array $warehouses = null): array
     {
         $items = $this->mergeDuplicates($items);
         $productIds = array_unique(array_column($items, 'product_id'));
+        // Multi-branch: শুধু এই গুদামগুলোর স্টক দেখে (অনলাইন → Online গুদাম, শাখা → শাখার গুদাম); null = মোট স্টক
+        $whStock = $warehouses === null ? null : \App\Models\WarehouseStock::whereIn('warehouse_id', $warehouses ?: [0])->whereIn('product_id', $productIds ?: [0])
+            ->get(['product_id', 'vkey', 'qty'])->groupBy(fn ($r) => $r->product_id.':'.$r->vkey)->map(fn ($g) => (float) $g->sum('qty'));
         $variantIds = array_filter(array_unique(array_map(fn ($i) => $i['variant_id'] ?? null, $items)));
 
         $pq = Product::query()->visible()->with('mainImage')->whereIn('id', $productIds);
@@ -85,7 +88,9 @@ class PriceCalculator
                 $variant->setRelation('product', $product);
             }
 
-            $stock = Qty::of($variant ? $variant->stock : $product->stock);
+            $stock = $whStock === null
+                ? Qty::of($variant ? $variant->stock : $product->stock)
+                : Qty::of(max(0, $whStock[$product->id.':'.($variant?->id ?? 0)] ?? 0));
             $unitLabel = $product->unitLabel();
             if ($online && $product->isWeighed()) {
                 $min = (float) ($product->qty_min ?: 0);

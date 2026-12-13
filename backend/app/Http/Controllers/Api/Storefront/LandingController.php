@@ -59,7 +59,8 @@ class LandingController extends Controller
             throw ValidationException::withMessages([$e->field => $e->getMessage()]);
         }
 
-        $q = $calc->quote($p['items'], $data['delivery_zone_id'] ?? null, null, null, false, $p['overrides'], $p['free_delivery']);
+        $q = $calc->quote($p['items'], $data['delivery_zone_id'] ?? null, null, null, false, $p['overrides'], $p['free_delivery'],
+            warehouses: \App\Support\Branches::stockWarehouses(\App\Models\Order::SOURCE_LANDING));
 
         return response()->json([
             'qty' => $p['items'][0]['qty'],

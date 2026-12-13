@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 /** একটা ভাউচার/জার্নাল এন্ট্রি (ফেজ ১০)। লাইনগুলোর ডেবিট = ক্রেডিট। */
 class JournalEntry extends Model
 {
+    use \App\Models\Concerns\BelongsToBranch;
     public const TYPES = [
         'journal' => 'Journal', 'payment' => 'Payment voucher', 'receipt' => 'Receipt voucher', 'contra' => 'Contra',
         'auto' => 'Automatic', 'opening' => 'Opening balance', 'closing' => 'Year closing',
@@ -20,7 +21,7 @@ class JournalEntry extends Model
     public const MANUAL = ['journal', 'payment', 'receipt', 'contra'];
 
     protected $fillable = [
-        'entry_no', 'entry_date', 'type', 'source_type', 'source_id', 'source_event', 'narration', 'total',
+        'branch_id', 'entry_no', 'entry_date', 'type', 'source_type', 'source_id', 'source_event', 'narration', 'total',
         'reversal_of_id', 'is_reversed', 'created_by',
     ];
 

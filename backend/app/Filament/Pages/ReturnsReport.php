@@ -34,7 +34,7 @@ class ReturnsReport extends Page
     public function byProduct()
     {
         $from = $this->from();
-        $sold = DB::table('order_items as i')->join('orders as o', 'o.id', '=', 'i.order_id')
+        $sold = \App\Support\Branches::apply(DB::table('order_items as i')->join('orders as o', 'o.id', '=', 'i.order_id'), 'o.branch_id')
             ->whereIn('o.status', ['delivered', 'partial_delivered', 'returned'])->where('o.created_at', '>=', $from)
             ->groupBy('i.product_id')->selectRaw('i.product_id, sum(i.qty) sold, max(i.product_name) name')->get()->keyBy('product_id');
         $ret = DB::table('return_items as ri')->join('return_requests as r', 'r.id', '=', 'ri.return_request_id')

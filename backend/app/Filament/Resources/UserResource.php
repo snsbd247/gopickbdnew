@@ -49,6 +49,10 @@ class UserResource extends Resource
                     ->getOptionLabelFromRecordUsing(fn ($record) => \App\Filament\Pages\Roles::label($record->name))
                     ->helperText(new \Illuminate\Support\HtmlString(e('Cashier = POS only. Cashier + Order staff = POS and website orders. Shareholder = view only. A user can have more than one role.')
                         .' <a class="text-primary-600 underline" href="'.e(\App\Filament\Pages\Roles::getUrl()).'">See or change what each role can do</a>')),
+                Forms\Components\Select::make('branches')->label('Branches')->relationship('branches', 'name', fn ($query) => $query->where('is_active', true))
+                    ->multiple()->preload()->default(fn () => [\App\Support\Branches::currentId()])
+                    ->helperText('Works and sees data only in these branches (unless the role has "See all branches").')
+                    ->visible(fn () => \App\Support\Branches::enabled()),
                 Forms\Components\Toggle::make('is_active')->default(true)->inline(false),
             ]),
         ]);

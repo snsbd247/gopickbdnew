@@ -69,6 +69,8 @@ class Ledger
                 'narration' => isset($meta['narration']) ? mb_substr((string) $meta['narration'], 0, 500) : null,
                 'total' => round($dr, 2),
                 'reversal_of_id' => $meta['reversal_of_id'] ?? null,
+                // শাখা: উৎসের (অর্ডার/শিফট/খরচ...) শাখা, না থাকলে বর্তমান শাখা (Multi-branch)
+                'branch_id' => $meta['branch_id'] ?? \App\Support\Branches::of($source) ?? \App\Support\Branches::currentId(),
                 'created_by' => $meta['created_by'] ?? auth()->id(),
             ]);
             $entry->lines()->createMany($clean);
@@ -168,7 +170,7 @@ class Ledger
 
     public function find(Model $source, string $event): ?JournalEntry
     {
-        return JournalEntry::where('source_type', $source->getMorphClass())->where('source_id', $source->getKey())
+        return JournalEntry::withoutGlobalScope('branch')->where('source_type', $source->getMorphClass())->where('source_id', $source->getKey())
             ->where('source_event', $event)->first();
     }
 
@@ -196,6 +198,7 @@ class Ledger
                 'source' => $entry->source_type ? $entry->source : null,
                 'event' => $entry->source_event ? $entry->source_event.'.rev'.$entry->id : null,
                 'reversal_of_id' => $entry->id,
+                'branch_id' => $entry->branch_id,
             ]);
             $entry->update(['is_reversed' => true]);
 
@@ -223,7 +226,7 @@ class Ledger
             'payment' => 'PV', 'receipt' => 'RV', 'contra' => 'CV', 'auto' => 'AJ', 'opening' => 'OB', 'closing' => 'CL', default => 'JV',
         };
         $base = $prefix.'-'.$date->format('ym').'-';
-        $last = JournalEntry::where('entry_no', 'like', $base.'%')->lockForUpdate()->orderByDesc('entry_no')->value('entry_no');
+        $last = JournalEntry::withoutGlobalScope('branch')->where('entry_no', 'like', $base.'%')->lockForUpdate()->orderByDesc('entry_no')->value('entry_no');
         $n = $last ? ((int) substr($last, strlen($base))) + 1 : 1;
 
         return $base.str_pad((string) $n, 4, '0', STR_PAD_LEFT);
@@ -237,6 +240,7 @@ class Ledger
     public function totals(CarbonInterface|string|null $to = null, CarbonInterface|string|null $from = null): array
     {
         $q = DB::table('journal_lines as l')->join('journal_entries as e', 'e.id', '=', 'l.journal_entry_id');
+        \App\Support\Branches::apply($q, 'e.branch_id'); // শাখা বাছা থাকলে শুধু সেই শাখার হিসাব
         if ($from) {
             $q->where('e.entry_date', '>=', Carbon::parse($from)->toDateString());
         }
@@ -260,6 +264,7 @@ class Ledger
     public function balance(Account $a, CarbonInterface|string|null $to = null, CarbonInterface|string|null $from = null): float
     {
         $q = DB::table('journal_lines as l')->join('journal_entries as e', 'e.id', '=', 'l.journal_entry_id')->where('l.account_id', $a->id);
+        \App\Support\Branches::apply($q, 'e.branch_id');
         if ($from) {
             $q->where('e.entry_date', '>=', Carbon::parse($from)->toDateString());
         }

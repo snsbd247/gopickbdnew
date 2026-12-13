@@ -27,7 +27,7 @@ class OrderStatusService
         $from = null;
         $updated = DB::transaction(function () use ($order, $to, $note, $by, $source, &$from) {
             /** @var Order $order */
-            $order = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            $order = Order::withoutGlobalScope('branch')->whereKey($order->id)->lockForUpdate()->firstOrFail();
             if (! $order->canTransitionTo($to)) { // অন্য কেউ এর মধ্যে বদলে ফেললে
                 throw new InvalidArgumentException('Order status changed by someone else, please reload.');
             }
@@ -148,7 +148,7 @@ class OrderStatusService
         $from = null;
         $updated = DB::transaction(function () use ($order, $to, $reason, $by, $delivered, &$from) {
             /** @var Order $order */
-            $order = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            $order = Order::withoutGlobalScope('branch')->whereKey($order->id)->lockForUpdate()->firstOrFail();
             if (! in_array($order->status, $delivered, true)) {
                 throw new InvalidArgumentException('Only a delivered order can be undone (it is '.(Order::STATUSES[$order->status] ?? $order->status).' now).');
             }

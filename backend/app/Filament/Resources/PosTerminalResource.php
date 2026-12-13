@@ -30,7 +30,7 @@ class PosTerminalResource extends Resource
             Forms\Components\TextInput::make('name')->required()->maxLength(80)->placeholder('e.g. Counter 1'),
             Forms\Components\Select::make('warehouse_id')->label('Shop / warehouse (stock is sold from here)')
                 ->options(fn () => Warehouse::options())->required()
-                ->default(fn () => app(\App\Services\Inventory\StockService::class)->defaultWarehouse()->id)
+                ->default(fn () => app(\App\Services\Inventory\StockService::class)->branchWarehouse(\App\Support\Branches::currentId())->id)
                 ->helperText('Add more shops in Inventory → Warehouses.'),
             Forms\Components\Toggle::make('is_active')->default(true),
         ]);
@@ -43,6 +43,7 @@ class PosTerminalResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('name')->searchable()->weight('bold'),
                 Tables\Columns\TextColumn::make('warehouse.name')->label('Shop / warehouse'),
+                \App\Filament\Support\BranchField::column(),
                 Tables\Columns\TextColumn::make('open')->label('Now')->html()
                     ->state(fn (PosTerminal $r) => ($s = $r->sessions->first()) ? Ui::pill('Open — '.$s->user?->name, 'green') : Ui::pill('Closed', 'gray')),
                 Tables\Columns\ToggleColumn::make('is_active')->label('Active')->alignCenter()->onColor('primary'),

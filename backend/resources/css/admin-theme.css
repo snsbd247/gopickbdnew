@@ -1335,3 +1335,10 @@ input.nr-select { background-image: none; padding-right: .9rem; }
     .nr-ol-stats.is-7 .nr-ol-stat .tx span { font-size: .8rem; }
     .nr-ol-stats.is-7 .nr-ol-stat .tx strong { font-size: 1.2rem; }
 }
+
+/* Multi-branch: উপরের "শাখা বাছাই" (v1.19.0) */
+.nr-branch-switch { display: inline-flex; align-items: center; gap: .35rem; margin-right: .5rem; padding: .3rem .4rem .3rem .7rem; border: 1px solid var(--nr-card-border); border-radius: 999px; font-size: .85rem; font-weight: 600; color: var(--nr-text); white-space: nowrap; background: var(--nr-card, #fff); }
+.nr-branch-switch svg { width: 1rem; height: 1rem; flex: none; }
+.nr-branch-switch select { border: 0; background: transparent; padding: 0 1.6rem 0 0; font: inherit; color: inherit; box-shadow: none; max-width: 11rem; cursor: pointer; }
+.nr-branch-switch select:focus { outline: none; box-shadow: none; }
+.nr-branch-switch > span { padding-right: .4rem; }

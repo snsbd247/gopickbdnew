@@ -158,6 +158,7 @@ class OrderResource extends Resource
                     ->description(fn (Order $r) => $r->phone)->extraAttributes(['class' => 'nr-col-cust']),
                 Tables\Columns\TextColumn::make('source')->html()->alignCenter()
                     ->formatStateUsing(fn ($state) => static::sourcePill((string) $state)),
+                \App\Filament\Support\BranchField::column()->alignCenter(),
                 Tables\Columns\TextColumn::make('items_count')->label('Items')->visibleFrom('2xl')
                     ->formatStateUsing(fn ($state) => $state.' '.((int) $state === 1 ? 'Item' : 'Items')),
                 Tables\Columns\TextColumn::make('total')->label('Amount')->sortable()

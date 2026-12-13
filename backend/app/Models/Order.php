@@ -9,6 +9,13 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Order extends Model
 {
+    use \App\Models\Concerns\BelongsToBranch;
+
+    /** গুদামের শাখা (Multi-branch) */
+    public function branchForNew(): ?int
+    {
+        return $this->warehouse_id ? \App\Models\Warehouse::withoutGlobalScope('branch')->whereKey($this->warehouse_id)->value('branch_id') : null;
+    }
     use SoftDeletes;
 
     protected static function booted(): void

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Payslip extends Model
 {
+    use \App\Models\Concerns\ScopedByEmployee;
     public $timestamps = false;
 
     protected $fillable = [

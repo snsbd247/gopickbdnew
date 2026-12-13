@@ -96,7 +96,7 @@ class MisReport
     /** সময়ের মধ্যের অর্ডার (ক্যাশিয়ার হলে শুধু নিজের) */
     private function orders(bool $validOnly = true): Builder
     {
-        $q = DB::table('orders')->whereNull('orders.deleted_at')->whereBetween('orders.created_at', [$this->from, $this->to]);
+        $q = \App\Support\Branches::apply(DB::table('orders'), 'orders.branch_id')->whereNull('orders.deleted_at')->whereBetween('orders.created_at', [$this->from, $this->to]);
         if ($validOnly) {
             $q->whereNotIn('orders.status', self::LOST);
         }
@@ -147,7 +147,7 @@ class MisReport
             coalesce(sum(case when '.self::POS.' then total else 0 end),0) pos, sum(case when '.self::POS.' then 1 else 0 end) pos_n')->first();
         $cost = (float) $this->items()->selectRaw('coalesce(sum('.self::COST.'),0) c')->value('c');
         $lost = $this->orders(false)->whereIn('orders.status', self::LOST)->count();
-        $exp = (float) DB::table('expenses')->whereBetween('expense_date', [$this->from->toDateString(), $this->to->toDateString()])->sum('amount');
+        $exp = (float) \App\Support\Branches::apply(DB::table('expenses'), 'expenses.branch_id')->whereBetween('expense_date', [$this->from->toDateString(), $this->to->toDateString()])->sum('amount');
         $gross = (float) $s->sales - $cost;
         $stock = DB::table('products')->whereNull('deleted_at')->where('stock', '>', 0)->selectRaw('coalesce(sum(stock * cost_price),0) c, coalesce(sum(stock * coalesce(sale_price, price)),0) v')->first();
         $low = DB::table('products')->whereNull('deleted_at')->where('status', 'active')->whereColumn('stock', '<=', 'reorder_level')->count();
@@ -267,7 +267,7 @@ class MisReport
     {
         $labels = \App\Models\OrderPayment::METHODS + ['cod' => 'Cash on delivery', 'bkash' => 'bKash'];
         // দোকান/ম্যানুয়াল: আসলে নেয়া টাকা (order_payments); অনলাইন: অর্ডারের পেমেন্ট পদ্ধতি
-        $shop = DB::table('order_payments as op')->join('orders', 'orders.id', '=', 'op.order_id')->whereNull('orders.deleted_at')
+        $shop = \App\Support\Branches::apply(DB::table('order_payments as op')->join('orders', 'orders.id', '=', 'op.order_id'), 'orders.branch_id')->whereNull('orders.deleted_at')
             ->whereBetween('op.created_at', [$this->from, $this->to])->whereNotIn('orders.status', self::LOST)
             ->when($this->userId, fn ($q) => $q->where('op.received_by', $this->userId))
             ->selectRaw('op.method m, count(*) n, sum(op.amount) a')->groupBy('m')->get();
@@ -495,7 +495,7 @@ class MisReport
 
     public function customersNewrepeat(): array
     {
-        $first = DB::table('orders')->whereNull('deleted_at')->whereNotIn('status', self::LOST)->whereNotNull('customer_id')
+        $first = \App\Support\Branches::apply(DB::table('orders'), 'orders.branch_id')->whereNull('deleted_at')->whereNotIn('status', self::LOST)->whereNotNull('customer_id')
             ->selectRaw('customer_id, min(created_at) f')->groupBy('customer_id');
         $rows = $this->orders()->joinSub($first, 'x', 'x.customer_id', '=', 'orders.customer_id')
             ->join('customers as c', 'c.id', '=', 'orders.customer_id')->where('c.phone', '!=', '00000000000')
@@ -512,7 +512,7 @@ class MisReport
     public function customersDues(): array
     {
         $paid = DB::table('order_payments')->selectRaw('order_id, sum(amount) a')->groupBy('order_id');
-        $rows = DB::table('orders')->whereNull('orders.deleted_at')->whereIn('orders.payment_status', ['partial', 'unpaid'])
+        $rows = \App\Support\Branches::apply(DB::table('orders'), 'orders.branch_id')->whereNull('orders.deleted_at')->whereIn('orders.payment_status', ['partial', 'unpaid'])
             ->where('orders.source', Order::SOURCE_POS)->whereNotIn('orders.status', self::LOST)
             ->leftJoinSub($paid, 'pd', 'pd.order_id', '=', 'orders.id')->leftJoin('customers as c', 'c.id', '=', 'orders.customer_id')
             ->get(['c.id', 'c.name', 'c.phone', 'orders.created_at', 'orders.total', 'orders.wallet_used', 'pd.a'])
@@ -541,7 +541,7 @@ class MisReport
     public function customersInactive(): array
     {
         $cut = $this->to->subDays(60);
-        $rows = DB::table('orders')->whereNull('deleted_at')->whereNotIn('status', self::LOST)->whereNotNull('customer_id')
+        $rows = \App\Support\Branches::apply(DB::table('orders'), 'orders.branch_id')->whereNull('deleted_at')->whereNotIn('status', self::LOST)->whereNotNull('customer_id')
             ->join('customers as c', 'c.id', '=', 'orders.customer_id')->where('c.phone', '!=', '00000000000')
             ->selectRaw('c.name, c.phone, count(*) n, sum(orders.total) s, max(orders.created_at) last')->groupBy('c.id', 'c.name', 'c.phone')
             ->havingRaw('max(orders.created_at) < ?', [$cut])->orderByDesc('s')->limit(500)->get()
@@ -602,13 +602,15 @@ class MisReport
     public function moneyCash(): array
     {
         $by = fn ($q, $col) => $q->selectRaw("DATE($col) d, sum(amount) a")->groupBy('d')->pluck('a', 'd');
-        $cashIn = $by(DB::table('order_payments')->where('method', 'cash')->whereBetween('created_at', [$this->from, $this->to])
+        $cashIn = $by(\App\Support\Branches::applyOrders(DB::table('order_payments'), 'order_payments.order_id')->where('method', 'cash')->whereBetween('created_at', [$this->from, $this->to])
             ->when($this->userId, fn ($q) => $q->where('received_by', $this->userId)), 'created_at');
-        $moves = DB::table('pos_cash_movements')->whereBetween('created_at', [$this->from, $this->to])->when($this->userId, fn ($q) => $q->where('user_id', $this->userId));
+        $moves = DB::table('pos_cash_movements')
+            ->when(\App\Support\Branches::filterIds() !== null, fn ($q) => $q->whereIn('pos_session_id', DB::table('pos_sessions')->select('id')->whereIn('branch_id', \App\Support\Branches::filterIds())))
+            ->whereBetween('created_at', [$this->from, $this->to])->when($this->userId, fn ($q) => $q->where('user_id', $this->userId));
         $in = $by((clone $moves)->where('type', 'in'), 'created_at');
         // POS থেকে দেয়া খরচ "Cash expenses"-এ আছে — দুইবার না গুনতে (নিজের রিপোর্টে খরচের কলাম নেই, তাই সেখানে থাকে)
         $out = $by((clone $moves)->where('type', 'out')->when(! $this->userId, fn ($q) => $q->whereNull('expense_id')), 'created_at');
-        $exp = $this->userId ? collect() : DB::table('expenses')->where('method', 'cash')->whereBetween('expense_date', [$this->from->toDateString(), $this->to->toDateString()])
+        $exp = $this->userId ? collect() : \App\Support\Branches::apply(DB::table('expenses'), 'expenses.branch_id')->where('method', 'cash')->whereBetween('expense_date', [$this->from->toDateString(), $this->to->toDateString()])
             ->selectRaw('expense_date d, sum(amount) a')->groupBy('d')->pluck('a', 'd');
 
         $days = collect([$cashIn, $in, $out, $exp])->flatMap(fn ($c) => array_keys($c->all()))->map(fn ($d) => substr((string) $d, 0, 10))->unique()->sort()->values();
@@ -621,7 +623,7 @@ class MisReport
 
     public function moneyExpenses(): array
     {
-        $rows = DB::table('expenses as e')->leftJoin('expense_categories as c', 'c.id', '=', 'e.expense_category_id')
+        $rows = \App\Support\Branches::apply(DB::table('expenses as e'), 'e.branch_id')->leftJoin('expense_categories as c', 'c.id', '=', 'e.expense_category_id')
             ->whereBetween('e.expense_date', [$this->from->toDateString(), $this->to->toDateString()])
             ->selectRaw("coalesce(c.name, 'Other') cat, count(*) n, sum(e.amount) a")->groupBy('cat')->orderByDesc('a')->get()
             ->map(fn ($r) => ['category' => self::name($r->cat), 'n' => (int) $r->n, 'amount' => (float) $r->a])->all();
@@ -638,7 +640,7 @@ class MisReport
     {
         $sales = $this->orders()->selectRaw("DATE_FORMAT(orders.created_at, '$fmt') d, sum(total) s")->groupBy('d')->pluck('s', 'd');
         $cost = $this->items()->selectRaw("DATE_FORMAT(orders.created_at, '$fmt') d, sum(".self::COST.") c")->groupBy('d')->pluck('c', 'd');
-        $exp = DB::table('expenses')->whereBetween('expense_date', [$this->from->toDateString(), $this->to->toDateString()])
+        $exp = \App\Support\Branches::apply(DB::table('expenses'), 'expenses.branch_id')->whereBetween('expense_date', [$this->from->toDateString(), $this->to->toDateString()])
             ->selectRaw("DATE_FORMAT(expense_date, '$fmt') d, sum(amount) a")->groupBy('d')->pluck('a', 'd');
         $keys = collect([$sales, $exp])->flatMap(fn ($c) => array_keys($c->all()))->unique()->sort()->values();
         $rows = $keys->map(function ($d) use ($sales, $cost, $exp) {

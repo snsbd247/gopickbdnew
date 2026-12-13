@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 /** স্টক লেজারের একটা লাইন (ফেজ ১১) — শুধু যোগ হয়, বদলায় না */
 class StockMovement extends Model
 {
+    use \App\Models\Concerns\ScopedByWarehouse;
     public const UPDATED_AT = null;
 
     public const TYPES = [

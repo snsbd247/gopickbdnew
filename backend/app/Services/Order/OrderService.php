@@ -42,11 +42,19 @@ class OrderService
             throw new CheckoutException('phone', __('checkout.blocked'));
         }
 
-        return OrderNumberGenerator::retryOnDuplicate(function () use ($data, $source, $meta, $phone) {
+        // শাখা আর গুদাম (Multi-branch): অনলাইন → Head office-এর Online গুদাম; অ্যাডমিনের অর্ডার → স্টাফের শাখা
+        $online = in_array($source, \App\Support\Branches::ONLINE_SOURCES, true);
+        $branchId = $online ? \App\Support\Branches::headOfficeId() : (int) ($meta['branch_id'] ?? \App\Support\Branches::currentId());
+        $warehouseId = \App\Support\Branches::enabled()
+            ? ($online ? \App\Support\Branches::onlineWarehouse()->id : app(\App\Services\Inventory\StockService::class)->branchWarehouse($branchId)->id)
+            : null;
+
+        return OrderNumberGenerator::retryOnDuplicate(function () use ($data, $source, $meta, $phone, $branchId, $warehouseId) {
             $quote = $this->calculator->quote(
                 $data['items'], $data['delivery_zone_id'] ?? null, $data['coupon'] ?? null, $phone, lock: true,
                 overrides: $meta['price_overrides'] ?? [], freeDelivery: (bool) ($meta['free_delivery'] ?? false),
                 online: $source === Order::SOURCE_WEBSITE,
+                warehouses: \App\Support\Branches::stockWarehouses($source, $branchId),
             );
 
             if (! $quote['zone']) {
@@ -72,13 +80,15 @@ class OrderService
                 'user_id' => $customer->user_id ?? ($ownsPhone ? $buyer->id : null),
             ])->save();
 
-            $isDuplicate = Order::where('phone', $phone)
+            $isDuplicate = Order::withoutGlobalScope('branch')->where('phone', $phone)
                 ->where('created_at', '>=', now()->subHours(self::DUPLICATE_WINDOW_HOURS))
                 ->whereNotIn('status', [Order::CANCELLED])
                 ->exists();
 
             $order = Order::create([
-                'order_no' => $this->numbers->next(),
+                'order_no' => $this->numbers->next($branchId),
+                'branch_id' => $branchId,
+                'warehouse_id' => $warehouseId,
                 'customer_id' => $customer->id,
                 'user_id' => $meta['user_id'] ?? null,
                 'source' => $source,

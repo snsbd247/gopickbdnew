@@ -9,7 +9,23 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** POS কাউন্টার — একটা দোকান/গুদামের স্টক থেকে বিক্রি করে */
 class PosTerminal extends Model
 {
-    protected $fillable = ['name', 'warehouse_id', 'is_active'];
+    use \App\Models\Concerns\BelongsToBranch;
+
+    /** কাউন্টার যে গুদামের, সেই শাখার (গুদাম বদলালে শাখাও) */
+    public function branchForNew(): ?int
+    {
+        return $this->warehouse_id ? Warehouse::withoutGlobalScope('branch')->whereKey($this->warehouse_id)->value('branch_id') : null;
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (PosTerminal $t) {
+            if ($t->isDirty('warehouse_id') && ($b = $t->branchForNew())) {
+                $t->branch_id = $b;
+            }
+        });
+    }
+    protected $fillable = ['branch_id', 'name', 'warehouse_id', 'is_active'];
 
     protected $casts = ['is_active' => 'boolean'];
 

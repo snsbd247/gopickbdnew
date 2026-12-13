@@ -24,7 +24,7 @@ class ProductCardResource extends JsonResource
             'price' => (float) $p->price,
             'final_price' => $p->effectivePrice(),
             'discount_percent' => $p->discountPercent(),
-            'in_stock' => $p->totalStock() > 0,
+            'in_stock' => (\App\Support\Branches::onlineStock($p->id) ?? $p->totalStock()) > 0, // Multi-branch: শুধু Online গুদাম
             'has_variants' => $p->has_variants,
             // ওজনে বিক্রি (plan.md §১৪.ঙ-ক): দাম প্রতি এককে, ধাপে ধাপে পরিমাণ
             'unit' => $p->unitLabel(),

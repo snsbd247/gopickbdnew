@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class LeaveRequest extends Model
 {
+    use \App\Models\Concerns\ScopedByEmployee;
     public const STATUSES = ['pending' => 'Pending', 'approved' => 'Approved', 'rejected' => 'Rejected', 'cancelled' => 'Cancelled'];
 
     protected $fillable = ['employee_id', 'leave_type_id', 'from_date', 'to_date', 'days', 'reason', 'status', 'decided_by', 'decided_at'];

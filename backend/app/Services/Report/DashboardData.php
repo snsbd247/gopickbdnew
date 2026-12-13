@@ -58,7 +58,7 @@ class DashboardData
     {
         [$f, $t, $pf, $pt] = self::range($range);
         $o = fn ($a, $b) => Order::query()->whereBetween('created_at', [$a, $b]);
-        $became = fn (string $status, $a, $b) => DB::table('order_status_histories')->where('to_status', $status)->whereBetween('created_at', [$a, $b])->count();
+        $became = fn (string $status, $a, $b) => \App\Support\Branches::applyOrders(DB::table('order_status_histories'), 'order_status_histories.order_id')->where('to_status', $status)->whereBetween('created_at', [$a, $b])->count();
         $delivered = fn ($a, $b) => Order::query()->whereBetween('delivered_at', [$a, $b])->count();
 
         $orders = $o($f, $t)->count();

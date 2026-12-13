@@ -72,6 +72,8 @@ class AdminPanelProvider extends PanelProvider
                 'logout' => \Filament\Navigation\MenuItem::make()->label('Sign out')->color('danger'),
             ])
             // Visit Website: ডেস্কটপে টপবারে বেলের বাঁয়ে (মালিক 2026-12-04); মোবাইলে সাইডবারের নিচে (টপবারে জায়গা নেই)
+            // Multi-branch: কোন শাখার কাজ দেখছেন (একাধিক শাখা দেখার অনুমতি থাকলে বাছাই)
+            ->renderHook(\Filament\View\PanelsRenderHook::GLOBAL_SEARCH_BEFORE, fn () => view('filament.hooks.branch-switcher'))
             ->renderHook(\Filament\View\PanelsRenderHook::GLOBAL_SEARCH_AFTER, fn () => view('filament.hooks.visit-website', ['top' => true]))
             ->renderHook(\Filament\View\PanelsRenderHook::SIDEBAR_FOOTER, fn () => view('filament.hooks.visit-website'))
             ->renderHook(\Filament\View\PanelsRenderHook::SIDEBAR_NAV_START, fn () => view('filament.hooks.sidebar-accordion'))

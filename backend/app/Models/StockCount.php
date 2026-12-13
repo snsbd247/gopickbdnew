@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** স্টক গণনা — গুনে মিলিয়ে দেখা (ফেজ ১১) */
 class StockCount extends Model
 {
+    use \App\Models\Concerns\ScopedByWarehouse;
     public const STATUSES = ['draft' => 'Counting', 'completed' => 'Completed'];
 
     protected $fillable = ['count_no', 'warehouse_id', 'count_date', 'status', 'note', 'created_by', 'completed_at'];
@@ -28,7 +29,7 @@ class StockCount extends Model
     public static function nextNumber(): string
     {
         $base = 'SC-'.now()->format('ym').'-';
-        $last = self::where('count_no', 'like', $base.'%')->orderByDesc('count_no')->value('count_no');
+        $last = self::withoutGlobalScope('branch')->where('count_no', 'like', $base.'%')->orderByDesc('count_no')->value('count_no');
 
         return $base.str_pad((string) ($last ? (int) substr($last, strlen($base)) + 1 : 1), 4, '0', STR_PAD_LEFT);
     }

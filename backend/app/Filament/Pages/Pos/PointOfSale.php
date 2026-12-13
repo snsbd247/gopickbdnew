@@ -138,7 +138,10 @@ class PointOfSale extends Page
         $stock = \App\Models\WarehouseStock::where('warehouse_id', $wh)->whereIn('product_id', $products->pluck('id'))
             ->get()->groupBy('product_id')->map(fn ($g) => Qty::of($g->sum('qty')));
 
-        return $products->each(fn (Product $p) => $p->setAttribute('shop_stock', Qty::of($stock[$p->id] ?? 0)));
+        // Multi-branch: অন্য শাখায় কত আছে (শুধু দেখা)
+        $other = \App\Support\Branches::otherStock($products->pluck('id')->all(), (int) $s->terminal->branch_id);
+
+        return $products->each(fn (Product $p) => $p->setAttribute('shop_stock', Qty::of($stock[$p->id] ?? 0))->setAttribute('other_stock', $other[$p->id] ?? null));
     }
 
     /**

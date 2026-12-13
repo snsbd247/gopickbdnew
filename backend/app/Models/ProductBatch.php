@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** ব্যাচ আর মেয়াদ (কসমেটিকস ইত্যাদি; প্রোডাক্টে "Track batches" চালু থাকলে) — ফেজ ১১ */
 class ProductBatch extends Model
 {
+    use \App\Models\Concerns\ScopedByWarehouse;
     protected $fillable = ['product_id', 'product_variant_id', 'warehouse_id', 'batch_no', 'expiry_date', 'qty_received', 'qty_left', 'unit_cost', 'purchase_id'];
 
     protected $casts = ['qty_received' => 'float', 'qty_left' => 'float', 'expiry_date' => 'date', 'unit_cost' => 'decimal:2'];

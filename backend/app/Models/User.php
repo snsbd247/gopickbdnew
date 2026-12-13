@@ -67,6 +67,12 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasName
         return $this->hasMany(Address::class)->orderByDesc('is_default')->latest();
     }
 
+    /** Multi-branch: স্টাফ কোন শাখা(গুলো)র */
+    public function branches(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Branch::class);
+    }
+
     public function wishlistProducts(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
     {
         return $this->belongsToMany(Product::class, 'wishlists')->withPivot('created_at');

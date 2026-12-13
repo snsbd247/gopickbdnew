@@ -9,7 +9,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** ক্যাশিয়ারের শিফট: খোলা (শুরুর ক্যাশ) → বিক্রি → বন্ধ (গোনা ক্যাশ, পার্থক্য) */
 class PosSession extends Model
 {
-    protected $fillable = ['pos_terminal_id', 'user_id', 'opened_at', 'opening_cash', 'closed_at', 'expected_cash', 'closing_cash', 'difference', 'note'];
+    use \App\Models\Concerns\BelongsToBranch;
+
+    /** কাউন্টারের শাখা */
+    public function branchForNew(): ?int
+    {
+        return $this->pos_terminal_id ? PosTerminal::withoutGlobalScope('branch')->whereKey($this->pos_terminal_id)->value('branch_id') : null;
+    }
+    protected $fillable = ['branch_id', 'pos_terminal_id', 'user_id', 'opened_at', 'opening_cash', 'closed_at', 'expected_cash', 'closing_cash', 'difference', 'note'];
 
     protected $casts = [
         'opened_at' => 'datetime', 'closed_at' => 'datetime',

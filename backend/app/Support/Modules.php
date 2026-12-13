@@ -28,6 +28,23 @@ class Modules
         'pos' => ['POS (point of sale)', 'Sell in the shop: barcode scan, cash/card/bKash/split/due payments, thermal receipt or A4 invoice, shifts & Z-report, cash in/out with purpose, hold carts, counters, POS report, cashier sales report.', false, null],
         'loose' => ['Sell by weight (loose items)', 'Products sold by kg/litre with decimals (1.250 kg): weight box in POS, weight-label scale barcodes, step-wise quantity on the website, real weight at packing.', false, null],
         'multivendor' => ['Multi-vendor & commission', 'Vendors with their own panel (/vendor), product approval, commission, vendor wallet and payouts.', false, null],
+        'branches' => ['Multi-branch', 'Several shops/branches: staff work in their own branch; orders, POS, cash, expenses, accounts (one company, branch-wise view), HR and reports per branch; branch code in order numbers; see stock in other branches. Online orders ship from the online (default) warehouse.', false, null],
+        // ---------- আসন্ন (তৈরি হয়নি — সবসময় বন্ধ; ৪র্থ ঘর = কবে, 'soon' = পরে ঠিক হবে)
+        'offline_sync' => ['Offline sync (local + cloud)', 'Run the admin on a computer in each branch; keeps working without internet and syncs with the cloud automatically when the connection is back.', false, '9'],
+        'more_couriers' => ['More couriers', 'RedX, Paperfly, eCourier, Sundarban — one-click booking and tracking like Pathao and Steadfast.', false, 'soon'],
+        'more_gateways' => ['More payment gateways', 'Nagad, SSLCommerz (cards and all mobile wallets), Rocket.', false, 'soon'],
+        'wholesale' => ['Wholesale & dealer (B2B)', 'Wholesale price levels, dealer credit limit, due collection, quotation → sales order.', false, 'soon'],
+        'due_book' => ['Due book', 'Customer dues, instalments, SMS reminders for collection, due report.', false, 'soon'],
+        'vat_mushak' => ['VAT Mushak (NBR)', 'Mushak 6.3 invoice, 6.1/6.2 registers, monthly VAT return figures.', false, 'soon'],
+        'production' => ['Production (BOM)', 'Make products from raw materials, artisan work and wages, cost of finished goods.', false, 'soon'],
+        'riders' => ['Own delivery riders', 'Your own delivery staff: rider page, cash deposit and rider accounts.', false, 'soon'],
+        'social_inbox' => ['Social commerce inbox', 'Facebook Page and Instagram messages and comments in one place; create orders from there.', false, 'soon'],
+        'customer_app' => ['Customer mobile app (PWA)', 'Install the shop like an app on phones, push notifications for orders and offers.', false, 'soon'],
+        'gift_cards' => ['Gift cards & vouchers', 'Sell gift cards, track balance, spend online and in the shop.', false, 'soon'],
+        'preorder' => ['Pre-order & subscription', 'Take orders before stock arrives; monthly grocery subscriptions.', false, 'soon'],
+        'helpdesk' => ['Helpdesk', 'Customer support tickets and complaints, assign to staff, time to solve.', false, 'soon'],
+        'ai_assistant' => ['AI assistant', 'Write product descriptions in English and Bangla, suggest what to reorder, sales summaries.', false, 'soon'],
+        'field_sales' => ['Field sales (SR app)', 'Sales representatives take orders from shops on mobile, with routes and targets.', false, 'soon'],
     ];
 
     /**
@@ -48,6 +65,7 @@ class Modules
     public const NEEDS = [
         'landing_pages' => [['storefront'], 'Needs the online store.'],
         'multivendor' => [['storefront', 'pos'], 'Needs the online store or POS (somewhere to sell).'],
+        'branches' => [['inventory'], 'Needs Inventory (multi-warehouse): each branch keeps stock in its own warehouses.'],
     ];
 
     /** ধরনের সুইচগুলো => [key => bool] */
@@ -80,6 +98,10 @@ class Modules
             if ($on($key) && ! collect($needs)->contains(fn ($n) => $on($n))) {
                 return self::ALL[$key][0].': '.$why;
             }
+        }
+        // শাখা বন্ধ করা যায় না যদি একাধিক শাখা চালু থাকে (ডেটা এক শাখায় মিশে যেত)
+        if (self::enabled('branches') && ! $on('branches') && \App\Models\Branch::where('is_active', true)->count() > 1) {
+            return 'Multi-branch: switch off (or merge) the other branches first — only one active branch can remain.';
         }
 
         return null;

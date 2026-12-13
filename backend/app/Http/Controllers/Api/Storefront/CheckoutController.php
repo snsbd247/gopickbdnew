@@ -39,7 +39,8 @@ class CheckoutController extends Controller
             'phone' => ['nullable', 'string', 'max:20'],
         ]);
 
-        $q = $calc->quote($data['items'], $data['delivery_zone_id'] ?? null, $data['coupon'] ?? null, Phone::normalize($data['phone'] ?? null), online: true);
+        $q = $calc->quote($data['items'], $data['delivery_zone_id'] ?? null, $data['coupon'] ?? null, Phone::normalize($data['phone'] ?? null), online: true,
+            warehouses: \App\Support\Branches::stockWarehouses(\App\Models\Order::SOURCE_WEBSITE));
 
         return response()->json($this->present($q));
     }

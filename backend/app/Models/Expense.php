@@ -7,9 +7,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Expense extends Model
 {
+    use \App\Models\Concerns\BelongsToBranch;
     public const METHODS = ['cash' => 'Cash', 'bkash' => 'bKash', 'bank' => 'Bank', 'card' => 'Card', 'other' => 'Other'];
 
-    protected $fillable = ['expense_category_id', 'expense_date', 'amount', 'method', 'account_id', 'reference', 'note', 'created_by'];
+    protected $fillable = ['branch_id', 'expense_category_id', 'expense_date', 'amount', 'method', 'account_id', 'reference', 'note', 'created_by'];
 
     protected $casts = ['expense_date' => 'date', 'amount' => 'decimal:2'];
 

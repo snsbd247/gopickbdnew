@@ -31,9 +31,27 @@ class StockService
 
     public function defaultWarehouse(): Warehouse
     {
-        return Warehouse::where('is_default', true)->where('is_active', true)->first()
-            ?? Warehouse::where('is_active', true)->orderBy('id')->first()
-            ?? Warehouse::create(['name' => 'Main warehouse', 'code' => 'MAIN', 'is_default' => true]);
+        // সব শাখা মিলিয়ে (শাখার স্টাফের ফিল্টার এখানে খাটে না): ডিফল্ট = অনলাইনের গুদাম, Head office-এর
+        $w = Warehouse::withoutGlobalScope('branch');
+
+        return $w->clone()->where('is_default', true)->where('is_active', true)->first()
+            ?? $w->clone()->where('is_active', true)->orderBy('id')->first()
+            ?? Warehouse::create(['name' => 'Main warehouse', 'code' => 'MAIN', 'is_default' => true, 'branch_id' => \App\Support\Branches::headOfficeId()]);
+    }
+
+    /** শাখার প্রথম গুদাম (Head office = অনলাইনের গুদাম) */
+    public function branchWarehouse(int $branchId): Warehouse
+    {
+        $ho = \App\Support\Branches::headOfficeId();
+        if ($branchId === $ho) {
+            $d = $this->defaultWarehouse();
+            if ((int) $d->branch_id === $ho) {
+                return $d;
+            }
+        }
+
+        return Warehouse::withoutGlobalScope('branch')->where('branch_id', $branchId)->where('is_active', true)->orderByDesc('is_default')->orderBy('id')->first()
+            ?? $this->defaultWarehouse();
     }
 
     /**
@@ -91,13 +109,18 @@ class StockService
     public function sellOrder(Order $o): void
     {
         // POS: কাউন্টারের দোকান আগে; অনলাইন: ডিফল্ট গুদাম আগে
-        $default = ($o->warehouse_id ? Warehouse::find($o->warehouse_id) : null) ?? $this->defaultWarehouse();
+        $default = ($o->warehouse_id ? Warehouse::withoutGlobalScope('branch')->find($o->warehouse_id) : null) ?? $this->defaultWarehouse();
+        // Multi-branch: শুধু অর্ডারের শাখার গুদাম (অনলাইন অর্ডার শুধু Online গুদাম) — অন্য শাখার স্টক কখনো ছোঁয় না
+        $only = \App\Support\Branches::enabled()
+            ? (in_array($o->source, \App\Support\Branches::ONLINE_SOURCES, true) ? [$default->id] : array_unique(array_merge([$default->id], \App\Support\Branches::warehouseIds((int) ($o->branch_id ?: $default->branch_id)))))
+            : null;
         foreach ($o->items as $item) {
             if (! $item->product_id) {
                 continue;
             }
             $left = Qty::of($item->qty);
             $rows = WarehouseStock::where('product_id', $item->product_id)->where('vkey', $item->product_variant_id ?? 0)->where('qty', '>', 0)
+                ->when($only !== null, fn ($q) => $q->whereIn('warehouse_id', $only))
                 ->get()->sortByDesc(fn ($r) => [$r->warehouse_id === $default->id ? 1 : 0, $r->qty]);
             foreach ($rows as $r) {
                 if ($left <= 0.0005) {
@@ -194,10 +217,67 @@ class StockService
         return $this->move($productId, $variantId, $warehouseId, $change, $type, $ref, null, $note);
     }
 
-    public function completeTransfer(StockTransfer $t): StockTransfer
+    /**
+     * শাখা থেকে শাখায় ধাপ ১ (Multi-branch): মাল পাঠানো গুদাম থেকে বের হয়, "পথে" থাকে (মোট স্টক বদলায় না)।
+     */
+    public function sendTransfer(StockTransfer $t): StockTransfer
     {
         return DB::transaction(function () use ($t) {
-            $t = StockTransfer::with('items')->lockForUpdate()->findOrFail($t->id);
+            $t = StockTransfer::withoutGlobalScope('branch')->with('items')->lockForUpdate()->findOrFail($t->id);
+            if ($t->status !== 'draft') {
+                throw new RuntimeException('This transfer is already '.(StockTransfer::STATUSES[$t->status] ?? $t->status).'.');
+            }
+            $this->checkTransfer($t);
+            foreach ($t->items as $i) {
+                $this->move($i->product_id, $i->product_variant_id, $t->from_warehouse_id, -$i->qty, 'transfer_out', $t, null, $t->transfer_no.' (sent)', false);
+            }
+            $t->update(['status' => 'in_transit', 'sent_at' => now()]);
+
+            return $t;
+        });
+    }
+
+    /** ধাপ ২: পাওয়া শাখা মাল বুঝে নেয় → নিজের গুদামে ঢোকে */
+    public function receiveTransfer(StockTransfer $t, ?int $by = null): StockTransfer
+    {
+        return DB::transaction(function () use ($t, $by) {
+            $t = StockTransfer::withoutGlobalScope('branch')->with('items')->lockForUpdate()->findOrFail($t->id);
+            if ($t->status !== 'in_transit') {
+                throw new RuntimeException('Only a transfer on the way can be received.');
+            }
+            foreach ($t->items as $i) {
+                $this->move($i->product_id, $i->product_variant_id, $t->to_warehouse_id, $i->qty, 'transfer_in', $t, null, $t->transfer_no.' (received)', false);
+            }
+            $t->update(['status' => 'completed', 'completed_at' => now(), 'received_by' => $by ?? auth()->id()]);
+
+            return $t;
+        });
+    }
+
+    private function checkTransfer(StockTransfer $t): void
+    {
+        if ($t->from_warehouse_id === $t->to_warehouse_id) {
+            throw new RuntimeException('Choose two different warehouses.');
+        }
+        if ($t->items->isEmpty()) {
+            throw new RuntimeException('Add at least one product.');
+        }
+        foreach ($t->items as $i) {
+            $has = $this->qtyIn($t->from_warehouse_id, $i->product_id, $i->product_variant_id);
+            if ($has + 0.0005 < $i->qty) {
+                throw new RuntimeException(($i->product?->name ?? 'Product').': only '.Qty::fmt($has).' in the sending warehouse.');
+            }
+        }
+    }
+
+    public function completeTransfer(StockTransfer $t): StockTransfer
+    {
+        if ($t->betweenBranches()) {
+            throw new RuntimeException('Between branches: Send first, then the other branch receives it.');
+        }
+
+        return DB::transaction(function () use ($t) {
+            $t = StockTransfer::withoutGlobalScope('branch')->with('items')->lockForUpdate()->findOrFail($t->id);
             if ($t->status !== 'draft') {
                 throw new RuntimeException('This transfer is already '.$t->status.'.');
             }

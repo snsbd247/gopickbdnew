@@ -46,7 +46,7 @@ class ModuleSettings extends Page implements HasForms
         foreach (Modules::ALL as $key => [$label, $desc, , $phase]) {
             $toggle = Forms\Components\Toggle::make($key)->label($label)->helperText($desc);
             if ($phase !== null) {
-                $coming[] = $toggle->disabled()->helperText($desc.' — coming in phase '.$phase.'.');
+                $coming[] = $toggle->disabled()->helperText($desc.($phase === 'soon' ? ' — coming soon.' : ' — coming in phase '.$phase.'.'));
 
                 continue;
             }

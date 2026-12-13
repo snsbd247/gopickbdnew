@@ -130,7 +130,7 @@ class ReportService
     /** টপ প্রোডাক্ট (বিক্রিত পরিমাণ) */
     public function byProduct(int $limit = 20): Collection
     {
-        return DB::table('order_items')->join('orders', 'orders.id', '=', 'order_items.order_id')
+        return \App\Support\Branches::apply(DB::table('order_items')->join('orders', 'orders.id', '=', 'order_items.order_id'), 'orders.branch_id')
             ->whereBetween('orders.created_at', [$this->from, $this->to])
             ->whereNotIn('orders.status', self::LOST)
             ->groupBy('order_items.product_id', 'order_items.product_name')
@@ -201,7 +201,7 @@ class ReportService
      */
     public function profit(): array
     {
-        $delivered = DB::table('order_items')->join('orders', 'orders.id', '=', 'order_items.order_id')
+        $delivered = \App\Support\Branches::apply(DB::table('order_items')->join('orders', 'orders.id', '=', 'order_items.order_id'), 'orders.branch_id')
             ->leftJoin('products', 'products.id', '=', 'order_items.product_id')
             ->whereBetween('orders.created_at', [$this->from, $this->to])
             ->whereIn('orders.status', self::DELIVERED)
@@ -212,7 +212,7 @@ class ReportService
         $courierFees = (float) DB::table('shipments')->join('orders', 'orders.id', '=', 'shipments.order_id')
             ->whereBetween('orders.created_at', [$this->from, $this->to])
             ->whereIn('orders.status', [...self::DELIVERED, Order::RETURNED])->sum('shipments.delivery_fee');
-        $expenses = (float) DB::table('expenses')->whereBetween('expense_date', [$this->from->toDateString(), $this->to->toDateString()])->sum('amount');
+        $expenses = (float) \App\Support\Branches::apply(DB::table('expenses'), 'expenses.branch_id')->whereBetween('expense_date', [$this->from->toDateString(), $this->to->toDateString()])->sum('amount');
         $purchases = (float) DB::table('purchases')->where('status', 'received')
             ->whereBetween('purchase_date', [$this->from->toDateString(), $this->to->toDateString()])->sum('total');
 
@@ -233,7 +233,7 @@ class ReportService
     /** খরচ — ক্যাটাগরি অনুযায়ী */
     public function expensesByCategory(): Collection
     {
-        return DB::table('expenses')->join('expense_categories', 'expense_categories.id', '=', 'expenses.expense_category_id')
+        return \App\Support\Branches::apply(DB::table('expenses'), 'expenses.branch_id')->join('expense_categories', 'expense_categories.id', '=', 'expenses.expense_category_id')
             ->whereBetween('expense_date', [$this->from->toDateString(), $this->to->toDateString()])
             ->groupBy('expense_categories.name')
             ->selectRaw('expense_categories.name as category, count(*) as entries, sum(expenses.amount) as amount')

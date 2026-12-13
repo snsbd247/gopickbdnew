@@ -143,7 +143,7 @@ class AutoPoster
             return;
         }
         $this->safely(fn () => $this->ledger->post($p->created_at ?? now(), [
-            ['account' => $this->coa->forMethod($p->method), 'debit' => (float) $p->amount, 'memo' => $p->reference],
+            ['account' => $this->coa->forMethod($p->method, $p->order?->branch_id), 'debit' => (float) $p->amount, 'memo' => $p->reference],
             ['account' => $this->coa->get('customer_receivable'), 'credit' => (float) $p->amount, 'customer_id' => $p->order?->customer_id],
         ], ['type' => 'auto', 'source' => $p, 'event' => 'order.payment',
             'narration' => ($p->is_due_collection ? 'Due collected' : 'POS payment').' ('.(\App\Models\OrderPayment::METHODS[$p->method] ?? $p->method).') — order '.$p->order?->order_no]));
@@ -157,7 +157,7 @@ class AutoPoster
             return;
         }
         $this->safely(function () use ($s, $diff) {
-            $cash = $this->coa->get('cash');
+            $cash = $this->coa->cashFor($s->branch_id);
             $os = $this->coa->get('cash_over_short');
             $this->ledger->post($s->closed_at ?? now(), [
                 ['account' => $diff < 0 ? $os : $cash, 'debit' => abs($diff)],
@@ -175,7 +175,7 @@ class AutoPoster
             return;
         }
         $this->safely(function () use ($m, $key) {
-            $cash = $this->coa->get('cash');
+            $cash = $this->coa->cashFor($m->session?->branch_id);
             $other = $this->coa->get($key);
             $amt = (float) $m->amount;
             $this->ledger->post($m->created_at ?? now(), [
@@ -200,7 +200,7 @@ class AutoPoster
             $this->ledger->reverseFor($e, 'expense.recorded', 'expense edited');
             $this->ledger->post($e->expense_date ?? now(), [
                 ['account' => $this->coa->forExpenseCategory($e->category), 'debit' => (float) $e->amount, 'memo' => $e->reference],
-                ['account' => $e->account_id ? $e->account : $this->coa->forMethod($e->method), 'credit' => (float) $e->amount],
+                ['account' => $e->account_id ? $e->account : $this->coa->forMethod($e->method, $e->branch_id), 'credit' => (float) $e->amount],
             ], ['type' => 'auto', 'source' => $e, 'event' => 'expense.recorded', 'narration' => trim($e->category?->name.' — '.($e->note ?? ''), ' —')]);
         });
     }

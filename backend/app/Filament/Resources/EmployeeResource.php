@@ -42,6 +42,7 @@ class EmployeeResource extends Resource
                 Forms\Components\TextInput::make('employee_code')->label('Employee ID')->required()->maxLength(20)->unique(ignoreRecord: true)
                     ->default(fn () => Employee::nextCode()),
                 Forms\Components\TextInput::make('name')->required()->maxLength(120),
+                \App\Filament\Support\BranchField::select(),
                 Forms\Components\TextInput::make('phone')->tel()->maxLength(20),
                 Forms\Components\TextInput::make('email')->email()->maxLength(191),
                 Forms\Components\TextInput::make('nid')->label('NID')->maxLength(30),
@@ -87,6 +88,7 @@ class EmployeeResource extends Resource
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['department', 'designation', 'user']))
             ->defaultSort('employee_code')
             ->columns([
+                \App\Filament\Support\BranchField::column(),
                 Tables\Columns\TextColumn::make('name')->searchable()->html()
                     ->formatStateUsing(fn ($state, Employee $r) => Ui::thumb($r->photo, $r->name, $r->employee_code.($r->phone ? ' · '.$r->phone : ''))),
                 Tables\Columns\TextColumn::make('designation.name')->label('Role')->placeholder('—')

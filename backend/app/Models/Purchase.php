@@ -8,6 +8,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Purchase extends Model
 {
+    use \App\Models\Concerns\BelongsToBranch;
+
+    /** গুদামের শাখা (Multi-branch) */
+    public function branchForNew(): ?int
+    {
+        return $this->warehouse_id ? \App\Models\Warehouse::withoutGlobalScope('branch')->whereKey($this->warehouse_id)->value('branch_id') : null;
+    }
     public const DRAFT = 'draft';
     public const ORDERED = 'ordered';
     public const RECEIVED = 'received';
@@ -16,7 +23,7 @@ class Purchase extends Model
     public const STATUSES = [self::DRAFT => 'Draft', self::ORDERED => 'Ordered', self::RECEIVED => 'Received', self::CANCELLED => 'Cancelled'];
 
     protected $fillable = [
-        'purchase_no', 'supplier_id', 'warehouse_id', 'purchase_date', 'status', 'subtotal', 'other_cost', 'total', 'paid',
+        'branch_id', 'purchase_no', 'supplier_id', 'warehouse_id', 'purchase_date', 'status', 'subtotal', 'other_cost', 'total', 'paid',
         'note', 'received_at', 'received_by', 'created_by',
     ];
 
@@ -49,7 +56,7 @@ class Purchase extends Model
     public static function nextNumber(): string
     {
         $prefix = 'PO-'.now()->format('ym').'-';
-        $last = static::where('purchase_no', 'like', $prefix.'%')->orderByDesc('purchase_no')->value('purchase_no');
+        $last = static::withoutGlobalScope('branch')->where('purchase_no', 'like', $prefix.'%')->orderByDesc('purchase_no')->value('purchase_no');
 
         return $prefix.str_pad((string) ($last ? (int) substr($last, -4) + 1 : 1), 4, '0', STR_PAD_LEFT);
     }

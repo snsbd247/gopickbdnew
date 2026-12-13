@@ -1,6 +1,6 @@
 # database_schema.md — ডাটাবেজ স্কিমা
 
-> **শেষ আপডেট:** 2026-12-12 (ডেটা মাইগ্রেশন: Steadfast শিপমেন্টের ভুল `tracking_url` ঠিক; order_cancellations.seen_at; otp_codes.purpose-এ cancel; order_cancellations; customers.loyalty_points; সেটিং general.points_taka_per_point/points_min_convert, homepage.show_popular_categories/show_popular_products; নতুন টেবিল legacy_imports; সেটিং theme.admin_style; pos_cash_movements.purpose/expense_id; রোলের ডিফল্ট পার্মিশন; চার্ট: cash_over_short, ডুপ্লিকেট খরচের হিসাব মেলানো; ওজনে বিক্রি: পরিমাণ/স্টক decimal(12,3), products.unit/sold_by_weight/qty_min/qty_step/scale_code, order_items.unit; users.avatar; products/product_variants.barcode §১৭; POS টেবিল §১৭) · **স্ট্যাটাস:** সব মাইগ্রেশন লেখা হয়েছে (ফেজ ১–৮ + v3)
+> **শেষ আপডেট:** 2026-12-13 (Multi-branch: `branches`, `branch_user`, ৮টা টেবিলে `branch_id`, ট্রান্সফারের `in_transit`; ডেটা মাইগ্রেশন: Steadfast শিপমেন্টের ভুল `tracking_url` ঠিক; order_cancellations.seen_at; otp_codes.purpose-এ cancel; order_cancellations; customers.loyalty_points; সেটিং general.points_taka_per_point/points_min_convert, homepage.show_popular_categories/show_popular_products; নতুন টেবিল legacy_imports; সেটিং theme.admin_style; pos_cash_movements.purpose/expense_id; রোলের ডিফল্ট পার্মিশন; চার্ট: cash_over_short, ডুপ্লিকেট খরচের হিসাব মেলানো; ওজনে বিক্রি: পরিমাণ/স্টক decimal(12,3), products.unit/sold_by_weight/qty_min/qty_step/scale_code, order_items.unit; users.avatar; products/product_variants.barcode §১৭; POS টেবিল §১৭) · **স্ট্যাটাস:** সব মাইগ্রেশন লেখা হয়েছে (ফেজ ১–৮ + v3)
 > **নিয়ম:**
 > - কোনো মাইগ্রেশন যোগ বা পরিবর্তন করলে এই ফাইল আপডেট করতে হবে।
 > - নিচের "পরিবর্তনের লগ"-এ এন্ট্রি দিতে হবে।
@@ -410,10 +410,31 @@ supplier_id, purchase_id NULL, paid_on, amount, account_id (কোথা থে�
 - `contacts` json: [{at, by, method (call/sms/whatsapp), note}]; `last_contacted_at`
 - index (follow_up, created_at), (created_at)
 
+## ১৯. শাখা — Multi-branch (v1.19.0, plan.md §১৪.ছ)
+
+### branches
+- `name`, `code` string(8) UNIQUE (বড় হাতের, অর্ডার নম্বরে: `SP-MRP-261213-5`), `address`, `phone`
+- `invoice_note` — শাখার POS রসিদ/ইনভয়েসে মূল ঠিকানার বদলে
+- `is_head_office` bool (একটাই; অনলাইন অর্ডার এখানে), `is_active`, `sort`
+- `cash_account_id` → accounts (nullable): শাখার ক্যাশ ("Cash – Mirpur", system_key `branch_cash:{id}`), প্রথম নগদ লেনদেনে তৈরি; HO = মূল Cash in hand
+
+### branch_user (pivot)
+- `branch_id`, `user_id` (PK দুটো মিলে) — স্টাফ কোন শাখার। না থাকলে Head office।
+
+### `branch_id` (nullable FK → branches, restrict) যোগ হলো
+- `warehouses`, `orders`, `pos_terminals`, `pos_sessions`, `expenses`, `journal_entries`, `employees`, `purchases`
+- মাইগ্রেশনে এখনকার সব রেকর্ড → Head office (HO); মডিউল বন্ধ থাকলেও নতুন রেকর্ড HO পায়।
+- হাজিরা/ছুটি/অগ্রিম/পে-স্লিপ কর্মীর শাখা দিয়ে; স্টক নড়াচড়া/গণনা/ব্যাচ/ট্রান্সফার গুদামের শাখা দিয়ে।
+
+### stock_transfers
+- `status` ENUM-এ `in_transit` যোগ (draft → in_transit → completed); `sent_at` datetime NULL, `received_by` → users NULL
+- দুই শাখার মধ্যে: Send (পাঠানো গুদাম থেকে বের) → Receive (পাওয়া গুদামে ঢোকে)। একই শাখায় আগের মতো এক ধাপ।
+
 ## ১০. পরিবর্তনের লগ
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-13 | মাইগ্রেশন `2026_12_13_100000_create_branches`: নতুন টেবিল `branches`, `branch_user`; ৮টা টেবিলে `branch_id`; `stock_transfers.status`-এ `in_transit`, `sent_at`, `received_by`; সব পুরনো রেকর্ড → Head office; `Permissions::sync()` (Branches, See all branches) — §১৯ |
 | 2026-12-12 | ডেটা মাইগ্রেশন `2026_12_12_100000_fix_steadfast_tracking_links`: Steadfast শিপমেন্টের `tracking_url` (`steadfast.com.bd/t/<code>`, কাজ করে না) → `courier_logs` (action create)-এর `consignment.tracking_link`; না পেলে NULL। টেবিল বদলায়নি। |
 | 2026-12-10 | মাইগ্রেশন `2026_12_10_120000_add_seen_at_to_order_cancellations`: `order_cancellations.seen_at` TIMESTAMP NULL INDEX — অ্যাডমিন Cancellations পেজ খুললে বসে; মেন্যুর ব্যাজ = null-এর সংখ্যা। |
 | 2026-12-10 | মাইগ্রেশন `2026_12_10_100000_add_cancel_purpose_to_otp_codes`: `otp_codes.purpose` ENUM-এ `cancel` (কাস্টমারের অর্ডার বাতিলে OTP)। |

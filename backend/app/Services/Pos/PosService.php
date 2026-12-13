@@ -309,7 +309,8 @@ class PosService
             }
 
             $order = Order::create([
-                'order_no' => app(OrderNumberGenerator::class)->next(),
+                'order_no' => app(OrderNumberGenerator::class)->next($s->terminal->branch_id),
+                'branch_id' => $s->terminal->branch_id, // কাউন্টারের শাখা
                 'customer_id' => $customer->id,
                 'source' => Order::SOURCE_POS,
                 'pos_session_id' => $s->id,

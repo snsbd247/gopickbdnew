@@ -182,7 +182,8 @@ class CreateOrder extends CreateRecord
             return new HtmlString('<span style="color:#888">Add products to see the total.</span>');
         }
 
-        $q = app(PriceCalculator::class)->quote($items, $get('delivery_zone_id') ? (int) $get('delivery_zone_id') : null, $get('coupon') ?: null);
+        $q = app(PriceCalculator::class)->quote($items, $get('delivery_zone_id') ? (int) $get('delivery_zone_id') : null, $get('coupon') ?: null,
+            warehouses: \App\Support\Branches::stockWarehouses((string) ($get('source') ?: Order::SOURCE_PHONE)));
         $row = fn ($l, $v, $b = false) => sprintf('<div style="display:flex;justify-content:space-between;%s"><span>%s</span><span>৳%s</span></div>', $b ? 'font-weight:700;font-size:1.1em;border-top:1px solid #ddd;padding-top:6px;margin-top:4px' : '', e($l), number_format($v, 0));
         $lines = collect($q['lines'])->map(fn ($l) => isset($l['line_total']) ? $row(($l['name'] ?? '').($l['variant_label'] ? ' ('.$l['variant_label'].')' : '').' × '.\App\Support\Qty::label($l['qty'], $l['unit'] ?? null), $l['line_total']) : '')->implode('');
         $errors = collect($q['errors'])->map(fn ($e) => '<div style="color:#B3261E;font-size:.9em">'.e($e).'</div>')->implode('');

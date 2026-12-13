@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Attendance extends Model
 {
+    use \App\Models\Concerns\ScopedByEmployee;
     public const STATUSES = ['present' => 'Present', 'late' => 'Late', 'half_day' => 'Half day', 'absent' => 'Absent', 'leave' => 'On leave', 'holiday' => 'Holiday'];
 
     protected $fillable = ['employee_id', 'date', 'check_in', 'check_out', 'status', 'source', 'note'];

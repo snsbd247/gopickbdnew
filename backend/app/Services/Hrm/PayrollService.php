@@ -43,7 +43,8 @@ class PayrollService
         return DB::transaction(function () use ($month, $by) {
             [$start, $end] = $this->range($month);
             $run = PayrollRun::create(['month' => $month, 'status' => 'draft', 'working_days' => count($this->hr->workingDates($start, $end)), 'created_by' => $by?->id]);
-            Employee::where('joining_date', '<=', $end->toDateString())
+            // মাসের বেতন সব শাখার কর্মীদের একসাথে (শাখা অনুযায়ী পে-স্লিপ দেখা যায়)
+            Employee::withoutGlobalScope('branch')->where('joining_date', '<=', $end->toDateString())
                 ->where(fn ($q) => $q->where('status', 'active')->orWhere('exit_date', '>=', $start->toDateString()))
                 ->orderBy('employee_code')->get()
                 ->each(fn (Employee $e) => $this->fill(new Payslip(['payroll_run_id' => $run->id, 'employee_id' => $e->id]), $e, $start, $end)->save());

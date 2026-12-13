@@ -25,6 +25,7 @@ class ExpenseResource extends Resource
     public static function form(Form $form): Form
     {
         return $form->columns(2)->schema([
+            \App\Filament\Support\BranchField::select()->columnSpanFull(),
             Forms\Components\DatePicker::make('expense_date')->label('Date')->required()->default(now())->native(false),
             Forms\Components\Select::make('expense_category_id')->label('Category')->required()->searchable()->preload()
                 ->relationship('category', 'name', fn ($query) => $query->where('is_active', true))
@@ -48,6 +49,7 @@ class ExpenseResource extends Resource
             ->modifyQueryUsing(fn ($query) => $query->with(['category:id,name', 'creator:id,name']))
             ->columns([
                 Tables\Columns\TextColumn::make('expense_date')->label('Date')->date('M j, Y')->sortable(),
+                \App\Filament\Support\BranchField::column(),
                 Tables\Columns\TextColumn::make('expense_category_id')->label('Category')->html()
                     ->formatStateUsing(fn ($state, Expense $r) => Ui::pill($r->category?->name ?? '—', 'violet')),
                 Tables\Columns\TextColumn::make('note')->label('Description')->limit(45)->placeholder('—')->extraAttributes(['class' => 'nr-bn']),

@@ -23,12 +23,17 @@ class PosPrintController extends Controller
         return $u;
     }
 
-    private function shop(SettingsRepository $s): array
+    /** দোকানের তথ্য; Multi-branch-এ শাখার রসিদের ঠিকানা/ফোন (Head office ছাড়া) */
+    private function shop(SettingsRepository $s, ?int $branchId = null): array
     {
+        $b = $branchId && \App\Support\Branches::enabled() ? \App\Models\Branch::find($branchId) : null;
+        $b = $b && ! $b->is_head_office ? $b : null;
+
         return [
             'name' => \App\Support\Brand::name(),
             'logo' => (string) $s->get(PosService::SHOW_LOGO, '1') !== '0' ? \App\Support\Brand::logo() : null,
-            'address' => $s->get('general.address_en'), 'phone' => $s->get('general.phone'),
+            'address' => $b ? ($b->invoice_note ?: $b->address ?: $s->get('general.address_en')) : $s->get('general.address_en'),
+            'phone' => $b?->phone ?: $s->get('general.phone'),
             'paper' => (string) $s->get(PosService::PAPER, '80') === '58' ? 58 : 80,
             'footer' => (string) $s->get(PosService::FOOTER, 'Thank you for shopping with us!'),
         ];
@@ -43,7 +48,7 @@ class PosPrintController extends Controller
         $order->load(['items', 'orderPayments', 'posSession.terminal', 'creator']);
 
         return response()->view('print.pos-receipt', [
-            'o' => $order, 'shop' => $this->shop($s), 'walkIn' => $order->phone === PosService::WALK_IN_PHONE,
+            'o' => $order, 'shop' => $this->shop($s, $order->branch_id), 'walkIn' => $order->phone === PosService::WALK_IN_PHONE,
             // ?auto=1 — POS স্ক্রিনের লুকানো ফ্রেম থেকে: সেটিং অনুযায়ী কপি, প্রিন্ট শেষে কিছু দেখায় না
             'auto' => $r->boolean('auto'),
             'copies' => $r->boolean('auto') && (string) $s->get(PosService::COPIES, '1') === '2' ? 2 : 1,
@@ -65,9 +70,9 @@ class PosPrintController extends Controller
             'site' => [
                 'name' => \App\Support\Brand::name(),
                 'logo' => \App\Support\Brand::logo(),
-                'phone' => $s->get('general.phone'),
+                'phone' => $this->shop($s, $order->branch_id)['phone'],
                 'email' => $s->get('general.email'),
-                'address' => $s->get('general.address_en'),
+                'address' => $this->shop($s, $order->branch_id)['address'],
                 'tagline' => $s->get('general.tagline_bn'),
             ],
         ]);
@@ -79,6 +84,6 @@ class PosPrintController extends Controller
         abort_unless(\App\Support\Permissions::allows($u, 'pos_shifts') || $session->user_id === $u->id, 403);
         $session->load(['terminal.warehouse', 'user', 'cashMovements']);
 
-        return response()->view('print.pos-shift', ['s' => $session, 'x' => app(PosService::class)->summary($session), 'shop' => $this->shop($s)]);
+        return response()->view('print.pos-shift', ['s' => $session, 'x' => app(PosService::class)->summary($session), 'shop' => $this->shop($s, $session->branch_id)]);
     }
 }

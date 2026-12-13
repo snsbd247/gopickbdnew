@@ -164,9 +164,38 @@ class ChartOfAccounts
         ]);
     }
 
-    /** পেমেন্টের ধরন → ক্যাশ/বিকাশ/ব্যাংক হিসাব */
-    public function forMethod(?string $method): Account
+    /**
+     * শাখার ক্যাশ (Multi-branch): "Cash – Mirpur"; Head office বা মডিউল বন্ধ → মূল Cash in hand।
+     */
+    public function cashFor(?int $branchId): Account
     {
+        if ($branchId && \App\Support\Branches::enabled()) {
+            $b = \App\Models\Branch::find($branchId);
+            if ($b && ! $b->is_head_office) {
+                if ($b->cash_account_id && ($a = Account::find($b->cash_account_id))) {
+                    return $a;
+                }
+                $cash = $this->get('cash');
+                $a = Account::create([
+                    'code' => $this->freeCode('1011'), 'name' => 'Cash – '.$b->name, 'type' => 'asset',
+                    'system_key' => 'branch_cash:'.$b->id, 'parent_id' => $cash->parent_id, 'is_cash_bank' => true,
+                ]);
+                $b->forceFill(['cash_account_id' => $a->id])->saveQuietly();
+
+                return $a;
+            }
+        }
+
+        return $this->get('cash');
+    }
+
+    /** পেমেন্টের ধরন → ক্যাশ/বিকাশ/ব্যাংক হিসাব (নগদ হলে শাখার ক্যাশ) */
+    public function forMethod(?string $method, ?int $branchId = null): Account
+    {
+        if (! in_array($method, ['bkash', 'nagad', 'bank', 'card'], true)) {
+            return $this->cashFor($branchId);
+        }
+
         return $this->get(match ($method) {
             'bkash' => 'bkash',
             'nagad' => 'nagad',

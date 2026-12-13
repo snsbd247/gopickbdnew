@@ -74,6 +74,9 @@ class Permissions
             'stock' => ['Stock levels', 'Inventory', null, [Pages\StockLevels::class], ['view'], $all(['view'])],
             'stock_movements' => ['Stock movements', 'Inventory', 'inventory', [Resources\StockMovementResource::class], self::VED, $all(self::VED)],
             'warehouses' => ['Warehouses', 'Inventory', 'inventory', [Resources\WarehouseResource::class], self::CRUD, $all(self::CRUD)],
+            // ---------- শাখা (Multi-branch)
+            'branches' => ['Branches', 'Branches', 'branches', [Resources\BranchResource::class], ['view', 'create', 'edit'], [self::M => ['view', 'create', 'edit'], self::S => ['view']]],
+            'all_branches' => ['See all branches (others see only their own)', 'Branches', 'branches', [], ['view'], [self::M => ['view'], self::S => ['view']]],
             'transfers' => ['Transfers', 'Inventory', 'inventory', [Resources\StockTransferResource::class], self::CRUD, $all(self::CRUD)],
             'stock_counts' => ['Stock counts', 'Inventory', 'inventory', [Resources\StockCountResource::class], self::CRUD, $all(self::CRUD)],
             'batches' => ['Batches & expiry', 'Inventory', 'inventory', [Resources\ProductBatchResource::class], self::VED, $all(self::VED)],

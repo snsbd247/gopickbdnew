@@ -30,7 +30,7 @@ class Reorder
 
                 continue;
             }
-            $stock = $variant ? (float) $variant->stock : $p->totalStock();
+            $stock = \App\Support\Branches::onlineStock($p->id, $variant?->id) ?? ($variant ? (float) $variant->stock : $p->totalStock());
             $lines[] = ['item' => $item, 'product' => $p, 'variant' => $variant, 'qty' => (float) $item->qty, 'in_stock' => $stock > 0];
         }
 

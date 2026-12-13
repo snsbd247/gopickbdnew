@@ -37,8 +37,10 @@ class StockTransferResource extends Resource
         return $form->schema([
             Forms\Components\Section::make()->columns(3)->schema([
                 Forms\Components\Select::make('from_warehouse_id')->label('From')->options(fn () => Warehouse::options())->required()
-                    ->default(fn () => app(StockService::class)->defaultWarehouse()->id),
-                Forms\Components\Select::make('to_warehouse_id')->label('To')->options(fn () => Warehouse::options())->required()->different('from_warehouse_id'),
+                    ->default(fn () => app(StockService::class)->branchWarehouse(\App\Support\Branches::currentId())->id),
+                // গন্তব্য: সব শাখার গুদাম (শাখার স্টাফ অন্য শাখায় পাঠাতে পারেন)
+                Forms\Components\Select::make('to_warehouse_id')->label('To')->options(fn () => \App\Support\Branches::withoutFilter(fn () => Warehouse::options()))->required()->different('from_warehouse_id')
+                    ->helperText(fn () => \App\Support\Branches::enabled() ? 'To another branch: Send, then that branch clicks Receive when the goods arrive.' : null),
                 Forms\Components\DatePicker::make('transfer_date')->label('Date')->default(now())->required()->native(false),
                 Forms\Components\Textarea::make('note')->rows(2)->columnSpanFull(),
             ]),
@@ -62,11 +64,31 @@ class StockTransferResource extends Resource
                 Tables\Columns\TextColumn::make('items_count')->label('Products')->alignCenter(),
                 Tables\Columns\TextColumn::make('items_sum_qty')->label('Units')->alignCenter(),
                 Tables\Columns\TextColumn::make('status')->html()->alignCenter()
-                    ->formatStateUsing(fn ($state) => Ui::pill(StockTransfer::STATUSES[$state] ?? $state, match ($state) { 'completed' => 'green', 'cancelled' => 'red', default => 'amber' })),
+                    ->formatStateUsing(fn ($state) => Ui::pill(StockTransfer::STATUSES[$state] ?? $state, match ($state) { 'completed' => 'green', 'cancelled' => 'red', 'in_transit' => 'blue', default => 'amber' })),
             ])
             ->actions([
+                Tables\Actions\Action::make('send')->iconButton()->icon('heroicon-o-paper-airplane')->color('info')->tooltip('Send — goods leave this branch')
+                    ->visible(fn (StockTransfer $r) => $r->status === 'draft' && $r->betweenBranches() && StockTransfer::canActAt($r->from_warehouse_id))->requiresConfirmation()
+                    ->action(function (StockTransfer $r) {
+                        try {
+                            app(StockService::class)->sendTransfer($r);
+                            Notification::make()->title('Sent — waiting for the other branch to receive')->success()->send();
+                        } catch (Throwable $e) {
+                            Notification::make()->title($e->getMessage())->danger()->send();
+                        }
+                    }),
+                Tables\Actions\Action::make('receive')->iconButton()->icon('heroicon-o-inbox-arrow-down')->color('success')->tooltip('Receive — goods arrived')
+                    ->visible(fn (StockTransfer $r) => $r->status === 'in_transit' && StockTransfer::canActAt($r->to_warehouse_id))->requiresConfirmation()
+                    ->action(function (StockTransfer $r) {
+                        try {
+                            app(StockService::class)->receiveTransfer($r);
+                            Notification::make()->title('Received — stock added')->success()->send();
+                        } catch (Throwable $e) {
+                            Notification::make()->title($e->getMessage())->danger()->send();
+                        }
+                    }),
                 Tables\Actions\Action::make('complete')->iconButton()->icon('heroicon-o-check-circle')->color('success')->tooltip('Complete — move the stock')
-                    ->visible(fn (StockTransfer $r) => $r->status === 'draft')->requiresConfirmation()
+                    ->visible(fn (StockTransfer $r) => $r->status === 'draft' && ! $r->betweenBranches())->requiresConfirmation()
                     ->action(function (StockTransfer $r) {
                         try {
                             app(StockService::class)->completeTransfer($r);

@@ -51,7 +51,7 @@ class CourierManager
             'city_id' => $order->pathao_city_id, 'zone_id' => $order->pathao_zone_id, 'area_id' => $order->pathao_area_id,
         ];
         if (! $d['district']) {
-            $prev = Order::where('phone', $order->phone)->where('id', '!=', $order->id)
+            $prev = Order::withoutGlobalScope('branch')->where('phone', $order->phone)->where('id', '!=', $order->id)
                 ->whereNotNull('district')->where('district', '!=', '')->latest('id')->first();
             $same = $prev && BdLocations::norm((string) $prev->address) === BdLocations::norm((string) $order->address);
             $guess = BdLocations::guess($order->address);

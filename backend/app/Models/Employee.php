@@ -9,11 +9,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** কর্মী (ফেজ ১৪) */
 class Employee extends Model
 {
+    use \App\Models\Concerns\BelongsToBranch;
     public const STATUSES = ['active' => 'Active', 'resigned' => 'Resigned', 'terminated' => 'Terminated'];
     public const TYPES = ['full_time' => 'Full time', 'part_time' => 'Part time', 'contract' => 'Contract'];
 
     protected $fillable = [
-        'employee_code', 'name', 'phone', 'email', 'nid', 'address', 'photo', 'department_id', 'designation_id', 'user_id',
+        'branch_id', 'employee_code', 'name', 'phone', 'email', 'nid', 'address', 'photo', 'department_id', 'designation_id', 'user_id',
         'joining_date', 'employment_type', 'status', 'exit_date', 'basic_salary', 'house_rent', 'medical', 'conveyance',
         'other_allowance', 'salary_method', 'salary_account', 'emergency_contact', 'documents', 'notes',
     ];
@@ -69,7 +70,7 @@ class Employee extends Model
 
     public static function nextCode(): string
     {
-        $last = self::where('employee_code', 'like', 'EMP-%')->orderByDesc('id')->value('employee_code');
+        $last = self::withoutGlobalScope('branch')->where('employee_code', 'like', 'EMP-%')->orderByDesc('id')->value('employee_code');
 
         return 'EMP-'.str_pad((string) ($last ? (int) substr($last, 4) + 1 : 1), 4, '0', STR_PAD_LEFT);
     }

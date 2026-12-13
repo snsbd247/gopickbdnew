@@ -29,12 +29,17 @@ class WarehouseResource extends Resource
     public static function form(Form $form): Form
     {
         return $form->schema([
+            Forms\Components\Select::make('branch_id')->label('Branch')->required()->columnSpanFull()
+                ->options(fn () => \App\Models\Branch::options())->default(fn () => \App\Support\Branches::currentId())->live()
+                ->visible(fn () => \App\Support\Branches::enabled()),
             Forms\Components\TextInput::make('name')->required()->maxLength(120),
             Forms\Components\TextInput::make('code')->required()->maxLength(20)->unique(ignoreRecord: true)->placeholder('e.g. SHOP1'),
             Forms\Components\TextInput::make('phone')->tel()->maxLength(30),
             Forms\Components\TextInput::make('address')->maxLength(255),
-            Forms\Components\Toggle::make('is_default')->label('Online orders ship from here first')
-                ->helperText('Only one warehouse can be the default.'),
+            Forms\Components\Toggle::make('is_default')
+                ->label(fn () => \App\Support\Branches::enabled() ? 'Online warehouse (website orders ship from here)' : 'Online orders ship from here first')
+                ->helperText(fn () => \App\Support\Branches::enabled() ? 'Only one, and it must be in the head office. The website shows only this warehouse\'s stock.' : 'Only one warehouse can be the default.')
+                ->visible(fn (Forms\Get $get) => ! \App\Support\Branches::enabled() || (int) $get('branch_id') === \App\Support\Branches::headOfficeId()),
             Forms\Components\Toggle::make('is_active')->default(true),
         ])->columns(2);
     }
@@ -53,7 +58,8 @@ class WarehouseResource extends Resource
             ->defaultSort('is_default', 'desc')
             ->columns([
                 Tables\Columns\TextColumn::make('name')->searchable()->html()
-                    ->formatStateUsing(fn ($state, Warehouse $r) => e($state).($r->is_default ? ' '.Ui::pill('Default', 'green')->toHtml() : '').(! $r->is_active ? ' '.Ui::pill('Inactive', 'red')->toHtml() : '')
+                    ->formatStateUsing(fn ($state, Warehouse $r) => e($state).($r->is_default ? ' '.Ui::pill(\App\Support\Branches::enabled() ? 'Online' : 'Default', 'green')->toHtml() : '').(! $r->is_active ? ' '.Ui::pill('Inactive', 'red')->toHtml() : '')
+                        .(\App\Support\Branches::enabled() && $r->branch ? ' '.Ui::pill($r->branch->code, 'gray')->toHtml() : '')
                         .'<span class="nr-sub-line muted">'.e(collect([$r->code, $r->address])->filter()->implode(' · ')).'</span>'),
                 Tables\Columns\TextColumn::make('items')->label('Products')->alignCenter()->state(fn (Warehouse $r) => (int) ($sums()[$r->id]->items ?? 0)),
                 Tables\Columns\TextColumn::make('units')->label('Units')->alignCenter()->state(fn (Warehouse $r) => number_format((int) ($sums()[$r->id]->units ?? 0))),
@@ -72,10 +78,14 @@ class WarehouseResource extends Resource
 
     public static function onlyOneDefault(Warehouse $w): void
     {
+        $all = fn () => Warehouse::withoutGlobalScope('branch'); // ডিফল্ট সব শাখা মিলিয়ে একটাই
+        if ($w->is_default && \App\Support\Branches::enabled() && (int) $w->branch_id !== \App\Support\Branches::headOfficeId()) {
+            $w->update(['is_default' => false]); // অনলাইনের গুদাম শুধু Head office-এ
+        }
         if ($w->is_default) {
-            Warehouse::whereKeyNot($w->id)->update(['is_default' => false]);
-        } elseif (! Warehouse::where('is_default', true)->exists()) {
-            $w->update(['is_default' => true]);
+            $all()->whereKeyNot($w->id)->update(['is_default' => false]);
+        } elseif (! $all()->where('is_default', true)->exists()) {
+            $all()->where('branch_id', \App\Support\Branches::headOfficeId())->orderBy('id')->first()?->update(['is_default' => true]) ?? $w->update(['is_default' => true]);
         }
     }
 

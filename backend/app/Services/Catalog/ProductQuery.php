@@ -57,7 +57,11 @@ class ProductQuery
             $q->whereRaw("({$price}) <= ?", [(float) $f['max_price']]);
         }
 
-        if (! empty($f['in_stock'])) {
+        if (! empty($f['in_stock']) && \App\Support\Branches::enabled()) {
+            // Multi-branch: ওয়েবসাইটে শুধু Online গুদামের স্টক
+            $q->whereExists(fn ($w) => $w->selectRaw('1')->from('warehouse_stocks')->whereColumn('warehouse_stocks.product_id', 'products.id')
+                ->where('warehouse_stocks.warehouse_id', \App\Support\Branches::onlineWarehouse()->id)->where('warehouse_stocks.qty', '>', 0));
+        } elseif (! empty($f['in_stock'])) {
             $q->where(fn (Builder $s) => $s
                 ->where(fn ($a) => $a->where('has_variants', false)->where('stock', '>', 0))
                 ->orWhere(fn ($b) => $b->where('has_variants', true)

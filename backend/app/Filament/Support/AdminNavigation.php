@@ -106,6 +106,7 @@ class AdminNavigation
                 self::page(Pages\StockLevels::class, 'Stock levels'),
                 self::page(Pages\StockLevels::class, 'Low stock', url: Pages\StockLevels::getUrl().'?card=low'),
                 self::res(Resources\StockMovementResource::class, 'Stock movements'),
+                self::res(Resources\BranchResource::class, 'Branches'),
                 self::res(Resources\WarehouseResource::class, 'Warehouses'),
                 self::res(Resources\StockTransferResource::class, 'Transfers'),
                 self::res(Resources\StockCountResource::class, 'Stock counts'),

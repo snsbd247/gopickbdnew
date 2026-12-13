@@ -19,7 +19,7 @@ class ProductDetailResource extends ProductCardResource
             'sku' => $p->sku,
             'short_description' => $p->short_description,
             'description' => \App\Support\SafeHtml::clean($p->description),
-            'stock' => $p->totalStock(),
+            'stock' => \App\Support\Branches::onlineStock($p->id) ?? $p->totalStock(),
             'require_advance' => $p->require_advance,
             'brand' => $p->brand ? ['name' => $p->brand->name, 'slug' => $p->brand->slug] : null,
             // মাল্টি-ভেন্ডর (ফেজ ১৫): "Sold by" — শুধু ভেন্ডরের প্রোডাক্টে
@@ -34,7 +34,7 @@ class ProductDetailResource extends ProductCardResource
                 'label' => $v->label(),
                 'price' => $v->price !== null ? (float) $v->price : (float) $p->price,
                 'final_price' => $v->effectivePrice(),
-                'in_stock' => $v->stock > 0,
+                'in_stock' => (\App\Support\Branches::onlineStock($p->id, $v->id) ?? $v->stock) > 0,
             ])->values() : [],
             'seo' => [
                 'title' => $p->seo_title ?: $p->name,

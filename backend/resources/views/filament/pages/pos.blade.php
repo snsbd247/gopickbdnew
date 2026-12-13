@@ -26,6 +26,7 @@
         .pos-tile .pr { color: var(--nr-primary); font-weight: 700; font-size: 14px; }
         .pos-tile.out { opacity: .5; }
         .pos-tile .sku { display: block; font-size: 11px; color: #6b7280; letter-spacing: .02em; margin: 1px 0 2px; font-variant-numeric: tabular-nums; }
+        .pos-tile .stk-other { display: block; font-size: 11px; color: #1d4ed8; margin-top: 1px; } /* Multi-branch: অন্য শাখার স্টক */
         .pos-cart { position: sticky; top: 76px; }
         .pos-line { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; padding: 8px 0; border-bottom: 1px dashed #eee; }
         .pos-line .nm { font-size: 13px; font-weight: 600; }
@@ -411,6 +412,7 @@
                             @if ($p->sku)<small class="sku">SKU: {{ $p->sku }}</small>@endif
                             <span class="pr">{{ $m($p->effectivePrice()) }}@if ($p->unitLabel())<small>/{{ $p->unitLabel() }}</small>@endif</span>
                             <small class="stk"><i> · </i>{{ $p->has_variants ? $p->variants->count().' options' : 'Stock: '.\App\Support\Qty::label($p->shop_stock, $p->unitLabel()) }}</small>
+                            @if ($p->other_stock)<small class="stk-other" title="Stock in other branches">Other branches: {{ $p->other_stock }}</small>@endif
                             @if ($p->isWeighed())<span class="pos-wt">⚖ by weight</span>@endif
                             <span class="pos-add">+ Add</span>
                         </button>

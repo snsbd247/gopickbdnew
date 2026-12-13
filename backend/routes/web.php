@@ -17,6 +17,8 @@ Route::get('/feeds/facebook.csv', [\App\Http\Controllers\SeoController::class, '
 
 // অ্যাডমিন: প্রিন্টযোগ্য ইনভয়েস (?ids=1,2,3)
 Route::get('/admin/invoices', InvoiceController::class)->name('admin.invoices');
+// Multi-branch: উপরের "শাখা বাছাই"
+Route::post('/admin/branch', \App\Http\Controllers\Admin\BranchSwitchController::class)->name('admin.branch.switch');
 // বারকোড লেবেল (ফেজ ১১): ?items=12:2,15-7:3
 Route::get('/admin/labels', \App\Http\Controllers\Admin\LabelController::class)->name('admin.labels');
 Route::get('/admin/print/{type}/{id}', \App\Http\Controllers\Admin\PrintController::class)
