@@ -58,6 +58,16 @@
 }
 
 @layer components {
+  /* ল্যান্ডিং পেজ: সব লেখা প্রায় ১২% ছোট (মালিক 2026-12-15)। ফর্মের ঘর ১৬px-ই থাকে (iOS zoom) */
+  .lp {
+    --text-sm: 13px;
+    --text-base: 14.5px;
+    --text-lg: 16px;
+    --text-xl: 17px;
+    --text-2xl: 20px;
+    --text-3xl: 25px;
+    font-size: 14.5px;
+  }
   .container-x {
     @apply mx-auto w-full max-w-[1200px] px-4 sm:px-6;
   }

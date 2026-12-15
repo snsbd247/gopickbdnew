@@ -107,7 +107,7 @@ export default function LandingOrderForm({ page, title, buttonText }: { page: La
   const q = quote.data
   const field = 'h-12 w-full rounded-xl border border-line-strong bg-white px-4 outline-none focus:border-brand'
   const pill = (active: boolean) =>
-    `btn-glass h-12 rounded-full text-[15px] transition ${active ? 'bg-brand font-bold text-white' : 'border border-line-strong bg-white text-ink'}`
+    `btn-glass h-12 rounded-full text-[14px] transition ${active ? 'bg-brand font-bold text-white' : 'border border-line-strong bg-white text-ink'}`
   const err = (k: string) => (errors[k] ? <p role="alert" className="mt-1 text-sm text-hero">{errors[k]}</p> : null)
   const lineErr = Object.entries({ ...(q?.errors ?? {}), ...errors }).find(([k]) => k.startsWith('items'))?.[1]
 
@@ -121,7 +121,7 @@ export default function LandingOrderForm({ page, title, buttonText }: { page: La
 
   return (
     <section id="order" className="mx-3 my-4 scroll-mt-4 rounded-[18px] border-2 border-brand bg-white px-4 py-6">
-      <h2 className="heading mb-5 text-center text-[22px] text-brand">{title || t('landing.order_title')}</h2>
+      <h2 className="heading mb-5 text-center text-[19px] text-brand">{title || t('landing.order_title')}</h2>
       <form onSubmit={submit} onFocus={onFocusForm} noValidate className="flex flex-col gap-4">
         {hasPackages ? (
           <fieldset className="flex flex-col gap-2.5">
@@ -132,7 +132,7 @@ export default function LandingOrderForm({ page, title, buttonText }: { page: La
                   <input type="radio" name="pkg" checked={pkg === i} onChange={() => setPkg(i)} className="h-5 w-5 accent-brand" />
                   <span className="flex flex-col">
                     <span className="font-bold">{p.label}</span>
-                    {p.note && <span className="text-[13px] text-muted">{p.note}</span>}
+                    {p.note && <span className="text-[12.5px] text-muted">{p.note}</span>}
                   </span>
                 </span>
                 <span className="text-lg font-extrabold whitespace-nowrap text-brand">{formatPrice(p.price, lang)}</span>
@@ -208,7 +208,7 @@ export default function LandingOrderForm({ page, title, buttonText }: { page: La
           </button>
         </div>
 
-        <dl className="flex flex-col gap-2 rounded-xl bg-pink-25 px-4 py-3.5 text-[15px]">
+        <dl className="flex flex-col gap-2 rounded-xl bg-pink-25 px-4 py-3.5 text-[14px]">
           <div className="flex justify-between"><dt>{t('landing.product')}</dt><dd>{q ? formatPrice(q.subtotal, lang) : '…'}</dd></div>
           <div className="flex justify-between">
             <dt>{t('landing.delivery')}</dt>
@@ -217,7 +217,7 @@ export default function LandingOrderForm({ page, title, buttonText }: { page: La
           {(q?.vat ?? 0) > 0 && (
             <div className="flex justify-between text-sm text-muted"><dt>{q!.vat_inclusive ? t('checkout.vat_included') : t('checkout.vat')}</dt><dd>{q!.vat_inclusive ? '' : '+'}{formatPrice(q!.vat!, lang)}</dd></div>
             )}
-          <div className="flex justify-between border-t border-dashed border-brand-border pt-2 text-[17px] font-extrabold text-brand">
+          <div className="flex justify-between border-t border-dashed border-brand-border pt-2 text-[15.5px] font-extrabold text-brand">
             <dt>{t('landing.total')}</dt>
             <dd>{q ? formatPrice(q.total, lang) : '…'}</dd>
           </div>
@@ -228,10 +228,10 @@ export default function LandingOrderForm({ page, title, buttonText }: { page: La
         {lineErr && <p role="alert" className="text-sm font-semibold text-hero">{lineErr}</p>}
         {errors.form && <p role="alert" className="text-sm text-hero">{errors.form}</p>}
 
-        <button type="submit" disabled={place.isPending} className="btn-pill h-14 text-[19px] font-bold disabled:opacity-60">
+        <button type="submit" disabled={place.isPending} className="btn-pill h-14 text-[17px] font-bold disabled:opacity-60">
           {place.isPending ? t('checkout.placing') : buttonText || t('landing.confirm')}
         </button>
-        <p className="text-center text-[13px] text-muted">{t('landing.after_order')}</p>
+        <p className="text-center text-[12.5px] text-muted">{t('landing.after_order')}</p>
       </form>
     </section>
   )

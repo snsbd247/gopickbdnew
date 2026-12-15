@@ -24,7 +24,7 @@ export function LandingShell({ page, children }: { page?: LandingData; children:
   const wa = waLink(s?.whatsapp_number, page ? page.product.name : '')
 
   return (
-    <div className="min-h-screen bg-pink-100" style={themeStyle(page)}>
+    <div className="lp min-h-screen bg-pink-100" style={themeStyle(page)}>
       <div className="mx-auto flex min-h-screen max-w-[560px] flex-col bg-white shadow-[0_0_40px_color-mix(in_srgb,var(--color-brand)_8%,transparent)]">
         {page && <CountdownBar endsAt={page.countdown_ends_at} lang={page.locale} />}
         <header className="flex justify-center border-b border-line px-4 py-2.5">

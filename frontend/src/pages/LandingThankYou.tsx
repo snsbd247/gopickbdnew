@@ -58,12 +58,12 @@ export default function LandingThankYou() {
       <div className="mx-4"><PaymentStatus order={o} token={token} result={params.get('payment')} lang={lang} /></div>
       <div className="mx-4 mt-6 rounded-xl border border-line p-4">
         {o.items.map((i, k) => (
-          <div key={k} className="flex justify-between gap-3 text-[15px]">
+          <div key={k} className="flex justify-between gap-3 text-[14px]">
             <span>{i.name}{i.variant ? ` (${i.variant})` : ''} × {formatNumber(i.qty, lang)}</span>
             <span className="font-semibold">{formatPrice(i.line_total, lang)}</span>
           </div>
         ))}
-        <div className="mt-2 flex justify-between text-[15px]">
+        <div className="mt-2 flex justify-between text-[14px]">
           <span>{t('landing.delivery')}</span>
           <span>{o.delivery_charge === 0 ? t('landing.free') : formatPrice(o.delivery_charge, lang)}</span>
         </div>
