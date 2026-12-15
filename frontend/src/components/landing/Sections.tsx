@@ -21,12 +21,16 @@ function Hero({ d, page, defaultCta }: { d: LandingSection['data']; page: Landin
     ...((d.videos ?? []) as string[]).map((src) => ({ kind: 'video' as const, src })),
     ...(d.embed_url ? [{ kind: 'embed' as const, src: d.embed_url as string }] : []),
   ]
+  // ছোট শিরোনাম থাকলে: নাম বড় + মাঝখানে, তার নিচে ছোট শিরোনাম। লম্বা নাম একটু ছোট হয়, যাতে ৪-৫ লাইন না হয়
+  const centered = Boolean(d.sub_title)
+  const size = String(d.heading ?? '').length > 55 ? 'text-[26px] sm:text-[32px]' : 'text-[34px] sm:text-[42px]'
   return (
     <section className="relative overflow-hidden bg-pink-50 px-4 pt-6 pb-7">
       <div className="flex flex-col gap-3">
         {d.badge && <span className="self-start rounded-full bg-hero px-3 py-1 text-[13px] font-bold text-white">{d.badge}</span>}
         {d.kicker && <span className="font-heading text-xl font-bold text-ink-soft">{d.kicker}</span>}
-        <h1 className="-mt-1 font-heading text-[34px] leading-tight font-extrabold text-hero sm:text-[42px]">{d.heading}</h1>
+        <h1 className={`-mt-1 font-heading leading-tight font-extrabold text-hero ${size} ${centered ? 'text-center' : ''}`}>{d.heading}</h1>
+        {d.sub_title && <h2 className="text-center font-heading text-xl font-bold text-ink-soft sm:text-2xl">{d.sub_title}</h2>}
         {d.subheading && <p className="leading-relaxed whitespace-pre-line text-ink-soft">{d.subheading}</p>}
         {slides.length > 0 && <MediaSlider slides={slides} alt={page.product.name} />}
         <OrderButton text={d.button_text || defaultCta} />

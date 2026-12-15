@@ -7,6 +7,10 @@
 
 ---
 
+### 2026-12-15 — Orders মেনুর সংখ্যা
+- **মালিক:** ল্যান্ডিং পেজে প্রোডাক্টের নাম উপরে বড়, তার নিচে মাঝখানে একটু ছোট "প্রোডাক্টের বিশেষ বৈশিষ্ট্য"।
+- **মালিক:** "eiTa tO THik korlen na" (মেনুতে ১১, Pending ১০) → **সিদ্ধান্ত:** ব্যাজ শুধু Pending গুনবে, On hold আলাদা দেখাবে (v1.21.1)।
+
 ### 2026-12-15 — Processing, ল্যান্ডিং পেজের স্লাইডার, Orders তালিকা
 - **মালিক:** "In Review Te thakle Shiped hobe, R processing e thakle Website e o Processing dekhabe"; ল্যান্ডিং পেজে একাধিক ছবি + ভিডিও স্লাইড হবে, ছবি কাটা পড়বে না, লেখা যেভাবে দেয়া সেভাবে আসবে; Orders তালিকায় ১০টার বেশি; "sob kaj ses kore 3 ta site ei update kore diben"।
 - **সিদ্ধান্ত:** Processing ধাপ Shipped-এর পরে গেল। প্রতি পাতায় ২৫। মেনুর ব্যাজ Pending + On hold গোনে, তাই On hold আলাদা বারে দেখানো হয়।

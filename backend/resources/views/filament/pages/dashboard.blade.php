@@ -226,7 +226,8 @@
                 <div class="nr-card-head"><h3>To Do List</h3></div>
                 <div class="nr-todo">
                     @foreach (array_values(array_filter([
-                        $online ? ['Pending Orders', $todo['pending'], $ordersUrl.'?status=to_call'] : null,
+                        $online ? ['Pending Orders', $todo['pending'], $ordersUrl.'?status=pending'] : null,
+                        $online && $todo['on_hold'] ? ['On Hold Orders', $todo['on_hold'], $ordersUrl.'?status=on_hold'] : null,
                         $online ? ['Ready to Ship', $todo['ready'], $ordersUrl.'?status=ready'] : null,
                         ['Low Stock Products', $todo['low'], StockLevels::getUrl().'?card=low'],
                         ['Return Requests', $todo['returns'], $ordersUrl.'?status=returned'],

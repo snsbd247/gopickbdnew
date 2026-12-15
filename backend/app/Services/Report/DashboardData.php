@@ -168,7 +168,8 @@ class DashboardData
     public function todo(): array
     {
         return [
-            'pending' => Order::whereIn('status', [Order::PENDING, Order::ON_HOLD])->count(),
+            'pending' => Order::where('status', Order::PENDING)->count(),
+            'on_hold' => Order::where('status', Order::ON_HOLD)->count(),
             'ready' => Order::whereIn('status', self::READY)->count(),
             'low' => StockLevels::lowQuery()->count(),
             'returns' => Order::where('status', Order::RETURNED)->where('updated_at', '>=', now()->subDays(30))->count(),

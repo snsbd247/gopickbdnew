@@ -113,6 +113,13 @@ class OrderListPageTest extends TestCase
         $this->order(Order::SOURCE_WEBSITE, '01911000012');
         $this->order(Order::SOURCE_WEBSITE, '01911000013', Order::CONFIRMED);
 
+        // মেনুর ব্যাজ আর ড্যাশবোর্ড = Pending কার্ড; On hold যোগ হয় না
+        $this->order(Order::SOURCE_WEBSITE, '01911000014', Order::ON_HOLD);
+        $badge = collect(filament()->getPanel('admin')->getNavigation())->flatMap(fn ($g) => $g->getItems())->first(fn ($i) => $i->getLabel() === 'Orders')->getBadge();
+        $this->assertEquals(2, $badge);
+        $todo = app(\App\Services\Report\DashboardData::class)->todo();
+        $this->assertSame([2, 1], [$todo['pending'], $todo['on_hold']]);
+
         $page = Livewire::test(ListOrders::class);
         $this->assertSame(2, $page->instance()->statusCounts()['pending']);
         $page->call('setStatusFilter', Order::PENDING)

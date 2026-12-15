@@ -106,7 +106,9 @@ class LandingPageResource extends Resource
                 Block::make('hero')->label('Hero (top banner)')->icon('heroicon-o-sparkles')->schema([
                     Forms\Components\TextInput::make('badge')->placeholder('সীমিত সময়ের অফার'),
                     Forms\Components\TextInput::make('kicker')->placeholder('হাতের সেলাইয়ে'),
-                    Forms\Components\TextInput::make('heading')->required(),
+                    Forms\Components\TextInput::make('heading')->label('Heading (product name)')->required()->helperText('সবচেয়ে বড় লেখা — এখানে প্রোডাক্টের নাম দিন।'),
+                    Forms\Components\TextInput::make('sub_title')->label('Small title (under the heading)')->placeholder('প্রোডাক্টের বিশেষ বৈশিষ্ট্য:')
+                        ->helperText('নামের নিচে মাঝখানে, একটু ছোট করে দেখাবে। খালি রাখা যায়।'),
                     Forms\Components\Textarea::make('subheading')->rows(5)->autosize()
                         ->helperText('এন্টার দিয়ে আলাদা লাইনে লিখলে পেজেও আলাদা লাইনে দেখাবে।'),
                     Forms\Components\FileUpload::make('images')->label('Photos (slider)')->image()->multiple()->reorderable()->appendFiles()

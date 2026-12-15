@@ -42,6 +42,10 @@
 
 ## লগ
 
+### 2026-12-15 — Orders ব্যাজ = Pending কার্ড (v1.21.1) ✅
+- ল্যান্ডিং Hero: `sub_title` (নামের নিচে, মাঝখানে, ছোট)। gopickbd-এর Fog Light পেজে নাম → heading, "প্রোডাক্টের বিশেষ বৈশিষ্ট্য:" → sub_title।
+- মালিক: মেনুতে ১১ কিন্তু Pending ১০। ব্যাজে On hold যোগ হতো (`AdminNavigation`); এখন শুধু Pending। `DashboardData::todo` আলাদা `on_hold`। তালিকার Livewire বদলে ব্যাজ মেলানো (`list-orders.blade.php`)।
+
 ### 2026-12-15 — Processing ধাপ, ল্যান্ডিং পেজের স্লাইডার, Orders তালিকা (v1.21.0) ✅
 - **Processing:** আগে এটা কুরিয়ারে পাঠানোর *আগের* ধাপ ছিল আর কেউ ব্যবহার করত না, তাই সবসময় ০। এখন Shipped-এর পরে; `SteadfastDriver::mapStatus` pending/hold/*_approval_pending → Processing (in_review → Shipped-ই), `PathaoDriver` picked…assigned_for_delivery → Processing। কাস্টমারকে বাড়তি মেসেজ যায় না। ট্র্যাকিং পাতা, অ্যাকাউন্ট, স্টেপার (In Transit ধাপের জায়গায়), ফিল্টার, ড্যাশবোর্ড "Ready to ship" মেলানো।
 - **মাইগ্রেশন** `2026_12_15_100000_processing_after_shipped_and_hero_images`: কুরিয়ারে যায়নি এমন Processing → Confirmed; Hero-র `image` → `images[]`।

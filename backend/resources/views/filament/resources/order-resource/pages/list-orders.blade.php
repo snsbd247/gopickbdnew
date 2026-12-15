@@ -66,7 +66,17 @@
         @endforeach
     </section>
 
-    {{-- মেনুর ব্যাজ = Pending + On hold; On hold-এর আলাদা কার্ড নেই বলে এখানে দেখানো হয় --}}
+    {{-- মেনুর ব্যাজ = Pending কার্ড। মেনু Livewire-এ রিফ্রেশ হয় না, তাই সংখ্যা বদলালে এখান থেকে মেলানো হয় --}}
+    <span hidden wire:key="nr-pending-{{ $c['pending'] }}" x-data x-init="
+        const b = document.querySelector('.fi-sidebar-item-active .fi-badge');
+        if (b) {
+            let t = b;
+            while (t.firstElementChild) t = t.firstElementChild;
+            t.textContent = '{{ $c['pending'] }}';
+            b.style.display = {{ $c['pending'] }} ? '' : 'none';
+        }"></span>
+
+    {{-- On hold-এর আলাদা কার্ড নেই বলে এখানে দেখানো হয় --}}
     @if ($c['on_hold'])
         <button type="button" class="nr-ol-hold" wire:click="setStatusFilter(@js(Order::ON_HOLD))">
             <x-filament::icon icon="heroicon-o-pause-circle" />

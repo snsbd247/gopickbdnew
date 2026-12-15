@@ -81,7 +81,7 @@ class AdminNavigation
             NavigationGroup::make()->items([
                 self::page(Pages\Dashboard::class, 'Dashboard', 'heroicon-o-home', 1),
                 self::res(Resources\OrderResource::class, 'Orders', 'heroicon-o-shopping-cart', 2)
-                    ->badge(fn () => Order::whereIn('status', [Order::PENDING, Order::ON_HOLD])->count() ?: null),
+                    ->badge(fn () => Order::where('status', Order::PENDING)->count() ?: null), // Orders পাতার Pending কার্ডের সমান (মালিকের নির্দেশ 2026-12-15)
                 self::res(Resources\OrderCancellationResource::class, 'Cancellations', 'heroicon-o-x-circle', 2)
                     ->badge(fn () => \App\Models\OrderCancellation::whereNull('seen_at')->count() ?: null), // দেখা হয়নি এমন নতুন বাতিল
                 self::res(Resources\ProductResource::class, 'Products', 'heroicon-o-cube', 3),
