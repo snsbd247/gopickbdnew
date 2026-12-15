@@ -56,6 +56,20 @@ class OrderListPageTest extends TestCase
             ->assertSee(['তানিয়া আক্তার', '1 Item', '৳ 2,040', 'COD']);
     }
 
+    public function test_eye_icon_opens_popup_and_order_details_goes_to_the_page(): void
+    {
+        $o = $this->order(Order::SOURCE_WEBSITE, '01911000777', Order::SHIPPED, ['customer_note' => 'বিকালে কল দিবেন', 'admin_note' => '<b>vip</b>']);
+        Shipment::create(['order_id' => $o->id, 'courier' => 'steadfast', 'tracking_code' => 'TRK-778', 'cod_amount' => 0, 'sent_at' => now()]);
+        $url = \App\Filament\Resources\OrderResource::getUrl('view', ['record' => $o]);
+
+        $page = Livewire::test(ListOrders::class)->assertDontSee('House 4, Road 8, Banani, Dhaka')
+            ->assertTableActionHasUrl('details', $url, $o);
+        $this->assertSame($url, $page->instance()->getTable()->getRecordUrl($o));
+        $page->mountTableAction('quickView', $o)->assertTableActionMounted('quickView')->assertNoRedirect()
+            ->assertSee(['Order #'.$o->order_no, 'House 4, Road 8, Banani, Dhaka', 'TRK-778', 'বিকালে কল দিবেন', 'Grand Total', '৳ 2,040', 'Full details'])
+            ->assertDontSee('<b>vip</b>', false);
+    }
+
     public function test_on_hold_is_shown_and_first_page_has_25_orders(): void
     {
         foreach (range(1, 26) as $i) {

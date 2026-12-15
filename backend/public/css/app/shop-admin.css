@@ -1352,3 +1352,20 @@ input.nr-select { background-image: none; padding-right: .9rem; }
 .nr-sync-badge small{font-weight:500;opacity:.8}
 .nr-sync-badge.is-on{background:#dcfce7;color:#15803d}
 .nr-sync-badge.is-off{background:#fef3c7;color:#b45309}
+
+/* Orders তালিকা: চোখ আইকনের পপ-আপ (v1.21.2) */
+.nr-qv { display: flex; flex-direction: column; gap: 1rem; text-align: left; }
+.nr-qv-top { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.nr-qv-date { color: #6B5E66; font-size: .95rem; }
+.nr-qv .nr-od-two { gap: 1rem; }
+.nr-qv .nr-od-dl > div { grid-template-columns: 8.5rem minmax(0, 1fr); padding: .42rem 0; }
+.nr-qv .nr-od-list li.top { align-items: flex-start; }
+.nr-qv .nr-od-list li span { min-width: 0; overflow-wrap: anywhere; }
+.nr-qv .nr-od-list small { display: block; color: #6B5E66; font-size: .9rem; }
+.nr-qv-items { list-style: none; margin: 0 0 .5rem; padding: 0; }
+.nr-qv-items li { display: flex; align-items: center; gap: .9rem; padding: .6rem 0; border-bottom: 1px solid var(--nr-tint-4); }
+.nr-qv-items img { width: 3.6rem; height: 3.6rem; object-fit: cover; border-radius: .45rem; flex: none; background: var(--nr-tint-1); }
+.nr-qv-items li > div { flex: 1; min-width: 0; }
+.nr-qv-items strong { display: block; font-weight: 600; color: #1A1318; overflow-wrap: anywhere; }
+.nr-qv-items span { display: block; font-size: .9rem; color: #6B5E66; }
+.nr-qv-items li > b { font-weight: 600; white-space: nowrap; color: #1A1318; }

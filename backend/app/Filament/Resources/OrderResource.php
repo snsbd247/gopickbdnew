@@ -172,14 +172,29 @@ class OrderResource extends Resource
                 Tables\Columns\TextColumn::make('created_at')->label('Date & Time')->sortable()->html()
                     ->formatStateUsing(fn ($state, Order $r) => new HtmlString(e($r->created_at->format('M j, Y')).'<span class="nr-sub-line">'.e($r->created_at->format('h:i A')).'</span>')),
             ])
+            ->recordUrl(fn (Order $r) => static::canView($r) ? static::getUrl('view', ['record' => $r]) : null)
             ->actions([
-                Tables\Actions\ViewAction::make()->iconButton()->icon('heroicon-o-eye')->color('gray')->tooltip('View'),
+                // চোখ আইকন → পপ-আপ; পুরো পাতা খোলে সারিতে ক্লিক বা পাশের "Order details" আইকন থেকে (মালিক 2026-12-15)
+                Tables\Actions\Action::make('quickView')->label('Quick view')->iconButton()->icon('heroicon-o-eye')->color('gray')->tooltip('Quick view')
+                    ->visible(fn (Order $r) => static::canView($r))
+                    ->modalHeading(fn (Order $r) => 'Order #'.$r->order_no)
+                    ->modalWidth('4xl')
+                    ->modalContent(fn (Order $r) => view('filament.partials.order-quick-view', [
+                        'o' => $r->loadMissing(['items.product.mainImage', 'latestShipment', 'deliveryZone']),
+                    ]))
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('Close')
+                    ->extraModalFooterActions(fn (Order $r) => [
+                        Tables\Actions\Action::make('fullDetails')->label('Full details')->icon('heroicon-o-document-text')
+                            ->url(static::getUrl('view', ['record' => $r])),
+                    ]),
+                Tables\Actions\Action::make('details')->label('Order details')->iconButton()->icon('heroicon-o-document-text')->color('gray')->tooltip('Order details')
+                    ->visible(fn (Order $r) => static::canView($r))
+                    ->url(fn (Order $r) => static::getUrl('view', ['record' => $r])),
                 Tables\Actions\EditAction::make()->iconButton()->icon('heroicon-o-pencil')->color('gray')->tooltip('Edit'),
                 Tables\Actions\Action::make('invoice')->iconButton()->icon('heroicon-o-printer')->color('gray')->tooltip('Print invoice')
                     ->url(fn (Order $r) => route('admin.invoices', ['ids' => $r->id]))->openUrlInNewTab(),
                 Tables\Actions\ActionGroup::make([
-                    Tables\Actions\Action::make('details')->label('Order details')->icon('heroicon-o-document-text')
-                        ->url(fn (Order $r) => static::getUrl('view', ['record' => $r])),
                     // POS বিক্রি: থার্মাল রসিদও (A4 ইনভয়েস উপরের প্রিন্ট বাটনে) — মালিক 2026-12-04
                     Tables\Actions\Action::make('posReceipt')->label('Print POS receipt')->icon('heroicon-o-receipt-percent')
                         ->visible(fn (Order $r) => $r->source === Order::SOURCE_POS && \App\Services\Pos\PosService::on())
