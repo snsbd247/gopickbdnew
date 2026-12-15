@@ -92,7 +92,7 @@ class LandingPageResource extends Resource
                 Forms\Components\Tabs\Tab::make('SEO & sharing')->icon('heroicon-o-share')->schema([
                     Forms\Components\TextInput::make('seo_title')->maxLength(255)->helperText('Facebook-এ শেয়ার করলে শিরোনাম'),
                     Forms\Components\Textarea::make('seo_description')->rows(2)->maxLength(500),
-                    Forms\Components\FileUpload::make('og_image')->label('Share image (1200×630)')->image()->directory('landing/og'),
+                    Forms\Components\FileUpload::make('og_image')->label('Share image (1200×630)')->image()->directory('landing/og')->maxSize(4096),
                 ]),
             ]),
         ]);
@@ -100,9 +100,6 @@ class LandingPageResource extends Resource
 
     private static function sectionsBuilder(): Builder
     {
-        $img = fn (string $name, string $label = 'Image') => Forms\Components\FileUpload::make($name)->label($label)->image()
-            ->directory('landing')->imageEditor()->maxSize(4096);
-
         return Builder::make('sections')->hiddenLabel()->collapsible()->cloneable()->reorderableWithDragAndDrop()
             ->addActionLabel('Add section')->blockNumbers(false)
             ->blocks([
@@ -110,9 +107,16 @@ class LandingPageResource extends Resource
                     Forms\Components\TextInput::make('badge')->placeholder('সীমিত সময়ের অফার'),
                     Forms\Components\TextInput::make('kicker')->placeholder('হাতের সেলাইয়ে'),
                     Forms\Components\TextInput::make('heading')->required(),
-                    Forms\Components\Textarea::make('subheading')->rows(2),
-                    $img('image'),
-                    Forms\Components\TextInput::make('video_url')->url()->label('or YouTube / Facebook video URL'),
+                    Forms\Components\Textarea::make('subheading')->rows(5)->autosize()
+                        ->helperText('এন্টার দিয়ে আলাদা লাইনে লিখলে পেজেও আলাদা লাইনে দেখাবে।'),
+                    Forms\Components\FileUpload::make('images')->label('Photos (slider)')->image()->multiple()->reorderable()->appendFiles()
+                        ->maxFiles(10)->directory('landing')->imageEditor()->maxSize(4096)->panelLayout('grid')
+                        ->helperText('একাধিক ছবি দিলে পেজে একটার পর একটা স্লাইড হবে। টেনে ক্রম বদলানো যায়। খালি রাখলে প্রোডাক্টের নিজের ছবিগুলো দেখাবে।'),
+                    Forms\Components\FileUpload::make('videos')->label('Videos (upload)')->multiple()->reorderable()->appendFiles()
+                        ->acceptedFileTypes(['video/mp4', 'video/webm'])->maxFiles(3)->maxSize(LandingPage::MAX_VIDEO_KB)->directory('landing/videos')->previewable(false)->openable()
+                        ->helperText('MP4 বা WebM, প্রতিটা সর্বোচ্চ 50 MB। ভিডিও ছবির পরে স্লাইডে আসবে, শব্দ ছাড়া নিজে চলবে।'),
+                    Forms\Components\TextInput::make('video_url')->url()->label('YouTube / Facebook video link (optional)')
+                        ->helperText('লিংক দিলে সেটাও একটা স্লাইড হবে।'),
                     Forms\Components\TextInput::make('button_text')->default('অর্ডার করতে চাই'),
                 ]),
                 Block::make('gallery')->label('Image gallery')->icon('heroicon-o-photo')->schema([

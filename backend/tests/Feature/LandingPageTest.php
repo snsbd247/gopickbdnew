@@ -68,6 +68,34 @@ class LandingPageTest extends TestCase
         $this->getJson('/api/landing/draft-one?preview=wrong')->assertNotFound();
     }
 
+    public function test_hero_takes_many_photos_and_videos_and_old_single_image_still_works(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public'); \Illuminate\Support\Facades\Storage::disk('public')->put('landing/a.webp', 'x');
+        $old = $this->page(['slug' => 'old', 'sections' => [['type' => 'hero', 'data' => ['heading' => 'H', 'subheading' => "এক\nদুই", 'image' => 'landing/a.webp']]]]);
+        $this->assertSame(['landing/a.webp'], $old->fresh()->sections[0]['data']['images']);
+        $this->assertArrayNotHasKey('image', $old->fresh()->sections[0]['data']);
+
+        $this->seed(RolesSeeder::class);
+        $u = User::factory()->create(['type' => User::TYPE_ADMIN]);
+        $u->assignRole(User::ROLE_MANAGER);
+        $this->actingAs($u);
+        $lw = Livewire::test(\App\Filament\Resources\LandingPageResource\Pages\EditLandingPage::class, ['record' => $old->getRouteKey()]);
+        $key = array_key_first($lw->get('data.sections'));
+        $mp4 = \Illuminate\Http\UploadedFile::fake()->create('demo.mp4', 20000, 'video/mp4'); // ২০ MB — আগের ১২ MB সীমার বেশি
+        $lw->set("data.sections.$key.data.images.new1", \Illuminate\Http\UploadedFile::fake()->image('b.png', 300, 300)) // আগেরটার সাথে যোগ
+            ->set("data.sections.$key.data.videos.new2", $mp4)
+            ->call('save')->assertHasNoFormErrors();
+
+        $d = $old->fresh()->sections[0]['data'];
+        $this->assertCount(2, $d['images']);
+        $this->assertSame('landing/a.webp', $d['images'][0]);
+        $this->assertStringEndsWith('.mp4', $d['videos'][0]);
+        $this->getJson('/api/landing/old')->assertOk()
+            ->assertJsonCount(2, 'data.sections.0.data.images')
+            ->assertJsonPath('data.sections.0.data.subheading', "এক\nদুই")
+            ->assertJsonPath('data.sections.0.data.videos.0', \Illuminate\Support\Facades\Storage::disk('public')->url($d['videos'][0]));
+    }
+
     public function test_package_order_uses_package_price_and_is_tagged_as_landing(): void
     {
         $page = $this->page();

@@ -7,6 +7,10 @@
 
 ---
 
+### 2026-12-15 — Processing, ল্যান্ডিং পেজের স্লাইডার, Orders তালিকা
+- **মালিক:** "In Review Te thakle Shiped hobe, R processing e thakle Website e o Processing dekhabe"; ল্যান্ডিং পেজে একাধিক ছবি + ভিডিও স্লাইড হবে, ছবি কাটা পড়বে না, লেখা যেভাবে দেয়া সেভাবে আসবে; Orders তালিকায় ১০টার বেশি; "sob kaj ses kore 3 ta site ei update kore diben"।
+- **সিদ্ধান্ত:** Processing ধাপ Shipped-এর পরে গেল। প্রতি পাতায় ২৫। মেনুর ব্যাজ Pending + On hold গোনে, তাই On hold আলাদা বারে দেখানো হয়।
+
 ### 2026-12-14 — শাখার PC-র ঠিকানা
 - **মালিক:** `localhost/smartpos` আর নিজের IP-র `/smartpos` দিয়ে খুলতে চান → Apache junction + sub-folder সাপোর্ট (v1.20.2)।
 

@@ -19,7 +19,7 @@ use Throwable;
 class CourierManager
 {
     /** এই স্ট্যাটাস থেকে কুরিয়ারে পাঠানো যায় */
-    public const SENDABLE = [Order::CONFIRMED, Order::PROCESSING];
+    public const SENDABLE = [Order::CONFIRMED];
 
     public function __construct(private SettingsRepository $settings, private OrderStatusService $status) {}
 

@@ -15,28 +15,28 @@
     $isClosed = in_array($o->status, [Order::CANCELLED, Order::RETURNED], true);
 
     // স্টেপার: [লেবেল, আইকন, সম্পন্ন হলে সময়]
-    $flowIndex = array_search($o->status, [Order::PENDING, Order::CONFIRMED, Order::PROCESSING, Order::SHIPPED, Order::DELIVERED, Order::PARTIAL_DELIVERED], true);
-    // In Transit-এর সময়: শেষ সিঙ্কের সময়, কিন্তু Delivered-এর পরে নয় (সিঙ্ক ডেলিভারির পরেও চলে)
+    $flowIndex = array_search($o->status, [Order::PENDING, Order::CONFIRMED, Order::SHIPPED, Order::PROCESSING, Order::DELIVERED, Order::PARTIAL_DELIVERED], true);
+    // Processing-এর সময় (হিস্ট্রি না থাকলে): শেষ সিঙ্কের সময়, কিন্তু Delivered-এর পরে নয় (সিঙ্ক ডেলিভারির পরেও চলে)
     // delivered_at থেকে (ডেলিভারি উল্টালে null হয় — হিস্ট্রিতে পুরনো Delivered থাকলেও টিক দেখায় না)
     $deliveredAt = $o->delivered_at;
-    $transitAt = ($ship && in_array($o->status, [Order::SHIPPED, Order::DELIVERED, Order::PARTIAL_DELIVERED, Order::RETURNED], true) && ($ship->last_synced_at || $o->delivered_at)) ? ($ship->last_synced_at ?? $ship->sent_at) : null;
+    $transitAt = ($ship && in_array($o->status, [Order::PROCESSING, Order::DELIVERED, Order::PARTIAL_DELIVERED, Order::RETURNED], true) && ($ship->last_synced_at || $o->delivered_at)) ? ($ship->last_synced_at ?? $ship->sent_at) : null;
     if ($transitAt && $deliveredAt && $transitAt->gt($deliveredAt)) {
         $transitAt = ($ship->sent_at && $ship->sent_at->lte($deliveredAt)) ? $ship->sent_at : $deliveredAt;
     }
     $steps = [
         ['Order Placed', 'heroicon-o-shopping-cart', $o->created_at],
         ['Confirmed', 'heroicon-o-check-badge', $reached(Order::CONFIRMED) ?? $o->confirmed_at],
-        ['Processing', 'heroicon-o-cube', $reached(Order::PROCESSING) ?? (in_array($o->status, [Order::SHIPPED, Order::DELIVERED, Order::PARTIAL_DELIVERED], true) ? ($o->shipped_at ?? null) : null)],
-        ['Shipped', 'heroicon-o-truck', $reached(Order::SHIPPED) ?? $o->shipped_at],
-        ['In Transit', 'heroicon-o-map-pin', $transitAt],
+        ['Shipped', 'heroicon-o-truck', $reached(Order::SHIPPED) ?? $o->shipped_at ?? $ship?->sent_at],
+        // কুরিয়ার ডেলিভারির কাজ শুরু করেছে (v1.21.0-এর আগের অর্ডারে হিস্ট্রি নেই → সিঙ্কের সময়)
+        ['Processing', 'heroicon-o-map-pin', $reached(Order::PROCESSING) ?? $transitAt],
         ['Delivered', 'heroicon-o-gift', $deliveredAt],
     ];
     // স্ট্যাটাস পেছনে গেলে (ডেলিভারি উল্টানো) পরের ধাপের পুরনো টিক নয় — বাতিল/ফেরতে আগের মতোই
     if (! $isClosed) {
-        $rank = match ($o->status) { Order::CONFIRMED => 1, Order::PROCESSING => 2, Order::SHIPPED => 3, Order::DELIVERED, Order::PARTIAL_DELIVERED => 5, default => 0 };
-        foreach ([1 => 1, 2 => 2, 3 => 3, 4 => 3, 5 => 5] as $i => $need) {
+        $rank = match ($o->status) { Order::CONFIRMED => 1, Order::SHIPPED => 2, Order::PROCESSING => 3, Order::DELIVERED, Order::PARTIAL_DELIVERED => 4, default => 0 };
+        foreach ([1, 2, 3, 4] as $need) {
             if ($need > $rank) {
-                $steps[$i][2] = null;
+                $steps[$need][2] = null;
             }
         }
     }
@@ -67,7 +67,7 @@
     $courierName = $ship ? ($ship->courier === 'manual' ? preg_replace('/\s*\(demo\)/i', '', $ship->courier_name ?: 'Courier') : ucfirst($ship->courier)) : null;
     $payLabel = $o->payment_method === 'bkash' ? 'bKash' : 'Cash on Delivery (COD)';
     $payStatus = ['unpaid' => 'Unpaid', 'partial' => 'Partially paid', 'paid' => 'Paid', 'refunded' => 'Refunded'][$o->payment_status] ?? ucfirst($o->payment_status);
-    $statusPill = match ($o->status) { Order::CONFIRMED, Order::PROCESSING => 'blue', Order::SHIPPED, Order::DELIVERED, Order::PARTIAL_DELIVERED => 'green', Order::CANCELLED, Order::RETURNED => 'red', default => 'amber' };
+    $statusPill = match ($o->status) { Order::CONFIRMED => 'blue', Order::PROCESSING => 'violet', Order::SHIPPED, Order::DELIVERED, Order::PARTIAL_DELIVERED => 'green', Order::CANCELLED, Order::RETURNED => 'red', default => 'amber' };
 @endphp
 
 <x-filament-panels::page class="nr-od">

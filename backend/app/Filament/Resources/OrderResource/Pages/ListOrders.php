@@ -23,9 +23,8 @@ class ListOrders extends ListRecords
         Order::PENDING => 'Pending',
         Order::ON_HOLD => 'On hold',
         Order::CONFIRMED => 'Confirmed',
-        Order::PROCESSING => 'Processing',
-        'ready' => 'Ready to ship',
         Order::SHIPPED => 'Shipped',
+        Order::PROCESSING => 'Processing',
         Order::DELIVERED => 'Delivered',
         Order::RETURNED => 'Returned',
         Order::CANCELLED => 'Cancelled',
@@ -86,7 +85,7 @@ class ListOrders extends ListRecords
     {
         $statuses = match ($this->status) {
             'to_call' => [Order::PENDING, Order::ON_HOLD],
-            'ready' => [Order::CONFIRMED, Order::PROCESSING],
+            'ready' => [Order::CONFIRMED],
             Order::DELIVERED => [Order::DELIVERED, Order::PARTIAL_DELIVERED],
             null, '' => null,
             default => array_key_exists($this->status, Order::STATUSES) ? [$this->status] : null,
@@ -131,6 +130,7 @@ class ListOrders extends ListRecords
         return [
             'total' => (int) $c->sum(),
             'pending' => (int) ($c[Order::PENDING] ?? 0),
+            'on_hold' => (int) ($c[Order::ON_HOLD] ?? 0),
             'confirmed' => (int) ($c[Order::CONFIRMED] ?? 0),
             'processing' => (int) ($c[Order::PROCESSING] ?? 0),
             'shipped' => (int) ($c[Order::SHIPPED] ?? 0),

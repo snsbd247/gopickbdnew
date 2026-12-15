@@ -15,7 +15,7 @@ class DashboardData
 {
     public const RANGES = ['today' => 'Today', 'yesterday' => 'Yesterday', '7d' => 'Last 7 days', 'month' => 'This month'];
     public const PERIODS = ['week' => 'This Week', 'month' => 'This Month', 'last_month' => 'Last Month', 'year' => 'This Year'];
-    public const READY = [Order::CONFIRMED, Order::PROCESSING];
+    public const READY = [Order::CONFIRMED];
     public const LOST = [Order::CANCELLED, Order::RETURNED];
 
     /** স্যাম্পলের ডোনাটের রং */

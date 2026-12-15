@@ -9,15 +9,16 @@
         // নতুন অর্ডার এখানে অপেক্ষায় থাকে, কনফার্ম করলে Confirmed-এ যায় (মালিকের নির্দেশ 2026-12-11)
         ['Pending', $c['pending'], 'amber', 'heroicon-o-clock', Order::PENDING],
         ['Confirmed', $c['confirmed'], 'green', 'heroicon-m-check', Order::CONFIRMED],
-        ['Processing', $c['processing'], 'purple', 'heroicon-o-truck', Order::PROCESSING],
+        // Shipped = কুরিয়ারে এন্ট্রি (In review), Processing = কুরিয়ার ডেলিভারি করছে (v1.21.0)
         ['Shipped', $c['shipped'], 'blue', 'heroicon-o-truck', Order::SHIPPED],
+        ['Processing', $c['processing'], 'purple', 'heroicon-o-arrow-path', Order::PROCESSING],
         ['Delivered', $c['delivered'], 'mint', 'heroicon-o-check-circle', Order::DELIVERED],
         ['Cancelled', $c['cancelled'], 'red', 'heroicon-o-x-circle', Order::CANCELLED],
     ];
     $canExport = \App\Support\Permissions::can('orders', 'export');
 @endphp
 
-<x-filament-panels::page class="fi-resource-list-records-page nr-ol">
+<x-filament-panels::page class="fi-resource-list-records-page nr-ol nr-orders">
 <div class="nr-ol-wrap">
 
     {{-- হেডার --}}
@@ -64,6 +65,14 @@
             </button>
         @endforeach
     </section>
+
+    {{-- মেনুর ব্যাজ = Pending + On hold; On hold-এর আলাদা কার্ড নেই বলে এখানে দেখানো হয় --}}
+    @if ($c['on_hold'])
+        <button type="button" class="nr-ol-hold" wire:click="setStatusFilter(@js(Order::ON_HOLD))">
+            <x-filament::icon icon="heroicon-o-pause-circle" />
+            <span><b>{{ number_format($c['on_hold']) }} on hold</b> — waiting for your check (not counted in Pending)</span><u>Show</u>
+        </button>
+    @endif
 
     {{-- সোর্স ট্যাব --}}
     <x-filament-panels::resources.tabs />

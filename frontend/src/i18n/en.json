@@ -275,6 +275,7 @@
     "status_pending": "Order placed",
     "status_confirmed": "Confirmed",
     "status_shipped": "Handed to courier",
+    "status_processing": "Delivery processing",
     "status_delivered": "Delivered",
     "cancelled": "This order was cancelled.",
     "returned": "This order was returned.",

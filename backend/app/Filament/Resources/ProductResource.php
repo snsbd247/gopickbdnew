@@ -92,7 +92,7 @@ class ProductResource extends Resource
                 Forms\Components\Section::make('SEO')->collapsed()->schema([
                     Bilingual::text('seo_title', 'SEO title'),
                     Bilingual::textarea('seo_description', 'SEO description', rows: 2),
-                    Forms\Components\FileUpload::make('og_image')->label('Share image (Facebook)')->image()->directory('products/og'),
+                    Forms\Components\FileUpload::make('og_image')->label('Share image (Facebook)')->image()->directory('products/og')->maxSize(4096),
                 ]),
             ]),
 

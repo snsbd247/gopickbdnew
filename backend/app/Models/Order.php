@@ -62,21 +62,24 @@ class Order extends Model
         self::PENDING => 'Pending',
         self::ON_HOLD => 'On hold',
         self::CONFIRMED => 'Confirmed',
-        self::PROCESSING => 'Processing',
         self::SHIPPED => 'Shipped',
+        self::PROCESSING => 'Processing',
         self::DELIVERED => 'Delivered',
         self::PARTIAL_DELIVERED => 'Partially delivered',
         self::RETURNED => 'Returned',
         self::CANCELLED => 'Cancelled',
     ];
 
-    /** কোন স্ট্যাটাস থেকে কোথায় যাওয়া যায় (plan.md §৫.২) */
+    /**
+     * কোন স্ট্যাটাস থেকে কোথায় যাওয়া যায় (plan.md §৫.২)।
+     * Shipped = কুরিয়ারে এন্ট্রি হয়েছে (In review), Processing = কুরিয়ার ডেলিভারির কাজ শুরু করেছে (v1.21.0, মালিকের নির্দেশ)।
+     */
     public const TRANSITIONS = [
         self::PENDING => [self::CONFIRMED, self::ON_HOLD, self::CANCELLED],
         self::ON_HOLD => [self::CONFIRMED, self::PENDING, self::CANCELLED],
-        self::CONFIRMED => [self::PROCESSING, self::SHIPPED, self::ON_HOLD, self::CANCELLED],
-        self::PROCESSING => [self::SHIPPED, self::ON_HOLD, self::CANCELLED],
-        self::SHIPPED => [self::DELIVERED, self::PARTIAL_DELIVERED, self::RETURNED],
+        self::CONFIRMED => [self::SHIPPED, self::ON_HOLD, self::CANCELLED],
+        self::SHIPPED => [self::PROCESSING, self::DELIVERED, self::PARTIAL_DELIVERED, self::RETURNED],
+        self::PROCESSING => [self::DELIVERED, self::PARTIAL_DELIVERED, self::RETURNED],
         self::DELIVERED => [self::RETURNED],
         self::PARTIAL_DELIVERED => [self::RETURNED],
         self::RETURNED => [],

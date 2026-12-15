@@ -22,6 +22,9 @@ class LandingPage extends Model
     /** বিল্ডারের সেকশনের ধরন */
     public const SECTION_TYPES = ['hero', 'gallery', 'video', 'features', 'reviews', 'countdown', 'faq', 'rich_text', 'order_form', 'cta'];
 
+    /** আপলোড করা ভিডিওর সর্বোচ্চ মাপ (KB) */
+    public const MAX_VIDEO_KB = 51200;
+
     protected $fillable = [
         'product_id', 'title', 'slug', 'locale', 'sections', 'theme', 'packages', 'offer_price',
         'free_delivery', 'require_advance', 'countdown_ends_at', 'pixel_id',
@@ -44,10 +47,27 @@ class LandingPage extends Model
     protected static function booted(): void
     {
         static::saving(function (LandingPage $p) {
+            $p->sections = self::heroImages($p->sections);
             if ($p->status === self::PUBLISHED && ! $p->published_at) {
                 $p->published_at = now();
             }
         });
+    }
+
+    /** Hero-র পুরনো একক `image` → `images` তালিকা (v1.21.0 থেকে একাধিক ছবি) */
+    public static function heroImages(?array $sections): ?array
+    {
+        return $sections === null ? null : array_map(function ($s) {
+            if (($s['type'] ?? null) === 'hero' && array_key_exists('image', $s['data'] ?? [])) {
+                $old = $s['data']['image'];
+                unset($s['data']['image']);
+                if ($old && empty($s['data']['images'])) {
+                    $s['data']['images'] = [$old];
+                }
+            }
+
+            return $s;
+        }, $sections);
     }
 
     public function product(): BelongsTo

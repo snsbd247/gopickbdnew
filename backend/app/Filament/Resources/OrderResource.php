@@ -35,7 +35,7 @@ class OrderResource extends Resource
     protected static ?string $recordTitleAttribute = 'order_no';
 
     /** কাস্টমার/ঠিকানা/চার্জ এডিট করা যায় যতক্ষণ কুরিয়ারে যায়নি */
-    public const EDITABLE_STATUSES = [Order::PENDING, Order::ON_HOLD, Order::CONFIRMED, Order::PROCESSING];
+    public const EDITABLE_STATUSES = [Order::PENDING, Order::ON_HOLD, Order::CONFIRMED];
 
 
     public static function getNavigationBadge(): ?string
@@ -150,7 +150,7 @@ class OrderResource extends Resource
         return $table
             ->defaultSort('created_at', 'desc')
             ->modifyQueryUsing(fn (Builder $query) => static::baseQuery($query))
-            ->paginated([10, 25, 50, 100])->defaultPaginationPageOption(10)
+            ->paginated([25, 50, 100])->defaultPaginationPageOption(25)
             ->columns([
                 Tables\Columns\TextColumn::make('order_no')->label('Order ID')->searchable()->sortable()
                     ->formatStateUsing(fn ($state) => '#'.$state)->extraAttributes(['class' => 'nr-col-id']),

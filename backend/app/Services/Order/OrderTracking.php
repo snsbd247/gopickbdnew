@@ -11,7 +11,7 @@ use App\Models\Order;
 class OrderTracking
 {
     /** কাস্টমারকে দেখানো ধাপ (ক্রমানুসারে) */
-    public const STEPS = [Order::PENDING, Order::CONFIRMED, Order::SHIPPED, Order::DELIVERED];
+    public const STEPS = [Order::PENDING, Order::CONFIRMED, Order::SHIPPED, Order::PROCESSING, Order::DELIVERED];
 
     public function present(Order $order): array
     {
@@ -25,12 +25,12 @@ class OrderTracking
         $atOf = fn (string $s) => $reached->firstWhere('status', $s)['at'] ?? null;
         $closed = in_array($order->status, [Order::CANCELLED, Order::RETURNED], true);
 
-        // processing ধাপটা কাস্টমারের কাছে "confirmed"-এর অংশ
         $currentIdx = match ($order->status) {
             Order::PENDING, Order::ON_HOLD => 0,
-            Order::CONFIRMED, Order::PROCESSING => 1,
+            Order::CONFIRMED => 1,
             Order::SHIPPED => 2,
-            Order::DELIVERED, Order::PARTIAL_DELIVERED => 3,
+            Order::PROCESSING => 3,
+            Order::DELIVERED, Order::PARTIAL_DELIVERED => 4,
             default => -1,
         };
 

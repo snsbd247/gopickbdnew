@@ -53,7 +53,7 @@ class OrderDetailsPageTest extends TestCase
         $this->page()
             ->assertSee(['Order Details', 'Print Invoice', 'Print Packing Slip', 'Edit Order', 'Update Status'])
             ->assertSee(['Order ID', '#'.$this->order->order_no, 'Landing Page Order', 'Order Date', 'Order Status'])
-            ->assertSee(['Order Placed', 'Confirmed', 'Processing', 'Shipped', 'In Transit', 'Delivered'])
+            ->assertSee(['Order Placed', 'Confirmed', 'Shipped', 'Processing', 'Delivered'])
             ->assertSee(['Customer Information', 'Order History (1)', 'মেহজাবিন আক্তার', '01712345678', 'New Customer'])
             ->assertSee(['Delivery Address', 'District:', 'ঢাকা', 'Upazila:', 'মিরপুর-১১'])
             ->assertSee(['Order Items (1)', 'প্রিমিয়াম কটন বিছানার চাদর', 'SKU: BS-1045', '৳ 2,200', 'Grand Total', '৳ 2,320'])
@@ -68,15 +68,18 @@ class OrderDetailsPageTest extends TestCase
         $this->page()->callAction('markNext');
         $this->assertSame(Order::CONFIRMED, $this->order->fresh()->status);
 
-        $this->page()->callAction('setStatus', ['note' => 'packing'], ['status' => Order::PROCESSING]);
-        $this->assertSame(Order::PROCESSING, $this->order->fresh()->status);
-
-        // অনুমোদিত নয় এমন ধাপ (Processing → Delivered) হয় না
-        $this->page()->callAction('setStatus', [], ['status' => Order::DELIVERED]);
-        $this->assertSame(Order::PROCESSING, $this->order->fresh()->status);
+        // অনুমোদিত নয় এমন ধাপ (Confirmed → Processing/Delivered) হয় না — আগে কুরিয়ারে যেতে হবে
+        foreach ([Order::PROCESSING, Order::DELIVERED] as $bad) {
+            $this->page()->callAction('setStatus', [], ['status' => $bad]);
+            $this->assertSame(Order::CONFIRMED, $this->order->fresh()->status);
+        }
 
         $this->page()->assertSee('Mark as Shipped')->callAction('status_'.Order::SHIPPED, ['note' => null]);
         $this->assertSame(Order::SHIPPED, $this->order->fresh()->status);
+
+        $this->page()->assertSee('Mark as Processing')->callAction('setStatus', ['note' => 'picked up'], ['status' => Order::PROCESSING]);
+        $this->assertSame(Order::PROCESSING, $this->order->fresh()->status);
+        $this->page()->assertSee('Mark as Delivered');
     }
 
     public function test_note_cancel_and_sms_actions(): void

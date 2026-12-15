@@ -564,7 +564,10 @@
 .nr-ol .fi-ta-pagination { background: var(--nr-page); border-top: 0 !important; padding: 1.4rem 0 .2rem !important; }
 .nr-ol .fi-ta-ctn:has(.fi-ta-pagination) { overflow: visible; }
 .nr-ol .fi-pagination-overview { font-size: .98rem !important; color: #3A2E35 !important; }
-.nr-ol .fi-pagination-records-per-page-select { display: none !important; }
+.nr-ol:not(.nr-orders) .fi-pagination-records-per-page-select { display: none !important; }
+.nr-ol-hold { display: flex; align-items: center; gap: .6rem; width: 100%; padding: .55rem .9rem; border-radius: .6rem; background: #FFF7E6; border: 1px solid #F5DFAE; color: #7A5200; font-size: .92rem; text-align: left; }
+.nr-ol-hold svg { width: 1.25rem; height: 1.25rem; flex: none; }
+.nr-ol-hold u { margin-left: auto; font-weight: 600; white-space: nowrap; }
 .nr-ol .fi-pagination-items { box-shadow: none !important; --tw-ring-color: transparent !important; background: transparent !important; gap: .45rem; display: flex !important; border: 0 !important; }
 .nr-ol .fi-pagination-item { border: 0 !important; }
 .nr-ol .fi-pagination-item-button { min-width: 2.4rem; height: 2.4rem; justify-content: center; border: 1px solid var(--nr-tint-5) !important; border-radius: .45rem !important; background: #fff !important; }

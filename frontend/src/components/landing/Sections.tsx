@@ -1,6 +1,7 @@
 import type { LandingData, LandingSection } from '../../lib/types'
 import { IconArrowRight } from '../Icons'
 import { CountdownBlock } from './Countdown'
+import MediaSlider, { type Slide } from './MediaSlider'
 
 const scrollToForm = () => document.getElementById('order')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
@@ -13,22 +14,21 @@ function OrderButton({ text }: { text: string }) {
 }
 
 function Hero({ d, page, defaultCta }: { d: LandingSection['data']; page: LandingData; defaultCta: string }) {
+  // নিজের ছবি না দিলে প্রোডাক্টের ছবিগুলো; তারপর আপলোড করা ভিডিও, তারপর YouTube/Facebook
+  const photos: string[] = d.images?.length ? d.images : d.videos?.length || d.embed_url ? [] : page.product.images
+  const slides: Slide[] = [
+    ...[...new Set(photos)].map((src) => ({ kind: 'image' as const, src })),
+    ...((d.videos ?? []) as string[]).map((src) => ({ kind: 'video' as const, src })),
+    ...(d.embed_url ? [{ kind: 'embed' as const, src: d.embed_url as string }] : []),
+  ]
   return (
     <section className="relative overflow-hidden bg-pink-50 px-4 pt-6 pb-7">
       <div className="flex flex-col gap-3">
         {d.badge && <span className="self-start rounded-full bg-hero px-3 py-1 text-[13px] font-bold text-white">{d.badge}</span>}
         {d.kicker && <span className="font-heading text-xl font-bold text-ink-soft">{d.kicker}</span>}
         <h1 className="-mt-1 font-heading text-[34px] leading-tight font-extrabold text-hero sm:text-[42px]">{d.heading}</h1>
-        {d.subheading && <p className="leading-relaxed text-ink-soft">{d.subheading}</p>}
-        {d.embed_url ? (
-          <div className="aspect-video overflow-hidden rounded-2xl bg-black">
-            <iframe src={d.embed_url} title={d.heading} className="h-full w-full" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen loading="lazy" />
-          </div>
-        ) : (
-          (d.image || page.product.image) && (
-            <img src={d.image || page.product.image!} alt={page.product.name} className="aspect-[4/3] w-full rounded-2xl object-cover" />
-          )
-        )}
+        {d.subheading && <p className="leading-relaxed whitespace-pre-line text-ink-soft">{d.subheading}</p>}
+        {slides.length > 0 && <MediaSlider slides={slides} alt={page.product.name} />}
         <OrderButton text={d.button_text || defaultCta} />
       </div>
     </section>
@@ -117,7 +117,7 @@ function RichText({ d }: { d: LandingSection['data'] }) {
 function Cta({ d, defaultCta }: { d: LandingSection['data']; defaultCta: string }) {
   return (
     <section className="flex flex-col gap-3 bg-pink-25 px-4 py-6 text-center">
-      <p className="font-heading text-xl font-bold">{d.text}</p>
+      <p className="font-heading text-xl font-bold whitespace-pre-line">{d.text}</p>
       <OrderButton text={d.button_text || defaultCta} />
     </section>
   )

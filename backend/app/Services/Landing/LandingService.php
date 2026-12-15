@@ -22,7 +22,7 @@ class LandingService
         $product = $page->product()->with(['images', 'variants'])->first();
         $url = fn (?string $path) => $path ? Storage::disk('public')->url($path) : null;
 
-        $sections = collect($page->sections ?? [])
+        $sections = collect(LandingPage::heroImages($page->sections) ?? [])
             ->filter(fn ($s) => in_array($s['type'] ?? null, LandingPage::SECTION_TYPES, true))
             ->map(function ($s) use ($url) {
                 $d = $s['data'] ?? [];
@@ -31,7 +31,7 @@ class LandingService
                         $d[$k] = $url($d[$k]);
                     }
                 }
-                foreach (['images'] as $k) {
+                foreach (['images', 'videos'] as $k) {
                     if (! empty($d[$k]) && is_array($d[$k])) {
                         $d[$k] = array_values(array_map($url, $d[$k]));
                     }

@@ -93,6 +93,60 @@ class CourierAndFraudTest extends TestCase
         $this->assertDatabaseHas('courier_logs', ['courier' => 'steadfast', 'action' => 'create', 'order_id' => $order->id]);
     }
 
+    /** মালিকের নিয়ম (2026-12-15): In review = Shipped, Delivery processing = Processing, তারপর Delivered */
+    public function test_courier_statuses_move_the_order_to_processing_then_delivered(): void
+    {
+        $this->steadfast();
+        $api = 'in_review';
+        Http::fake([
+            '*/fraud_check/*' => Http::response([]),
+            '*/create_order' => Http::response(['consignment' => ['consignment_id' => 55, 'tracking_code' => 'T55', 'status' => 'in_review']]),
+            '*/status_by_cid/*' => function () use (&$api) {
+                return Http::response(['delivery_status' => $api]);
+            },
+        ]);
+        $order = $this->order('01722000155');
+        $mgr = app(CourierManager::class);
+        $mgr->send($order, 'steadfast');
+        $track = fn () => collect(app(\App\Services\Order\OrderTracking::class)->present($order->fresh())['steps'])->firstWhere('current', true)['status'];
+
+        $mgr->syncPending(0);
+        $this->assertSame(Order::SHIPPED, $order->fresh()->status);
+        $this->assertSame('shipped', $track());
+
+        $api = 'pending';
+        $this->travel(1)->minutes();
+        $mgr->syncPending(0);
+        $this->assertSame(Order::PROCESSING, $order->fresh()->status);
+        $this->assertSame('processing', $track());
+        $this->assertDatabaseCount('notification_logs', $n = NotificationLog::count());
+
+        // একই স্ট্যাটাস আবার এলে নতুন হিস্ট্রি হয় না, চেনা নয় এমন স্ট্যাটাসে বদলায় না
+        $h = $order->histories()->count();
+        $s = $order->shipments()->first();
+        $mgr->apply($s, 'pending');
+        $mgr->apply($s, 'unknown');
+        $this->assertSame([$h, $n], [$order->histories()->count(), NotificationLog::count()]);
+
+        $this->postJson('/api/webhooks/steadfast', ['consignment_id' => 55, 'status' => 'delivered'], ['Authorization' => 'Bearer HOOK'])->assertOk();
+        $this->assertSame(Order::DELIVERED, $order->fresh()->status);
+        $mgr->apply($s->fresh(), 'pending'); // দেরিতে আসা পুরনো খবরে পেছনে যায় না
+        $this->assertSame(Order::DELIVERED, $order->fresh()->status);
+
+        $p = app(\App\Services\Courier\PathaoDriver::class);
+        $this->assertSame([null, null, Order::PROCESSING, Order::PROCESSING], array_map($p->mapStatus(...), ['Pending', 'Pickup_Requested', 'In_Transit', 'assigned-for-delivery']));
+    }
+
+    public function test_migration_moves_unsent_processing_orders_back_to_confirmed(): void
+    {
+        $unsent = $this->order('01722000156');
+        $unsent->update(['status' => Order::PROCESSING]);
+        $sent = $this->order('01722000157');
+        $sent->update(['status' => Order::PROCESSING, 'shipped_at' => now()]);
+        (require database_path('migrations/2026_12_15_100000_processing_after_shipped_and_hero_images.php'))->up();
+        $this->assertSame([Order::CONFIRMED, Order::PROCESSING], [$unsent->fresh()->status, $sent->fresh()->status]);
+    }
+
     public function test_guards_unconfirmed_duplicate_and_unpaid_advance(): void
     {
         $this->steadfast();

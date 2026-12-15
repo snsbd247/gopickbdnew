@@ -43,7 +43,7 @@ class ReviewResource extends Resource
                     Review::STATUS_PENDING => 'Pending', Review::STATUS_APPROVED => 'Approved', Review::STATUS_REJECTED => 'Rejected',
                 ])->default(Review::STATUS_PENDING),
                 Forms\Components\Textarea::make('comment')->required()->rows(3)->columnSpanFull(),
-                Forms\Components\FileUpload::make('avatar')->image()->avatar()->directory('reviews'),
+                Forms\Components\FileUpload::make('avatar')->image()->avatar()->directory('reviews')->maxSize(4096),
                 Forms\Components\Toggle::make('show_on_home')->label('Show on homepage'),
             ]),
         ]);

@@ -125,6 +125,8 @@ class SteadfastDriver implements CourierDriver
         return match (strtolower($raw)) {
             'delivered' => Order::DELIVERED,
             'partial_delivered' => Order::PARTIAL_DELIVERED,
+            // in_review = Shipped-ই থাকে; pending = Steadfast-এর "Delivery processing" (অনুমোদনের অপেক্ষার ধাপও এখনো চলমান)
+            'pending', 'hold', 'delivered_approval_pending', 'partial_delivered_approval_pending', 'cancelled_approval_pending' => Order::PROCESSING,
             'cancelled' => Order::RETURNED, // পাঠানোর পর কুরিয়ার বাতিল = ফেরত
             default => null,
         };

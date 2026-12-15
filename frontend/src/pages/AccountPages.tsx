@@ -48,9 +48,9 @@ export function AccountLayout() {
   )
 }
 
-/** তালিকার স্ট্যাটাস লেবেল (processing = confirmed, on hold = placed) */
+/** তালিকার স্ট্যাটাস লেবেল (on hold = placed) */
 const STATUS_LABEL: Record<string, string> = {
-  pending: 'pending', on_hold: 'pending', confirmed: 'confirmed', processing: 'confirmed', shipped: 'shipped',
+  pending: 'pending', on_hold: 'pending', confirmed: 'confirmed', processing: 'processing', shipped: 'shipped',
   delivered: 'delivered', partial_delivered: 'delivered', cancelled: 'cancelled', returned: 'returned',
 }
 

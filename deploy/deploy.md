@@ -13,7 +13,7 @@
 |---|---|---|
 | PHP ভার্শন | **MultiPHP Manager** | nokshirong.com → **PHP 8.2 বা 8.3** |
 | PHP extension | **Select PHP Version → Extensions** | `intl`, `gd`, `zip`, `fileinfo`, `pdo_mysql`, `mbstring`, `openssl`, `curl`, `xml`, `tokenizer`, `ctype` |
-| PHP সীমা | **MultiPHP INI Editor** | `memory_limit` 256M, `upload_max_filesize` 8M, `post_max_size` 10M, `max_execution_time` 60 |
+| PHP সীমা | **MultiPHP INI Editor** | `memory_limit` 256M, `upload_max_filesize` 128M, `post_max_size` 140M (`public/.user.ini`-এও দেয়া আছে — ল্যান্ডিং পেজের ভিডিও), `max_execution_time` 60 |
 | টার্মিনাল | **Terminal** বা SSH | কমান্ড চালাতে লাগবে (না থাকলে §৯ দেখুন) |
 | SSL | **SSL/TLS Status** | nokshirong.com আর www-এ AutoSSL ✅ |
 

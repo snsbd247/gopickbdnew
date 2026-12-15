@@ -118,6 +118,8 @@ class PathaoDriver implements CourierDriver
             'delivered' => Order::DELIVERED,
             'partial_delivery', 'partial_delivered' => Order::PARTIAL_DELIVERED,
             'return', 'returned', 'paid_return' => Order::RETURNED,
+            // পার্সেল তোলা হয়েছে → পথে (Pending/Pickup-এর ধাপগুলো Shipped-ই থাকে)
+            'picked', 'at_the_sorting_hub', 'in_transit', 'received_at_last_mile_hub', 'assigned_for_delivery' => Order::PROCESSING,
             default => null,
         };
     }

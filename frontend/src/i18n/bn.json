@@ -275,6 +275,7 @@
     "status_pending": "অর্ডার গ্রহণ করা হয়েছে",
     "status_confirmed": "অর্ডার কনফার্মড",
     "status_shipped": "কুরিয়ারে হস্তান্তর",
+    "status_processing": "ডেলিভারি প্রসেসিং চলছে",
     "status_delivered": "ডেলিভারি সম্পন্ন",
     "cancelled": "এই অর্ডারটি বাতিল করা হয়েছে।",
     "returned": "এই অর্ডারটি ফেরত এসেছে।",

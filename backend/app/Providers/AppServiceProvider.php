@@ -120,6 +120,12 @@ class AppServiceProvider extends ServiceProvider
         );
         RateLimiter::for('incomplete', fn (Request $r) => Limit::perMinute(10)->by($r->ip()));
 
+        // ল্যান্ডিং পেজের ভিডিও (৫০ MB) — Livewire-এর ডিফল্ট সীমা ১২ MB; প্রতিটা ফিল্ডের নিজের maxSize আলাদাভাবে আছে
+        config([
+            'livewire.temporary_file_upload.rules' => ['required', 'file', 'max:'.\App\Models\LandingPage::MAX_VIDEO_KB],
+            'livewire.temporary_file_upload.max_upload_time' => 15,
+        ]);
+
         // অ্যাডমিন থিম (UI.md §৩.ক) — `php artisan filament:assets` দিয়ে public/css-এ যায়
         \Filament\Support\Facades\FilamentAsset::register([
             \Filament\Support\Assets\Css::make('shop-admin', resource_path('css/admin-theme.css')),

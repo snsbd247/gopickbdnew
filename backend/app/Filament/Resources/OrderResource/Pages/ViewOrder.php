@@ -54,7 +54,7 @@ class ViewOrder extends ViewRecord
     }
 
     /** স্বাভাবিক ধাপ (স্টেপার আর "Mark as …") */
-    public const FLOW = [Order::PENDING, Order::CONFIRMED, Order::PROCESSING, Order::SHIPPED, Order::DELIVERED];
+    public const FLOW = [Order::PENDING, Order::CONFIRMED, Order::SHIPPED, Order::PROCESSING, Order::DELIVERED];
 
     public function getHeading(): string
     {
@@ -82,7 +82,7 @@ class ViewOrder extends ViewRecord
         }
     }
 
-    /** পরের স্বাভাবিক ধাপ (Pending → Confirmed → Processing → Shipped → Delivered) */
+    /** পরের স্বাভাবিক ধাপ (Pending → Confirmed → Shipped → Processing → Delivered) */
     public function nextStatus(): ?string
     {
         $allowed = $this->record->allowedNextStatuses();

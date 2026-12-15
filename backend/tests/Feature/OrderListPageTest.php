@@ -56,6 +56,17 @@ class OrderListPageTest extends TestCase
             ->assertSee(['তানিয়া আক্তার', '1 Item', '৳ 2,040', 'COD']);
     }
 
+    public function test_on_hold_is_shown_and_first_page_has_25_orders(): void
+    {
+        foreach (range(1, 26) as $i) {
+            $this->order(Order::SOURCE_WEBSITE, '019110001'.str_pad((string) $i, 2, '0', STR_PAD_LEFT));
+        }
+        Livewire::test(ListOrders::class)->assertDontSee('on hold</b>', false)->assertCountTableRecords(26)->assertSet('tableRecordsPerPage', 25);
+        $hold = $this->order(Order::SOURCE_WEBSITE, '01911000199', Order::ON_HOLD);
+        Livewire::test(ListOrders::class)->assertSee('1 on hold</b>', false)
+            ->call('setStatusFilter', Order::ON_HOLD)->assertCanSeeTableRecords([$hold])->assertCountTableRecords(1);
+    }
+
     public function test_filter_bar_status_groups_source_payment_courier_date_and_search(): void
     {
         $pending = $this->order(Order::SOURCE_WEBSITE, '01911000011');

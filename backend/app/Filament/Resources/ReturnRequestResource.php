@@ -40,7 +40,7 @@ class ReturnRequestResource extends Resource
         return $form->schema([
             Forms\Components\Section::make()->columns(2)->schema([
                 Forms\Components\Select::make('order_id')->label('Order')->required()->searchable()->live()
-                    ->getSearchResultsUsing(fn (string $s) => Order::whereIn('status', [Order::DELIVERED, Order::PARTIAL_DELIVERED, Order::SHIPPED, Order::RETURNED])
+                    ->getSearchResultsUsing(fn (string $s) => Order::whereIn('status', [Order::DELIVERED, Order::PARTIAL_DELIVERED, Order::SHIPPED, Order::PROCESSING, Order::RETURNED])
                         ->where(fn ($q) => $q->where('order_no', 'like', "%{$s}%")->orWhere('phone', 'like', "%{$s}%")->orWhere('name', 'like', "%{$s}%"))
                         ->latest('id')->limit(30)->get()->mapWithKeys(fn ($o) => [$o->id => $o->order_no.' · '.$o->name.' · '.$o->phone]))
                     ->getOptionLabelUsing(fn ($v) => ($o = Order::find($v)) ? $o->order_no.' · '.$o->name : null)
