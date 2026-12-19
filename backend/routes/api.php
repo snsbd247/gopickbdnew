@@ -86,7 +86,7 @@ Route::post('webhooks/steadfast', \App\Http\Controllers\Webhook\SteadfastWebhook
 // Pathao webhook — v1.16.2 (X-PATHAO-Signature = webhook secret)
 Route::post('webhooks/pathao', \App\Http\Controllers\Webhook\PathaoWebhookController::class);
 // অটো কলের ফল — v1.22.0 (X-Webhook-Token = Settings-এর গোপন token)
-Route::post('webhooks/auto-call', \App\Http\Controllers\Webhook\AutoCallWebhookController::class)->middleware('throttle:120,1');
+Route::match(['get', 'post'], 'webhooks/auto-call', \App\Http\Controllers\Webhook\AutoCallWebhookController::class)->middleware('throttle:120,1');
 
 // WhatsApp webhook (Meta) — ফেজ ৫ (রেট লিমিট গ্রুপের বাইরে)
 Route::get('webhooks/whatsapp', [\App\Http\Controllers\Webhook\WhatsAppWebhookController::class, 'verify']);

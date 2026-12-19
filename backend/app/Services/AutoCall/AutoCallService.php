@@ -25,8 +25,8 @@ class AutoCallService
 {
     public const MODULE = 'auto_call';
 
-    /** কল সার্ভিস (মালিক বাছাই করলে তার ড্রাইভার এখানে যোগ হবে) */
-    public const PROVIDERS = ['test' => 'Test mode (no real calls)'];
+    /** কল সার্ভিস: নতুন সার্ভিস = VoiceCaller ড্রাইভার + এখানে নাম + driver()-এ */
+    public const PROVIDERS = ['test' => 'Test mode (no real calls)', 'epbx' => 'ePBX (epbx.bd)'];
 
     public const DEFAULT_MESSAGE = 'আসসালামু আলাইকুম। {shop} থেকে বলছি। আপনি {products} অর্ডার করেছেন, মোট {total} টাকা। '
         .'অর্ডার কনফার্ম করতে ১ চাপুন। বাতিল করতে ২ চাপুন। আমাদের সাথে কথা বলতে ৩ চাপুন।';
@@ -56,6 +56,7 @@ class AutoCallService
     public function driver(): VoiceCaller
     {
         return match ($this->provider()) {
+            'epbx' => app(EpbxVoiceCaller::class),
             default => app(TestVoiceCaller::class),
         };
     }

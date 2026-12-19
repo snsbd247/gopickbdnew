@@ -36,7 +36,7 @@ class IntegrationSettings extends Page implements HasForms
         'courier.pathao.client_id', 'courier.pathao.client_secret', 'courier.pathao.username', 'courier.pathao.password',
         'courier.steadfast.api_key', 'courier.steadfast.secret_key', 'courier.steadfast.webhook_token', 'courier.pathao.webhook_secret',
         'marketing.capi_token',
-        'autocall.webhook_token',
+        'autocall.webhook_token', 'autocall.epbx.token',
     ];
 
     private const PLAIN = [
@@ -48,7 +48,7 @@ class IntegrationSettings extends Page implements HasForms
         'marketing.pixel_id', 'marketing.capi_test_code', 'marketing.purchase_on', 'marketing.exclude_risky', 'marketing.gtm_id', 'marketing.ga4_id',
         'seo.google_verification', 'seo.facebook_domain_verification', 'seo.bing_verification', 'seo.indexnow',
         'seo.home_title_en', 'seo.home_title_bn', 'seo.home_description_en', 'seo.home_description_bn',
-        'autocall.enabled', 'autocall.provider', 'autocall.delay', 'autocall.quiet_from', 'autocall.quiet_to', 'autocall.retries', 'autocall.retry_gap', 'autocall.daily_limit', 'autocall.message',
+        'autocall.enabled', 'autocall.provider', 'autocall.delay', 'autocall.quiet_from', 'autocall.quiet_to', 'autocall.retries', 'autocall.retry_gap', 'autocall.daily_limit', 'autocall.message', 'autocall.epbx.url', 'autocall.epbx.caller_id',
         'notify.order_placed', 'notify.order_confirmed', 'notify.order_shipped', 'notify.order_delivered', 'notify.order_cancelled',
     ];
 
@@ -159,10 +159,11 @@ class IntegrationSettings extends Page implements HasForms
             Forms\Components\Section::make('Auto confirmation call')
                 ->visible(fn () => \App\Support\Modules::enabled(\App\Services\AutoCall\AutoCallService::MODULE))
                 ->description(fn () => new HtmlString('New cash-on-delivery website orders get a call: the customer presses 1 to confirm, 2 to cancel, 3 to talk. '
-                    .'Calls this month: <b>'.app(\App\Services\AutoCall\AutoCallService::class)->monthCount().'</b>. Result URL for the call service: <code>'.e(url('/api/webhooks/auto-call')).'</code> (header <code>X-Webhook-Token</code>).'))
+                    .'Calls this month: <b>'.app(\App\Services\AutoCall\AutoCallService::class)->monthCount().'</b>. ePBX gets the result address with every call, nothing to set there. '
+                    .'For other services: <code>'.e(url('/api/webhooks/auto-call')).'</code> (header <code>X-Webhook-Token</code>).'))
                 ->columns(3)->schema([
                     Forms\Components\Toggle::make($f('autocall.enabled'))->label('Call new orders automatically')->columnSpanFull(),
-                    Forms\Components\Select::make($f('autocall.provider'))->label('Call service')->options(\App\Services\AutoCall\AutoCallService::PROVIDERS)->selectablePlaceholder(false)
+                    Forms\Components\Select::make($f('autocall.provider'))->label('Call service')->options(\App\Services\AutoCall\AutoCallService::PROVIDERS)->selectablePlaceholder(false)->live()
                         ->helperText('Test mode makes no real calls: try the result buttons on the order page.'),
                     Forms\Components\TextInput::make($f('autocall.delay'))->label('Call after (minutes)')->numeric()->minValue(0)->maxValue(240)->placeholder('5'),
                     Forms\Components\TextInput::make($f('autocall.daily_limit'))->label('Most calls per day')->numeric()->minValue(1)->placeholder('200'),
@@ -171,6 +172,13 @@ class IntegrationSettings extends Page implements HasForms
                     Forms\Components\TextInput::make($f('autocall.retries'))->label('Call again if no answer (times)')->numeric()->minValue(0)->maxValue(5)->placeholder('2'),
                     Forms\Components\TextInput::make($f('autocall.retry_gap'))->label('Wait before calling again (minutes)')->numeric()->minValue(5)->maxValue(600)->placeholder('30'),
                     $this->secret('autocall.webhook_token', 'Result token (made for you if empty)'),
+                    $this->secret('autocall.epbx.token', 'ePBX API token')->visible(fn (Forms\Get $get) => $get($f('autocall.provider')) === 'epbx'),
+                    Forms\Components\TextInput::make($f('autocall.epbx.caller_id'))->label('ePBX caller ID (optional)')->maxLength(30)
+                        ->visible(fn (Forms\Get $get) => $get($f('autocall.provider')) === 'epbx'),
+                    Forms\Components\TextInput::make($f('autocall.epbx.url'))->label('ePBX call address')->maxLength(200)
+                        ->placeholder(\App\Services\AutoCall\EpbxVoiceCaller::DEFAULT_URL)->rule('nullable')->regex('#^https://[^\s]+$#')
+                        ->visible(fn (Forms\Get $get) => $get($f('autocall.provider')) === 'epbx')
+                        ->helperText('Leave empty unless ePBX gives you a different address.'),
                     Forms\Components\Textarea::make($f('autocall.message'))->label('What the customer hears')->rows(3)->columnSpanFull()
                         ->helperText('You can use {shop}, {name}, {order_no}, {products}, {total}.'),
                 ]),

@@ -112,6 +112,79 @@ class AutoCallTest extends TestCase
         $this->assertSame(1, OrderCall::count());
     }
 
+    public function test_epbx_places_the_call_and_reads_its_get_results(): void
+    {
+        $this->turnOn(['autocall.provider' => 'epbx']);
+        $this->s->set('autocall.epbx.token', 'epbx-fake-token-abc', encrypted: true);
+        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::preventStrayRequests();
+        Http::fake(['epbx.bd/*' => Http::sequence()
+            ->push(['status' => 'success', 'call_id' => 'C77'], 200)
+            ->push(['status' => 'error', 'message' => 'Insufficient balance'], 402)
+            ->push(['status' => 'success', 'call_id' => 'C79'], 200)]);
+
+        $o = $this->place();
+        $this->dueNow();
+        $c = AutoCall::sole();
+        $this->assertSame('epbx', $c->provider);
+        $this->assertSame('epbx-C77', $c->provider_ref);
+        Http::assertSent(fn ($r) => $r->url() === \App\Services\AutoCall\EpbxVoiceCaller::DEFAULT_URL
+            && $r->hasHeader('Authorization', 'Bearer epbx-fake-token-abc')
+            && $r['phone_number'] === '01911000301' && $r['is_ivr'] === true
+            && str_contains($r['custom_text'], '১ চাপুন')
+            && str_contains($r['webhook_url'], '/api/webhooks/auto-call?ref='.$c->id.'&token=test-hook-token-123456'));
+
+        // ePBX ফল পাঠায় GET দিয়ে: না ধরলে আবার কল
+        $hook = fn (int $id, string $q) => $this->getJson('/api/webhooks/auto-call?ref='.$id.'&token=test-hook-token-123456&'.$q);
+        $hook($c->id, 'phone=01911000301&status=NOANSWER&digit=')->assertOk();
+        $this->assertSame('no_answer', $c->fresh()->outcome);
+        $next = AutoCall::where('attempt', 2)->sole();
+
+        // ePBX ভুল দিলে (ব্যালান্স নেই) → ব্যর্থ, পরে আবার
+        Carbon::setTestNow(now()->addMinutes(31));
+        app(AutoCallService::class)->runDue();
+        $this->assertSame('failed', $next->fresh()->outcome);
+        $this->assertStringContainsString('ePBX 402 Insufficient balance', (string) $next->fresh()->note);
+
+        Carbon::setTestNow(now()->addMinutes(31));
+        app(AutoCallService::class)->runDue();
+        $third = AutoCall::where('attempt', 3)->sole();
+        $this->assertSame('epbx-C79', $third->provider_ref);
+
+        $this->getJson('/api/webhooks/auto-call?ref='.$third->id.'&token=wrong&status=confirmed&digit=1')->assertStatus(401);
+        $this->getJson('/api/webhooks/auto-call?ref='.$third->id.'&status=confirmed&digit=1')->assertStatus(401);
+        $this->assertSame(Order::PENDING, $o->fresh()->status);
+        $hook($third->id, 'order_id=1&status=confirmed&digit=1&digit_pressed=1')->assertOk();
+        $this->assertSame(Order::CONFIRMED, $o->fresh()->status);
+        $this->assertSame('confirmed', $third->fresh()->outcome);
+        Http::assertSentCount(3);
+    }
+
+    public function test_epbx_status_names_are_understood(): void
+    {
+        $p = fn (string $s, $d = null) => \App\Http\Controllers\Webhook\AutoCallWebhookController::parse($s, $d);
+        $this->assertSame(['answered', '1'], $p('confirmed', '1'));
+        $this->assertSame(['answered', '2'], $p('rejected'));
+        $this->assertSame(['answered', '3'], $p('pressed_3', '3'));
+        $this->assertSame(['no_answer', null], $p('No Response', ''));
+        $this->assertSame(['no_answer', null], $p('NOANSWER'));
+        $this->assertSame(['no_answer', null], $p('CANCELLED'));
+        $this->assertSame(['busy', null], $p('BUSY'));
+        $this->assertSame(['failed', null], $p('FAILED'));
+        $this->assertSame(['answered', null], $p('completed'));
+    }
+
+    public function test_settings_show_epbx_fields(): void
+    {
+        $u = User::factory()->create(['type' => User::TYPE_ADMIN]);
+        $u->assignRole(User::ROLE_SUPER_ADMIN);
+        $this->actingAs($u);
+        $this->turnOn();
+        \Livewire\Livewire::test(\App\Filament\Pages\IntegrationSettings::class)
+            ->assertSee('Auto confirmation call')->assertDontSee('ePBX API token')
+            ->set('data.autocall__provider', 'epbx')->assertSee(['ePBX API token', 'ePBX caller ID (optional)']);
+    }
+
     public function test_press_2_and_3_only_mark_for_staff(): void
     {
         $this->turnOn();
