@@ -95,6 +95,8 @@ export interface WalletInfo {
   points?: number
   points_rate?: number
   points_min?: number
+  /** গিফট কার্ডের কোড দেয়া যায় (মডিউল gift_cards) */
+  gift_cards?: boolean
   transactions: { amount: number; balance_after: number; type: string; note: string | null; created_at: string }[]
 }
 
@@ -226,6 +228,7 @@ export const accountApi = {
   reorder: (no: string) => request<{ data: { items: (Omit<CartItem, 'qty'> & { qty: number })[]; skipped: string[] } }>(`me/orders/${encodeURIComponent(no)}/reorder`, 'en'),
   wallet: () => request<{ data: WalletInfo }>('me/wallet', 'en'),
   convertPoints: (points: number) => request<{ data: WalletInfo }>('me/wallet/convert-points', 'en', post({ points })),
+  redeemGiftCard: (code: string) => request<{ data: WalletInfo; added: number }>('me/wallet/gift-card', 'en', post({ code })),
   requestReturn: (no: string, form: FormData) =>
     request<{ data: { return_no: string; status: string } }>(`me/orders/${encodeURIComponent(no)}/returns`, 'en', { method: 'POST', body: form }),
   addresses: () => request<{ data: Address[] }>('me/addresses', 'en'),

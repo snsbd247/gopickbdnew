@@ -96,6 +96,7 @@ class Permissions
                 [Resources\VendorResource::class, Pages\ProductApprovals::class, Resources\VendorEarningResource::class, Resources\VendorPayoutResource::class], self::CRUD, [self::M => self::CRUD]],
             // ---------- মার্কেটিং
             'coupons' => ['Coupons', 'Marketing', null, [Resources\CouponResource::class], self::CRUD, $all(self::CRUD)],
+            'gift_cards' => ['Gift cards & vouchers', 'Marketing', 'gift_cards', [Resources\GiftCardResource::class], ['view', 'create', 'edit'], [self::M => ['view', 'create', 'edit'], self::S => ['view']]],
             'abandoned_carts' => ['Abandoned carts', 'Marketing', 'storefront', [Resources\IncompleteOrderResource::class], self::VED,
                 [self::M => self::VED, self::O => self::VED, self::S => ['view']]],
             'banners' => ['Banners', 'Marketing', 'storefront', [Resources\BannerResource::class], self::CRUD, [self::M => self::CRUD]],

@@ -144,6 +144,7 @@ class AdminNavigation
             ]),
             NavigationGroup::make('Marketing')->icon('heroicon-o-megaphone')->collapsed()->items([
                 self::res(Resources\CouponResource::class, 'Coupons'),
+                self::res(Resources\GiftCardResource::class, 'Gift cards'),
                 self::res(Resources\IncompleteOrderResource::class, 'Abandoned Carts'),
                 self::res(Resources\BannerResource::class, 'Banners'),
                 self::res(Resources\ReviewResource::class, 'Reviews'),

@@ -292,6 +292,40 @@ function PointsBox({ points, rate, min }: { points: number; rate: number; min: n
   )
 }
 
+/** গিফট কার্ড / ভাউচারের কোড → ওয়ালেট (মডিউল gift_cards, v1.24.0) */
+function GiftCardBox() {
+  const { t } = useTranslation()
+  const lang = useLang()
+  const qc = useQueryClient()
+  const [code, setCode] = useState('')
+  const m = useMutation({
+    mutationFn: () => accountApi.redeemGiftCard(code.trim()),
+    onSuccess: (r) => {
+      qc.setQueryData(['account', 'wallet'], { data: r.data })
+      setCode('')
+    },
+  })
+  const err = m.error instanceof ApiError ? (Object.values(m.error.errors)[0]?.[0] ?? m.error.message) : null
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    if (code.trim()) m.mutate()
+  }
+  return (
+    <form onSubmit={submit} className="rounded-2xl border border-line p-5 flex flex-col gap-2">
+      <p className="font-semibold">{t('wallet.gift_title')}</p>
+      <p className="text-sm text-muted">{t('wallet.gift_hint')}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="sr-only" htmlFor="gift-code">{t('wallet.gift_code')}</label>
+        <input id="gift-code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="XXXX-XXXX-XXXX" autoComplete="off"
+          maxLength={20} className="w-56 rounded-xl border border-line-strong px-4 py-2.5 font-mono tracking-wider" />
+        <button type="submit" disabled={m.isPending || !code.trim()} className="btn-pill">{t('wallet.gift_add')}</button>
+      </div>
+      {err && <p role="alert" className="text-sm text-hero">{err}</p>}
+      {m.isSuccess && <p role="status" className="text-sm text-[#14663A]">✓ {t('wallet.gift_done', { amount: formatPrice(m.data.added, lang) })}</p>}
+    </form>
+  )
+}
+
 /** ওয়ালেট (ফেজ ১৩): ব্যালেন্স + লেনদেন — store credit, নগদে তোলা যায় না */
 export function AccountWallet() {
   const { t } = useTranslation()
@@ -307,6 +341,7 @@ export function AccountWallet() {
         <p className="heading text-4xl text-white">{formatPrice(w.balance, lang)}</p>
         <p className="mt-2 text-sm opacity-90">{t('wallet.how')}{(w.cashback_percent ?? 0) > 0 ? ' ' + t('wallet.cashback', { pct: w.cashback_percent }) : ''}</p>
       </div>
+      {w.gift_cards && <GiftCardBox />}
       {(w.points ?? 0) > 0 && <PointsBox points={w.points ?? 0} rate={w.points_rate ?? 0} min={w.points_min ?? 1} />}
       <div className="rounded-2xl border border-line">
         {w.transactions.length === 0 ? (

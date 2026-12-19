@@ -553,6 +553,35 @@ class PointOfSale extends Page
             });
     }
 
+    /** গিফট কার্ড (মডিউল gift_cards): কোডের টাকা কাস্টমারের Wallet-এ → পেমেন্টে "Wallet" বাছলেই হয় */
+    public function giftCardAction(): Action
+    {
+        return Action::make('giftCard')->label('Gift card')->icon('heroicon-o-gift')->color('gray')
+            ->visible(fn () => \App\Services\GiftCard\GiftCards::on())
+            ->modalDescription('The card amount goes to the customer\'s wallet. Then choose "Wallet" when taking payment.')
+            ->form([
+                Forms\Components\TextInput::make('code')->label('Gift card code')->required()->maxLength(30)->placeholder('XXXX-XXXX-XXXX'),
+                Forms\Components\TextInput::make('phone')->label('Customer phone')->tel()->required()->default(fn () => $this->phone)->maxLength(15),
+                Forms\Components\TextInput::make('name')->label('Customer name (if new)')->maxLength(120),
+            ])
+            ->action(function (array $data) {
+                $p = Phone::normalize((string) $data['phone']);
+                if (! $p || ! preg_match('/^01\d{9}$/', $p)) {
+                    Notification::make()->title('Enter a valid mobile number')->danger()->send();
+
+                    return;
+                }
+                try {
+                    $c = Customer::firstOrCreate(['phone' => $p], ['name' => trim((string) ($data['name'] ?? '')) ?: 'Customer']);
+                    $got = app(\App\Services\GiftCard\GiftCards::class)->redeem((string) $data['code'], $c, auth()->user());
+                    $this->phone = $p;
+                    Notification::make()->title('৳'.number_format($got, 2).' added to '.$c->name.'\'s wallet — pay with Wallet')->success()->send();
+                } catch (\RuntimeException $e) {
+                    Notification::make()->title($e->getMessage())->danger()->send();
+                }
+            });
+    }
+
     public function closeAction(): Action
     {
         return Action::make('close')->label('Close shift')->icon('heroicon-o-lock-closed')->color('danger')

@@ -109,7 +109,7 @@ class AccountController extends Controller
         $svc = app(\App\Services\Wallet\WalletService::class);
         $c = $svc->customerOf($request->user());
         if (! \App\Services\Wallet\WalletService::on() || ! $c) {
-            return response()->json(['data' => ['enabled' => \App\Services\Wallet\WalletService::on(), 'balance' => 0, 'points' => 0, 'transactions' => []]]);
+            return response()->json(['data' => ['enabled' => \App\Services\Wallet\WalletService::on(), 'balance' => 0, 'points' => 0, 'gift_cards' => false, 'transactions' => []]]);
         }
 
         return response()->json(['data' => $this->walletPayload($svc, $c)]);
@@ -133,6 +133,24 @@ class AccountController extends Controller
         return response()->json(['data' => $this->walletPayload($svc, $c->fresh())]);
     }
 
+    /** গিফট কার্ড / ভাউচারের কোড → পুরো টাকা নিজের Wallet-এ (মডিউল gift_cards) */
+    public function redeemGiftCard(Request $request): JsonResponse
+    {
+        $data = $request->validate(['code' => ['required', 'string', 'max:40']]);
+        $svc = app(\App\Services\Wallet\WalletService::class);
+        $c = $svc->customerOf($request->user());
+        if (! $c || ! \App\Services\GiftCard\GiftCards::on()) {
+            abort(403);
+        }
+        try {
+            $added = app(\App\Services\GiftCard\GiftCards::class)->redeem((string) $data['code'], $c);
+        } catch (\RuntimeException $e) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['code' => $e->getMessage()]);
+        }
+
+        return response()->json(['data' => $this->walletPayload($svc, $c->fresh()), 'added' => $added]);
+    }
+
     private function walletPayload(\App\Services\Wallet\WalletService $svc, \App\Models\Customer $c): array
     {
         $w = $svc->walletFor($c);
@@ -141,6 +159,7 @@ class AccountController extends Controller
             'enabled' => true, 'balance' => (float) $w->balance, 'cashback_percent' => \App\Services\Wallet\WalletService::cashbackPercent(),
             'points' => (int) $c->loyalty_points, 'points_rate' => \App\Services\Wallet\WalletService::pointsRate(),
             'points_min' => \App\Services\Wallet\WalletService::pointsMin(),
+            'gift_cards' => \App\Services\GiftCard\GiftCards::on(),
             'transactions' => $w->transactions()->latest('id')->limit(50)->get()->map(fn ($t) => [
                 'amount' => (float) $t->amount, 'balance_after' => (float) $t->balance_after, 'type' => $t->type, 'note' => $t->note,
                 'created_at' => $t->created_at?->toIso8601String(),

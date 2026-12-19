@@ -374,6 +374,7 @@
                 <button type="button" wire:click="printInvoice" class="pos-chip" title="Print the last sale as an A4 invoice">📄 A4 invoice</button>
             @endif
             {{ $this->dueAction }}
+            @if (\App\Services\GiftCard\GiftCards::on()){{ $this->giftCardAction }}@endif
             {{ $this->cashAction }}
             {{ $this->closeAction }}
             <button type="button" class="pos-chip" x-on:click="toggleFull()" x-text="full ? '✕ Exit full screen' : '⛶ Full screen'">⛶ Full screen</button>

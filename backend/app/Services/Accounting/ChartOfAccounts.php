@@ -31,6 +31,7 @@ class ChartOfAccounts
         ['2040', 'Salaries payable', 'liability', 'salary_payable', '2000', false, false],
         ['2050', 'Customer wallet (store credit)', 'liability', 'wallet_liability', '2000', false, false],
         ['2060', 'Vendor payable', 'liability', 'vendor_payable', '2000', false, false],
+        ['2070', 'Gift cards sold (not used yet)', 'liability', 'gift_card_liability', '2000', false, false],
         ['3000', 'Equity', 'equity', 'grp_equity', null, true, false],
         ['3010', "Owner's capital", 'equity', 'capital', '3000', false, false],
         ['3020', 'Opening balance equity', 'equity', 'opening_equity', '3000', false, false],
