@@ -36,6 +36,7 @@ class Order extends Model
     public const SOURCE_PHONE = 'phone';
     public const SOURCE_ADMIN = 'admin'; // অ্যাডমিন থেকে সরাসরি (দোকান/অন্যভাবে আসা)
     public const SOURCE_POS = 'pos'; // দোকানের কাউন্টারে বিক্রি (POS মডিউল)
+    public const SOURCE_SUBSCRIPTION = 'subscription'; // সাবস্ক্রিপশনের নিজে থেকে তৈরি অর্ডার (মডিউল preorder, v1.25.0)
 
     public const SOURCES = [
         self::SOURCE_WEBSITE => 'Website',
@@ -45,6 +46,7 @@ class Order extends Model
         self::SOURCE_PHONE => 'Phone call',
         self::SOURCE_ADMIN => 'Admin',
         self::SOURCE_POS => 'POS',
+        self::SOURCE_SUBSCRIPTION => 'Subscription',
     ];
 
     // স্ট্যাটাস
@@ -99,6 +101,7 @@ class Order extends Model
         'advance_paid' => 'decimal:2',
         'cod_amount' => 'decimal:2',
         'is_duplicate_suspect' => 'boolean',
+        'is_preorder' => 'boolean',
         'requires_advance' => 'boolean',
         'stock_released' => 'boolean',
         'confirmed_at' => 'datetime',
@@ -110,6 +113,12 @@ class Order extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    /** সাবস্ক্রিপশনের অর্ডার হলে (মডিউল preorder) */
+    public function subscription(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Subscription::class);
     }
 
     public function items(): HasMany

@@ -112,6 +112,12 @@ class ProductResource extends Resource
                     Forms\Components\Toggle::make('is_featured')->label('Popular (homepage)'),
                     Forms\Components\Toggle::make('require_advance')->label('Delivery charge advance required')
                         ->helperText('অর্ডারে ডেলিভারি চার্জ বিকাশে অগ্রিম নিতে হবে'),
+                    // Pre-order (মডিউল preorder): স্টক শেষ হলেও ওয়েবসাইটে অর্ডার
+                    Forms\Components\Toggle::make('preorder')->label('Pre-order when out of stock')->live()
+                        ->visible(fn () => \App\Services\Order\PreOrders::on())
+                        ->helperText('Customers can order even with no stock; the order is marked "Pre-order".'),
+                    Forms\Components\DatePicker::make('preorder_ships_on')->label('Expected to ship on (optional)')->native(false)->displayFormat('d M Y')
+                        ->visible(fn (Get $get) => \App\Services\Order\PreOrders::on() && $get('preorder')),
                 ]),
                 // মাল্টি-ভেন্ডর (ফেজ ১৫): কার প্রোডাক্ট, অনুমোদন, নিজস্ব কমিশন
                 Forms\Components\Section::make('Vendor')->visible(fn () => \App\Support\Modules::enabled('multivendor'))->schema([

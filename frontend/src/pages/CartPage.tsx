@@ -5,7 +5,7 @@ import { useCart } from '../context/CartContext'
 import { useLang, useLp } from '../hooks/useLang'
 import { useQuote } from '../hooks/useQuote'
 import { qFmt, qStep } from '../lib/qty'
-import { formatPrice } from '../lib/format'
+import { formatPrice, toLocaleDigits } from '../lib/format'
 
 export default function CartPage() {
   const { t } = useTranslation()
@@ -66,6 +66,12 @@ export default function CartPage() {
                     </button>
                   </div>
                   {i.variantLabel && <span className="text-sm text-muted">{i.variantLabel}</span>}
+                  {line?.preorder && (
+                    <span className="self-start rounded-full bg-[#EEF4FF] px-2.5 py-0.5 text-xs font-semibold text-[#3538CD]">
+                      {t('product.preorder')}
+                      {line.preorder.ships_on ? ' · ' + t('product.preorder_ships', { date: toLocaleDigits(new Date(line.preorder.ships_on).toLocaleDateString('en-GB'), lang) }) : ''}
+                    </span>
+                  )}
                   {err && (
                     <span role="alert" className="text-sm font-semibold text-hero">
                       {err}

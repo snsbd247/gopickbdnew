@@ -23,6 +23,7 @@ Schedule::command('orders:cancel-unpaid --hours=2')->hourly()->withoutOverlappin
 
 // কুরিয়ারের স্ট্যাটাস (Pathao-তে webhook নেই ধরে; Steadfast webhook মিস হলেও ধরা পড়ে)
 // অর্ডার কনফার্মেশনের অটো কল (plan.md §৯.ক): সময় হওয়া কল queue-তে
+Schedule::command('subscriptions:run')->dailyAt('07:00')->withoutOverlapping()->when($cloudOnly); // Subscription: নিয়মিত অর্ডার (v1.25.0)
 Schedule::command('due:remind')->dailyAt('10:30')->withoutOverlapping()->when($cloudOnly); // Due book: বাকির SMS (v1.23.0)
 Schedule::command('autocall:run')->everyMinute()->withoutOverlapping(5)->when($cloudOnly);
 Schedule::command('couriers:sync')->everyThirtyMinutes()->withoutOverlapping()->when($cloudOnly);

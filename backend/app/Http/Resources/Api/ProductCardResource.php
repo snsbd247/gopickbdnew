@@ -26,6 +26,8 @@ class ProductCardResource extends JsonResource
             'discount_percent' => $p->discountPercent(),
             'in_stock' => (\App\Support\Branches::onlineStock($p->id) ?? $p->totalStock()) > 0, // Multi-branch: শুধু Online গুদাম
             'has_variants' => $p->has_variants,
+            // Pre-order (মডিউল preorder): স্টক না থাকলেও কেনা যায়; ships_on = কবে নাগাদ পাঠানো
+            'preorder' => \App\Services\Order\PreOrders::info($p),
             // ওজনে বিক্রি (plan.md §১৪.ঙ-ক): দাম প্রতি এককে, ধাপে ধাপে পরিমাণ
             'unit' => $p->unitLabel(),
             'weighed' => $p->isWeighed(),

@@ -24,7 +24,7 @@ class Product extends Model
     protected $fillable = [
         'category_id', 'brand_id', 'name', 'slug', 'sku', 'barcode', 'short_description', 'description',
         'price', 'sale_price', 'cost_price', 'stock', 'unit', 'sold_by_weight', 'qty_min', 'qty_step', 'scale_code', 'reorder_level', 'track_batches', 'has_variants', 'weight_grams',
-        'is_featured', 'require_advance', 'status', 'sort', 'vendor_id', 'approval_status', 'approval_note', 'commission_type', 'commission_value', 'seo_title', 'seo_description', 'og_image',
+        'is_featured', 'require_advance', 'preorder', 'preorder_ships_on', 'status', 'sort', 'vendor_id', 'approval_status', 'approval_note', 'commission_type', 'commission_value', 'seo_title', 'seo_description', 'og_image',
     ];
 
     protected $casts = [
@@ -39,6 +39,8 @@ class Product extends Model
         'has_variants' => 'boolean',
         'is_featured' => 'boolean',
         'require_advance' => 'boolean',
+        'preorder' => 'boolean',
+        'preorder_ships_on' => 'date',
     ];
 
     public function category(): BelongsTo

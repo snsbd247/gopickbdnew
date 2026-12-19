@@ -198,7 +198,7 @@ class Branches
     }
 
     /** অনলাইন থেকে আসা অর্ডার (স্টক যায় Online গুদাম থেকে) */
-    public const ONLINE_SOURCES = [\App\Models\Order::SOURCE_WEBSITE, \App\Models\Order::SOURCE_LANDING];
+    public const ONLINE_SOURCES = [\App\Models\Order::SOURCE_WEBSITE, \App\Models\Order::SOURCE_LANDING, \App\Models\Order::SOURCE_SUBSCRIPTION];
 
     /**
      * কোন গুদামের স্টক দেখে বিক্রি — null = মোট স্টক (মডিউল বন্ধ)।

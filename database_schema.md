@@ -1,6 +1,6 @@
 # database_schema.md — ডাটাবেজ স্কিমা
 
-> **শেষ আপডেট:** 2026-12-20 (v1.24.0: নতুন টেবিল `gift_cards`, wallet_transactions.type-এ `gift_card`; v1.23.0: নতুন টেবিল `due_instalments` (Due book); v1.22.0: নতুন টেবিল `auto_calls`; v1.21.0: নতুন কলাম নেই — `orders.status` processing = shipped-এর পরে; `landing_pages.sections` hero-তে `image` → `images[]`, নতুন `videos[]`; অফলাইন সিংক: `sync_*` টেবিল, `stock_movements.affects_total`; Multi-branch: `branches`, `branch_user`, ৮টা টেবিলে `branch_id`, ট্রান্সফারের `in_transit`; ডেটা মাইগ্রেশন: Steadfast শিপমেন্টের ভুল `tracking_url` ঠিক; order_cancellations.seen_at; otp_codes.purpose-এ cancel; order_cancellations; customers.loyalty_points; সেটিং general.points_taka_per_point/points_min_convert, homepage.show_popular_categories/show_popular_products; নতুন টেবিল legacy_imports; সেটিং theme.admin_style; pos_cash_movements.purpose/expense_id; রোলের ডিফল্ট পার্মিশন; চার্ট: cash_over_short, ডুপ্লিকেট খরচের হিসাব মেলানো; ওজনে বিক্রি: পরিমাণ/স্টক decimal(12,3), products.unit/sold_by_weight/qty_min/qty_step/scale_code, order_items.unit; users.avatar; products/product_variants.barcode §১৭; POS টেবিল §১৭) · **স্ট্যাটাস:** সব মাইগ্রেশন লেখা হয়েছে (ফেজ ১–৮ + v3)
+> **শেষ আপডেট:** 2026-12-20 (v1.25.0: নতুন টেবিল `subscriptions`; products.`preorder`, `preorder_ships_on`; orders.`is_preorder`, `subscription_id`, source-এ `subscription`; v1.24.0: নতুন টেবিল `gift_cards`, wallet_transactions.type-এ `gift_card`; v1.23.0: নতুন টেবিল `due_instalments` (Due book); v1.22.0: নতুন টেবিল `auto_calls`; v1.21.0: নতুন কলাম নেই — `orders.status` processing = shipped-এর পরে; `landing_pages.sections` hero-তে `image` → `images[]`, নতুন `videos[]`; অফলাইন সিংক: `sync_*` টেবিল, `stock_movements.affects_total`; Multi-branch: `branches`, `branch_user`, ৮টা টেবিলে `branch_id`, ট্রান্সফারের `in_transit`; ডেটা মাইগ্রেশন: Steadfast শিপমেন্টের ভুল `tracking_url` ঠিক; order_cancellations.seen_at; otp_codes.purpose-এ cancel; order_cancellations; customers.loyalty_points; সেটিং general.points_taka_per_point/points_min_convert, homepage.show_popular_categories/show_popular_products; নতুন টেবিল legacy_imports; সেটিং theme.admin_style; pos_cash_movements.purpose/expense_id; রোলের ডিফল্ট পার্মিশন; চার্ট: cash_over_short, ডুপ্লিকেট খরচের হিসাব মেলানো; ওজনে বিক্রি: পরিমাণ/স্টক decimal(12,3), products.unit/sold_by_weight/qty_min/qty_step/scale_code, order_items.unit; users.avatar; products/product_variants.barcode §১৭; POS টেবিল §১৭) · **স্ট্যাটাস:** সব মাইগ্রেশন লেখা হয়েছে (ফেজ ১–৮ + v3)
 > **নিয়ম:**
 > - কোনো মাইগ্রেশন যোগ বা পরিবর্তন করলে এই ফাইল আপডেট করতে হবে।
 > - নিচের "পরিবর্তনের লগ"-এ এন্ট্রি দিতে হবে।
@@ -187,6 +187,27 @@
 
 ### order_status_histories ✅
 | order_id FK | from_status NULL | to_status | note NULL | changed_by FK users NULL | source ENUM('admin','system','courier_webhook','customer') | created_at |
+
+### subscriptions ✅ (v1.25.0, Pre-order & subscription — plan.md §১৪.জ-৩; শুধু মূল সাইট, সিংক ONLINE_ONLY)
+| কলাম | টাইপ | নোট |
+|---|---|---|
+| customer_id | FK cascade | |
+| user_id | FK users NULL | কাস্টমারের অ্যাকাউন্ট (স্টাফ ফোনের কাস্টমারের জন্য বানালে NULL) |
+| name, phone, address | | আগের অর্ডার থেকে |
+| delivery_zone_id | FK restrict | |
+| items | JSON | [{product_id, variant_id, qty}] — দাম প্রতিবার এখনকার |
+| every | VARCHAR(10) | week / 2weeks / month |
+| next_on | DATE INDEX | পরের অর্ডারের দিন |
+| status | VARCHAR(10) INDEX | active / paused / cancelled |
+| orders_count | INT | |
+| from_order_id, last_order_id | FK orders NULL | |
+| last_error | VARCHAR(255) NULL | শেষবার অর্ডার না হওয়ার কারণ (হলে NULL) |
+| last_run_at | TIMESTAMP NULL | একই দিনে দুবার ঠেকাতে |
+| note | VARCHAR(255) NULL | |
+| locale | VARCHAR(5) | |
+| created_by | FK users NULL | |
+
+নতুন কলাম: `products.preorder` (BOOL), `products.preorder_ships_on` (DATE NULL); `orders.is_preorder` (BOOL INDEX), `orders.subscription_id` (BIGINT NULL INDEX, **FK নয়** — অর্ডার শাখার PC-তে সিংক হয়, সাবস্ক্রিপশন শুধু মূল সাইটে); `orders.source` ENUM-এ `subscription`। সেটিং `preorder.advance` ('0' = বন্ধ)।
 
 ### gift_cards ✅ (v1.24.0, Gift cards & vouchers — plan.md §১৪.জ-২; শুধু মূল সাইট, সিংক ONLINE_ONLY)
 | কলাম | টাইপ | নোট |
@@ -491,6 +512,7 @@ supplier_id, purchase_id NULL, paid_on, amount, account_id (কোথা থে�
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-20 | মাইগ্রেশন `2026_12_20_120000_create_preorder_subscription_tables`: নতুন টেবিল `subscriptions`; products-এ `preorder`, `preorder_ships_on`; orders-এ `is_preorder`, `subscription_id`, source ENUM-এ `subscription` (v1.25.0)। |
 | 2026-12-20 | মাইগ্রেশন `2026_12_20_110000_create_gift_cards_table`: নতুন টেবিল `gift_cards` (Gift cards & vouchers, v1.24.0)। |
 | 2026-12-20 | মাইগ্রেশন `2026_12_20_100000_create_due_instalments_table`: নতুন টেবিল `due_instalments` (Due book, v1.23.0)। |
 | 2026-12-19 | মাইগ্রেশন `2026_12_19_100000_create_auto_calls_table`: নতুন টেবিল `auto_calls` (অটো কনফার্মেশন কল, v1.22.0)। সেটিং `general.order_list_products` (v1.21.4, কলাম নয়)। |

@@ -119,6 +119,8 @@ class OrderService
                 'coupon_code' => $quote['coupon']?->code,
                 'customer_note' => $data['note'] ?? null,
                 'is_duplicate_suspect' => $isDuplicate,
+                'is_preorder' => (bool) ($quote['preorder'] ?? false),
+                'subscription_id' => $meta['subscription_id'] ?? null,
                 'locale' => $meta['locale'] ?? app()->getLocale(),
                 'ip' => $meta['ip'] ?? null,
                 'user_agent' => isset($meta['user_agent']) ? mb_substr($meta['user_agent'], 0, 255) : null,
@@ -171,7 +173,7 @@ class OrderService
             $order->histories()->create([
                 'from_status' => null,
                 'to_status' => Order::PENDING,
-                'note' => 'Order placed via '.(Order::SOURCES[$source] ?? $source),
+                'note' => 'Order placed via '.(Order::SOURCES[$source] ?? $source).(! empty($quote['preorder']) ? ' (pre-order)' : ''),
                 'changed_by' => $meta['created_by'] ?? null,
                 'source' => isset($meta['created_by']) ? 'admin' : 'customer',
             ]);

@@ -74,7 +74,8 @@ class AccountController extends Controller
     {
         $order = Order::where('user_id', $request->user()->id)->where('order_no', $orderNo)->with('items')->firstOrFail();
 
-        return response()->json(['data' => $tracking->present($order) + $this->returnInfo($order)]);
+        return response()->json(['data' => $tracking->present($order) + $this->returnInfo($order)
+            + ['can_subscribe' => \App\Http\Controllers\Api\Account\SubscriptionController::canSubscribe($order)]]);
     }
 
     /** আগের অর্ডারের পণ্য কার্টে আবার (এখনকার দাম; বন্ধ/স্টক-শেষ পণ্য বাদ, নাম ফেরত) — v1.18.0 */

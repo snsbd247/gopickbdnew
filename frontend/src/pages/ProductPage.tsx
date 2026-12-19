@@ -71,6 +71,9 @@ export default function ProductPage() {
   const price = variant?.price ?? p.price
   const finalPrice = variant?.final_price ?? p.final_price
   const inStock = variant ? variant.in_stock : p.in_stock
+  // Pre-order (মডিউল preorder): স্টক শেষ হলেও কেনা যায়
+  const pre = !inStock && !!p.preorder
+  const canBuy = inStock || pre
   const rule = { weighed: !!p.weighed, step: p.qty_step, min: p.qty_min }
   const images = p.images.length ? p.images : p.image ? [{ url: p.image, alt: p.name }] : []
   const pageUrl = window.location.href
@@ -159,9 +162,16 @@ export default function ProductPage() {
 
         {/* তথ্য */}
         <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-4">
-          <span className={`self-start rounded-full px-3 py-0.5 text-[13px] font-semibold ${inStock ? 'bg-[#E3F1EE] text-[#14663A]' : 'bg-[#FDE4E2] text-[#B3261E]'}`}>
-            {inStock ? t('product.in_stock') : t('product.out_of_stock')}
+          <span className={`self-start rounded-full px-3 py-0.5 text-[13px] font-semibold ${inStock ? 'bg-[#E3F1EE] text-[#14663A]' : pre ? 'bg-[#EEF4FF] text-[#3538CD]' : 'bg-[#FDE4E2] text-[#B3261E]'}`}>
+            {inStock ? t('product.in_stock') : pre ? t('product.preorder') : t('product.out_of_stock')}
           </span>
+          {pre && (
+            <p className="-mt-2 text-sm text-[#3538CD]">
+              {p.preorder?.ships_on
+                ? t('product.preorder_ships', { date: toLocaleDigits(new Date(p.preorder.ships_on).toLocaleDateString('en-GB'), lang) })
+                : t('product.preorder_hint')}
+            </p>
+          )}
           <h1 className="heading text-[28px] leading-tight sm:text-[34px]">{p.name}</h1>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
             {p.rating !== null && p.reviews_count > 0 && (
@@ -203,7 +213,7 @@ export default function ProductPage() {
                   <button
                     key={v.id}
                     type="button"
-                    disabled={!v.in_stock}
+                    disabled={!v.in_stock && !p.preorder}
                     aria-pressed={variant?.id === v.id}
                     onClick={() => setVariant(v)}
                     className={`h-11 min-w-[84px] rounded-full px-5 text-[15px] disabled:cursor-not-allowed disabled:line-through disabled:opacity-40 ${
@@ -228,11 +238,11 @@ export default function ProductPage() {
                 +
               </button>
             </div>
-            <button type="button" onClick={() => add(true)} disabled={!inStock} className="btn-pill-outline h-[52px] flex-[1_1_150px] disabled:opacity-40">
+            <button type="button" onClick={() => add(true)} disabled={!canBuy} className="btn-pill-outline h-[52px] flex-[1_1_150px] disabled:opacity-40">
               {t('product.add_to_cart')}
             </button>
-            <button type="button" onClick={() => { add(false); navigate(lp('/checkout')) }} disabled={!inStock} className="btn-pill h-[52px] flex-[1_1_150px] disabled:opacity-40">
-              {t('product.buy_now')} →
+            <button type="button" onClick={() => { add(false); navigate(lp('/checkout')) }} disabled={!canBuy} className="btn-pill h-[52px] flex-[1_1_150px] disabled:opacity-40">
+              {pre ? t('product.preorder_now') : t('product.buy_now')} →
             </button>
           </div>
 

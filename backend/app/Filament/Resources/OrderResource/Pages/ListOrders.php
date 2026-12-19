@@ -29,6 +29,7 @@ class ListOrders extends ListRecords
         Order::RETURNED => 'Returned',
         Order::CANCELLED => 'Cancelled',
         'duplicates' => 'Possible duplicates',
+        'preorders' => 'Pre-orders (not shipped yet)',
     ];
     public const DATE_OPTIONS = ['today' => 'Today', 'yesterday' => 'Yesterday', '7d' => 'Last 7 days', '30d' => 'Last 30 days', 'month' => 'This month', 'last_month' => 'Last month'];
     public const PAYMENT_OPTIONS = ['cod' => 'COD', 'bkash' => 'bKash', 'paid' => 'Paid', 'unpaid' => 'Unpaid'];
@@ -94,6 +95,7 @@ class ListOrders extends ListRecords
         };
         $q->when($statuses, fn ($q) => $q->whereIn('orders.status', $statuses));
         $q->when($this->status === 'duplicates', fn ($q) => \App\Support\DuplicateOrders::only($q));
+        $q->when($this->status === 'preorders', fn ($q) => $q->where('orders.is_preorder', true)->whereIn('orders.status', [Order::PENDING, Order::ON_HOLD, Order::CONFIRMED]));
         $q->when($this->source && array_key_exists($this->source, Order::SOURCES), fn ($q) => $q->where('orders.source', $this->source));
         match ($this->payment) {
             'cod', 'bkash' => $q->where('payment_method', $this->payment),

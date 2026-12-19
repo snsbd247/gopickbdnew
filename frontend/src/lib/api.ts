@@ -194,6 +194,21 @@ export interface Tracking {
   track_token: string
   /** কনফার্মের আগে আর আগাম টাকা না থাকলে কাস্টমার নিজে বাতিল করতে পারে */
   can_cancel?: boolean
+  /** "নিয়মিত পাঠান" দেখাবে কিনা (মডিউল preorder) */
+  can_subscribe?: boolean
+}
+
+/** সাবস্ক্রিপশন (মডিউল preorder, v1.25.0) */
+export type SubEvery = 'week' | '2weeks' | 'month'
+export interface SubscriptionInfo {
+  id: number
+  every: SubEvery
+  status: 'active' | 'paused' | 'cancelled'
+  next_on: string | null
+  items: string
+  orders_count: number
+  from_order: string | null
+  last_error: boolean
 }
 
 export interface CancelInput {
@@ -228,6 +243,10 @@ export const accountApi = {
   reorder: (no: string) => request<{ data: { items: (Omit<CartItem, 'qty'> & { qty: number })[]; skipped: string[] } }>(`me/orders/${encodeURIComponent(no)}/reorder`, 'en'),
   wallet: () => request<{ data: WalletInfo }>('me/wallet', 'en'),
   convertPoints: (points: number) => request<{ data: WalletInfo }>('me/wallet/convert-points', 'en', post({ points })),
+  subscriptions: () => request<{ enabled: boolean; data: SubscriptionInfo[] }>('me/subscriptions', 'en'),
+  subscribe: (no: string, every: SubEvery) => request<{ data: SubscriptionInfo }>(`me/orders/${encodeURIComponent(no)}/subscribe`, 'en', post({ every })),
+  updateSubscription: (id: number, action: 'pause' | 'resume' | 'skip' | 'cancel' | 'every', every?: SubEvery) =>
+    request<{ data: SubscriptionInfo }>(`me/subscriptions/${id}`, 'en', post({ action, every })),
   redeemGiftCard: (code: string) => request<{ data: WalletInfo; added: number }>('me/wallet/gift-card', 'en', post({ code })),
   requestReturn: (no: string, form: FormData) =>
     request<{ data: { return_no: string; status: string } }>(`me/orders/${encodeURIComponent(no)}/returns`, 'en', { method: 'POST', body: form }),

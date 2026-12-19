@@ -2,6 +2,14 @@
 
 ভার্শন নম্বর থাকে `backend/VERSION` ফাইলে (অ্যাপে `config('app.version')`)। নতুন রিলিজে এখানে **উপরে** যোগ করতে হয়, আর প্রতিটা ক্লায়েন্ট-ইনস্টলে `php artisan app:update` চালাতে হয়।
 
+## 1.25.0 — 2026-12-20 (নতুন মডিউল: Pre-order & subscription)
+- নতুন মডিউল **Pre-order & subscription** (Settings → Modules, চালু করেন Platform owner)।
+- **Pre-order:** প্রোডাক্টের Status বক্সে "Pre-order when out of stock" আর ইচ্ছা হলে "Expected to ship on"। স্টক শেষ হলেও ওয়েবসাইটে অর্ডার নেয়া যায় — পাতায় নীল "Pre-order" লেবেল আর আনুমানিক তারিখ, বাটন "Pre-order now"। স্টক মাইনাসে যায় (কত পিস আনতে হবে বোঝা যায়)।
+- Orders তালিকায় অর্ডার নম্বরের পাশে "Pre-order" চিহ্ন, ফিল্টার "Pre-orders (not shipped yet)", অর্ডার পাতায় নীল নোটিশ। Settings → General → Pre-orders: ডেলিভারি চার্জ বিকাশে অগ্রিম (ডিফল্ট চালু)।
+- **Subscription:** কাস্টমার নিজের অ্যাকাউন্টে কোনো অর্ডার খুলে "Get this order regularly" — প্রতি সপ্তাহ / ২ সপ্তাহ / মাসে। সেদিন সকাল ৭টায় একই অর্ডার নিজে থেকে তৈরি হয় (সেদিনের দাম, ক্যাশ অন ডেলিভারি, Pending — আগের মতো কল করে কনফার্ম)। অ্যাকাউন্টে নতুন "Subscriptions" পাতা: পরেরটা বাদ, থামানো, আবার চালু, সময় বদল, বাতিল।
+- অ্যাডমিনে মেনু **Subscriptions**: কার্ড (চালু, ৭ দিনের মধ্যে, থামানো, শেষবার হয়নি), "New subscription" (ফোনে বললে অর্ডার নম্বর থেকে), প্রতি সারিতে Order now / সময় বদল / বাদ / থামানো / চালু / বাতিল। স্টক না থাকলে অর্ডার হয় না, কারণ দেখায়, পরের তারিখে আবার চেষ্টা।
+- অর্ডারের Source-এ নতুন "Subscription"।
+
 ## 1.24.0 — 2026-12-20 (নতুন মডিউল: Gift cards & vouchers)
 - নতুন মডিউল **Gift cards & vouchers** (Settings → Modules, চালু করেন Platform owner; Wallet লাগে)। মেনু: Marketing → Gift cards।
 - **Make gift cards:** টাকার পরিমাণ, কয়টা (একবারে ১–২০০), ধরন — **Sold** (টাকা নেওয়া: Cash/bKash/Nagad/Bank, TrxID) বা **Free voucher** (প্রোমো), মেয়াদ (ইচ্ছা হলে), কার জন্য। প্রতিটার ১২ অক্ষরের আলাদা কোড (XXXX-XXXX-XXXX)।

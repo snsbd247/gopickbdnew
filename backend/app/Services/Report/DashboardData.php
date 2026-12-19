@@ -22,7 +22,7 @@ class DashboardData
     public const SOURCE_COLORS = [
         Order::SOURCE_WEBSITE => 'brand', Order::SOURCE_LANDING => '#F4719E', Order::SOURCE_WHATSAPP => '#6FD58E',
         Order::SOURCE_FACEBOOK => '#2F86F0', Order::SOURCE_PHONE => '#F8C84E', Order::SOURCE_ADMIN => '#A882F3',
-        Order::SOURCE_POS => '#14B8A6',
+        Order::SOURCE_POS => '#14B8A6', Order::SOURCE_SUBSCRIPTION => '#0F766E',
     ];
 
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable, 2: CarbonImmutable, 3: CarbonImmutable} [from, to, prevFrom, prevTo] */
@@ -155,11 +155,11 @@ class DashboardData
         foreach (Order::SOURCES as $key => $label) {
             $c = (int) ($counts[$key] ?? 0);
             // POS: শুধু মডিউল চালু থাকলে বা বিক্রি থাকলে
-            if ($key === Order::SOURCE_POS && ! $c && ! \App\Support\Modules::enabled('pos')) {
+            if (! $c && (($key === Order::SOURCE_POS && ! \App\Support\Modules::enabled('pos')) || ($key === Order::SOURCE_SUBSCRIPTION && ! \App\Services\Order\PreOrders::on()))) {
                 continue;
             }
             $rows[] = ['key' => $key, 'label' => $key === Order::SOURCE_PHONE ? 'Phone' : ($key === Order::SOURCE_LANDING ? 'Landing Page' : $label),
-                'count' => $c, 'pct' => $total ? round($c / $total * 100) : 0, 'color' => self::SOURCE_COLORS[$key] === 'brand' ? \App\Services\Theme\ThemeColors::adminBrand() : self::SOURCE_COLORS[$key]];
+                'count' => $c, 'pct' => $total ? round($c / $total * 100) : 0, 'color' => (self::SOURCE_COLORS[$key] ?? '#94A3B8') === 'brand' ? \App\Services\Theme\ThemeColors::adminBrand() : (self::SOURCE_COLORS[$key] ?? '#94A3B8')];
         }
 
         return ['total' => $total, 'rows' => $rows];

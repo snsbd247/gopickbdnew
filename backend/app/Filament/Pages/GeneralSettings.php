@@ -53,6 +53,7 @@ class GeneralSettings extends Page implements HasForms
         $data['product_whatsapp'] = $settings->get('general.product_whatsapp') !== '0';
         $data['product_call'] = $settings->get('general.product_call') !== '0';
         $data['order_list_products'] = $settings->get(\App\Filament\Resources\OrderResource::LIST_PRODUCTS) === '1';
+        $data['preorder_advance'] = \App\Services\Order\PreOrders::advance();
         $data['min_order'] = $settings->get(\App\Services\Order\PriceCalculator::MIN_ORDER);
         $data['order_prefix'] = $settings->get(\App\Services\Order\OrderNumberGenerator::PREFIX);
         $data['free_over'] = $settings->get(\App\Services\Order\PriceCalculator::FREE_OVER);
@@ -97,6 +98,10 @@ class GeneralSettings extends Page implements HasForms
             Forms\Components\Section::make('Orders list')->schema([
                 Forms\Components\Toggle::make('order_list_products')->label('Show product names and quantity in the Orders list')
                     ->helperText('Off: the list shows only the number of items (e.g. "1 Item").'),
+            ]),
+            Forms\Components\Section::make('Pre-orders')->visible(fn () => \App\Services\Order\PreOrders::on())->schema([
+                Forms\Components\Toggle::make('preorder_advance')->label('Pre-order: take the delivery charge in advance (bKash)')
+                    ->helperText('Mark products as "Pre-order" on the product page (Status box). Works only when bKash payment is on.'),
             ]),
             Forms\Components\Section::make('Returns')->columns(3)->visible(fn () => \App\Support\Modules::enabled('returns'))->schema([
                 Forms\Components\TextInput::make('returns_window')->label('Customers can ask for a return within (days after delivery)')
@@ -162,6 +167,9 @@ class GeneralSettings extends Page implements HasForms
         $settings->set('general.product_whatsapp', ($state['product_whatsapp'] ?? true) ? null : '0');
         $settings->set('general.product_call', ($state['product_call'] ?? true) ? null : '0');
         $settings->set(\App\Filament\Resources\OrderResource::LIST_PRODUCTS, ! empty($state['order_list_products']) ? '1' : null);
+        if (\App\Services\Order\PreOrders::on()) {
+            $settings->set(\App\Services\Order\PreOrders::ADVANCE, ($state['preorder_advance'] ?? true) ? null : '0');
+        }
         foreach (self::IMAGES as $f => $key) {
             $new = $state[$f] ?? null;
             $old = (string) $settings->get($key);

@@ -31,6 +31,7 @@ class Modules
         'branches' => ['Multi-branch', 'Several shops/branches: staff work in their own branch; orders, POS, cash, expenses, accounts (one company, branch-wise view), HR and reports per branch; branch code in order numbers; see stock in other branches. Online orders ship from the online (default) warehouse.', false, null],
         'auto_call' => ['Auto confirmation call', 'Calls new cash-on-delivery website orders automatically: the customer presses 1 to confirm, 2 to cancel or 3 to talk to you. Needs a call service account (test mode until then).', false, null],
         'due_book' => ['Due book', 'Shop (POS) customers who owe you: one list with total due and age, collect from the list, split a bill into instalments, SMS reminders (by hand or automatically), due collection report. Works with POS.', false, null],
+        'preorder' => ['Pre-order & subscription', 'Pre-order: products marked "Pre-order" can be ordered when out of stock (with an expected ship date). Subscription: a customer repeats an order every week, 2 weeks or month and the order is created automatically.', false, null],
         'gift_cards' => ['Gift cards & vouchers', 'Sell gift cards or give free vouchers with a code. The customer adds the code to their Wallet (in their account, or at the POS) and spends it online or in the shop. Printable cards, expiry date, sold/used report.', false, null],
         // ---------- আসন্ন (তৈরি হয়নি — সবসময় বন্ধ; ৪র্থ ঘর = কবে, 'soon' = পরে ঠিক হবে)
         'offline_sync' => ['Offline sync (branch computers)', 'Run the admin/POS on a computer in each branch: it keeps working without internet and syncs with this site automatically when the connection is back. One computer per branch; products, prices and settings are changed here, branch sales/expenses/stock there. Conflict-free: every record has one owner.', false, null],
@@ -42,7 +43,6 @@ class Modules
         'riders' => ['Own delivery riders', 'Your own delivery staff: rider page, cash deposit and rider accounts.', false, 'soon'],
         'social_inbox' => ['Social commerce inbox', 'Facebook Page and Instagram messages and comments in one place; create orders from there.', false, 'soon'],
         'customer_app' => ['Customer mobile app (PWA)', 'Install the shop like an app on phones, push notifications for orders and offers.', false, 'soon'],
-        'preorder' => ['Pre-order & subscription', 'Take orders before stock arrives; monthly grocery subscriptions.', false, 'soon'],
         'helpdesk' => ['Helpdesk', 'Customer support tickets and complaints, assign to staff, time to solve.', false, 'soon'],
         'ai_assistant' => ['AI assistant', 'Write product descriptions in English and Bangla, suggest what to reorder, sales summaries.', false, 'soon'],
         'field_sales' => ['Field sales (SR app)', 'Sales representatives take orders from shops on mobile, with routes and targets.', false, 'soon'],

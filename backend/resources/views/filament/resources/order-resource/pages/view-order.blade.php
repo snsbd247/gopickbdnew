@@ -44,6 +44,7 @@
     $customerOrders = $o->customer?->total_orders ?? Order::where('phone', $o->phone)->count();
     $returning = $customerOrders > 1;
     $dups = \App\Support\DuplicateOrders::for($o);
+    $preShip = $o->is_preorder ? $o->items->map(fn ($i) => $i->product?->preorder_ships_on)->filter()->max() : null;
 
     // কুরিয়ার রেকর্ড (ফ্রড চেক): মোট + প্রতিটা সোর্স — ডেলিভারি, ক্যান্সেল/রিটার্ন, সাকসেস রেশিও
     $fc = $o->fraudCheck;
@@ -134,6 +135,24 @@
                 </div>
             @endif
         </section>
+
+        @if ($o->is_preorder || $o->subscription_id)
+            {{-- Pre-order / Subscription (মডিউল preorder) --}}
+            <div class="nr-od-pre" role="note">
+                <x-filament::icon icon="{{ $o->is_preorder ? 'heroicon-o-clock' : 'heroicon-o-arrow-path' }}" />
+                <div>
+                    @if ($o->is_preorder)
+                        <b>Pre-order.</b> Some products were ordered before stock arrived{{ $preShip ? ' — expected to ship around '.$preShip->format('M j, Y') : '' }}. Confirm and ship when the stock is in.
+                    @endif
+                    @if ($o->subscription_id)
+                        <b>Subscription order.</b> Created automatically from a repeating order.
+                        @if (\App\Services\Subscription\Subscriptions::on())
+                            <a href="{{ \App\Filament\Resources\SubscriptionResource::getUrl() }}">See subscriptions</a>
+                        @endif
+                    @endif
+                </div>
+            </div>
+        @endif
 
         @if ($dups->isNotEmpty())
             {{-- একই ফোন থেকে ৩ দিনের মধ্যে আরেকটা অর্ডার — নিজে থেকে কিছু বাতিল হয় না --}}

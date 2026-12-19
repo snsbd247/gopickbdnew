@@ -58,6 +58,8 @@ class Permissions
                 [self::M => ['view', 'create', 'edit', 'export'], self::O => ['view', 'create', 'edit'], self::S => ['view']]],
             'cancellations' => ['Customer cancellations', 'Main', 'storefront', [Resources\OrderCancellationResource::class], ['view', 'edit'],
                 [self::M => ['view', 'edit'], self::O => ['view', 'edit'], self::S => ['view']]],
+            'subscriptions' => ['Subscriptions', 'Main', 'preorder', [Resources\SubscriptionResource::class], ['view', 'create', 'edit'],
+                [self::M => ['view', 'create', 'edit'], self::O => ['view', 'create', 'edit'], self::S => ['view']]],
             'products' => ['Products', 'Main', null, [Resources\ProductResource::class], self::CRUD, $all(self::CRUD)],
             'categories' => ['Categories', 'Main', null, [Resources\CategoryResource::class], self::CRUD, $all(self::CRUD)],
             'landing_pages' => ['Landing pages', 'Main', 'landing_pages', [Resources\LandingPageResource::class], self::CRUD, $all(self::CRUD)],

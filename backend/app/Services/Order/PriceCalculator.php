@@ -60,6 +60,7 @@ class PriceCalculator
         $errors = [];
         $subtotal = 0.0;
         $requireAdvance = false;
+        $preorder = false;
 
         foreach ($items as $k => $item) {
             $product = $products->get($item['product_id']);
@@ -109,7 +110,10 @@ class PriceCalculator
                 $lineTotal = round((float) ($ov['line_total'] ?? $unit * $qty), 2);
             }
 
-            if ($stock + 0.0005 < $qty) {
+            // Pre-order (মডিউল preorder): স্টক কম হলেও নেয়া যায় — লাইনে চিহ্ন, অর্ডারে is_preorder
+            $isPre = $stock + 0.0005 < $qty && PreOrders::allows($product);
+            $preorder = $preorder || $isPre;
+            if ($stock + 0.0005 < $qty && ! $isPre) {
                 $errors["items.$k"] = $stock > 0
                     ? __('checkout.only_left', ['name' => $product->name, 'n' => Qty::label($stock, $unitLabel)])
                     : __('checkout.out_of_stock', ['name' => $product->name]);
@@ -133,7 +137,8 @@ class PriceCalculator
                 'qty_step' => $product->isWeighed() ? ($product->qty_step ?: null) : null,
                 'line_total' => $lineTotal,
                 'stock' => $stock,
-                'available' => $stock + 0.0005 >= $qty,
+                'available' => $isPre || $stock + 0.0005 >= $qty,
+                'preorder' => $isPre ? ['ships_on' => $product->preorder_ships_on?->toDateString()] : null,
             ];
         }
 
@@ -181,7 +186,8 @@ class PriceCalculator
             'zone' => $zone,
             'coupon' => $coupon,
             'coupon_message' => $couponMessage,
-            'require_advance' => $requireAdvance,
+            'require_advance' => $requireAdvance || ($preorder && PreOrders::advance()),
+            'preorder' => $preorder,
             'min_order' => $minOrder > 0 ? $minOrder : null,
             'min_order_short' => $minOrder > 0 && $subtotal < $minOrder ? round($minOrder - $subtotal, 2) : 0.0,
             'free_delivery_over' => $freeOver > 0 ? $freeOver : null,

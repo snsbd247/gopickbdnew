@@ -96,9 +96,9 @@ export default function ProductCard({ product }: { product: P }) {
           <button
             type="button"
             onClick={addToCart}
-            disabled={!product.in_stock}
-            aria-label={t('product.add_to_cart')}
-            title={product.in_stock ? t('product.add_to_cart') : t('product.out_of_stock')}
+            disabled={!product.in_stock && !product.preorder}
+            aria-label={product.in_stock || !product.preorder ? t('product.add_to_cart') : t('product.preorder_now')}
+            title={product.in_stock ? t('product.add_to_cart') : product.preorder ? t('product.preorder_now') : t('product.out_of_stock')}
             className="btn-glass flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-brand-deep text-white hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-40 m3:max-sm:h-8 m3:max-sm:w-8 m3:max-sm:rounded-md m3:max-sm:[&_svg]:size-4"
           >
             <IconCart size={22} />

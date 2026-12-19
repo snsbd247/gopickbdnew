@@ -68,6 +68,10 @@ Route::middleware([SetLocale::class, 'throttle:api', 'module:storefront'])->grou
         Route::get('orders/{orderNo}', [AccountController::class, 'order']);
         Route::get('orders/{orderNo}/reorder', [AccountController::class, 'reorder']); // v1.18.0: কার্টে আবার
         Route::get('wallet', [AccountController::class, 'wallet']);
+        // সাবস্ক্রিপশন (মডিউল preorder, v1.25.0)
+        Route::get('subscriptions', [\App\Http\Controllers\Api\Account\SubscriptionController::class, 'index']);
+        Route::post('orders/{orderNo}/subscribe', [\App\Http\Controllers\Api\Account\SubscriptionController::class, 'store'])->middleware('throttle:checkout');
+        Route::post('subscriptions/{id}', [\App\Http\Controllers\Api\Account\SubscriptionController::class, 'update'])->whereNumber('id')->middleware('throttle:checkout');
         Route::post('wallet/convert-points', [AccountController::class, 'convertPoints'])->middleware('throttle:checkout');
         Route::post('wallet/gift-card', [AccountController::class, 'redeemGiftCard'])->middleware('throttle:5,1'); // v1.24.0 — অনুমানে কোড খোঁজা ঠেকাতে মিনিটে ৫
         Route::post('orders/{orderNo}/returns', [AccountController::class, 'requestReturn'])->middleware('throttle:checkout');

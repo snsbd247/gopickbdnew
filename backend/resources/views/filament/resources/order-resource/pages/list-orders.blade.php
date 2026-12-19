@@ -93,7 +93,7 @@
             <x-filament::icon icon="heroicon-o-calendar-days" />
             <select wire:model.live="date"><option value="">All Dates</option>@foreach (ListOrders::DATE_OPTIONS as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach</select>
         </label>
-        <label class="sel"><select wire:model.live="status"><option value="">All Status</option>@foreach (ListOrders::STATUS_OPTIONS as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach</select></label>
+        <label class="sel"><select wire:model.live="status"><option value="">All Status</option>@foreach (ListOrders::STATUS_OPTIONS as $k => $v)@continue($k === 'preorders' && ! \App\Services\Order\PreOrders::on())<option value="{{ $k }}">{{ $v }}</option>@endforeach</select></label>
         <label class="sel"><select wire:model.live="source"><option value="">All Sources</option>@foreach (Order::SOURCES as $k => $v)<option value="{{ $k }}">{{ $k === Order::SOURCE_LANDING ? 'Landing Page' : ($k === Order::SOURCE_PHONE ? 'Phone' : $v) }}</option>@endforeach</select></label>
         <label class="sel"><select wire:model.live="payment"><option value="">All Payment</option>@foreach (ListOrders::PAYMENT_OPTIONS as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach</select></label>
         <label class="sel"><select wire:model.live="courier"><option value="">All Couriers</option>@foreach (ListOrders::COURIER_OPTIONS as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach</select></label>

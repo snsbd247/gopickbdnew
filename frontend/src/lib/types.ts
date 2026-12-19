@@ -21,6 +21,8 @@ export interface ProductCard {
   discount_percent: number
   in_stock: boolean
   has_variants: boolean
+  /** Pre-order (মডিউল preorder): স্টক না থাকলেও কেনা যায় */
+  preorder?: { ships_on: string | null } | null
   /** ওজনে বিক্রি (plan.md §১৪.ঙ-ক) */
   unit?: string | null
   weighed?: boolean
@@ -166,6 +168,7 @@ export interface QuoteLine {
   unit?: string | null
   weighed?: boolean
   available: boolean
+  preorder?: { ships_on: string | null } | null
 }
 
 export interface Quote {

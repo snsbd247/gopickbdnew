@@ -11,7 +11,7 @@ import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import { useWishlist } from '../context/WishlistContext'
 import { useLang, useLp } from '../hooks/useLang'
-import { accountApi, api, ApiError, type Address } from '../lib/api'
+import { accountApi, api, ApiError, type Address, type SubEvery, type SubscriptionInfo } from '../lib/api'
 import { formatNumber, formatPrice, toLocaleDigits } from '../lib/format'
 
 const input = 'h-11 w-full rounded-xl border border-line-strong bg-white px-4 outline-none focus:border-brand'
@@ -22,6 +22,8 @@ export function AccountLayout() {
   const lp = useLp()
   const { user, loading, logout } = useAuth()
   const location = useLocation()
+  // সাবস্ক্রিপশন মেনু শুধু মডিউল চালু থাকলে
+  const subs = useQuery({ queryKey: ['account', 'subscriptions'], queryFn: () => accountApi.subscriptions(), enabled: !!user, staleTime: 60_000 })
 
   if (loading) return <Loading />
   if (!user) return <Navigate to={lp(`/login?next=${encodeURIComponent(location.pathname)}`)} replace />
@@ -38,6 +40,7 @@ export function AccountLayout() {
           <NavLink to={lp('/account')} end className={link}>{t('account.orders')}</NavLink>
           <NavLink to={lp('/account/wishlist')} className={link}>{t('account.wishlist')}</NavLink>
           <NavLink to={lp('/account/wallet')} className={link}>{t('wallet.title')}</NavLink>
+          {subs.data?.enabled && <NavLink to={lp('/account/subscriptions')} className={link}>{t('subs.title')}</NavLink>}
           <NavLink to={lp('/account/addresses')} className={link}>{t('account.addresses')}</NavLink>
           <NavLink to={lp('/account/profile')} className={link}>{t('account.profile')}</NavLink>
           <button type="button" onClick={() => void logout()} className="rounded-full px-4 py-2.5 text-left text-[15px] text-hero hover:bg-pink-50">{t('account.logout')}</button>
@@ -145,6 +148,103 @@ export function AccountOrderDetail() {
         />
       )}
       <ReturnBox orderNo={orderNo} info={q.data.data} />
+      {q.data.data.can_subscribe && <SubscribeBox orderNo={orderNo} />}
+    </div>
+  )
+}
+
+const EVERY: SubEvery[] = ['week', '2weeks', 'month']
+
+/** অর্ডারের পাতায়: "এই অর্ডারটা নিয়মিত পাঠান" (মডিউল preorder, v1.25.0) */
+function SubscribeBox({ orderNo }: { orderNo: string }) {
+  const { t } = useTranslation()
+  const lp = useLp()
+  const qc = useQueryClient()
+  const [every, setEvery] = useState<SubEvery>('month')
+  const m = useMutation({
+    mutationFn: () => accountApi.subscribe(orderNo, every),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['account'] }),
+  })
+  const err = m.error instanceof ApiError ? (Object.values(m.error.errors)[0]?.[0] ?? m.error.message) : null
+  if (m.isSuccess) {
+    return (
+      <p role="status" className="rounded-2xl bg-[#E3F5EA] p-4 font-semibold text-[#1E7B45]">
+        ✓ {t('subs.started')} <Link to={lp('/account/subscriptions')} className="underline">{t('subs.title')}</Link>
+      </p>
+    )
+  }
+  return (
+    <div className="rounded-2xl border border-line p-5 flex flex-col gap-2">
+      <p className="font-semibold">↻ {t('subs.box_title')}</p>
+      <p className="text-sm text-muted">{t('subs.box_hint')}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="sr-only" htmlFor="sub-every">{t('subs.how_often')}</label>
+        <select id="sub-every" value={every} onChange={(e) => setEvery(e.target.value as SubEvery)} className="h-11 rounded-xl border border-line-strong bg-white px-3">
+          {EVERY.map((e) => <option key={e} value={e}>{t(`subs.every_${e}`)}</option>)}
+        </select>
+        <button type="button" onClick={() => m.mutate()} disabled={m.isPending} className="btn-pill">{t('subs.start')}</button>
+      </div>
+      {err && <p role="alert" className="text-sm text-hero">{err}</p>}
+    </div>
+  )
+}
+
+/** আমার সাবস্ক্রিপশন: পরের তারিখ, থামানো/চালু, একবার বাদ, কত দিন পরপর, বাতিল */
+export function AccountSubscriptions() {
+  const { t } = useTranslation()
+  const lang = useLang()
+  const lp = useLp()
+  const qc = useQueryClient()
+  const q = useQuery({ queryKey: ['account', 'subscriptions'], queryFn: () => accountApi.subscriptions() })
+  const m = useMutation({
+    mutationFn: (a: { id: number; action: 'pause' | 'resume' | 'skip' | 'cancel' | 'every'; every?: SubEvery }) => accountApi.updateSubscription(a.id, a.action, a.every),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['account', 'subscriptions'] }),
+  })
+  const err = m.error instanceof ApiError ? (Object.values(m.error.errors)[0]?.[0] ?? m.error.message) : null
+
+  if (q.isLoading) return <Loading />
+  if (q.isError) return <ErrorState onRetry={() => void q.refetch()} />
+  const list: SubscriptionInfo[] = q.data?.data ?? []
+  if (!q.data?.enabled || !list.length) return <p className="rounded-xl bg-pink-25 p-8 text-center text-muted">{t('subs.none')}</p>
+
+  const date = (d: string | null) => (d ? toLocaleDigits(new Date(d).toLocaleDateString('en-GB'), lang) : '—')
+  const btn = 'text-sm font-semibold text-brand underline-offset-2 hover:underline disabled:opacity-50'
+  return (
+    <div className="flex flex-col gap-3">
+      {err && <p role="alert" className="text-sm text-hero">{err}</p>}
+      {list.map((s) => (
+        <div key={s.id} className="flex flex-col gap-2 rounded-xl border border-line p-4">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <span className="font-semibold">{s.items}</span>
+            <span className={`rounded-full px-3 py-1 text-xs font-semibold ${s.status === 'active' ? 'bg-[#E3F1EE] text-[#14663A]' : 'bg-[#FFF4DB] text-[#8A5A00]'}`}>
+              {t(`subs.status_${s.status}`)}
+            </span>
+          </div>
+          <p className="text-sm text-muted">
+            {s.status === 'active' ? t('subs.next', { date: date(s.next_on) }) : t('subs.paused_note')}
+            {' · '}{t('subs.orders_n', { n: formatNumber(s.orders_count, lang) })}
+            {s.from_order && <> · <Link to={lp(`/account/orders/${s.from_order}`)}>{s.from_order}</Link></>}
+          </p>
+          {s.last_error && <p className="text-sm text-hero">{t('subs.last_failed')}</p>}
+          <div className="flex flex-wrap items-center gap-4">
+            <label className="sr-only" htmlFor={`every-${s.id}`}>{t('subs.how_often')}</label>
+            <select id={`every-${s.id}`} value={s.every} disabled={m.isPending}
+              onChange={(e) => m.mutate({ id: s.id, action: 'every', every: e.target.value as SubEvery })}
+              className="h-9 rounded-lg border border-line-strong bg-white px-2 text-sm">
+              {EVERY.map((e) => <option key={e} value={e}>{t(`subs.every_${e}`)}</option>)}
+            </select>
+            {s.status === 'active' && <button type="button" className={btn} disabled={m.isPending} onClick={() => m.mutate({ id: s.id, action: 'skip' })}>{t('subs.skip')}</button>}
+            {s.status === 'active'
+              ? <button type="button" className={btn} disabled={m.isPending} onClick={() => m.mutate({ id: s.id, action: 'pause' })}>{t('subs.pause')}</button>
+              : <button type="button" className={btn} disabled={m.isPending} onClick={() => m.mutate({ id: s.id, action: 'resume' })}>{t('subs.resume')}</button>}
+            <button type="button" className="text-sm font-semibold text-hero disabled:opacity-50" disabled={m.isPending}
+              onClick={() => { if (window.confirm(t('subs.cancel_confirm'))) m.mutate({ id: s.id, action: 'cancel' }) }}>
+              {t('subs.cancel')}
+            </button>
+          </div>
+        </div>
+      ))}
+      <p className="text-xs text-muted">{t('subs.footnote')}</p>
     </div>
   )
 }

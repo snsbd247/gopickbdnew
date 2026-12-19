@@ -84,6 +84,7 @@ class AdminNavigation
                     ->badge(fn () => Order::where('status', Order::PENDING)->count() ?: null), // Orders পাতার Pending কার্ডের সমান (মালিকের নির্দেশ 2026-12-15)
                 self::res(Resources\OrderCancellationResource::class, 'Cancellations', 'heroicon-o-x-circle', 2)
                     ->badge(fn () => \App\Models\OrderCancellation::whereNull('seen_at')->count() ?: null), // দেখা হয়নি এমন নতুন বাতিল
+                self::res(Resources\SubscriptionResource::class, 'Subscriptions', 'heroicon-o-arrow-path', 2),
                 self::res(Resources\ProductResource::class, 'Products', 'heroicon-o-cube', 3),
                 self::res(Resources\CategoryResource::class, 'Categories', 'heroicon-o-squares-2x2', 4),
                 self::res(Resources\LandingPageResource::class, 'Landing Pages', 'heroicon-o-document-text', 5),
