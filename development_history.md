@@ -47,6 +47,7 @@
 - নতুন `App\Services\AutoCall\EpbxVoiceCaller`: `POST https://epbx.bd/api/v1/calls/verify`, Bearer token; বডি phone_number, is_ivr, custom_text (আমাদের বার্তা), confirm_text, cancel_text, ivr_timeout 10, caller_id, webhook_url = `/api/webhooks/auto-call?ref={কলের id}&token={autocall.webhook_token}` (ePBX webhook সই করে না)। উত্তরে call_id থাকলে `provider_ref` = `epbx-{id}`, না থাকলে `epbx-ref-{id}`।
 - বদল: webhook রুট GET + POST; token query-তেও; `ref`; `AutoCallWebhookController::parse()` — confirmed/rejected/pressed_N/NOANSWER/No Response/BUSY/CANCELLED/FAILED/completed; id দিয়ে খোঁজায় আর `provider_ref` লাগে না (token-ই সুরক্ষা)। `AutoCallService::PROVIDERS` + `driver()`; IntegrationSettings-এ `autocall.epbx.token` (secret), `autocall.epbx.url`, `autocall.epbx.caller_id`, Call service `live()`।
 - টেস্ট: `AutoCallTest` ১০টা (নতুন ৩টা: Http::fake দিয়ে ePBX কল + GET ফল + ভুলের পরে আবার কল; status নাম; Settings-এর ঘর)। কোনো আসল কল নয়।
+- **লাইভ gopickbd (2026-12-20, মালিকের কথায়):** মডিউল `auto_call` চালু (শুধু এটাই বদলেছে), `autocall.provider` = epbx, `autocall.webhook_token` তৈরি (৪০ অক্ষর); `autocall.enabled` খালি, তাই কোনো কল যায় না (`on()` = false)। nokshirong/smartpos365-এ মডিউল বন্ধ।
 - **বাকি:** মালিকের ePBX অ্যাকাউন্ট + token → প্রথম কল শুধু মালিকের নম্বরে। ePBX-কে জিজ্ঞাসা: verify-এর উত্তরে call id, callback আবার পাঠায় কিনা, BTRC, caller ID।
 
 ### 2026-12-19 — সম্ভাব্য ডুপ্লিকেট অর্ডারের চিহ্ন (v1.22.1) ✅
