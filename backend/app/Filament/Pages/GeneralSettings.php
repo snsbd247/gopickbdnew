@@ -52,6 +52,7 @@ class GeneralSettings extends Page implements HasForms
         // প্রোডাক্ট পেজের অর্ডার বাটন: '0' = বন্ধ, খালি = চালু
         $data['product_whatsapp'] = $settings->get('general.product_whatsapp') !== '0';
         $data['product_call'] = $settings->get('general.product_call') !== '0';
+        $data['order_list_products'] = $settings->get(\App\Filament\Resources\OrderResource::LIST_PRODUCTS) === '1';
         $data['min_order'] = $settings->get(\App\Services\Order\PriceCalculator::MIN_ORDER);
         $data['order_prefix'] = $settings->get(\App\Services\Order\OrderNumberGenerator::PREFIX);
         $data['free_over'] = $settings->get(\App\Services\Order\PriceCalculator::FREE_OVER);
@@ -92,6 +93,10 @@ class GeneralSettings extends Page implements HasForms
             Forms\Components\Section::make('Order numbers')->columns(2)->schema([
                 Forms\Components\TextInput::make('order_prefix')->label('Order number starts with')->maxLength(6)->placeholder(\App\Services\Order\OrderNumberGenerator::DEFAULT_PREFIX)
                     ->rule('regex:/^[A-Za-z0-9]*$/')->helperText(fn ($state) => 'Letters/numbers only. Next order: '.(strtoupper((string) $state) ?: \App\Services\Order\OrderNumberGenerator::DEFAULT_PREFIX).'-'.now()->format('ymd').'-1'),
+            ]),
+            Forms\Components\Section::make('Orders list')->schema([
+                Forms\Components\Toggle::make('order_list_products')->label('Show product names and quantity in the Orders list')
+                    ->helperText('Off: the list shows only the number of items (e.g. "1 Item").'),
             ]),
             Forms\Components\Section::make('Returns')->columns(3)->visible(fn () => \App\Support\Modules::enabled('returns'))->schema([
                 Forms\Components\TextInput::make('returns_window')->label('Customers can ask for a return within (days after delivery)')
@@ -156,6 +161,7 @@ class GeneralSettings extends Page implements HasForms
         }
         $settings->set('general.product_whatsapp', ($state['product_whatsapp'] ?? true) ? null : '0');
         $settings->set('general.product_call', ($state['product_call'] ?? true) ? null : '0');
+        $settings->set(\App\Filament\Resources\OrderResource::LIST_PRODUCTS, ! empty($state['order_list_products']) ? '1' : null);
         foreach (self::IMAGES as $f => $key) {
             $new = $state[$f] ?? null;
             $old = (string) $settings->get($key);

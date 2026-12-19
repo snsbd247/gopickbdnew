@@ -105,7 +105,40 @@ class OrderResource extends Resource
     /** তালিকার কোয়েরিতে যা লাগে (eager load) */
     public static function baseQuery(Builder $query): Builder
     {
-        return $query->withCount('items')->with(['landingPage:id,slug', 'latestShipment']);
+        $query->withCount('items')->with(['landingPage:id,slug', 'latestShipment']);
+
+        return static::showProducts() ? $query->with('items:id,order_id,product_name,variant_label,qty,unit') : $query;
+    }
+
+    /** Settings → General → Orders list: তালিকায় পণ্যের নাম + পরিমাণ (দোকান নিজে চালু/বন্ধ করে, ডিফল্ট বন্ধ) */
+    public const LIST_PRODUCTS = 'general.order_list_products';
+
+    public static function showProducts(): bool
+    {
+        return app(\App\Services\Settings\SettingsRepository::class)->get(self::LIST_PRODUCTS) === '1';
+    }
+
+    /** প্রথম পণ্য + পরিমাণ; বেশি পণ্য থাকলে "+N more · M pcs" (বাকিগুলো চোখ আইকনের পপ-আপে) */
+    public static function productsHtml(Order $r): HtmlString
+    {
+        $items = $r->items;
+        $first = $items->first();
+        if (! $first) {
+            return new HtmlString('<span class="nr-dash-empty">—</span>');
+        }
+        $qty = fn ($it) => \App\Support\Qty::label($it->qty, $it->unit);
+        $many = (float) $first->qty > 1 ? ' many' : '';
+        $html = '<div class="nr-ol-prod"><div class="row"><span class="nm nr-bn" title="'.e($first->product_name).'">'.e($first->product_name).'</span>'
+            .'<span class="q'.$many.'">×'.e($qty($first)).'</span></div>';
+        if ($first->variant_label) {
+            $html .= '<span class="sub nr-bn">'.e($first->variant_label).'</span>';
+        }
+        if ($items->count() > 1) {
+            $pcs = $items->every(fn ($it) => in_array($it->unit, [null, '', 'pcs'], true)) ? ' · '.e(\App\Support\Qty::of($items->sum('qty'))).' pcs total' : '';
+            $html .= '<span class="more">+'.($items->count() - 1).' more'.$pcs.'</span>';
+        }
+
+        return new HtmlString($html.'</div>');
     }
 
     /** UI.md §৩.গ — স্যাম্পলের পিল/লোগো (HTML, e() দিয়ে নিরাপদ) */
@@ -159,7 +192,9 @@ class OrderResource extends Resource
                 Tables\Columns\TextColumn::make('source')->html()->alignCenter()
                     ->formatStateUsing(fn ($state) => static::sourcePill((string) $state)),
                 \App\Filament\Support\BranchField::column()->alignCenter(),
-                Tables\Columns\TextColumn::make('items_count')->label('Items')->visibleFrom('2xl')
+                Tables\Columns\TextColumn::make('products')->label('Products')->html()->visible(fn () => static::showProducts())
+                    ->state(fn (Order $r) => static::productsHtml($r)),
+                Tables\Columns\TextColumn::make('items_count')->label('Items')->visibleFrom('2xl')->visible(fn () => ! static::showProducts())
                     ->formatStateUsing(fn ($state) => $state.' '.((int) $state === 1 ? 'Item' : 'Items')),
                 Tables\Columns\TextColumn::make('total')->label('Amount')->sortable()
                     ->formatStateUsing(fn ($state) => '৳ '.\App\Services\Report\DashboardData::bdt((float) $state))->extraAttributes(['class' => 'nr-col-amt']),

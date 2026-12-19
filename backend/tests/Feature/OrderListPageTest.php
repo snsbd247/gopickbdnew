@@ -56,6 +56,37 @@ class OrderListPageTest extends TestCase
             ->assertSee(['তানিয়া আক্তার', '1 Item', '৳ 2,040', 'COD']);
     }
 
+    public function test_products_column_is_a_shop_setting_off_by_default(): void
+    {
+        $one = $this->order(Order::SOURCE_WEBSITE, '01911000881');
+        $one->items()->update(['product_name' => 'Motorcycle Fog Light Pass Switch / Upper-Dipper Switch <b>x</b>', 'qty' => 2]);
+        $many = $this->order(Order::SOURCE_WEBSITE, '01911000882');
+        $many->items()->update(['variant_label' => 'Red / XL']);
+        foreach (['Helmet Lock', 'Rain Cover'] as $n) {
+            $many->items()->create(['product_name' => $n, 'unit_price' => 100, 'qty' => 1, 'line_total' => 100, 'unit' => 'pcs']);
+        }
+
+        // বন্ধ (ডিফল্ট): আগের মতো Items
+        Livewire::test(ListOrders::class)->assertSee('1 Item')->assertDontSee('Motorcycle Fog Light')->assertDontSee('2 more · 4 pcs');
+
+        // Settings → General → Orders list চালু
+        \Livewire\Livewire::test(\App\Filament\Pages\GeneralSettings::class)->assertSee('Orders list')
+            ->set('data.site_name', 'Test Shop')->set('data.default_locale', 'en')->set('data.phone', '01700000000')
+            ->set('data.order_list_products', true)->call('save')->assertHasNoErrors();
+        $this->assertSame('1', app(\App\Services\Settings\SettingsRepository::class)->get(\App\Filament\Resources\OrderResource::LIST_PRODUCTS));
+
+        Livewire::test(ListOrders::class)->assertSee('Products')
+            ->assertSee('Motorcycle Fog Light Pass Switch / Upper-Dipper Switch &lt;b&gt;x&lt;/b&gt;', false)
+            ->assertSee('<span class="q many">×2</span>', false)
+            ->assertSee(['Red / XL', '2 more · 4 pcs total']) // Filament-এর HTML-এ + হয় &#43;
+            ->assertDontSee('<b>x</b>', false);
+
+        // আবার বন্ধ
+        \Livewire\Livewire::test(\App\Filament\Pages\GeneralSettings::class)->assertSet('data.order_list_products', true)
+            ->set('data.order_list_products', false)->call('save');
+        Livewire::test(ListOrders::class)->assertDontSee('2 more · 4 pcs')->assertSee('Items');
+    }
+
     public function test_eye_icon_opens_popup_and_order_details_goes_to_the_page(): void
     {
         $o = $this->order(Order::SOURCE_WEBSITE, '01911000777', Order::SHIPPED, ['customer_note' => 'বিকালে কল দিবেন', 'admin_note' => '<b>vip</b>']);
