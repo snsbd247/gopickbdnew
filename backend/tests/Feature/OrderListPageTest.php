@@ -56,6 +56,31 @@ class OrderListPageTest extends TestCase
             ->assertSee(['তানিয়া আক্তার', '1 Item', '৳ 2,040', 'COD']);
     }
 
+    public function test_same_phone_within_three_days_is_marked_possible_duplicate(): void
+    {
+        $first = $this->order(Order::SOURCE_WEBSITE, '01911000771', Order::CONFIRMED, ['created_at' => now()->subDay()]);
+        $this->order(Order::SOURCE_WEBSITE, '01911000771', Order::CANCELLED, ['created_at' => now()->subHours(5)]);
+        $dup = $this->order(Order::SOURCE_LANDING, '01911000771');
+        // ৩ দিনের বাইরে = ডুপ্লিকেট নয়; একা অর্ডারও নয়
+        $this->order(Order::SOURCE_WEBSITE, '01911000772', Order::PENDING, ['created_at' => now()->subDays(5)]);
+        $late = $this->order(Order::SOURCE_WEBSITE, '01911000772');
+        $alone = $this->order(Order::SOURCE_WEBSITE, '01911000773');
+
+        $html = Livewire::test(ListOrders::class)->html();
+        $this->assertSame(1, substr_count($html, '>Duplicate?</span>'));
+        $this->assertStringContainsString('title="Same phone also ordered: #'.$first->order_no.'"', $html);
+
+        // ফিল্টার: Possible duplicates
+        Livewire::test(ListOrders::class)->set('status', 'duplicates')
+            ->assertCanSeeTableRecords([$dup])->assertCanNotSeeTableRecords([$first, $late, $alone]);
+
+        // অর্ডারের পাতা: সতর্কবার্তা + অন্য অর্ডারের লিংক (বাতিলটা নয়)
+        $this->get(\App\Filament\Resources\OrderResource::getUrl('view', ['record' => $dup]))->assertOk()
+            ->assertSee('Possible duplicate.')->assertSee('#'.$first->order_no)->assertSee('within 3 days');
+        $this->get(\App\Filament\Resources\OrderResource::getUrl('view', ['record' => $first]))->assertOk()->assertDontSee('Possible duplicate.');
+        $this->get(\App\Filament\Resources\OrderResource::getUrl('view', ['record' => $late]))->assertOk()->assertDontSee('Possible duplicate.');
+    }
+
     public function test_products_column_is_a_shop_setting_off_by_default(): void
     {
         $one = $this->order(Order::SOURCE_WEBSITE, '01911000881');

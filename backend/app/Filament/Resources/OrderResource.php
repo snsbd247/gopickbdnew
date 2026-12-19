@@ -106,6 +106,7 @@ class OrderResource extends Resource
     public static function baseQuery(Builder $query): Builder
     {
         $query->withCount('items')->with(['landingPage:id,slug', 'latestShipment']);
+        \App\Support\DuplicateOrders::withNumbers($query);
 
         if (\App\Support\Modules::enabled(\App\Services\AutoCall\AutoCallService::MODULE)) {
             $query->with('latestAutoCall');
@@ -203,7 +204,7 @@ class OrderResource extends Resource
                 Tables\Columns\TextColumn::make('order_no')->label('Order ID')->searchable()->sortable()
                     ->formatStateUsing(fn ($state) => '#'.$state)->extraAttributes(['class' => 'nr-col-id']),
                 Tables\Columns\TextColumn::make('name')->label('Customer')->searchable(['name', 'phone'])
-                    ->description(fn (Order $r) => $r->phone)->extraAttributes(['class' => 'nr-col-cust']),
+                    ->description(fn (Order $r) => new HtmlString(e($r->phone).\App\Support\DuplicateOrders::badge($r->dup_nos ?? null)))->extraAttributes(['class' => 'nr-col-cust']),
                 Tables\Columns\TextColumn::make('source')->html()->alignCenter()
                     ->formatStateUsing(fn ($state) => static::sourcePill((string) $state)),
                 \App\Filament\Support\BranchField::column()->alignCenter(),

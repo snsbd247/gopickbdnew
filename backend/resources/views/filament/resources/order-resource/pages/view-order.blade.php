@@ -43,6 +43,7 @@
     $next = $this->nextStatus();
     $customerOrders = $o->customer?->total_orders ?? Order::where('phone', $o->phone)->count();
     $returning = $customerOrders > 1;
+    $dups = \App\Support\DuplicateOrders::for($o);
 
     // কুরিয়ার রেকর্ড (ফ্রড চেক): মোট + প্রতিটা সোর্স — ডেলিভারি, ক্যান্সেল/রিটার্ন, সাকসেস রেশিও
     $fc = $o->fraudCheck;
@@ -133,6 +134,20 @@
                 </div>
             @endif
         </section>
+
+        @if ($dups->isNotEmpty())
+            {{-- একই ফোন থেকে ৩ দিনের মধ্যে আরেকটা অর্ডার — নিজে থেকে কিছু বাতিল হয় না --}}
+            <div class="nr-od-dup" role="note">
+                <x-filament::icon icon="heroicon-o-document-duplicate" />
+                <div>
+                    <b>Possible duplicate.</b> This phone placed {{ $dups->count() === 1 ? 'another order' : $dups->count().' other orders' }} within {{ intdiv(\App\Support\DuplicateOrders::WINDOW_HOURS, 24) }} days:
+                    @foreach ($dups as $d)
+                        <a href="{{ OrderResource::getUrl('view', ['record' => $d]) }}">#{{ $d->order_no }}</a> <span class="nr-pill st-{{ $d->status }}">{{ Order::STATUSES[$d->status] ?? $d->status }}</span> {{ $money($d->total) }}@if (! $loop->last), @endif
+                    @endforeach
+                    <span class="hint">Check with the customer; if it is a repeat, cancel this one.</span>
+                </div>
+            </div>
+        @endif
 
         <div class="nr-od-two">
             {{-- কাস্টমার --}}

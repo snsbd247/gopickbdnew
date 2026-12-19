@@ -1388,3 +1388,11 @@ input.nr-select { background-image: none; padding-right: .9rem; }
 .nr-ac-line { display: block; margin-top: .2rem; font-size: .78rem; font-weight: 600; white-space: nowrap; }
 .nr-ac-sim { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .3rem 0 .6rem; }
 .nr-ac-sim .sub { width: 100%; font-size: .82rem; color: #6B5E66; }
+
+/* সম্ভাব্য ডুপ্লিকেট অর্ডার (v1.22.1) */
+.nr-dup { display: inline-block; margin-left: .35rem; padding: .05rem .4rem; border-radius: 999px; background: #FFF1E6; color: #B54708; border: 1px solid #F9C89B; font-size: .72rem; font-weight: 700; line-height: 1.35; white-space: nowrap; vertical-align: 1px; cursor: help; }
+.nr-od-dup { display: flex; gap: .6rem; align-items: flex-start; margin: 0 0 1rem; padding: .7rem .9rem; border-radius: .7rem; background: #FFF7ED; border: 1px solid #F9C89B; color: #7A2E0B; font-size: .92rem; line-height: 1.6; }
+.nr-od-dup > svg { width: 1.25rem; height: 1.25rem; flex: none; margin-top: .15rem; color: #B54708; }
+.nr-od-dup a { font-weight: 700; color: #B54708; text-decoration: underline; }
+.nr-od-dup .nr-pill { font-size: .72rem; padding: .05rem .45rem; }
+.nr-od-dup .hint { display: block; color: #9A4A1E; font-size: .84rem; }
