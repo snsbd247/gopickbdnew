@@ -159,6 +159,12 @@ class Order extends Model
         return max(0, round((float) $this->total - (float) $this->orderPayments()->where('method', '!=', 'wallet')->sum('amount') - (float) $this->wallet_used, 2));
     }
 
+    /** Due book: বাকি বিলের কিস্তি */
+    public function dueInstalments(): HasMany
+    {
+        return $this->hasMany(DueInstalment::class);
+    }
+
     /** অটো কল (plan.md §৯.ক) */
     public function autoCalls(): HasMany
     {

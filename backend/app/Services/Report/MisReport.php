@@ -33,7 +33,7 @@ class MisReport
             'supplier' => 'Purchases by supplier', 'margin' => 'Margin by product', 'price' => 'Purchase price changes',
         ]],
         'customers' => ['Customers', 'heroicon-o-user-group', [
-            'top' => 'Top customers', 'newrepeat' => 'New vs repeat', 'dues' => 'Customer dues (aging)', 'inactive' => 'Inactive customers',
+            'top' => 'Top customers', 'newrepeat' => 'New vs repeat', 'dues' => 'Customer dues (aging)', 'collections' => 'Due collections', 'inactive' => 'Inactive customers',
         ]],
         'delivery' => ['Delivery', 'heroicon-o-truck', [
             'time' => 'Delivery time', 'charge' => 'Delivery charge vs courier cost', 'free' => 'Minimum order & free delivery',
@@ -536,6 +536,21 @@ class MisReport
         return self::table(['customer' => 'Customer', 'phone' => 'Phone', 'bills' => 'Bills', 'due' => 'Total due', 'b30' => '0–30 days', 'b60' => '31–60 days', 'b90' => '61–90 days', 'b90p' => 'Over 90 days'], $rows,
             ['bills' => 'int', 'due' => 'money', 'b30' => 'money', 'b60' => 'money', 'b90' => 'money', 'b90p' => 'money'],
             self::sum($rows, ['bills', 'due', 'b30', 'b60', 'b90', 'b90p'], ['customer' => 'Total', 'phone' => '']), 'Unpaid shop bills as of today (date filter not used).');
+    }
+
+    /** Due book: সময়ের মধ্যে বাকি আদায় — দিন অনুযায়ী, পদ্ধতিসহ */
+    public function customersCollections(): array
+    {
+        $rows = \App\Support\Branches::applyOrders(DB::table('order_payments'), 'order_payments.order_id')->where('is_due_collection', true)
+            ->whereBetween('order_payments.created_at', [$this->from, $this->to])
+            ->selectRaw('date(order_payments.created_at) d, count(*) n, sum(amount) total, '
+                ."sum(case when method = 'cash' then amount else 0 end) cash, sum(case when method <> 'cash' then amount else 0 end) other")
+            ->groupByRaw('date(order_payments.created_at)')->orderBy('d')->get()
+            ->map(fn ($r) => ['date' => (string) $r->d, 'n' => (int) $r->n, 'cash' => (float) $r->cash, 'other' => (float) $r->other, 'total' => (float) $r->total])->all();
+
+        return self::table(['date' => 'Date', 'n' => 'Payments', 'cash' => 'Cash', 'other' => 'bKash / card / other', 'total' => 'Collected'], $rows,
+            ['date' => 'date', 'n' => 'int', 'cash' => 'money', 'other' => 'money', 'total' => 'money'],
+            self::sum($rows, ['n', 'cash', 'other', 'total'], ['date' => 'Total']), 'Money received against earlier due bills (POS due collection and Due book).');
     }
 
     public function customersInactive(): array

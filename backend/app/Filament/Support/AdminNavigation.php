@@ -101,6 +101,7 @@ class AdminNavigation
             NavigationGroup::make('Customers')->icon('heroicon-o-user-group')->collapsed()->items([
                 self::res(Resources\CustomerResource::class, 'Customers'),
                 self::page(Pages\Ledgers\CustomerLedger::class, 'Customer ledger'),
+                self::page(Pages\DueBook::class, 'Due book'),
             ]),
             NavigationGroup::make('Inventory')->icon('heroicon-o-archive-box')->collapsed()->items([
                 self::page(Pages\StockLevels::class, 'Stock levels'),

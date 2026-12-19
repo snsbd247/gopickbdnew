@@ -30,12 +30,12 @@ class Modules
         'multivendor' => ['Multi-vendor & commission', 'Vendors with their own panel (/vendor), product approval, commission, vendor wallet and payouts.', false, null],
         'branches' => ['Multi-branch', 'Several shops/branches: staff work in their own branch; orders, POS, cash, expenses, accounts (one company, branch-wise view), HR and reports per branch; branch code in order numbers; see stock in other branches. Online orders ship from the online (default) warehouse.', false, null],
         'auto_call' => ['Auto confirmation call', 'Calls new cash-on-delivery website orders automatically: the customer presses 1 to confirm, 2 to cancel or 3 to talk to you. Needs a call service account (test mode until then).', false, null],
+        'due_book' => ['Due book', 'Shop (POS) customers who owe you: one list with total due and age, collect from the list, split a bill into instalments, SMS reminders (by hand or automatically), due collection report. Works with POS.', false, null],
         // ---------- আসন্ন (তৈরি হয়নি — সবসময় বন্ধ; ৪র্থ ঘর = কবে, 'soon' = পরে ঠিক হবে)
         'offline_sync' => ['Offline sync (branch computers)', 'Run the admin/POS on a computer in each branch: it keeps working without internet and syncs with this site automatically when the connection is back. One computer per branch; products, prices and settings are changed here, branch sales/expenses/stock there. Conflict-free: every record has one owner.', false, null],
         'more_couriers' => ['More couriers', 'RedX, Paperfly, eCourier, Sundarban — one-click booking and tracking like Pathao and Steadfast.', false, 'soon'],
         'more_gateways' => ['More payment gateways', 'Nagad, SSLCommerz (cards and all mobile wallets), Rocket.', false, 'soon'],
         'wholesale' => ['Wholesale & dealer (B2B)', 'Wholesale price levels, dealer credit limit, due collection, quotation → sales order.', false, 'soon'],
-        'due_book' => ['Due book', 'Customer dues, instalments, SMS reminders for collection, due report.', false, 'soon'],
         'vat_mushak' => ['VAT Mushak (NBR)', 'Mushak 6.3 invoice, 6.1/6.2 registers, monthly VAT return figures.', false, 'soon'],
         'production' => ['Production (BOM)', 'Make products from raw materials, artisan work and wages, cost of finished goods.', false, 'soon'],
         'riders' => ['Own delivery riders', 'Your own delivery staff: rider page, cash deposit and rider accounts.', false, 'soon'],

@@ -70,6 +70,7 @@ class Permissions
             // ---------- কাস্টমার
             'customers' => ['Customers & ledger', 'Customers', null, [Resources\CustomerResource::class, Pages\Ledgers\CustomerLedger::class], ['view', 'edit', 'delete', 'export'],
                 [self::M => ['view', 'edit', 'delete', 'export'], self::O => ['view', 'edit'], self::S => ['view']]],
+            'due_book' => ['Due book', 'Customers', 'due_book', [Pages\DueBook::class], ['view', 'edit'], [self::M => ['view', 'edit'], self::S => ['view']]],
             // ---------- ইনভেন্টরি
             'stock' => ['Stock levels', 'Inventory', null, [Pages\StockLevels::class], ['view'], $all(['view'])],
             'stock_movements' => ['Stock movements', 'Inventory', 'inventory', [Resources\StockMovementResource::class], self::VED, $all(self::VED)],
