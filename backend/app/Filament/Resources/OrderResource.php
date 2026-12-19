@@ -107,6 +107,10 @@ class OrderResource extends Resource
     {
         $query->withCount('items')->with(['landingPage:id,slug', 'latestShipment']);
 
+        if (\App\Support\Modules::enabled(\App\Services\AutoCall\AutoCallService::MODULE)) {
+            $query->with('latestAutoCall');
+        }
+
         return static::showProducts() ? $query->with('items:id,order_id,product_name,variant_label,qty,unit') : $query;
     }
 
@@ -152,6 +156,17 @@ class OrderResource extends Resource
     public static function statusPill(Order $r): HtmlString
     {
         return new HtmlString('<span class="nr-pill st-'.e($r->status).'">'.e(Order::STATUSES[$r->status] ?? $r->status).'</span>');
+    }
+
+    /** অটো কলের ছোট লেখা স্ট্যাটাসের নিচে (মডিউল চালু থাকলে) */
+    public static function autoCallLine(Order $r): string
+    {
+        if (! $r->relationLoaded('latestAutoCall') || ! $r->latestAutoCall) {
+            return '';
+        }
+        [$label, $tone] = $r->latestAutoCall->badge();
+
+        return '<span class="nr-ac nr-ac-line t-'.e($tone).'" title="Auto call">'.e($label).'</span>';
     }
 
     public static function paymentHtml(Order $r): HtmlString
@@ -203,7 +218,7 @@ class OrderResource extends Resource
                 Tables\Columns\TextColumn::make('courier')->label('Courier')->html()
                     ->state(fn (Order $r) => static::courierHtml($r)),
                 Tables\Columns\TextColumn::make('status')->label('Order Status')->html()->alignCenter()
-                    ->state(fn (Order $r) => static::statusPill($r)),
+                    ->state(fn (Order $r) => new HtmlString(static::statusPill($r).static::autoCallLine($r))),
                 Tables\Columns\TextColumn::make('created_at')->label('Date & Time')->sortable()->html()
                     ->formatStateUsing(fn ($state, Order $r) => new HtmlString(e($r->created_at->format('M j, Y')).'<span class="nr-sub-line">'.e($r->created_at->format('h:i A')).'</span>')),
             ])

@@ -36,6 +36,7 @@ class IntegrationSettings extends Page implements HasForms
         'courier.pathao.client_id', 'courier.pathao.client_secret', 'courier.pathao.username', 'courier.pathao.password',
         'courier.steadfast.api_key', 'courier.steadfast.secret_key', 'courier.steadfast.webhook_token', 'courier.pathao.webhook_secret',
         'marketing.capi_token',
+        'autocall.webhook_token',
     ];
 
     private const PLAIN = [
@@ -47,6 +48,7 @@ class IntegrationSettings extends Page implements HasForms
         'marketing.pixel_id', 'marketing.capi_test_code', 'marketing.purchase_on', 'marketing.exclude_risky', 'marketing.gtm_id', 'marketing.ga4_id',
         'seo.google_verification', 'seo.facebook_domain_verification', 'seo.bing_verification', 'seo.indexnow',
         'seo.home_title_en', 'seo.home_title_bn', 'seo.home_description_en', 'seo.home_description_bn',
+        'autocall.enabled', 'autocall.provider', 'autocall.delay', 'autocall.quiet_from', 'autocall.quiet_to', 'autocall.retries', 'autocall.retry_gap', 'autocall.daily_limit', 'autocall.message',
         'notify.order_placed', 'notify.order_confirmed', 'notify.order_shipped', 'notify.order_delivered', 'notify.order_cancelled',
     ];
 
@@ -81,6 +83,9 @@ class IntegrationSettings extends Page implements HasForms
         foreach (['fraud.enabled', 'fraud.action_hold', 'fraud.action_advance', 'marketing.exclude_risky'] as $k) {
             $fill[self::field($k)] = $s->get($k) === null ? true : (bool) $s->get($k);
         }
+        $fill[self::field('autocall.enabled')] = $s->get('autocall.enabled') === '1';
+        $fill[self::field('autocall.provider')] ??= 'test';
+        $fill[self::field('autocall.message')] ??= \App\Services\AutoCall\AutoCallService::DEFAULT_MESSAGE;
         $this->form->fill($fill);
     }
 
@@ -150,6 +155,24 @@ class IntegrationSettings extends Page implements HasForms
                     $this->secret('courier.steadfast.api_key', 'Steadfast API key'),
                     $this->secret('courier.steadfast.secret_key', 'Steadfast secret key'),
                     $this->secret('courier.steadfast.webhook_token', 'Steadfast webhook token'),
+                ]),
+            Forms\Components\Section::make('Auto confirmation call')
+                ->visible(fn () => \App\Support\Modules::enabled(\App\Services\AutoCall\AutoCallService::MODULE))
+                ->description(fn () => new HtmlString('New cash-on-delivery website orders get a call: the customer presses 1 to confirm, 2 to cancel, 3 to talk. '
+                    .'Calls this month: <b>'.app(\App\Services\AutoCall\AutoCallService::class)->monthCount().'</b>. Result URL for the call service: <code>'.e(url('/api/webhooks/auto-call')).'</code> (header <code>X-Webhook-Token</code>).'))
+                ->columns(3)->schema([
+                    Forms\Components\Toggle::make($f('autocall.enabled'))->label('Call new orders automatically')->columnSpanFull(),
+                    Forms\Components\Select::make($f('autocall.provider'))->label('Call service')->options(\App\Services\AutoCall\AutoCallService::PROVIDERS)->selectablePlaceholder(false)
+                        ->helperText('Test mode makes no real calls: try the result buttons on the order page.'),
+                    Forms\Components\TextInput::make($f('autocall.delay'))->label('Call after (minutes)')->numeric()->minValue(0)->maxValue(240)->placeholder('5'),
+                    Forms\Components\TextInput::make($f('autocall.daily_limit'))->label('Most calls per day')->numeric()->minValue(1)->placeholder('200'),
+                    Forms\Components\TextInput::make($f('autocall.quiet_from'))->label('No calls from')->placeholder('21:00')->rule('nullable')->regex('/^([01]?\d|2[0-3]):[0-5]\d$/'),
+                    Forms\Components\TextInput::make($f('autocall.quiet_to'))->label('No calls until')->placeholder('09:00')->regex('/^([01]?\d|2[0-3]):[0-5]\d$/'),
+                    Forms\Components\TextInput::make($f('autocall.retries'))->label('Call again if no answer (times)')->numeric()->minValue(0)->maxValue(5)->placeholder('2'),
+                    Forms\Components\TextInput::make($f('autocall.retry_gap'))->label('Wait before calling again (minutes)')->numeric()->minValue(5)->maxValue(600)->placeholder('30'),
+                    $this->secret('autocall.webhook_token', 'Result token (made for you if empty)'),
+                    Forms\Components\Textarea::make($f('autocall.message'))->label('What the customer hears')->rows(3)->columnSpanFull()
+                        ->helperText('You can use {shop}, {name}, {order_no}, {products}, {total}.'),
                 ]),
             Forms\Components\Section::make('Fraud check')
                 ->description('Pathao আর Steadfast দুটোর অফিসিয়াল কাস্টমার রেকর্ড (যেটার key দেয়া আছে) + এই সাইটের আগের অর্ডার। ফলাফল ২৪ ঘণ্টা ক্যাশ থাকে।')
@@ -231,6 +254,10 @@ class IntegrationSettings extends Page implements HasForms
             if (filled($v)) { // খালি = আগের মান রাখো
                 $s->set($k, $v, encrypted: true);
             }
+        }
+        // অটো কল চালু করলে ফলের token না থাকলে নিজে বানানো
+        if (($state[self::field('autocall.enabled')] ?? false) && ! $s->get('autocall.webhook_token')) {
+            $s->set('autocall.webhook_token', \Illuminate\Support\Str::random(40), encrypted: true);
         }
         // বিকাশ টোকেনের ক্যাশ key app_key + mode অনুযায়ী, তাই credential বদলালে নতুন টোকেন নিজে থেকে নেয়া হয়
 

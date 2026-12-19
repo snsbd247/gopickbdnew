@@ -22,6 +22,8 @@ Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')
 Schedule::command('orders:cancel-unpaid --hours=2')->hourly()->withoutOverlapping()->when($cloudOnly);
 
 // কুরিয়ারের স্ট্যাটাস (Pathao-তে webhook নেই ধরে; Steadfast webhook মিস হলেও ধরা পড়ে)
+// অর্ডার কনফার্মেশনের অটো কল (plan.md §৯.ক): সময় হওয়া কল queue-তে
+Schedule::command('autocall:run')->everyMinute()->withoutOverlapping(5)->when($cloudOnly);
 Schedule::command('couriers:sync')->everyThirtyMinutes()->withoutOverlapping()->when($cloudOnly);
 Schedule::command('pathao:locations')->weeklyOn(5, '04:30')->when($cloudOnly); // Pathao জেলা/থানা তালিকা (v1.17.0) — queue job
 

@@ -339,11 +339,14 @@
             <button type="button" class="nr-chip" wire:click="mountAction('logCall')">Log call</button>
         </div>
         @forelse ($o->calls->sortByDesc('created_at')->take(4) as $c)
-            <p class="nr-od-mini"><b>{{ \App\Models\OrderCall::RESULTS[$c->result] ?? $c->result }}</b> · {{ $c->staff?->name }} · {{ $c->created_at?->format('M j, h:i A') }}@if ($c->note)<br><span class="sub nr-bn">{{ $c->note }}</span>@endif</p>
+            <p class="nr-od-mini"><b>{{ \App\Models\OrderCall::RESULTS[$c->result] ?? $c->result }}</b> · {{ $c->staff?->name ?? 'Auto call' }} · {{ $c->created_at?->format('M j, h:i A') }}@if ($c->note)<br><span class="sub nr-bn">{{ $c->note }}</span>@endif</p>
         @empty
             <p class="nr-empty">No calls logged.</p>
         @endforelse
     </section>
+    @if (\App\Support\Modules::enabled(\App\Services\AutoCall\AutoCallService::MODULE))
+        @include('filament.partials.auto-call-card', ['o' => $o])
+    @endif
     <section class="nr-card">
         <div class="nr-card-head">
             <h3 class="nr-od-h"><x-filament::icon icon="heroicon-o-credit-card" />bKash payments</h3>

@@ -159,6 +159,17 @@ class Order extends Model
         return max(0, round((float) $this->total - (float) $this->orderPayments()->where('method', '!=', 'wallet')->sum('amount') - (float) $this->wallet_used, 2));
     }
 
+    /** অটো কল (plan.md §৯.ক) */
+    public function autoCalls(): HasMany
+    {
+        return $this->hasMany(AutoCall::class);
+    }
+
+    public function latestAutoCall(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(AutoCall::class)->latestOfMany();
+    }
+
     public function calls(): HasMany
     {
         return $this->hasMany(OrderCall::class)->latest('id');

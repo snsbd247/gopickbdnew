@@ -1381,3 +1381,10 @@ input.nr-select { background-image: none; padding-right: .9rem; }
 @media (max-width: 1500px) { .nr-ol-prod { max-width: 8.6rem; } }
 @media (max-width: 1400px) { .nr-ol-prod { max-width: 7rem; } .nr-ol-prod .q { font-size: .86rem; } }
 @media (max-width: 1400px) { .nr-ol:has(.nr-ol-prod) .fi-ta-header-cell, .nr-ol:has(.nr-ol-prod) .fi-ta-cell [class*="px-3"] { padding-left: .28rem !important; padding-right: .28rem !important; } }
+
+/* অটো কল (v1.22.0) */
+.nr-ac { font-weight: 600; font-size: .86rem; }
+.nr-ac.t-ok { color: #1B8A49; } .nr-ac.t-bad { color: #C62832; } .nr-ac.t-warn { color: #A86A00; } .nr-ac.t-info { color: #2468B5; } .nr-ac.t-muted { color: #8A8088; }
+.nr-ac-line { display: block; margin-top: .2rem; font-size: .78rem; font-weight: 600; white-space: nowrap; }
+.nr-ac-sim { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .3rem 0 .6rem; }
+.nr-ac-sim .sub { width: 100%; font-size: .82rem; color: #6B5E66; }

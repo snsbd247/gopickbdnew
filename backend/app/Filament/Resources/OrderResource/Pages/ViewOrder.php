@@ -25,6 +25,17 @@ class ViewOrder extends ViewRecord
     protected static string $resource = OrderResource::class;
     protected static string $view = 'filament.resources.order-resource.pages.view-order';
 
+    /** টেস্ট মোড: অটো কলে কাস্টমার কী চাপলেন, তা নকল করা (আসল কল নয়) */
+    public function simulateAutoCall(int $id, string $digit): void
+    {
+        $svc = app(\App\Services\AutoCall\AutoCallService::class);
+        abort_unless($svc->testMode() && \App\Support\Permissions::can('orders', 'edit'), 403);
+        $c = \App\Models\AutoCall::where('order_id', $this->record->id)->whereKey($id)->firstOrFail();
+        $svc->result($c, $digit === 'none' ? 'no_answer' : 'answered', $digit === 'none' ? null : $digit);
+        $this->record->refresh();
+        Notification::make()->title('Test result saved')->success()->send();
+    }
+
     public function mount(int|string $record): void
     {
         parent::mount($record);
