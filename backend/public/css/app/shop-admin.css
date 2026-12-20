@@ -1463,6 +1463,12 @@ input.nr-select { background-image: none; padding-right: .9rem; }
 .nr-ap-help { padding: .8rem 1rem; }
 .nr-ap-help p { margin: .35rem 0 0; color: #5B4F57; font-size: .9rem; line-height: 1.5; }
 .nr-ap-h { font-weight: 600; margin-bottom: .6rem; }
+/* Field sales (v1.32.0) */
+.nr-fs-routes { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .4rem 0 .6rem; }
+.nr-fs-bar { height: .5rem; border-radius: 99px; background: #F1E9EE; overflow: hidden; margin: .2rem 0 .6rem; }
+.nr-fs-bar > i { display: block; height: 100%; background: var(--nr-brand-3); border-radius: 99px; }
+td .nr-fs-bar { display: inline-block; width: 70%; vertical-align: middle; margin: 0 .3rem 0 0; }
+.nr-fs-done { opacity: .75; }
 .nr-vm-tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin: .9rem 0 .5rem; }
 .nr-vm-tab { padding: .45rem .9rem; border-radius: 999px; border: 1px solid #E5DCE2; background: #fff; font-size: .85rem; }
 .nr-vm-tab.is-on { background: #1C1A1F; color: #fff; border-color: #1C1A1F; }

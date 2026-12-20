@@ -23,6 +23,7 @@ class DashboardData
         Order::SOURCE_WEBSITE => 'brand', Order::SOURCE_LANDING => '#F4719E', Order::SOURCE_WHATSAPP => '#6FD58E',
         Order::SOURCE_FACEBOOK => '#2F86F0', Order::SOURCE_PHONE => '#F8C84E', Order::SOURCE_ADMIN => '#A882F3',
         Order::SOURCE_POS => '#14B8A6', Order::SOURCE_SUBSCRIPTION => '#0F766E',
+        Order::SOURCE_FIELD => '#B45309',
     ];
 
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable, 2: CarbonImmutable, 3: CarbonImmutable} [from, to, prevFrom, prevTo] */
@@ -155,7 +156,7 @@ class DashboardData
         foreach (Order::SOURCES as $key => $label) {
             $c = (int) ($counts[$key] ?? 0);
             // POS: শুধু মডিউল চালু থাকলে বা বিক্রি থাকলে
-            if (! $c && (($key === Order::SOURCE_POS && ! \App\Support\Modules::enabled('pos')) || ($key === Order::SOURCE_SUBSCRIPTION && ! \App\Services\Order\PreOrders::on()))) {
+            if (! $c && (($key === Order::SOURCE_POS && ! \App\Support\Modules::enabled('pos')) || ($key === Order::SOURCE_SUBSCRIPTION && ! \App\Services\Order\PreOrders::on()) || ($key === Order::SOURCE_FIELD && ! \App\Support\Modules::enabled('field_sales')))) {
                 continue;
             }
             $rows[] = ['key' => $key, 'label' => $key === Order::SOURCE_PHONE ? 'Phone' : ($key === Order::SOURCE_LANDING ? 'Landing Page' : $label),

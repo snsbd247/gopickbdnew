@@ -57,6 +57,9 @@ class CustomerResource extends Resource
             Forms\Components\Section::make()->columns(2)->schema([
                 Forms\Components\TextInput::make('name')->required()->maxLength(120),
                 Forms\Components\TextInput::make('email')->email(),
+                // Field sales (v1.32.0): দোকানের নাম/ঠিকানা — SR-এর অর্ডার এই ঠিকানায় যায়
+                Forms\Components\TextInput::make('business_name')->label('Shop / business name')->maxLength(150)->visible(fn () => \App\Services\FieldSales\FieldSales::on()),
+                Forms\Components\TextInput::make('address')->label('Shop address')->maxLength(255)->visible(fn () => \App\Services\FieldSales\FieldSales::on()),
                 Forms\Components\TextInput::make('bin')->label('BIN (VAT registration)')->maxLength(20)->visible(fn () => \App\Services\Vat\Mushak::on())
                     ->helperText('For business buyers: shown on the Mushak 6.3 tax invoice.'),
                 Forms\Components\TextInput::make('loyalty_points')->label('Loyalty points')->numeric()->integer()->minValue(0)->maxValue(10000000)

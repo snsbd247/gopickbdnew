@@ -36,6 +36,7 @@ class Order extends Model
     public const SOURCE_PHONE = 'phone';
     public const SOURCE_ADMIN = 'admin'; // অ্যাডমিন থেকে সরাসরি (দোকান/অন্যভাবে আসা)
     public const SOURCE_POS = 'pos'; // দোকানের কাউন্টারে বিক্রি (POS মডিউল)
+    public const SOURCE_FIELD = 'field'; // SR (ফিল্ড সেলস) দোকান থেকে নেয়া অর্ডার (মডিউল field_sales, v1.32.0)
     public const SOURCE_SUBSCRIPTION = 'subscription'; // সাবস্ক্রিপশনের নিজে থেকে তৈরি অর্ডার (মডিউল preorder, v1.25.0)
 
     public const SOURCES = [
@@ -47,6 +48,7 @@ class Order extends Model
         self::SOURCE_ADMIN => 'Admin',
         self::SOURCE_POS => 'POS',
         self::SOURCE_SUBSCRIPTION => 'Subscription',
+        self::SOURCE_FIELD => 'Field sales (SR)',
     ];
 
     // স্ট্যাটাস

@@ -37,6 +37,7 @@ class Modules
         'wholesale' => ['Wholesale & dealer (B2B)', 'Dealer prices per product (or a % off), minimum quantity and minimum order for dealers. Customers apply from their account, you approve; dealers get dealer prices on the website (logged in), at the POS and on orders you create. Credit limit for shop due.', false, null],
         'helpdesk' => ['Helpdesk', 'Customer questions and complaints as tickets: customers open them from their account (or staff from a phone call), reply and internal notes, assign to staff, SMS on reply, time to first reply and to solve.', false, null],
         'preorder' => ['Pre-order & subscription', 'Pre-order: products marked "Pre-order" can be ordered when out of stock (with an expected ship date). Subscription: a customer repeats an order every week, 2 weeks or month and the order is created automatically.', false, null],
+        'field_sales' => ['Field sales (SR)', 'Sales representatives (SR) visit shops on their routes: take orders on the phone (dealer prices apply), mark no order with a reason or shop closed, add new shops. Monthly targets, achievement and strike rate per SR. SR orders come into Orders (source Field sales).', false, null],
         'customer_app' => ['Customer mobile app (PWA)', 'Customers install your website like an app (home-screen icon with your logo, opens full-screen, works on slow internet, offline page). Push notifications: order confirmed / shipped / delivered / cancelled for logged-in customers, and offers you send to everyone who turned them on. No app store needed.', false, null],
         'gift_cards' => ['Gift cards & vouchers', 'Sell gift cards or give free vouchers with a code. The customer adds the code to their Wallet (in their account, or at the POS) and spends it online or in the shop. Printable cards, expiry date, sold/used report.', false, null],
         // ---------- আসন্ন (তৈরি হয়নি — সবসময় বন্ধ; ৪র্থ ঘর = কবে, 'soon' = পরে ঠিক হবে)
@@ -45,7 +46,6 @@ class Modules
         'more_gateways' => ['More payment gateways', 'Nagad, SSLCommerz (cards and all mobile wallets), Rocket.', false, 'soon'],
         'social_inbox' => ['Social commerce inbox', 'Facebook Page and Instagram messages and comments in one place; create orders from there.', false, 'soon'],
         'ai_assistant' => ['AI assistant', 'Write product descriptions in English and Bangla, suggest what to reorder, sales summaries.', false, 'soon'],
-        'field_sales' => ['Field sales (SR app)', 'Sales representatives take orders from shops on mobile, with routes and targets.', false, 'soon'],
     ];
 
     /**

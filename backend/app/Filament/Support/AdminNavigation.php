@@ -48,7 +48,7 @@ class AdminNavigation
      */
     public static function homeUrl(): ?string
     {
-        foreach ([Pages\Pos\PointOfSale::class, Resources\OrderResource::class, Pages\Rider\MyDeliveries::class, Resources\ProductResource::class, Pages\MisReports::class, Pages\Reports::class, Pages\StockLevels::class] as $c) {
+        foreach ([Pages\Pos\PointOfSale::class, Resources\OrderResource::class, Pages\Rider\MyDeliveries::class, Pages\Field\MyRoute::class, Resources\ProductResource::class, Pages\MisReports::class, Pages\Reports::class, Pages\StockLevels::class] as $c) {
             if (! SalesChannels::blocked($c) && $c::canAccess()) {
                 return $c === Pages\MisReports::class && Pages\MisReports::ownOnly() ? Pages\MisReports::getUrl(['cat' => 'sales']) : $c::getUrl();
             }
@@ -105,6 +105,9 @@ class AdminNavigation
                 self::page(Pages\DueBook::class, 'Due book'),
                 self::res(Resources\DealerResource::class, 'Dealers')
                     ->badge(fn () => \App\Services\Wholesale\Wholesale::on() ? (\App\Models\Customer::where('dealer_status', 'pending')->count() ?: null) : null),
+                self::page(Pages\Field\MyRoute::class, 'My route'),
+                self::page(Pages\FieldSalesReport::class, 'Field sales'),
+                self::res(Resources\SrRouteResource::class, 'SR routes'),
                 self::res(Resources\TicketResource::class, 'Helpdesk')
                     ->badge(fn () => \App\Services\Helpdesk\Helpdesk::on() ? (\App\Models\Ticket::where('status', \App\Models\Ticket::OPEN)->count() ?: null) : null),
             ]),
