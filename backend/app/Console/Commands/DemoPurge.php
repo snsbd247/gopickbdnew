@@ -56,6 +56,12 @@ class DemoPurge extends Command
             \App\Models\Employee::whereIn('id', $ids(\App\Models\Employee::class))->delete(); // হাজিরা cascade
             \App\Models\PosCashMovement::whereIn('id', $ids(\App\Models\PosCashMovement::class))->delete();
 
+            // শোরুমের ডেমো (ComputerDemoSeeder): ওয়ারেন্টি ক্লেইম আর সিরিয়াল (ঘটনা cascade)
+            \App\Models\WarrantyClaim::whereIn('id', $ids(\App\Models\WarrantyClaim::class))->delete();
+            foreach (array_chunk($ids(\App\Models\ProductSerial::class), 500) as $chunk) {
+                \App\Models\ProductSerial::whereIn('id', $chunk)->delete();
+            }
+
             // অর্ডার আগে (আইটেম, হিস্ট্রি, শিপমেন্ট, কল cascade হয়)
             foreach (array_chunk($ids(Order::class), 500) as $chunk) {
                 Order::withTrashed()->whereIn('id', $chunk)->forceDelete();
