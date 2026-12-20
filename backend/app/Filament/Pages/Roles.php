@@ -31,9 +31,10 @@ class Roles extends Page
         User::ROLE_ORDER_STAFF => 'Website orders: confirm, pack, send to courier; customers and abandoned carts.',
         User::ROLE_CASHIER => 'POS only: sell in the shop and see their own sales.',
         User::ROLE_SHAREHOLDER => 'View only: can look at the business but never change anything.',
+        User::ROLE_RIDER => 'Delivery rider: sees only the parcels given to them, marks delivered / returned (module Own delivery riders).',
     ];
 
-    public const BUILT_IN = [User::ROLE_SUPER_ADMIN, User::ROLE_MANAGER, User::ROLE_ORDER_STAFF, User::ROLE_CASHIER, User::ROLE_SHAREHOLDER];
+    public const BUILT_IN = [User::ROLE_SUPER_ADMIN, User::ROLE_MANAGER, User::ROLE_ORDER_STAFF, User::ROLE_CASHIER, User::ROLE_SHAREHOLDER, User::ROLE_RIDER];
 
     #[Url]
     public string $role = User::ROLE_MANAGER;

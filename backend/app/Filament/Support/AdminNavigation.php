@@ -48,7 +48,7 @@ class AdminNavigation
      */
     public static function homeUrl(): ?string
     {
-        foreach ([Pages\Pos\PointOfSale::class, Resources\OrderResource::class, Resources\ProductResource::class, Pages\MisReports::class, Pages\Reports::class, Pages\StockLevels::class] as $c) {
+        foreach ([Pages\Pos\PointOfSale::class, Pages\Rider\MyDeliveries::class, Resources\OrderResource::class, Resources\ProductResource::class, Pages\MisReports::class, Pages\Reports::class, Pages\StockLevels::class] as $c) {
             if (! SalesChannels::blocked($c) && $c::canAccess()) {
                 return $c === Pages\MisReports::class && Pages\MisReports::ownOnly() ? Pages\MisReports::getUrl(['cat' => 'sales']) : $c::getUrl();
             }
@@ -127,6 +127,9 @@ class AdminNavigation
             ]),
             NavigationGroup::make('Couriers')->icon('heroicon-o-truck')->collapsed()->items([
                 self::res(Resources\ShipmentResource::class, 'Shipments'),
+                self::res(Resources\RiderResource::class, 'Riders'),
+                self::page(Pages\Rider\MyDeliveries::class, 'My deliveries')
+                    ->badge(fn () => \App\Services\Rider\Riders::on() && auth()->id() ? (\App\Services\Rider\Riders::active((int) auth()->id())->count() ?: null) : null),
                 self::res(Resources\OrderResource::class, 'Ready to ship', url: Resources\OrderResource::getUrl().'?status=ready')
                     ->visible(fn () => SalesChannels::online() && Resources\OrderResource::canAccess()),
             ]),

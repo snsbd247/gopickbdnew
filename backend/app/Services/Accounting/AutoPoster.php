@@ -113,13 +113,16 @@ class AutoPoster
         $this->safely(function () use ($s) {
             $cod = round((float) $s->cod_amount, 2);
             $fee = round((float) $s->delivery_fee, 2);
-            $into = $this->coa->get((string) $this->settings->get('accounting.cod_account', 'bank'));
+            // নিজের রাইডার (মডিউল riders): টাকা অফিসে যেভাবে জমা হলো (ক্যাশ/বিকাশ...), ফি = রাইডার যা রেখে দিলেন
+            $into = $s->courier === Shipment::RIDER && $s->rider_deposit_id
+                ? $this->coa->forMethod(\App\Models\RiderDeposit::whereKey($s->rider_deposit_id)->value('method'), $s->order?->branch_id)
+                : $this->coa->get((string) $this->settings->get('accounting.cod_account', 'bank'));
             $this->ledger->post(now(), [
                 ['account' => $into, 'debit' => round($cod - $fee, 2), 'memo' => $s->settlement_ref],
-                ['account' => $this->coa->get('courier_fees'), 'debit' => $fee, 'memo' => $s->courier_name ?? $s->courier],
+                ['account' => $this->coa->get('courier_fees'), 'debit' => $fee, 'memo' => $s->courier === Shipment::RIDER ? $s->courierLabel() : ($s->courier_name ?? $s->courier)],
                 ['account' => $this->coa->get('courier_receivable'), 'credit' => $cod],
             ], ['type' => 'auto', 'source' => $s, 'event' => 'cod.settled',
-                'narration' => 'COD received from '.($s->courier_name ?? $s->courier).' — order '.$s->order?->order_no]);
+                'narration' => 'COD received from '.($s->courier === Shipment::RIDER ? $s->courierLabel() : ($s->courier_name ?? $s->courier)).' — order '.$s->order?->order_no]);
         });
     }
 

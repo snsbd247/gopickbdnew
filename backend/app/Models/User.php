@@ -28,6 +28,8 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasName
 
     public const ROLE_CASHIER = 'cashier'; // শুধু POS (মালিকের অনুরোধ 2026-12-03)
 
+    public const ROLE_RIDER = 'rider'; // নিজের ডেলিভারি রাইডার — শুধু "My deliveries" (মডিউল riders, v1.28.0)
+
     protected $fillable = [
         'name', 'email', 'phone', 'avatar', 'password', 'type', 'is_active',
         'email_verified_at', 'phone_verified_at',

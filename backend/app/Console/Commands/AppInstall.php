@@ -140,6 +140,14 @@ class AppInstall extends Command
         } elseif (! $states['storefront'] && ! $states['pos']) {
             $states['storefront'] = true; // বিক্রির অন্তত একটা পথ — ধরন না বললে অনলাইন স্টোর
         }
+        // যে মডিউলের নির্ভরতা বন্ধ (যেমন POS-only ধরনে Own delivery riders — অনলাইন স্টোর লাগে) সেটাও বন্ধ
+        for ($pass = 0; $pass < 3; $pass++) { // শিকল: offline_sync → branches → inventory
+            foreach (Modules::NEEDS as $key => [$needs]) {
+                if (! empty($states[$key]) && ! collect($needs)->contains(fn ($n) => ! empty($states[$n]))) {
+                    $states[$key] = false;
+                }
+            }
+        }
         if ($error = Modules::validate($states)) {
             $this->error($error);
 

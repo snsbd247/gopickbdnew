@@ -43,6 +43,8 @@ class Permissions
 
     private const S = User::ROLE_SHAREHOLDER;
 
+    private const R = User::ROLE_RIDER;
+
     /**
      * key => [লেবেল, মেন্যু গ্রুপ, মডিউল (null = সবসময়), ক্লাসগুলো, কাজগুলো, [রোল => কোন কাজগুলো ডিফল্টে]]
      * ডিফল্টগুলো পুরনো (কোডে বাঁধা) রোলের সাথে হুবহু মেলে — কারো অ্যাক্সেস হঠাৎ বদলায় না।
@@ -94,6 +96,9 @@ class Permissions
             // ---------- কুরিয়ার ও পেমেন্ট
             'shipments' => ['Shipments & COD', 'Couriers', 'storefront', [Resources\ShipmentResource::class], self::VED,
                 [self::M => self::VED, self::O => self::VED, self::S => ['view']]],
+            'riders' => ['Riders & cash from riders', 'Couriers', 'riders', [Resources\RiderResource::class], ['view', 'edit'],
+                [self::M => ['view', 'edit'], self::O => ['view', 'edit'], self::S => ['view']]],
+            'my_deliveries' => ['My deliveries (rider\'s own parcels)', 'Couriers', 'riders', [Pages\Rider\MyDeliveries::class], ['view'], [self::R => ['view']]],
             'payments' => ['bKash payments', 'Payments', 'storefront', [Resources\PaymentResource::class], ['view'], $all(['view'])],
             'wallets' => ['Customer wallets', 'Payments', 'wallet', [Resources\WalletResource::class], ['view', 'edit'], $all(['view', 'edit'])],
             // ---------- মার্কেটপ্লেস
@@ -282,7 +287,7 @@ class Permissions
             return;
         }
         $roles = [];
-        foreach ([User::ROLE_SUPER_ADMIN, User::ROLE_MANAGER, User::ROLE_ORDER_STAFF, User::ROLE_CASHIER, User::ROLE_SHAREHOLDER] as $r) {
+        foreach ([User::ROLE_SUPER_ADMIN, User::ROLE_MANAGER, User::ROLE_ORDER_STAFF, User::ROLE_CASHIER, User::ROLE_SHAREHOLDER, User::ROLE_RIDER] as $r) {
             $roles[$r] = Role::findOrCreate($r, 'web');
         }
         $now = now();

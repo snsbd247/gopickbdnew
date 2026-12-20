@@ -2,6 +2,12 @@
 
 ভার্শন নম্বর থাকে `backend/VERSION` ফাইলে (অ্যাপে `config('app.version')`)। নতুন রিলিজে এখানে **উপরে** যোগ করতে হয়, আর প্রতিটা ক্লায়েন্ট-ইনস্টলে `php artisan app:update` চালাতে হয়।
 
+## 1.28.0 — 2026-12-20 (নতুন মডিউল: Own delivery riders)
+- নতুন মডিউল **Own delivery riders** (Settings → Modules, চালু করেন Platform owner; অনলাইন স্টোর লাগে)। মেনু: Couriers → **Riders**, **My deliveries**।
+- নতুন রোল **Rider**: Staff-এ রোল Rider দিয়ে রাইডার যোগ করুন। রাইডার লগইন করলে সোজা নিজের **My deliveries** পাতায় — শুধু নিজের পার্সেল (নাম, ফোনে কল, ঠিকানা, পণ্য, কত টাকা নিতে হবে), বড় বাটন: **Delivered**, **Couldn't deliver** (কারণ — পরে আবার চেষ্টা), **Return to shop**। উপরে: হাতে কয়টা, আজ ডেলিভারি, অফিসে কত টাকা দিতে হবে, এ মাসের ফি।
+- স্টাফ "Send to courier"-এ **Own rider** বেছে রাইডারকে দেন, বা Orders তালিকায় অনেক অর্ডার বাছাই করে **Give to rider**।
+- **Riders** পাতা: প্রতিটা রাইডারের হাতে কয়টা পার্সেল, এ মাসে ডেলিভারি/ফেরত, হাতে কত টাকা, ফি; **Receive cash** — কোন ডেলিভারিগুলোর টাকা, Cash/bKash/Nagad/Bank → COD received (হিসাবে নিজে থেকে)। Settings → General → **Rider fee per delivery** (০ = বেতনভুক্ত রাইডার)।
+
 ## 1.27.0 — 2026-12-20 (নতুন মডিউল: Wholesale & dealer)
 - নতুন মডিউল **Wholesale & dealer** (Settings → Modules, চালু করেন Platform owner)। মেনু: Customers → **Dealers** (অপেক্ষার আবেদনের সংখ্যা পাশে)।
 - প্রোডাক্টের Pricing-এ **Dealer price** আর **Dealer min. qty**, ভ্যারিয়েন্টেও আলাদা Dealer price। দাম না দিলে Settings → General → Wholesale-এর "Default dealer discount %" খাটে (০ = শুধু যেসব পণ্যে দাম দেয়া)। ডিলারের আলাদা সর্বনিম্ন অর্ডার।

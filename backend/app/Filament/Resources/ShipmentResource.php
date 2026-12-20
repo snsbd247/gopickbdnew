@@ -66,11 +66,11 @@ class ShipmentResource extends Resource
                     ->url(fn (Shipment $r) => route('admin.invoices', ['ids' => $r->order_id, 'slip' => 1]))->openUrlInNewTab(),
                 Tables\Actions\ActionGroup::make([
                     Tables\Actions\Action::make('settle')->label('Mark COD received')->icon('heroicon-o-banknotes')
-                        ->visible(fn (Shipment $r) => ! $r->cod_settled)
+                        ->visible(fn (Shipment $r) => ! $r->cod_settled && $r->courier !== Shipment::RIDER) // রাইডার: Riders → Receive cash
                         ->form([Forms\Components\TextInput::make('settlement_ref')->label('Payment / invoice reference')->maxLength(100)])
                         ->action(fn (Shipment $r, array $data) => $r->update(['cod_settled' => true, 'cod_settled_at' => now(), 'settlement_ref' => $data['settlement_ref'] ?? null])),
                     Tables\Actions\Action::make('unsettle')->label('Undo COD received')->icon('heroicon-o-arrow-uturn-left')
-                        ->visible(fn (Shipment $r) => $r->cod_settled)->requiresConfirmation()
+                        ->visible(fn (Shipment $r) => $r->cod_settled && $r->courier !== Shipment::RIDER)->requiresConfirmation()
                         ->action(fn (Shipment $r) => $r->update(['cod_settled' => false, 'cod_settled_at' => null, 'settlement_ref' => null])),
                 ])->icon('heroicon-m-ellipsis-vertical')->color('gray')->tooltip('More'),
             ], position: Tables\Enums\ActionsPosition::AfterColumns)

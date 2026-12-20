@@ -42,7 +42,12 @@ class CourierActions
                     .' · COD ৳'.number_format((float) $order?->cod_amount).'<br><span style="color:#6b6470">'.e($order?->address).'</span></div>')),
             Forms\Components\ToggleButtons::make('courier')->required()->inline()->live()
                 ->default(app(CourierManager::class)->defaultCourier())
-                ->options(Shipment::COURIERS),
+                ->options(Shipment::COURIERS + (\App\Services\Rider\Riders::on() ? [Shipment::RIDER => 'Own rider'] : [])),
+
+            // নিজের রাইডার (মডিউল riders)
+            Forms\Components\Select::make('rider_id')->label('Rider')->visible($is(Shipment::RIDER))->required($is(Shipment::RIDER))
+                ->options(fn () => \App\Services\Rider\Riders::riders()->mapWithKeys(fn ($u) => [$u->id => $u->name.' · '.\App\Services\Rider\Riders::active($u->id)->count().' on hand'])->all())
+                ->helperText(fn () => \App\Services\Rider\Riders::riders()->isEmpty() ? 'No riders yet: add staff with the role "Rider" (Staff & Roles → Staff).' : null),
 
             // Pathao: Pathao-র নিজের তালিকা (বুকিংয়ে ওদের ID লাগে)
             Forms\Components\Grid::make(3)->visible($is('pathao'))->schema([
@@ -147,6 +152,31 @@ class CourierActions
                     ->title(count($r['ok']).' sent to '.ucfirst($courier))
                     ->body($r['failed'] ? collect($r['failed'])->map(fn ($m, $no) => "• {$m}")->implode("\n") : null)
                     ->{$r['failed'] ? 'warning' : 'success'}()->persistent()->send();
+            });
+    }
+
+    /** অনেক কনফার্মড অর্ডার একসাথে নিজের রাইডারকে (মডিউল riders) */
+    public static function bulkRider(): BulkAction
+    {
+        return BulkAction::make('bulk_rider')->label('Give to rider')->icon('heroicon-o-user')
+            ->visible(fn () => \App\Services\Rider\Riders::on())
+            ->form([Forms\Components\Select::make('rider_id')->label('Rider')->required()
+                ->options(fn () => \App\Services\Rider\Riders::riders()->pluck('name', 'id')->all())])
+            ->modalDescription('Only confirmed orders are given; the rest are skipped with the reason.')
+            ->deselectRecordsAfterCompletion()
+            ->action(function (Collection $records, array $data) {
+                $ok = 0;
+                $failed = [];
+                foreach ($records as $order) {
+                    try {
+                        app(CourierManager::class)->send($order, Shipment::RIDER, ['rider_id' => $data['rider_id']], auth()->user());
+                        $ok++;
+                    } catch (Throwable $e) {
+                        $failed[] = '• '.$order->order_no.': '.$e->getMessage();
+                    }
+                }
+                Notification::make()->title($ok.' given to the rider')->body($failed ? implode("\n", $failed) : null)
+                    ->{$failed ? 'warning' : 'success'}()->persistent()->send();
             });
     }
 

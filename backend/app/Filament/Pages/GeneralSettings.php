@@ -55,6 +55,7 @@ class GeneralSettings extends Page implements HasForms
         $data['order_list_products'] = $settings->get(\App\Filament\Resources\OrderResource::LIST_PRODUCTS) === '1';
         $data['wholesale_discount'] = $settings->get(\App\Services\Wholesale\Wholesale::DISCOUNT);
         $data['wholesale_min_order'] = $settings->get(\App\Services\Wholesale\Wholesale::MIN_ORDER);
+        $data['rider_fee'] = $settings->get(\App\Services\Rider\Riders::FEE);
         $data['preorder_advance'] = \App\Services\Order\PreOrders::advance();
         $data['min_order'] = $settings->get(\App\Services\Order\PriceCalculator::MIN_ORDER);
         $data['order_prefix'] = $settings->get(\App\Services\Order\OrderNumberGenerator::PREFIX);
@@ -106,6 +107,10 @@ class GeneralSettings extends Page implements HasForms
                     ->helperText('For products with no dealer price. 0 = dealers pay the normal price for those.'),
                 Forms\Components\TextInput::make('wholesale_min_order')->label('Dealer minimum order (website)')->numeric()->minValue(0)->prefix('৳')->placeholder('Same as normal')
                     ->helperText('Replaces the normal minimum order for logged-in dealers.'),
+            ]),
+            Forms\Components\Section::make('Own delivery riders')->visible(fn () => \App\Services\Rider\Riders::on())->schema([
+                Forms\Components\TextInput::make('rider_fee')->label('Rider fee per delivery')->numeric()->minValue(0)->prefix('৳')->placeholder('0')
+                    ->helperText('The rider keeps this from the cash for each delivered parcel (counted as courier & delivery charges). 0 = salaried riders, they give all the cash.'),
             ]),
             Forms\Components\Section::make('Pre-orders')->visible(fn () => \App\Services\Order\PreOrders::on())->schema([
                 Forms\Components\Toggle::make('preorder_advance')->label('Pre-order: take the delivery charge in advance (bKash)')
@@ -178,6 +183,9 @@ class GeneralSettings extends Page implements HasForms
         if (\App\Services\Wholesale\Wholesale::on()) {
             $settings->set(\App\Services\Wholesale\Wholesale::DISCOUNT, filled($state['wholesale_discount'] ?? null) ? (string) max(0, min(90, (float) $state['wholesale_discount'])) : null);
             $settings->set(\App\Services\Wholesale\Wholesale::MIN_ORDER, filled($state['wholesale_min_order'] ?? null) ? (string) max(0, (float) $state['wholesale_min_order']) : null);
+        }
+        if (\App\Services\Rider\Riders::on()) {
+            $settings->set(\App\Services\Rider\Riders::FEE, filled($state['rider_fee'] ?? null) ? (string) max(0, (float) $state['rider_fee']) : null);
         }
         if (\App\Services\Order\PreOrders::on()) {
             $settings->set(\App\Services\Order\PreOrders::ADVANCE, ($state['preorder_advance'] ?? true) ? null : '0');

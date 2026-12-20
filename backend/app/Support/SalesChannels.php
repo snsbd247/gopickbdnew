@@ -16,6 +16,8 @@ class SalesChannels
     /** অনলাইন স্টোর ছাড়া যেগুলোর কোনো কাজ নেই */
     public const ONLINE_ONLY = [
         Resources\ShipmentResource::class,
+        Resources\RiderResource::class,
+        Pages\Rider\MyDeliveries::class,
         Resources\PaymentResource::class,
         Resources\IncompleteOrderResource::class,
         Resources\BannerResource::class,

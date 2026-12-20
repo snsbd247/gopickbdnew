@@ -58,9 +58,10 @@ class ListShipments extends ListRecords
     public function nrFilters(): array
     {
         return [
-            'courier' => ['All Couriers', Shipment::COURIERS],
+            'courier' => ['All Couriers', Shipment::COURIERS + (\App\Services\Rider\Riders::on() ? [Shipment::RIDER => 'Own riders'] : [])],
             'state' => ['All States', ['transit' => 'In transit', 'delivered' => 'Delivered', 'returned' => 'Returned']],
             'cod' => ['COD: All', ['due' => 'COD due', 'received' => 'COD received']],
+            ...(\App\Services\Rider\Riders::on() ? ['rider' => ['All riders', \App\Services\Rider\Riders::riders()->pluck('name', 'id')->all()]] : []),
             'date' => ['Any time', ['7d' => 'Last 7 days', '30d' => 'Last 30 days', 'month' => 'This month']],
         ];
     }
@@ -68,6 +69,7 @@ class ListShipments extends ListRecords
     public function nrApply(Builder $q): Builder
     {
         $q->when($this->fv('courier'), fn ($q, $v) => $q->where('courier', $v));
+        $q->when($this->fv('rider'), fn ($q, $v) => $q->where('courier', Shipment::RIDER)->where('rider_id', (int) $v));
         if ($s = $this->fv('state')) {
             $this->nrScope($q, $s);
         }

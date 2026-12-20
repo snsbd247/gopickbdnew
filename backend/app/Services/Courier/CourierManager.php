@@ -80,7 +80,7 @@ class CourierManager
     /** কুরিয়ারে পার্সেল এন্ট্রি → শিপমেন্ট → অর্ডার "shipped" → কাস্টমারকে ট্র্যাকিং মেসেজ */
     public function send(Order $order, string $courier, array $opts = [], ?User $by = null): Shipment
     {
-        if ($courier !== 'manual' && $order->isDemo()) {
+        if (! in_array($courier, ['manual', Shipment::RIDER], true) && $order->isDemo()) {
             throw new RuntimeException("Order {$order->order_no} is demo data — not sent to a real courier.");
         }
         if (! in_array($order->status, self::SENDABLE, true)) {
@@ -93,7 +93,18 @@ class CourierManager
             throw new RuntimeException("Order {$order->order_no}: delivery charge advance (bKash) is not paid yet.");
         }
 
-        if ($courier === 'manual') {
+        if ($courier === Shipment::RIDER) {
+            // নিজের রাইডার (মডিউল riders) — বাইরের API নেই
+            if (! \App\Services\Rider\Riders::on()) {
+                throw new RuntimeException('Own delivery riders are turned off.');
+            }
+            $rider = \App\Services\Rider\Riders::riders()->firstWhere('id', (int) ($opts['rider_id'] ?? 0));
+            if (! $rider) {
+                throw new RuntimeException('Choose a rider.');
+            }
+            $r = ['consignment_id' => null, 'tracking_code' => null, 'tracking_url' => null, 'status' => 'assigned',
+                'delivery_fee' => app(\App\Services\Rider\Riders::class)->fee()];
+        } elseif ($courier === 'manual') {
             $r = [
                 'consignment_id' => $opts['tracking_code'] ?? null,
                 'tracking_code' => $opts['tracking_code'] ?? null,
@@ -121,6 +132,8 @@ class CourierManager
         $shipment = $order->shipments()->create([
             'courier' => $courier,
             'courier_name' => $courier === 'manual' ? ($opts['courier_name'] ?? null) : null,
+            'rider_id' => $courier === Shipment::RIDER ? (int) $opts['rider_id'] : null,
+            'rider_note' => $courier === Shipment::RIDER && ! empty($opts['note']) ? mb_substr((string) $opts['note'], 0, 255) : null,
             'consignment_id' => $r['consignment_id'],
             'tracking_code' => $r['tracking_code'],
             'tracking_url' => $r['tracking_url'],
@@ -164,7 +177,7 @@ class CourierManager
     public function apply(Shipment $shipment, string $raw, string $source = 'courier_webhook'): void
     {
         $shipment->update(['courier_status' => $raw, 'last_synced_at' => now()]);
-        if ($shipment->courier === 'manual') {
+        if (in_array($shipment->courier, ['manual', Shipment::RIDER], true)) {
             return;
         }
 

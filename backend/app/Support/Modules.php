@@ -31,6 +31,7 @@ class Modules
         'branches' => ['Multi-branch', 'Several shops/branches: staff work in their own branch; orders, POS, cash, expenses, accounts (one company, branch-wise view), HR and reports per branch; branch code in order numbers; see stock in other branches. Online orders ship from the online (default) warehouse.', false, null],
         'auto_call' => ['Auto confirmation call', 'Calls new cash-on-delivery website orders automatically: the customer presses 1 to confirm, 2 to cancel or 3 to talk to you. Needs a call service account (test mode until then).', false, null],
         'due_book' => ['Due book', 'Shop (POS) customers who owe you: one list with total due and age, collect from the list, split a bill into instalments, SMS reminders (by hand or automatically), due collection report. Works with POS.', false, null],
+        'riders' => ['Own delivery riders', 'Your own delivery staff instead of (or with) a courier: give confirmed orders to a rider, the rider marks delivered / could not deliver / returned on their phone, cash with each rider, receive cash (COD) from riders, optional fee per delivery.', false, null],
         'wholesale' => ['Wholesale & dealer (B2B)', 'Dealer prices per product (or a % off), minimum quantity and minimum order for dealers. Customers apply from their account, you approve; dealers get dealer prices on the website (logged in), at the POS and on orders you create. Credit limit for shop due.', false, null],
         'helpdesk' => ['Helpdesk', 'Customer questions and complaints as tickets: customers open them from their account (or staff from a phone call), reply and internal notes, assign to staff, SMS on reply, time to first reply and to solve.', false, null],
         'preorder' => ['Pre-order & subscription', 'Pre-order: products marked "Pre-order" can be ordered when out of stock (with an expected ship date). Subscription: a customer repeats an order every week, 2 weeks or month and the order is created automatically.', false, null],
@@ -41,7 +42,6 @@ class Modules
         'more_gateways' => ['More payment gateways', 'Nagad, SSLCommerz (cards and all mobile wallets), Rocket.', false, 'soon'],
         'vat_mushak' => ['VAT Mushak (NBR)', 'Mushak 6.3 invoice, 6.1/6.2 registers, monthly VAT return figures.', false, 'soon'],
         'production' => ['Production (BOM)', 'Make products from raw materials, artisan work and wages, cost of finished goods.', false, 'soon'],
-        'riders' => ['Own delivery riders', 'Your own delivery staff: rider page, cash deposit and rider accounts.', false, 'soon'],
         'social_inbox' => ['Social commerce inbox', 'Facebook Page and Instagram messages and comments in one place; create orders from there.', false, 'soon'],
         'customer_app' => ['Customer mobile app (PWA)', 'Install the shop like an app on phones, push notifications for orders and offers.', false, 'soon'],
         'ai_assistant' => ['AI assistant', 'Write product descriptions in English and Bangla, suggest what to reorder, sales summaries.', false, 'soon'],
@@ -66,6 +66,7 @@ class Modules
     public const NEEDS = [
         'landing_pages' => [['storefront'], 'Needs the online store.'],
         'multivendor' => [['storefront', 'pos'], 'Needs the online store or POS (somewhere to sell).'],
+        'riders' => [['storefront'], 'Needs the online store: riders deliver website orders.'],
         'gift_cards' => [['wallet'], 'Needs Wallet: the card amount goes to the customer\'s wallet.'],
         'offline_sync' => [['branches'], 'Needs Multi-branch: each computer works for one branch.'],
         'branches' => [['inventory'], 'Needs Inventory (multi-warehouse): each branch keeps stock in its own warehouses.'],

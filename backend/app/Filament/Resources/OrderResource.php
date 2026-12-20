@@ -188,7 +188,11 @@ class OrderResource extends Resource
         if (! $s) {
             return new HtmlString('<span class="nr-dash-empty">—</span>');
         }
-        $name = $s->courier === 'manual' ? preg_replace('/\s*\(demo\)/i', '', $s->courier_name ?: 'Courier') : ucfirst($s->courier);
+        $name = match ($s->courier) {
+            'manual' => preg_replace('/\s*\(demo\)/i', '', $s->courier_name ?: 'Courier'),
+            \App\Models\Shipment::RIDER => $s->courierLabel(),
+            default => ucfirst($s->courier),
+        };
         $bg = str_contains(strtolower($name), 'steadfast') ? '#1F6FEB' : '#1C1A1F';
 
         return new HtmlString('<span class="nr-courier"><i style="background:'.$bg.'">'.e(strtoupper(substr($name, 0, 1))).'</i>'.e($name).'</span>');
@@ -267,6 +271,7 @@ class OrderResource extends Resource
                         ->download(Order::query()->whereKey($records->modelKeys()), 'orders-selected-'.now()->format('Ymd-His').'.csv')),
                 CourierActions::bulk('pathao', 'Send to Pathao'),
                 CourierActions::bulk('steadfast', 'Send to Steadfast'),
+                CourierActions::bulkRider(),
                 Tables\Actions\BulkAction::make('assignMe')->label('Assign to me')->icon('heroicon-o-user')
                     ->action(fn (Collection $records) => Order::whereIn('id', $records->pluck('id'))->update(['assigned_to' => auth()->id()]))
                     ->deselectRecordsAfterCompletion(),
