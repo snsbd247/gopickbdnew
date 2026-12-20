@@ -154,6 +154,41 @@ class ViewOrder extends ViewRecord
             Actions\Action::make('printSlip')->label('Print Packing Slip')->icon('heroicon-o-cube')->color('gray')
                 ->url(fn () => route('admin.invoices', ['ids' => $this->record->id, 'slip' => 1]))->openUrlInNewTab(),
             Actions\EditAction::make()->label('Edit Order')->icon('heroicon-o-pencil')->color('gray'),
+            // v1.32.1 (মালিকের জরুরি অনুরোধ): পণ্য, পরিমাণ, দাম বদলানো — কুরিয়ারে যাওয়ার আগে পর্যন্ত
+            Actions\Action::make('editProducts')->label('Edit products')->icon('heroicon-o-shopping-bag')->color('gray')
+                ->visible(fn () => OrderResource::canEdit($this->record) && \App\Services\Order\OrderItemsEditor::canEdit($this->record))
+                ->modalHeading(fn () => 'Edit products — '.$this->record->order_no)->modalWidth('3xl')
+                ->modalDescription('Change quantity or price, add or remove products. Stock and the order total (and COD) are updated automatically. Discount and delivery charge stay the same (change them in Edit Order).')
+                ->fillForm(fn () => ['items' => $this->record->items->map(fn ($i) => [
+                    'item' => $i->product_id.($i->product_variant_id ? '-'.$i->product_variant_id : ''),
+                    'qty' => \App\Support\Qty::of($i->qty), 'unit_price' => (float) $i->unit_price,
+                ])->values()->all()])
+                ->form([
+                    Forms\Components\Repeater::make('items')->label('Products')->minItems(1)->required()->columns(6)->addActionLabel('Add product')
+                        ->schema([
+                            Forms\Components\Select::make('item')->label('Product')->required()->searchable()->columnSpan(3)
+                                ->getSearchResultsUsing(fn (string $search) => \App\Filament\Support\ProductPicker::search($search))
+                                ->getOptionLabelUsing(fn ($value) => \App\Filament\Support\ProductPicker::label((string) $value)),
+                            Forms\Components\TextInput::make('qty')->label('Qty')->numeric()->minValue(0.001)->default(1)->required()->columnSpan(1),
+                            Forms\Components\TextInput::make('unit_price')->label('Price each (৳)')->numeric()->minValue(0)->columnSpan(2)
+                                ->helperText('Empty = current product price'),
+                        ]),
+                ])
+                ->action(function (array $data, Actions\Action $action) {
+                    try {
+                        $lines = array_map(function ($l) {
+                            [$pid, $vid] = \App\Filament\Support\ProductPicker::parse($l['item'] ?? null);
+
+                            return ['product_id' => $pid, 'variant_id' => $vid, 'qty' => $l['qty'] ?? 0, 'unit_price' => $l['unit_price'] ?? null];
+                        }, $data['items'] ?? []);
+                        $o = app(\App\Services\Order\OrderItemsEditor::class)->update($this->record, $lines, auth()->user());
+                        Notification::make()->title('Products updated — total ৳'.number_format((float) $o->total, 2))->success()->send();
+                        $this->record->refresh();
+                    } catch (\RuntimeException $e) {
+                        Notification::make()->title($e->getMessage())->danger()->send();
+                        $action->halt();
+                    }
+                }),
             // একই কাস্টমার + পণ্য দিয়ে নতুন অর্ডার (v1.18.0) — New Order পেজে আগে থেকে পূরণ
             Actions\Action::make('reorder')->label('Reorder')->icon('heroicon-o-arrow-path')->color('gray')
                 ->visible(fn () => OrderResource::canCreate() && $this->record->source !== Order::SOURCE_POS)
