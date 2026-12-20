@@ -198,6 +198,21 @@ export interface Tracking {
   can_subscribe?: boolean
 }
 
+/** সাপোর্ট টিকিট (মডিউল helpdesk, v1.26.0) */
+export type TicketStatus = 'open' | 'pending' | 'solved' | 'closed'
+export interface TicketHead {
+  no: string
+  subject: string
+  category: string
+  status: TicketStatus
+  order_no: string | null
+  last_message_at: string | null
+  created_at: string
+}
+export interface TicketFull extends TicketHead {
+  messages: { from: 'me' | 'staff'; body: string; at: string }[]
+}
+
 /** সাবস্ক্রিপশন (মডিউল preorder, v1.25.0) */
 export type SubEvery = 'week' | '2weeks' | 'month'
 export interface SubscriptionInfo {
@@ -243,6 +258,10 @@ export const accountApi = {
   reorder: (no: string) => request<{ data: { items: (Omit<CartItem, 'qty'> & { qty: number })[]; skipped: string[] } }>(`me/orders/${encodeURIComponent(no)}/reorder`, 'en'),
   wallet: () => request<{ data: WalletInfo }>('me/wallet', 'en'),
   convertPoints: (points: number) => request<{ data: WalletInfo }>('me/wallet/convert-points', 'en', post({ points })),
+  tickets: () => request<{ enabled: boolean; categories: string[]; data: TicketHead[] }>('me/tickets', 'en'),
+  ticket: (no: string) => request<{ data: TicketFull }>(`me/tickets/${encodeURIComponent(no)}`, 'en'),
+  openTicket: (b: { subject: string; category: string; order_no?: string; body: string }) => request<{ data: TicketFull }>('me/tickets', 'en', post(b)),
+  ticketReply: (no: string, b: { body?: string; action?: 'close' }) => request<{ data: TicketFull }>(`me/tickets/${encodeURIComponent(no)}`, 'en', post(b)),
   subscriptions: () => request<{ enabled: boolean; data: SubscriptionInfo[] }>('me/subscriptions', 'en'),
   subscribe: (no: string, every: SubEvery) => request<{ data: SubscriptionInfo }>(`me/orders/${encodeURIComponent(no)}/subscribe`, 'en', post({ every })),
   updateSubscription: (id: number, action: 'pause' | 'resume' | 'skip' | 'cancel' | 'every', every?: SubEvery) =>

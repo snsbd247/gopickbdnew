@@ -103,6 +103,8 @@ class AdminNavigation
                 self::res(Resources\CustomerResource::class, 'Customers'),
                 self::page(Pages\Ledgers\CustomerLedger::class, 'Customer ledger'),
                 self::page(Pages\DueBook::class, 'Due book'),
+                self::res(Resources\TicketResource::class, 'Helpdesk')
+                    ->badge(fn () => \App\Services\Helpdesk\Helpdesk::on() ? (\App\Models\Ticket::where('status', \App\Models\Ticket::OPEN)->count() ?: null) : null),
             ]),
             NavigationGroup::make('Inventory')->icon('heroicon-o-archive-box')->collapsed()->items([
                 self::page(Pages\StockLevels::class, 'Stock levels'),

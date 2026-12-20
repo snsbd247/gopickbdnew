@@ -74,7 +74,7 @@ class Tables
     ];
 
     /** শাখার PC-তে লেখা যাবে না (টাকার ব্যালান্স — অফলাইনে দুবার খরচ ঠেকাতে) */
-    public const ONLINE_ONLY = ['wallets', 'wallet_transactions', 'shipments', 'payments', 'vendor_payouts', 'gift_cards', 'subscriptions'];
+    public const ONLINE_ONLY = ['wallets', 'wallet_transactions', 'shipments', 'payments', 'vendor_payouts', 'gift_cards', 'subscriptions', 'tickets', 'ticket_messages'];
 
     /** apply-এর ক্রম (মা আগে, সন্তান পরে) */
     public const ORDER = [

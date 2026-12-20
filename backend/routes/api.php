@@ -68,6 +68,11 @@ Route::middleware([SetLocale::class, 'throttle:api', 'module:storefront'])->grou
         Route::get('orders/{orderNo}', [AccountController::class, 'order']);
         Route::get('orders/{orderNo}/reorder', [AccountController::class, 'reorder']); // v1.18.0: কার্টে আবার
         Route::get('wallet', [AccountController::class, 'wallet']);
+        // সাপোর্ট টিকিট (মডিউল helpdesk, v1.26.0)
+        Route::get('tickets', [\App\Http\Controllers\Api\Account\TicketController::class, 'index']);
+        Route::post('tickets', [\App\Http\Controllers\Api\Account\TicketController::class, 'store'])->middleware('throttle:checkout');
+        Route::get('tickets/{no}', [\App\Http\Controllers\Api\Account\TicketController::class, 'show']);
+        Route::post('tickets/{no}', [\App\Http\Controllers\Api\Account\TicketController::class, 'update'])->middleware('throttle:checkout');
         // সাবস্ক্রিপশন (মডিউল preorder, v1.25.0)
         Route::get('subscriptions', [\App\Http\Controllers\Api\Account\SubscriptionController::class, 'index']);
         Route::post('orders/{orderNo}/subscribe', [\App\Http\Controllers\Api\Account\SubscriptionController::class, 'store'])->middleware('throttle:checkout');

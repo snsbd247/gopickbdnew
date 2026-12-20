@@ -11,7 +11,7 @@ import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import { useWishlist } from '../context/WishlistContext'
 import { useLang, useLp } from '../hooks/useLang'
-import { accountApi, api, ApiError, type Address, type SubEvery, type SubscriptionInfo } from '../lib/api'
+import { accountApi, api, ApiError, type Address, type SubEvery, type SubscriptionInfo, type TicketFull } from '../lib/api'
 import { formatNumber, formatPrice, toLocaleDigits } from '../lib/format'
 
 const input = 'h-11 w-full rounded-xl border border-line-strong bg-white px-4 outline-none focus:border-brand'
@@ -24,6 +24,7 @@ export function AccountLayout() {
   const location = useLocation()
   // সাবস্ক্রিপশন মেনু শুধু মডিউল চালু থাকলে
   const subs = useQuery({ queryKey: ['account', 'subscriptions'], queryFn: () => accountApi.subscriptions(), enabled: !!user, staleTime: 60_000 })
+  const tickets = useQuery({ queryKey: ['account', 'tickets'], queryFn: () => accountApi.tickets(), enabled: !!user, staleTime: 60_000 })
 
   if (loading) return <Loading />
   if (!user) return <Navigate to={lp(`/login?next=${encodeURIComponent(location.pathname)}`)} replace />
@@ -40,6 +41,7 @@ export function AccountLayout() {
           <NavLink to={lp('/account')} end className={link}>{t('account.orders')}</NavLink>
           <NavLink to={lp('/account/wishlist')} className={link}>{t('account.wishlist')}</NavLink>
           <NavLink to={lp('/account/wallet')} className={link}>{t('wallet.title')}</NavLink>
+          {tickets.data?.enabled && <NavLink to={lp('/account/support')} className={link}>{t('support.title')}</NavLink>}
           {subs.data?.enabled && <NavLink to={lp('/account/subscriptions')} className={link}>{t('subs.title')}</NavLink>}
           <NavLink to={lp('/account/addresses')} className={link}>{t('account.addresses')}</NavLink>
           <NavLink to={lp('/account/profile')} className={link}>{t('account.profile')}</NavLink>
@@ -149,11 +151,172 @@ export function AccountOrderDetail() {
       )}
       <ReturnBox orderNo={orderNo} info={q.data.data} />
       {q.data.data.can_subscribe && <SubscribeBox orderNo={orderNo} />}
+      <HelpLink orderNo={orderNo} />
     </div>
   )
 }
 
 const EVERY: SubEvery[] = ['week', '2weeks', 'month']
+
+/** অর্ডারের পাতায়: "এই অর্ডার নিয়ে সাহায্য" → সাপোর্ট ফর্ম (মডিউল helpdesk চালু থাকলে) */
+function HelpLink({ orderNo }: { orderNo: string }) {
+  const { t } = useTranslation()
+  const lp = useLp()
+  const q = useQuery({ queryKey: ['account', 'tickets'], queryFn: () => accountApi.tickets(), staleTime: 60_000 })
+  if (!q.data?.enabled) return null
+  return (
+    <Link to={lp(`/account/support?order=${encodeURIComponent(orderNo)}`)} className="self-start text-sm font-semibold text-brand">
+      ? {t('support.help_order')}
+    </Link>
+  )
+}
+
+const TICKET_TONE: Record<string, string> = {
+  open: 'bg-[#FFF4DB] text-[#8A5A00]', pending: 'bg-[#EEF4FF] text-[#3538CD]', solved: 'bg-[#E3F1EE] text-[#14663A]', closed: 'bg-[#F1EEF0] text-muted',
+}
+
+/** সাপোর্ট: নতুন টিকিট + আমার টিকিটের তালিকা (মডিউল helpdesk, v1.26.0) */
+export function AccountSupport() {
+  const { t } = useTranslation()
+  const lang = useLang()
+  const lp = useLp()
+  const navigate = useNavigate()
+  const qc = useQueryClient()
+  const [params] = useSearchParams()
+  const q = useQuery({ queryKey: ['account', 'tickets'], queryFn: () => accountApi.tickets() })
+  const [f, setF] = useState({ subject: '', category: params.get('order') ? 'order' : '', order_no: params.get('order') ?? '', body: '' })
+  const [open, setOpen] = useState(!!params.get('order'))
+  const m = useMutation({
+    mutationFn: () => accountApi.openTicket({ ...f, order_no: f.order_no || undefined }),
+    onSuccess: (r) => {
+      void qc.invalidateQueries({ queryKey: ['account', 'tickets'] })
+      navigate(lp(`/account/support/${r.data.no}`))
+    },
+  })
+  const err = m.error instanceof ApiError ? (Object.values(m.error.errors)[0]?.[0] ?? m.error.message) : null
+
+  if (q.isLoading) return <Loading />
+  if (q.isError) return <ErrorState onRetry={() => void q.refetch()} />
+  if (!q.data?.enabled) return <p className="rounded-xl bg-pink-25 p-8 text-center text-muted">{t('support.off')}</p>
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    m.mutate()
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      {open ? (
+        <form onSubmit={submit} className="flex flex-col gap-3 rounded-2xl border border-line p-5">
+          <p className="font-semibold">{t('support.new')}</p>
+          <label className="flex flex-col gap-1 text-sm font-medium">{t('support.topic')}
+            <select required value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} className={input}>
+              <option value="" disabled>{t('support.choose')}</option>
+              {q.data.categories.map((c) => <option key={c} value={c}>{t(`support.cat_${c}`)}</option>)}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium">{t('support.subject')}
+            <input required maxLength={160} value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} className={input} />
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium">{t('support.order_no')}
+            <input maxLength={40} value={f.order_no} onChange={(e) => setF({ ...f, order_no: e.target.value })} className={input} placeholder="GP-261220-1" />
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium">{t('support.message')}
+            <textarea required maxLength={5000} rows={5} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })}
+              className="w-full rounded-xl border border-line-strong bg-white px-4 py-3 outline-none focus:border-brand" />
+          </label>
+          {err && <p role="alert" className="text-sm text-hero">{err}</p>}
+          <div className="flex gap-3">
+            <button type="submit" disabled={m.isPending} className="btn-pill">{t('support.send')}</button>
+            <button type="button" onClick={() => setOpen(false)} className="btn-pill-outline">{t('support.cancel')}</button>
+          </div>
+        </form>
+      ) : (
+        <button type="button" onClick={() => setOpen(true)} className="btn-pill self-start">+ {t('support.new')}</button>
+      )}
+      {q.data.data.length === 0 ? (
+        <p className="rounded-xl bg-pink-25 p-8 text-center text-muted">{t('support.none')}</p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {q.data.data.map((tk) => (
+            <li key={tk.no}>
+              <Link to={lp(`/account/support/${tk.no}`)} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-4 text-ink no-underline hover:border-brand">
+                <span className="flex min-w-0 flex-col">
+                  <span className="font-bold">{tk.subject}</span>
+                  <span className="text-sm text-muted">
+                    {tk.no} · {t(`support.cat_${tk.category}`)}{tk.order_no ? ` · ${tk.order_no}` : ''} · {toLocaleDigits(new Date(tk.last_message_at ?? tk.created_at).toLocaleDateString('en-GB'), lang)}
+                  </span>
+                </span>
+                <span className={`rounded-full px-3 py-1 text-xs font-semibold ${TICKET_TONE[tk.status] ?? ''}`}>{t(`support.status_${tk.status}`)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+/** একটা টিকিটের কথোপকথন: উত্তর, বন্ধ */
+export function AccountTicket() {
+  const { no = '' } = useParams()
+  const { t } = useTranslation()
+  const lang = useLang()
+  const lp = useLp()
+  const qc = useQueryClient()
+  const [body, setBody] = useState('')
+  const q = useQuery({ queryKey: ['account', 'ticket', no], queryFn: () => accountApi.ticket(no) })
+  const m = useMutation({
+    mutationFn: (b: { body?: string; action?: 'close' }) => accountApi.ticketReply(no, b),
+    onSuccess: (r) => {
+      qc.setQueryData(['account', 'ticket', no], { data: r.data })
+      void qc.invalidateQueries({ queryKey: ['account', 'tickets'] })
+      setBody('')
+    },
+  })
+  const err = m.error instanceof ApiError ? (Object.values(m.error.errors)[0]?.[0] ?? m.error.message) : null
+  if (q.isLoading) return <Loading />
+  if (q.isError || !q.data) return <ErrorState />
+  const tk: TicketFull = q.data.data
+  const when = (d: string) => toLocaleDigits(new Date(d).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }), lang)
+  const send = (e: FormEvent) => {
+    e.preventDefault()
+    if (body.trim()) m.mutate({ body })
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      <Link to={lp('/account/support')} className="text-sm font-semibold text-brand">← {t('support.title')}</Link>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 className="heading text-xl">{tk.subject}</h2>
+          <p className="text-sm text-muted">{tk.no} · {t(`support.cat_${tk.category}`)}{tk.order_no ? ` · ${tk.order_no}` : ''}</p>
+        </div>
+        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${TICKET_TONE[tk.status] ?? ''}`}>{t(`support.status_${tk.status}`)}</span>
+      </div>
+      <ol className="flex flex-col gap-3">
+        {tk.messages.map((msg, i) => (
+          <li key={i} className={`max-w-[88%] rounded-2xl p-4 ${msg.from === 'me' ? 'self-end bg-pink-50' : 'self-start border border-line bg-white'}`}>
+            <p className="mb-1 text-xs font-semibold text-muted">{msg.from === 'me' ? t('support.you') : t('support.team')} · {when(msg.at)}</p>
+            <p className="whitespace-pre-line break-words">{msg.body}</p>
+          </li>
+        ))}
+      </ol>
+      {tk.status === 'closed' ? (
+        <p className="rounded-xl bg-pink-25 p-4 text-center text-sm text-muted">{t('support.closed_note')}</p>
+      ) : (
+        <form onSubmit={send} className="flex flex-col gap-2">
+          <label htmlFor="tk-reply" className="sr-only">{t('support.message')}</label>
+          <textarea id="tk-reply" rows={3} maxLength={5000} value={body} onChange={(e) => setBody(e.target.value)} placeholder={t('support.reply_ph')}
+            className="w-full rounded-xl border border-line-strong bg-white px-4 py-3 outline-none focus:border-brand" />
+          {err && <p role="alert" className="text-sm text-hero">{err}</p>}
+          <div className="flex flex-wrap items-center gap-4">
+            <button type="submit" disabled={m.isPending || !body.trim()} className="btn-pill">{t('support.reply')}</button>
+            <button type="button" disabled={m.isPending} onClick={() => { if (window.confirm(t('support.close_confirm'))) m.mutate({ action: 'close' }) }}
+              className="text-sm font-semibold text-muted hover:text-hero">{t('support.close')}</button>
+          </div>
+        </form>
+      )}
+    </div>
+  )
+}
 
 /** অর্ডারের পাতায়: "এই অর্ডারটা নিয়মিত পাঠান" (মডিউল preorder, v1.25.0) */
 function SubscribeBox({ orderNo }: { orderNo: string }) {

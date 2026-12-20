@@ -2,6 +2,12 @@
 
 ভার্শন নম্বর থাকে `backend/VERSION` ফাইলে (অ্যাপে `config('app.version')`)। নতুন রিলিজে এখানে **উপরে** যোগ করতে হয়, আর প্রতিটা ক্লায়েন্ট-ইনস্টলে `php artisan app:update` চালাতে হয়।
 
+## 1.26.0 — 2026-12-20 (নতুন মডিউল: Helpdesk)
+- নতুন মডিউল **Helpdesk** (Settings → Modules, চালু করেন Platform owner)। মেনু: Customers → Helpdesk (খোলা টিকিটের সংখ্যা পাশে)।
+- কাস্টমার নিজের অ্যাকাউন্টের নতুন **Help & support** পাতা থেকে প্রশ্ন বা সমস্যা জানান (বিষয়, শিরোনাম, অর্ডার নম্বর, বার্তা); অর্ডারের পাতায় "Need help with this order?" লিংক। উত্তর দেখা, আবার লেখা আর বন্ধ করা যায়।
+- স্টাফ ফোনে শুনে **New ticket** খুলতে পারেন। টিকিটের পাতায় কথোপকথন: **Reply**, **Reply & solve**, **Internal note** (কাস্টমার দেখে না), "Also tell the customer by SMS"; ডানে কাস্টমার, অর্ডার, স্টাফ, প্রথম উত্তর আর সমাধানের সময়। **Assign** আর **Status** (Open / Waiting for customer / Solved / Closed, Priority)।
+- তালিকার উপরে: Open, ২৪ ঘণ্টায় উত্তর হয়নি, কাউকে দেয়া হয়নি, এ মাসে সমাধান; ৩০ দিনের গড় প্রথম উত্তর ও সমাধানের সময়। নতুন টিকিট আর কাস্টমারের উত্তরে অ্যাডমিনের বেলে খবর।
+
 ## 1.25.0 — 2026-12-20 (নতুন মডিউল: Pre-order & subscription)
 - নতুন মডিউল **Pre-order & subscription** (Settings → Modules, চালু করেন Platform owner)।
 - **Pre-order:** প্রোডাক্টের Status বক্সে "Pre-order when out of stock" আর ইচ্ছা হলে "Expected to ship on"। স্টক শেষ হলেও ওয়েবসাইটে অর্ডার নেয়া যায় — পাতায় নীল "Pre-order" লেবেল আর আনুমানিক তারিখ, বাটন "Pre-order now"। স্টক মাইনাসে যায় (কত পিস আনতে হবে বোঝা যায়)।

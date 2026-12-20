@@ -1397,6 +1397,30 @@ input.nr-select { background-image: none; padding-right: .9rem; }
 .nr-od-dup .nr-pill { font-size: .72rem; padding: .05rem .45rem; }
 .nr-od-dup .hint { display: block; color: #9A4A1E; font-size: .84rem; }
 
+/* Helpdesk — টিকিটের কথোপকথন (v1.26.0) */
+.nr-tk-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 1.2rem; align-items: start; }
+@media (max-width: 1023px) { .nr-tk-grid { grid-template-columns: 1fr; } .nr-tk-side { order: -1; } }
+.nr-tk-thread { display: flex; flex-direction: column; gap: .75rem; }
+.nr-tk-msg { border: 1px solid var(--nr-card-border, #EEE4EA); border-radius: .8rem; padding: .75rem .95rem; background: #fff; max-width: 88%; }
+.nr-tk-msg.is-staff { align-self: flex-end; background: #F3F6FF; border-color: #D6E0FF; }
+.nr-tk-msg.is-note { align-self: flex-end; background: #FFF8E6; border-color: #F5DFA3; border-style: dashed; }
+.nr-tk-msg header { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; font-size: .85rem; margin-bottom: .3rem; }
+.nr-tk-msg header time { margin-left: auto; color: #8A7F86; font-size: .78rem; }
+.nr-tk-msg .body { font-size: .93rem; line-height: 1.6; white-space: normal; overflow-wrap: anywhere; }
+.nr-tk-sys { align-self: center; font-size: .78rem; color: #8A7F86; }
+.nr-tk-reply { border: 1px solid var(--nr-card-border, #EEE4EA); border-radius: .8rem; padding: .75rem; background: #fff; display: flex; flex-direction: column; gap: .5rem; }
+.nr-tk-reply textarea { width: 100%; border: 1px solid #DDD3DA; border-radius: .6rem; padding: .6rem .75rem; font-size: .93rem; resize: vertical; }
+.nr-tk-reply .row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; justify-content: space-between; }
+.nr-tk-reply .btns { display: flex; flex-wrap: wrap; gap: .4rem; }
+.nr-tk-reply .sms { display: flex; gap: .4rem; align-items: center; font-size: .86rem; }
+.nr-tk-reply .err { color: #B3261E; font-size: .84rem; }
+.nr-tk-reply .hint { color: #8A7F86; font-size: .82rem; }
+.nr-tk-side { border: 1px solid var(--nr-card-border, #EEE4EA); border-radius: .8rem; padding: .9rem 1rem; background: #fff; }
+.nr-tk-side dt { font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; color: #8A7F86; margin-top: .6rem; }
+.nr-tk-side dt:first-child { margin-top: 0; }
+.nr-tk-side dd { font-size: .9rem; margin: .1rem 0 0; }
+.nr-tk-side a { color: var(--nr-brand, #C8215C); font-weight: 600; }
+
 /* Pre-order & subscription (v1.25.0) */
 .nr-pre { display: inline-block; margin-left: .35rem; padding: .05rem .4rem; border-radius: 999px; background: #EEF4FF; color: #3538CD; border: 1px solid #C7D7FE; font-size: .7rem; font-weight: 700; line-height: 1.35; white-space: nowrap; vertical-align: 1px; }
 .nr-od-pre { display: flex; gap: .6rem; align-items: flex-start; margin: 0 0 1rem; padding: .7rem .9rem; border-radius: .7rem; background: #EEF4FF; border: 1px solid #C7D7FE; color: #2D3282; font-size: .92rem; line-height: 1.6; }
