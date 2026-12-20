@@ -500,7 +500,7 @@ class Serials
     public function lookup(string $q, int $limit = 50): Collection
     {
         $q = trim($q);
-        if (mb_strlen($q) < 3) {
+        if (mb_strlen($q) < 2) {
             return collect();
         }
         $out = collect();
