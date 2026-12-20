@@ -16,6 +16,7 @@ class StockMovement extends Model
         'opening' => 'Opening stock', 'purchase' => 'Purchase received', 'sale' => 'Sold (order)', 'sale_cancel' => 'Order cancelled / returned',
         'transfer_in' => 'Transfer in', 'transfer_out' => 'Transfer out', 'adjustment' => 'Adjustment', 'count' => 'Stock count',
         'manual' => 'Product edit / import', 'return' => 'Customer return', 'damage' => 'Damaged', 'supplier_return' => 'Returned to supplier',
+        'production' => 'Made (production)', 'production_use' => 'Used in production',
     ];
 
     protected $fillable = ['product_id', 'product_variant_id', 'warehouse_id', 'qty', 'affects_total', 'stock_after', 'type', 'reference_type', 'reference_id', 'unit_cost', 'note', 'created_by'];

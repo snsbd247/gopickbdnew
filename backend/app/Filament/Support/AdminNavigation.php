@@ -117,6 +117,7 @@ class AdminNavigation
                 self::res(Resources\StockTransferResource::class, 'Transfers'),
                 self::res(Resources\StockCountResource::class, 'Stock counts'),
                 self::res(Resources\ProductBatchResource::class, 'Batches & expiry'),
+                self::res(Resources\ProductionRunResource::class, 'Production'),
                 self::res(Resources\BrandResource::class, 'Brands'),
             ]),
             NavigationGroup::make('Returns')->icon('heroicon-o-arrow-uturn-left')->collapsed()->items([

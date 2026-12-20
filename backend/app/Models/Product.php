@@ -68,6 +68,12 @@ class Product extends Model
         return $this->hasOne(ProductImage::class)->orderBy('sort');
     }
 
+    /** রেসিপি (Production / BOM): ১টা বানাতে লাগে এমন কাঁচামাল */
+    public function bomItems(): HasMany
+    {
+        return $this->hasMany(BomItem::class)->orderBy('sort');
+    }
+
     public function variants(): HasMany
     {
         return $this->hasMany(ProductVariant::class)->orderBy('sort');

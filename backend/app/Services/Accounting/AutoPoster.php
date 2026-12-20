@@ -234,6 +234,24 @@ class AutoPoster
         });
     }
 
+    /**
+     * Production (মডিউল production): কাঁচামাল আর তৈরি পণ্য দুটোই Inventory — শুধু মজুরি/অন্য খরচ পণ্যের দামে যোগ।
+     * Dr Inventory / Cr ক্যাশ-বিকাশ-ব্যাংক (দেয়া হলে) বা Salaries payable (পরে দেবেন)।
+     */
+    public function productionMade(\App\Models\ProductionRun $r): void
+    {
+        $extra = round((float) $r->labour_cost + (float) $r->other_cost, 2);
+        if ($extra <= 0) {
+            return;
+        }
+        $this->safely(fn () => $this->ledger->post($r->made_on ?? now(), [
+            ['account' => $this->coa->get('inventory'), 'debit' => $extra, 'memo' => $r->no],
+            ['account' => $r->paid_from === 'unpaid' ? $this->coa->get('salary_payable') : $this->coa->forMethod($r->paid_from, $r->warehouse?->branch_id),
+                'credit' => $extra, 'memo' => $r->worker],
+        ], ['type' => 'auto', 'source' => $r, 'event' => 'production.made',
+            'narration' => 'Production '.$r->no.': '.\App\Support\Qty::fmt($r->qty).' × '.$r->productLabel().' — wages & costs']));
+    }
+
     public function expenseDeleted(Expense $e): void
     {
         $this->safely(fn () => $this->ledger->reverseFor($e, 'expense.recorded', 'expense deleted'));

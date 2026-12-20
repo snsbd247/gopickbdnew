@@ -88,6 +88,7 @@ class Permissions
             'transfers' => ['Transfers', 'Inventory', 'inventory', [Resources\StockTransferResource::class], self::CRUD, $all(self::CRUD)],
             'stock_counts' => ['Stock counts', 'Inventory', 'inventory', [Resources\StockCountResource::class], self::CRUD, $all(self::CRUD)],
             'batches' => ['Batches & expiry', 'Inventory', 'inventory', [Resources\ProductBatchResource::class], self::VED, $all(self::VED)],
+            'production' => ['Production (make products)', 'Inventory', 'production', [Resources\ProductionRunResource::class], ['view', 'create'], [self::M => ['view', 'create'], self::S => ['view']]],
             'brands' => ['Brands', 'Inventory', null, [Resources\BrandResource::class], self::CRUD, $all(self::CRUD)],
             // ---------- রিটার্ন
             'returns' => ['Returns', 'Returns', 'returns', [Resources\ReturnRequestResource::class], self::CRUD, $all(self::CRUD)],

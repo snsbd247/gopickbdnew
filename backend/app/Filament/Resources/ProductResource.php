@@ -91,6 +91,30 @@ class ProductResource extends Resource
                             ]),
                     ]),
 
+                // Production / BOM (মডিউল production): ১টা বানাতে কোন কাঁচামাল কতটুকু
+                Forms\Components\Section::make('Materials (recipe)')->collapsed()
+                    ->description('What it takes to make ONE of this product. Used by Inventory → Production → Make products.')
+                    ->visible(fn () => \App\Services\Production\Production::on())
+                    ->schema([
+                        Forms\Components\Repeater::make('bomItems')->relationship()->orderColumn('sort')
+                            ->hiddenLabel()->defaultItems(0)->columns(3)->addActionLabel('Add material')
+                            ->schema([
+                                Forms\Components\Select::make('material_id')->label('Material')->required()->searchable()->live()
+                                    ->getSearchResultsUsing(fn (string $search, ?Product $record) => Product::query()
+                                        ->when($record, fn ($q) => $q->whereKeyNot($record->id))
+                                        ->where(fn ($q) => $q->where('name', 'like', '%'.$search.'%')->orWhere('sku', 'like', '%'.$search.'%'))
+                                        ->limit(30)->get()->mapWithKeys(fn (Product $p) => [$p->id => $p->name.($p->sku ? ' · '.$p->sku : '')])->all())
+                                    ->getOptionLabelUsing(fn ($value) => Product::withTrashed()->find($value)?->name)
+                                    ->afterStateUpdated(fn (Forms\Set $set) => $set('material_variant_id', null)),
+                                Forms\Components\Select::make('material_variant_id')->label('Size / colour')
+                                    ->options(fn (Get $get) => $get('material_id') ? \App\Models\ProductVariant::where('product_id', $get('material_id'))->get()->mapWithKeys(fn ($v) => [$v->id => $v->label()])->all() : [])
+                                    ->visible(fn (Get $get) => $get('material_id') && Product::whereKey($get('material_id'))->value('has_variants'))
+                                    ->required(fn (Get $get) => $get('material_id') && Product::whereKey($get('material_id'))->value('has_variants')),
+                                Forms\Components\TextInput::make('qty')->label('Quantity for 1')->numeric()->required()->minValue(0.001)->step(0.001)
+                                    ->suffix(fn (Get $get) => $get('material_id') ? (\App\Support\Qty::UNITS[Product::whereKey($get('material_id'))->value('unit') ?? 'pcs'] ?? null) : null),
+                            ]),
+                    ]),
+
                 Forms\Components\Section::make('SEO')->collapsed()->schema([
                     Bilingual::text('seo_title', 'SEO title'),
                     Bilingual::textarea('seo_description', 'SEO description', rows: 2),

@@ -1,6 +1,6 @@
 # database_schema.md — ডাটাবেজ স্কিমা
 
-> **শেষ আপডেট:** 2026-12-20 (v1.28.0: shipments.courier-এ `rider`, shipments.`rider_id`, `attempts`, `rider_note`, `rider_deposit_id`; নতুন টেবিল `rider_deposits`; রোল `rider`; v1.27.0: customers.`dealer_status`, `business_name`, `dealer_note`, `credit_limit`, `dealer_applied_at`, `dealer_approved_at`; products.`wholesale_price`, `wholesale_min_qty`; product_variants.`wholesale_price`; orders.`is_wholesale`; v1.26.0: নতুন টেবিল `tickets`, `ticket_messages`; v1.25.0: নতুন টেবিল `subscriptions`; products.`preorder`, `preorder_ships_on`; orders.`is_preorder`, `subscription_id`, source-এ `subscription`; v1.24.0: নতুন টেবিল `gift_cards`, wallet_transactions.type-এ `gift_card`; v1.23.0: নতুন টেবিল `due_instalments` (Due book); v1.22.0: নতুন টেবিল `auto_calls`; v1.21.0: নতুন কলাম নেই — `orders.status` processing = shipped-এর পরে; `landing_pages.sections` hero-তে `image` → `images[]`, নতুন `videos[]`; অফলাইন সিংক: `sync_*` টেবিল, `stock_movements.affects_total`; Multi-branch: `branches`, `branch_user`, ৮টা টেবিলে `branch_id`, ট্রান্সফারের `in_transit`; ডেটা মাইগ্রেশন: Steadfast শিপমেন্টের ভুল `tracking_url` ঠিক; order_cancellations.seen_at; otp_codes.purpose-এ cancel; order_cancellations; customers.loyalty_points; সেটিং general.points_taka_per_point/points_min_convert, homepage.show_popular_categories/show_popular_products; নতুন টেবিল legacy_imports; সেটিং theme.admin_style; pos_cash_movements.purpose/expense_id; রোলের ডিফল্ট পার্মিশন; চার্ট: cash_over_short, ডুপ্লিকেট খরচের হিসাব মেলানো; ওজনে বিক্রি: পরিমাণ/স্টক decimal(12,3), products.unit/sold_by_weight/qty_min/qty_step/scale_code, order_items.unit; users.avatar; products/product_variants.barcode §১৭; POS টেবিল §১৭) · **স্ট্যাটাস:** সব মাইগ্রেশন লেখা হয়েছে (ফেজ ১–৮ + v3)
+> **শেষ আপডেট:** 2026-12-20 (v1.29.0: নতুন টেবিল `bom_items`, `production_runs`, `production_run_items`; stock_movements.type-এ `production`, `production_use`; v1.28.0: shipments.courier-এ `rider`, shipments.`rider_id`, `attempts`, `rider_note`, `rider_deposit_id`; নতুন টেবিল `rider_deposits`; রোল `rider`; v1.27.0: customers.`dealer_status`, `business_name`, `dealer_note`, `credit_limit`, `dealer_applied_at`, `dealer_approved_at`; products.`wholesale_price`, `wholesale_min_qty`; product_variants.`wholesale_price`; orders.`is_wholesale`; v1.26.0: নতুন টেবিল `tickets`, `ticket_messages`; v1.25.0: নতুন টেবিল `subscriptions`; products.`preorder`, `preorder_ships_on`; orders.`is_preorder`, `subscription_id`, source-এ `subscription`; v1.24.0: নতুন টেবিল `gift_cards`, wallet_transactions.type-এ `gift_card`; v1.23.0: নতুন টেবিল `due_instalments` (Due book); v1.22.0: নতুন টেবিল `auto_calls`; v1.21.0: নতুন কলাম নেই — `orders.status` processing = shipped-এর পরে; `landing_pages.sections` hero-তে `image` → `images[]`, নতুন `videos[]`; অফলাইন সিংক: `sync_*` টেবিল, `stock_movements.affects_total`; Multi-branch: `branches`, `branch_user`, ৮টা টেবিলে `branch_id`, ট্রান্সফারের `in_transit`; ডেটা মাইগ্রেশন: Steadfast শিপমেন্টের ভুল `tracking_url` ঠিক; order_cancellations.seen_at; otp_codes.purpose-এ cancel; order_cancellations; customers.loyalty_points; সেটিং general.points_taka_per_point/points_min_convert, homepage.show_popular_categories/show_popular_products; নতুন টেবিল legacy_imports; সেটিং theme.admin_style; pos_cash_movements.purpose/expense_id; রোলের ডিফল্ট পার্মিশন; চার্ট: cash_over_short, ডুপ্লিকেট খরচের হিসাব মেলানো; ওজনে বিক্রি: পরিমাণ/স্টক decimal(12,3), products.unit/sold_by_weight/qty_min/qty_step/scale_code, order_items.unit; users.avatar; products/product_variants.barcode §১৭; POS টেবিল §১৭) · **স্ট্যাটাস:** সব মাইগ্রেশন লেখা হয়েছে (ফেজ ১–৮ + v3)
 > **নিয়ম:**
 > - কোনো মাইগ্রেশন যোগ বা পরিবর্তন করলে এই ফাইল আপডেট করতে হবে।
 > - নিচের "পরিবর্তনের লগ"-এ এন্ট্রি দিতে হবে।
@@ -192,6 +192,33 @@
 
 ### order_status_histories ✅
 | order_id FK | from_status NULL | to_status | note NULL | changed_by FK users NULL | source ENUM('admin','system','courier_webhook','customer') | created_at |
+
+### bom_items ✅ (v1.29.0, Production — plan.md §১৪.জ-৭)
+| কলাম | টাইপ | নোট |
+|---|---|---|
+| product_id | FK products cascade | যে পণ্য বানানো হয় |
+| material_id | FK products cascade | কাঁচামাল |
+| material_variant_id | FK product_variants NULL | |
+| qty | DECIMAL(12,3) | ১টা বানাতে কতটুকু |
+| sort | SMALLINT | |
+
+### production_runs ✅ (v1.29.0; শুধু মূল সাইট, সিংক ONLINE_ONLY)
+| কলাম | টাইপ | নোট |
+|---|---|---|
+| no | VARCHAR(20) UNIQUE | PR-{id+1000} |
+| product_id, product_variant_id | FK | তৈরি পণ্য |
+| qty | DECIMAL(12,3) | |
+| warehouse_id | FK | |
+| material_cost, labour_cost, other_cost, total_cost, unit_cost | DECIMAL | unit_cost = total ÷ qty → পণ্যের cost_price-এ গড় |
+| paid_from | VARCHAR(20) NULL | cash / bkash / nagad / bank / unpaid (Salaries payable) |
+| worker, note | | |
+| made_on | DATE INDEX | |
+| created_by | FK users NULL | |
+
+### production_run_items ✅ (v1.29.0)
+| production_run_id FK cascade | product_id, product_variant_id NULL | name (snapshot) | qty | unit_cost | line_cost |
+
+stock_movements.type (v1.29.0): `production` (তৈরি পণ্য ঢুকল), `production_use` (কাঁচামাল খরচ), reference = production_runs।
 
 ### rider_deposits ✅ (v1.28.0, Own delivery riders — plan.md §১৪.জ-৬; শুধু মূল সাইট, সিংক ONLINE_ONLY)
 | কলাম | টাইপ | নোট |
@@ -558,6 +585,7 @@ supplier_id, purchase_id NULL, paid_on, amount, account_id (কোথা থে�
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-20 | মাইগ্রেশন `2026_12_20_160000_create_production_tables`: নতুন টেবিল `bom_items`, `production_runs`, `production_run_items` (Production / BOM, v1.29.0)। |
 | 2026-12-20 | মাইগ্রেশন `2026_12_20_150000_create_rider_tables`: shipments.courier-এ `rider` + `rider_id`, `attempts`, `rider_note`, `rider_deposit_id`; নতুন টেবিল `rider_deposits`; রোল `rider` (Own delivery riders, v1.28.0)। |
 | 2026-12-20 | মাইগ্রেশন `2026_12_20_140000_create_wholesale_columns`: customers-এ ডিলারের কলাম (`dealer_status`, `business_name`, `dealer_note`, `credit_limit`, `dealer_applied_at`, `dealer_approved_at`), products.`wholesale_price`/`wholesale_min_qty`, product_variants.`wholesale_price`, orders.`is_wholesale` (Wholesale & dealer, v1.27.0)। ডিলারের কলাম সিংকে CLOUD_AUTHORITY। |
 | 2026-12-20 | মাইগ্রেশন `2026_12_20_130000_create_helpdesk_tables`: নতুন টেবিল `tickets`, `ticket_messages` (Helpdesk, v1.26.0)। |
