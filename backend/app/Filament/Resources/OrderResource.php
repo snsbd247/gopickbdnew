@@ -84,10 +84,27 @@ class OrderResource extends Resource
                     Forms\Components\TextInput::make('area')->maxLength(120)->placeholder('e.g. Mirpur-11, Road 5'),
                 ]),
             ]),
+            // v1.30.2 (মালিক: "ইডিট অর্ডার করলেই সব কিছু ইডিট করা যাবে"): পণ্য, পরিমাণ, দাম — কুরিয়ারে যাওয়ার আগে পর্যন্ত
+            Forms\Components\Section::make('Products')
+                ->description(fn (?Order $record) => $record && ! \App\Services\Order\OrderItemsEditor::canEdit($record)
+                    ? 'অর্ডার এখন "'.(Order::STATUSES[$record->status] ?? $record->status).'" — কুরিয়ারে যাওয়ার পর পণ্য বদলানো যায় না।'
+                    : 'পরিমাণ/দাম বদলান, পণ্য যোগ বা বাদ দিন। সেভ করলে স্টক, মোট টাকা আর COD নিজে থেকে ঠিক হবে।')
+                ->disabled(fn (?Order $record) => $record && (! \App\Services\Order\OrderItemsEditor::canEdit($record) || ! \App\Services\Order\OrderItemsEditor::linesEditable($record)))
+                ->schema([
+                    Forms\Components\Repeater::make('lines')->hiddenLabel()->minItems(1)->required()->columns(6)->addActionLabel('Add product')
+                        ->schema([
+                            Forms\Components\Select::make('item')->label('Product')->required()->searchable()->columnSpan(3)
+                                ->getSearchResultsUsing(fn (string $search) => \App\Filament\Support\ProductPicker::search($search))
+                                ->getOptionLabelUsing(fn ($value) => \App\Filament\Support\ProductPicker::label((string) $value)),
+                            Forms\Components\TextInput::make('qty')->label('Qty')->numeric()->minValue(0.001)->default(1)->required()->columnSpan(1),
+                            Forms\Components\TextInput::make('unit_price')->label('Price each (৳)')->numeric()->minValue(0)->columnSpan(2)
+                                ->placeholder('Product price'),
+                        ]),
+                ]),
             Forms\Components\Section::make('Charges')->columns(3)
                 ->description(fn (?Order $record) => $record && ! in_array($record->status, self::EDITABLE_STATUSES, true)
                     ? 'অর্ডার এখন "'.(Order::STATUSES[$record->status] ?? $record->status).'" — কুরিয়ারের COD-এর সাথে মিল রাখতে টাকার অংশ বদলানো যায় না।'
-                    : 'মোট টাকা নিজে থেকে আবার হিসাব হবে: subtotal − discount + delivery')
+                    : 'মোট টাকা নিজে থেকে আবার হিসাব হবে: subtotal (পণ্য থেকে) − discount + delivery')
                 ->disabled(fn (?Order $record) => $record && ! in_array($record->status, self::EDITABLE_STATUSES, true))
                 ->schema([
                     Forms\Components\TextInput::make('delivery_charge')->numeric()->minValue(0)->prefix('৳')->required(),

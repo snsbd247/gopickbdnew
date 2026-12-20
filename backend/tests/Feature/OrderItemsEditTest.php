@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Resources\OrderResource\Pages\ViewOrder;
+use App\Filament\Resources\OrderResource\Pages\EditOrder;
 use App\Models\DeliveryZone;
 use App\Models\Order;
 use App\Models\Product;
@@ -33,27 +33,29 @@ class OrderItemsEditTest extends TestCase
         $this->assertEquals(9, $a->fresh()->stock);
 
         \Filament\Forms\Components\Repeater::fake(); // টেস্টে সারির key সংখ্যা (UUID নয়)
-        // A ×3, B ×2 দাম ২৫০ (হাতে দেয়া)
-        Livewire::actingAs($mgr, 'web')->test(ViewOrder::class, ['record' => $o->getRouteKey()])
-            ->callAction('editProducts', ['items' => [
-                ['item' => (string) $a->id, 'qty' => 3, 'unit_price' => null],
+        // Edit Order পাতায় সব একসাথে: A ×3, B ×2 দাম ২৫০ (হাতে দেয়া), নাম বদল, ছাড় ১০০
+        Livewire::actingAs($mgr, 'web')->test(EditOrder::class, ['record' => $o->getRouteKey()])
+            ->assertFormSet(['lines' => [['item' => (string) $a->id, 'qty' => 1.0, 'unit_price' => 500.0]]])
+            ->fillForm(['name' => 'Kamal Uddin', 'discount' => 100, 'lines' => [
+                ['item' => (string) $a->id, 'qty' => 3, 'unit_price' => 500],
                 ['item' => (string) $b->id, 'qty' => 2, 'unit_price' => 250],
-            ]])->assertHasNoActionErrors();
+            ]])->call('save')->assertHasNoFormErrors();
 
         $o->refresh();
         $this->assertCount(2, $o->items);
+        $this->assertSame('Kamal Uddin', $o->name);
         $this->assertEquals(2000, $o->subtotal);
-        $this->assertEquals(2060, $o->total);
-        $this->assertEquals(2060, $o->cod_amount);
+        $this->assertEquals(1960, $o->total);
+        $this->assertEquals(1960, $o->cod_amount);
         $this->assertEquals(7, $a->fresh()->stock);
         $this->assertEquals(8, $b->fresh()->stock);
-        $this->assertStringContainsString('Products changed', (string) $o->histories()->latest('id')->value('note'));
+        $this->assertTrue($o->histories()->where('note', 'like', 'Products changed%')->exists());
 
         // B বাদ → স্টক ফেরত
         app(\App\Services\Order\OrderItemsEditor::class)->update($o, [['product_id' => $a->id, 'qty' => 1]], $mgr);
         $this->assertEquals(9, $a->fresh()->stock);
         $this->assertEquals(10, $b->fresh()->stock);
-        $this->assertEquals(560, $o->fresh()->total);
+        $this->assertEquals(460, $o->fresh()->total); // ছাড় ১০০ থাকে
 
         // কুরিয়ারে গেলে (Shipped) আর বদলানো যায় না
         $o = app(OrderStatusService::class)->change($o->fresh(), Order::SHIPPED);

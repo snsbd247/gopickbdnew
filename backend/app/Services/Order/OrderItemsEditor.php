@@ -33,14 +33,18 @@ class OrderItemsEditor
     /**
      * @param  array<int, array{product_id: int, variant_id?: ?int, qty: float|int|string, unit_price?: float|int|string|null}>  $lines
      */
-    public function update(Order $order, array $lines, ?User $by = null): Order
+    /**
+     * Edit Order পাতা থেকে (v1.30.2): পণ্যের সাথে ছাড়, ডেলিভারি চার্জ, এলাকা একসাথে। null = আগেরটাই।
+     * পণ্য না বদলালে স্টকে হাত দেয় না।
+     */
+    public function update(Order $order, array $lines, ?User $by = null, ?float $discount = null, ?float $delivery = null, ?int $zoneId = null): Order
     {
         $lines = array_values(array_filter($lines, fn ($l) => ! empty($l['product_id']) && (float) ($l['qty'] ?? 0) > 0));
         if (! $lines) {
             throw new RuntimeException('Add at least one product.');
         }
 
-        return DB::transaction(function () use ($order, $lines, $by) {
+        return DB::transaction(function () use ($order, $lines, $by, $discount, $delivery, $zoneId) {
             /** @var Order $o */
             $o = Order::withoutGlobalScope('branch')->whereKey($order->id)->lockForUpdate()->firstOrFail();
             if (! self::canEdit($o)) {
@@ -49,6 +53,10 @@ class OrderItemsEditor
             $o->load('items');
             $before = $o->items->map(fn (OrderItem $i) => $i->product_name.($i->variant_label ? ' ('.$i->variant_label.')' : '').' ×'.Qty::fmt($i->qty).' @'.number_format((float) $i->unit_price, 2))->implode(', ');
             $paid = max(0, round((float) $o->total - (float) $o->cod_amount, 2)); // অগ্রিম/বিকাশ/ওয়ালেট — বদলাবে না
+
+            if ($this->same($o, $lines)) {
+                return $this->charges($o, (float) $o->subtotal, $paid, $discount, $delivery, $zoneId, $by, null);
+            }
 
             $stock = app(StockService::class);
             $stock->unsellOrder($o, 'sale_cancel');
@@ -87,18 +95,65 @@ class OrderItemsEditor
             }
             $stock->sellOrder($o->load('items'));
 
-            $subtotal = round($subtotal, 2);
-            $discount = min((float) $o->discount, $subtotal);
-            [$vat, $incl] = app(Vat::class)->on(max(0, $subtotal - $discount));
-            $total = round($subtotal - $discount + (float) $o->delivery_charge + ($incl ? 0 : $vat), 2);
-            $o->forceFill(['subtotal' => $subtotal, 'discount' => $discount, 'vat_amount' => $vat, 'total' => $total,
-                'cod_amount' => max(0, round($total - $paid, 2))])->save();
-
             $after = $o->items->map(fn (OrderItem $i) => $i->product_name.($i->variant_label ? ' ('.$i->variant_label.')' : '').' ×'.Qty::fmt($i->qty).' @'.number_format((float) $i->unit_price, 2))->implode(', ');
-            $o->histories()->create(['from_status' => $o->status, 'to_status' => $o->status, 'changed_by' => $by?->id, 'source' => 'admin',
-                'note' => mb_substr('Products changed. Before: '.$before.'. Now: '.$after.'. Total ৳'.number_format($total, 2), 0, 1000)]);
 
-            return $o->fresh('items');
+            return $this->charges($o, round($subtotal, 2), $paid, $discount, $delivery, $zoneId, $by, 'Products changed. Before: '.$before.'. Now: '.$after.'.');
         });
+    }
+
+    /** পুরনো/ইমপোর্ট করা অর্ডারে পণ্যের লিংক নেই বা পণ্য মুছে গেছে — তখন পণ্যের তালিকা বদলানো যায় না (চার্জ যায়) */
+    public static function linesEditable(Order $o): bool
+    {
+        $ids = $o->items->pluck('product_id');
+
+        return $ids->isNotEmpty() && ! $ids->contains(null)
+            && Product::withTrashed()->whereIn('id', $ids->unique())->count() === $ids->unique()->count();
+    }
+
+    /** শুধু ছাড়/ডেলিভারি/এলাকা (পণ্য না ছুঁয়ে) */
+    public function updateCharges(Order $order, ?User $by, ?float $discount, ?float $delivery, ?int $zoneId): Order
+    {
+        return DB::transaction(function () use ($order, $by, $discount, $delivery, $zoneId) {
+            $o = Order::withoutGlobalScope('branch')->whereKey($order->id)->lockForUpdate()->firstOrFail();
+            if (! self::canEdit($o)) {
+                throw new RuntimeException('Charges can be changed only before the order goes to the courier.');
+            }
+            $paid = max(0, round((float) $o->total - (float) $o->cod_amount, 2));
+
+            return $this->charges($o, (float) $o->subtotal, $paid, $discount, $delivery, $zoneId, $by, null);
+        });
+    }
+
+    /** লাইন আগের মতোই কিনা (পণ্য, সাইজ, পরিমাণ, দাম) */
+    private function same(Order $o, array $lines): bool
+    {
+        $key = fn ($pid, $vid, $qty, $price) => $pid.'|'.($vid ?: 0).'|'.Qty::of((float) $qty).'|'.round((float) $price, 2);
+        $old = $o->items->map(fn (OrderItem $i) => $key($i->product_id, $i->product_variant_id, $i->qty, $i->unit_price))->sort()->values()->all();
+        $new = collect($lines)->map(fn ($l) => $key((int) $l['product_id'], $l['variant_id'] ?? null, $l['qty'],
+            isset($l['unit_price']) && $l['unit_price'] !== '' && $l['unit_price'] !== null ? $l['unit_price'] : -1))->sort()->values()->all();
+
+        return $old === $new;
+    }
+
+    /** subtotal, ছাড়, ডেলিভারি, VAT → মোট আর COD (সার্ভারে) */
+    private function charges(Order $o, float $subtotal, float $paid, ?float $discount, ?float $delivery, ?int $zoneId, ?User $by, ?string $note): Order
+    {
+        if ($zoneId && $zoneId !== (int) $o->delivery_zone_id && ($z = \App\Models\DeliveryZone::find($zoneId))) {
+            $o->delivery_zone_id = $z->id;
+            $o->area_type = $z->area_type;
+        }
+        $deliveryCharge = $delivery !== null ? round(max(0, $delivery), 2) : (float) $o->delivery_charge;
+        $disc = round(min(max(0, $discount ?? (float) $o->discount), $subtotal), 2);
+        [$vat, $incl] = app(Vat::class)->on(max(0, $subtotal - $disc));
+        $total = round($subtotal - $disc + $deliveryCharge + ($incl ? 0 : $vat), 2);
+        $changed = $note !== null || abs($total - (float) $o->total) > 0.004 || abs($disc - (float) $o->discount) > 0.004 || abs($deliveryCharge - (float) $o->delivery_charge) > 0.004;
+        $o->forceFill(['subtotal' => $subtotal, 'discount' => $disc, 'delivery_charge' => $deliveryCharge, 'vat_amount' => $vat,
+            'total' => $total, 'cod_amount' => max(0, round($total - $paid, 2))])->save();
+        if ($changed) {
+            $o->histories()->create(['from_status' => $o->status, 'to_status' => $o->status, 'changed_by' => $by?->id, 'source' => 'admin',
+                'note' => mb_substr(($note ? $note.' ' : 'Charges changed. ').'Total ৳'.number_format($total, 2), 0, 1000)]);
+        }
+
+        return $o->fresh('items');
     }
 }

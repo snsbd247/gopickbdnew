@@ -7,6 +7,10 @@
 
 ---
 
+### 2026-12-20 — Edit Order-এ সব এক পাতায়, সব সাইটে
+- **মালিক:** "Edit order option ace but product qty ba new product add agulo kichui kora jayna … qty komate parci na" → "ইডিট অর্ডার করলেই সব কিছু ইডিট করা যাবে, আলাদা আলাদা করার দরকার নাই" → "আগে এইটা ঠিক করে ডেপ্লয় করেন সব জাইগাই"।
+- **সিদ্ধান্ত:** আলাদা বাটন বাদ, Edit Order-এই Products সেকশন (v1.30.2); "সব জায়গা" = gopickbd, nokshirong, smartpos365 + smartpos365-এর শাখা PC। PWA/Field sales পরে।
+
 ### 2026-12-20 — জরুরি: অর্ডারের পরিমাণ/দাম/পণ্য বদলানো
 - **মালিক:** "Order er qty, amount, details change kora jayna vai only customer info change kora jay। ektu akhon kore dile valo hoy akta order courier e jabe atke ace" → "কাজ শেষ হলে লাইভে ডেপ্লয় করে দিবেন" → "এইটা খুব জরুরী দরকার"।
 - **সিদ্ধান্ত (নিজে নেয়া):** PWA/Field sales থামিয়ে আগে এটা, আলাদা hotfix v1.30.1, সাথে সাথে লাইভ gopickbd-তে (v1.23–v1.30-এর মডিউলগুলোও যায়, সব বন্ধ অবস্থায়)। শুধু কুরিয়ারে যাওয়ার আগে বদলানো যায় (পরে বদলালে কুরিয়ারের COD-এর সাথে মিলবে না); ছাড়/ডেলিভারি চার্জ আগের মতো Edit Order-এ।
