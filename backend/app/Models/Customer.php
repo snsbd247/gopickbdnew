@@ -13,7 +13,7 @@ class Customer extends Model
         'user_id', 'name', 'phone', 'email', 'whatsapp_status', 'whatsapp_checked_at', 'preferred_locale',
         'is_blocked', 'block_reason', 'last_risk_score', 'last_risk_level',
         'total_orders', 'delivered_orders', 'returned_orders', 'cancelled_orders', 'total_spent', 'notes', 'loyalty_points',
-        'dealer_status', 'business_name', 'dealer_note', 'credit_limit', 'dealer_applied_at', 'dealer_approved_at',
+        'dealer_status', 'business_name', 'bin', 'dealer_note', 'credit_limit', 'dealer_applied_at', 'dealer_approved_at',
     ];
 
     protected $attributes = [

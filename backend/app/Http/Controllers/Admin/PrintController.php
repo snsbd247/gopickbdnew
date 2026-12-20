@@ -25,7 +25,8 @@ class PrintController extends Controller
         // হিসাবের কাগজ — শুধু ম্যানেজার/সুপার অ্যাডমিন; নিজের payslip কর্মী নিজে দেখতে পারে (ফেজ ১৪)
         $ownPayslip = $type === 'payslip' && \App\Models\Payslip::whereKey($id)
             ->whereHas('employee', fn ($q) => $q->where('user_id', $user->id))->whereHas('run', fn ($q) => $q->whereIn('status', ['approved', 'paid']))->exists();
-        $area = ['payslip' => 'payroll', 'payroll' => 'payroll', 'purchase' => 'purchases', 'expense' => 'expenses', 'payment' => 'payments', 'voucher' => 'vouchers'][$type] ?? null;
+        $area = ['payslip' => 'payroll', 'payroll' => 'payroll', 'purchase' => 'purchases', 'expense' => 'expenses', 'payment' => 'payments', 'voucher' => 'vouchers', 'mushak63' => 'orders'][$type] ?? null;
+        abort_if($type === 'mushak63' && ! \App\Services\Vat\Mushak::on(), 404);
         abort_unless(($area && \App\Support\Permissions::allows($user, $area)) || $ownPayslip, 403);
         if (in_array($type, ['payslip', 'payroll'], true)) {
             $slips = $type === 'payslip'
@@ -41,6 +42,7 @@ class PrintController extends Controller
             'purchase' => $this->purchase(Purchase::with(['supplier', 'items'])->findOrFail($id)),
             'expense' => $this->expense(Expense::with(['category', 'creator'])->findOrFail($id)),
             'payment' => $this->payment(Payment::with('order')->findOrFail($id)),
+            'mushak63' => $this->mushak63(\App\Models\Order::with(['items', 'customer'])->findOrFail($id), $settings),
             'voucher' => $this->voucher(\App\Models\JournalEntry::with(['lines.account', 'lines.supplier', 'creator'])->findOrFail($id)),
             default => abort(404),
         };
@@ -52,6 +54,32 @@ class PrintController extends Controller
             'email' => $settings->get('general.email'),
             'address' => $settings->get('general.address_en'),
         ]]);
+    }
+
+    /** Mushak 6.3 — কর চালান (মডিউল vat_mushak) */
+    private function mushak63(\App\Models\Order $o, SettingsRepository $settings): array
+    {
+        $rows = \App\Services\Vat\Mushak::lines($o);
+        $s = \App\Services\Vat\Mushak::split($o);
+        $bin = app(\App\Services\Vat\Mushak::class)->bin();
+
+        return [
+            'title' => 'TAX INVOICE (MUSHAK-6.3)', 'no' => $o->order_no, 'date' => ($o->delivered_at ?? $o->created_at)?->format('d M Y, h:i A'),
+            'party' => ['Buyer', $o->customer?->business_name ?: $o->name, collect([$o->phone, $o->address, $o->customer?->bin ? 'BIN '.$o->customer->bin : null])->filter()->implode(' · ')],
+            'meta' => ['Seller BIN' => $bin ?? '— (set in Settings → General → VAT Mushak)', 'Issued' => ($o->delivered_at ?? $o->created_at)?->format('d M Y, h:i A'),
+                'Prices' => $s['inclusive'] ? 'VAT included' : 'VAT added'],
+            'head' => ['#', 'Goods', 'Qty', 'Unit price (excl. VAT)', 'Value', 'VAT %', 'VAT', 'Total'],
+            'rows' => collect($rows)->values()->map(fn ($r, $k) => [$k + 1, $r['name'], \App\Support\Qty::fmt($r['qty']).' '.$r['unit'], Ui::money($r['unit_price']),
+                Ui::money($r['value']), rtrim(rtrim(number_format($r['rate'], 2), '0'), '.').'%', Ui::money($r['vat']), Ui::money($r['total'])])->all(),
+            'totals' => array_filter([
+                'Value (excl. VAT)' => Ui::money($s['value']),
+                'VAT' => Ui::money($s['vat']),
+                'Delivery charge' => (float) $o->delivery_charge > 0 ? Ui::money($o->delivery_charge) : null,
+                'Total' => Ui::money($o->total),
+            ]),
+            'note' => 'Supplementary duty: none.',
+            'sign' => ['Authorised person (seller)', 'Buyer'],
+        ];
     }
 
     private function purchase(Purchase $p): array

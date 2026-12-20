@@ -177,6 +177,7 @@ class AdminNavigation
                 self::res(Resources\JournalEntryResource::class, 'Vouchers'),
                 self::res(Resources\AccountResource::class, 'Chart of accounts'),
                 self::page(Pages\AccountingReports::class, 'Reports'),
+                self::page(Pages\VatMushak::class, 'VAT Mushak'),
                 self::page(Pages\OpeningBalances::class, 'Opening balances'),
                 self::page(Pages\AccountingSettings::class, 'Accounting settings'),
             ]),

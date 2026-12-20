@@ -2,6 +2,12 @@
 
 ভার্শন নম্বর থাকে `backend/VERSION` ফাইলে (অ্যাপে `config('app.version')`)। নতুন রিলিজে এখানে **উপরে** যোগ করতে হয়, আর প্রতিটা ক্লায়েন্ট-ইনস্টলে `php artisan app:update` চালাতে হয়।
 
+## 1.30.0 — 2026-12-20 (নতুন মডিউল: VAT Mushak)
+- নতুন মডিউল **VAT Mushak (NBR)** (Settings → Modules, চালু করেন Platform owner)। মেনু: Accounting → **VAT Mushak**। VAT-এর হার আগের মতো Accounting settings-এ।
+- Settings → General → **Your BIN**। কাস্টমার আর সাপ্লায়ারের ফর্মে **BIN**; পারচেজে **Supplier invoice / Mushak 6.3 no.** আর **VAT in this bill (input VAT)** (বিলের ভেতরের VAT — মোট বদলায় না)।
+- অর্ডারের পাতায় **Mushak 6.3 (tax invoice)** প্রিন্ট: বিক্রেতার BIN, ক্রেতার নাম/BIN, প্রতিটা লাইনে দাম (VAT ছাড়া), VAT %, VAT, মোট।
+- VAT Mushak পাতা (মাস বাছাই): Sales (VAT ছাড়া), VAT on sales, VAT on purchases, **VAT to pay**; ট্যাব: **Return figures (9.1)**, **Sales register (6.2)**, **Purchase register (6.1)** — CSV আর প্রিন্ট। রিটার্ন জমা আগের মতো NBR-এর অনলাইন পোর্টালে।
+
 ## 1.29.0 — 2026-12-20 (নতুন মডিউল: Production / BOM)
 - নতুন মডিউল **Production (BOM)** (Settings → Modules, চালু করেন Platform owner)। মেনু: Inventory → **Production**।
 - প্রোডাক্টের পাতায় **Materials (recipe)**: ১টা বানাতে কোন কাঁচামাল কতটুকু (কাঁচামালও সাধারণ প্রোডাক্ট, সাইজ/কালারসহ)।

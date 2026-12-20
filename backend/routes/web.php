@@ -22,7 +22,7 @@ Route::post('/admin/branch', \App\Http\Controllers\Admin\BranchSwitchController:
 // বারকোড লেবেল (ফেজ ১১): ?items=12:2,15-7:3
 Route::get('/admin/labels', \App\Http\Controllers\Admin\LabelController::class)->name('admin.labels');
 Route::get('/admin/print/{type}/{id}', \App\Http\Controllers\Admin\PrintController::class)
-    ->whereIn('type', ['purchase', 'expense', 'payment', 'voucher', 'payslip', 'payroll'])->whereNumber('id')->name('admin.print');
+    ->whereIn('type', ['purchase', 'expense', 'payment', 'voucher', 'payslip', 'payroll', 'mushak63'])->whereNumber('id')->name('admin.print');
 
 // গিফট কার্ড প্রিন্ট (?ids=1,2,3) — মডিউল gift_cards
 Route::get('/admin/gift-cards/print', \App\Http\Controllers\Admin\GiftCardPrintController::class)->name('admin.gift-cards.print');

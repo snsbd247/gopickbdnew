@@ -85,6 +85,11 @@ class PurchaseResource extends Resource
             ]),
             Forms\Components\Section::make()->columns(3)->columnSpanFull()->schema([
                 Forms\Components\TextInput::make('other_cost')->label('Other cost (transport, labour)')->numeric()->minValue(0)->default(0)->prefix('৳'),
+                // VAT Mushak (মডিউল vat_mushak): Mushak 6.1 কেনার রেজিস্টারের জন্য
+                Forms\Components\TextInput::make('supplier_invoice')->label('Supplier invoice / Mushak 6.3 no.')->maxLength(50)
+                    ->visible(fn () => \App\Services\Vat\Mushak::on()),
+                Forms\Components\TextInput::make('vat_amount')->label('VAT in this bill (input VAT)')->numeric()->minValue(0)->default(0)->prefix('৳')
+                    ->visible(fn () => \App\Services\Vat\Mushak::on())->helperText('Already inside the prices above — does not change the total.'),
                 Forms\Components\TextInput::make('paid')->label('Paid to supplier now')->numeric()->minValue(0)->default(0)->prefix('৳')
                     ->visibleOn('create')->helperText('Later payments: ⋮ → Add payment (recorded in the books).'),
                 Forms\Components\Select::make('paid_from')->label('Paid from')->options(fn () => \App\Models\Account::cashBankOptions())

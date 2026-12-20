@@ -56,6 +56,7 @@ class GeneralSettings extends Page implements HasForms
         $data['wholesale_discount'] = $settings->get(\App\Services\Wholesale\Wholesale::DISCOUNT);
         $data['wholesale_min_order'] = $settings->get(\App\Services\Wholesale\Wholesale::MIN_ORDER);
         $data['rider_fee'] = $settings->get(\App\Services\Rider\Riders::FEE);
+        $data['mushak_bin'] = $settings->get(\App\Services\Vat\Mushak::BIN);
         $data['preorder_advance'] = \App\Services\Order\PreOrders::advance();
         $data['min_order'] = $settings->get(\App\Services\Order\PriceCalculator::MIN_ORDER);
         $data['order_prefix'] = $settings->get(\App\Services\Order\OrderNumberGenerator::PREFIX);
@@ -111,6 +112,10 @@ class GeneralSettings extends Page implements HasForms
             Forms\Components\Section::make('Own delivery riders')->visible(fn () => \App\Services\Rider\Riders::on())->schema([
                 Forms\Components\TextInput::make('rider_fee')->label('Rider fee per delivery')->numeric()->minValue(0)->prefix('৳')->placeholder('0')
                     ->helperText('The rider keeps this from the cash for each delivered parcel (counted as courier & delivery charges). 0 = salaried riders, they give all the cash.'),
+            ]),
+            Forms\Components\Section::make('VAT Mushak')->visible(fn () => \App\Services\Vat\Mushak::on())->schema([
+                Forms\Components\TextInput::make('mushak_bin')->label('Your BIN (VAT registration number)')->maxLength(20)
+                    ->helperText('Printed on every Mushak 6.3 tax invoice. VAT rate: Accounting → Accounting settings.'),
             ]),
             Forms\Components\Section::make('Pre-orders')->visible(fn () => \App\Services\Order\PreOrders::on())->schema([
                 Forms\Components\Toggle::make('preorder_advance')->label('Pre-order: take the delivery charge in advance (bKash)')
@@ -186,6 +191,9 @@ class GeneralSettings extends Page implements HasForms
         }
         if (\App\Services\Rider\Riders::on()) {
             $settings->set(\App\Services\Rider\Riders::FEE, filled($state['rider_fee'] ?? null) ? (string) max(0, (float) $state['rider_fee']) : null);
+        }
+        if (\App\Services\Vat\Mushak::on()) {
+            $settings->set(\App\Services\Vat\Mushak::BIN, filled($state['mushak_bin'] ?? null) ? mb_substr(trim((string) $state['mushak_bin']), 0, 20) : null);
         }
         if (\App\Services\Order\PreOrders::on()) {
             $settings->set(\App\Services\Order\PreOrders::ADVANCE, ($state['preorder_advance'] ?? true) ? null : '0');

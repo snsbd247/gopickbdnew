@@ -24,12 +24,13 @@ class Purchase extends Model
 
     protected $fillable = [
         'branch_id', 'purchase_no', 'supplier_id', 'warehouse_id', 'purchase_date', 'status', 'subtotal', 'other_cost', 'total', 'paid',
+        'supplier_invoice', 'vat_amount',
         'note', 'received_at', 'received_by', 'created_by',
     ];
 
     protected $casts = [
         'purchase_date' => 'date', 'received_at' => 'datetime',
-        'subtotal' => 'decimal:2', 'other_cost' => 'decimal:2', 'total' => 'decimal:2', 'paid' => 'decimal:2',
+        'subtotal' => 'decimal:2', 'other_cost' => 'decimal:2', 'vat_amount' => 'decimal:2', 'total' => 'decimal:2', 'paid' => 'decimal:2',
     ];
 
     public function supplier(): BelongsTo

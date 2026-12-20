@@ -1455,3 +1455,11 @@ input.nr-select { background-image: none; padding-right: .9rem; }
 .nr-rd-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
 .nr-rd-actions > * { flex: 1 1 auto; }
 
+/* VAT Mushak পাতা */
+.nr-vm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem; padding: .75rem 1rem; }
+.nr-vm-month { border: 1px solid #E5DCE2; border-radius: .5rem; padding: .3rem .5rem; margin-left: .4rem; }
+.nr-vm-warn { padding: .7rem 1rem; background: #FFF7E6; border-color: #FBD38D; color: #92400E; }
+.nr-vm-tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin: .9rem 0 .5rem; }
+.nr-vm-tab { padding: .45rem .9rem; border-radius: 999px; border: 1px solid #E5DCE2; background: #fff; font-size: .85rem; }
+.nr-vm-tab.is-on { background: #1C1A1F; color: #fff; border-color: #1C1A1F; }
+@media print { .nr-vm-bar button, .nr-vm-tabs, .fi-sidebar, .fi-topbar { display: none !important; } }

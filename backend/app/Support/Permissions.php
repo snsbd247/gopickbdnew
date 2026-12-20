@@ -128,6 +128,7 @@ class Permissions
             // ---------- হিসাব
             'vouchers' => ['Vouchers', 'Accounting', 'accounting', [Resources\JournalEntryResource::class], self::CRUD, $all(self::CRUD)],
             'chart_of_accounts' => ['Chart of accounts', 'Accounting', 'accounting', [Resources\AccountResource::class], self::CRUD, $all(self::CRUD)],
+            'vat_mushak' => ['VAT Mushak (registers & return)', 'Accounting', 'vat_mushak', [Pages\VatMushak::class], ['view'], $all(['view'])],
             'accounting_reports' => ['Accounting reports', 'Accounting', 'accounting', [Pages\AccountingReports::class], ['view'], $all(['view'])],
             // ---------- খরচ
             'expenses' => ['Expenses', 'Expenses', 'expenses', [Resources\ExpenseResource::class], self::CRUD, $all(self::CRUD)],

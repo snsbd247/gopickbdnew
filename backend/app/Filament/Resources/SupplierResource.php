@@ -27,6 +27,7 @@ class SupplierResource extends Resource
     {
         return $form->columns(2)->schema([
             Forms\Components\TextInput::make('name')->required()->maxLength(150),
+            Forms\Components\TextInput::make('bin')->label('BIN (VAT registration)')->maxLength(20)->visible(fn () => \App\Services\Vat\Mushak::on()),
             Forms\Components\TextInput::make('contact_person')->maxLength(120),
             Forms\Components\TextInput::make('phone')->tel()->maxLength(20),
             Forms\Components\TextInput::make('email')->email()->maxLength(191),
