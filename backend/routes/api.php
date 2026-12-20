@@ -68,6 +68,9 @@ Route::middleware([SetLocale::class, 'throttle:api', 'module:storefront'])->grou
         Route::get('orders/{orderNo}', [AccountController::class, 'order']);
         Route::get('orders/{orderNo}/reorder', [AccountController::class, 'reorder']); // v1.18.0: কার্টে আবার
         Route::get('wallet', [AccountController::class, 'wallet']);
+        // ডিলার অ্যাকাউন্ট (মডিউল wholesale, v1.27.0)
+        Route::get('dealer', [\App\Http\Controllers\Api\Account\DealerController::class, 'show']);
+        Route::post('dealer', [\App\Http\Controllers\Api\Account\DealerController::class, 'apply'])->middleware('throttle:checkout');
         // সাপোর্ট টিকিট (মডিউল helpdesk, v1.26.0)
         Route::get('tickets', [\App\Http\Controllers\Api\Account\TicketController::class, 'index']);
         Route::post('tickets', [\App\Http\Controllers\Api\Account\TicketController::class, 'store'])->middleware('throttle:checkout');

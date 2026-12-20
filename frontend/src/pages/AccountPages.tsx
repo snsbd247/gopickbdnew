@@ -25,6 +25,7 @@ export function AccountLayout() {
   // সাবস্ক্রিপশন মেনু শুধু মডিউল চালু থাকলে
   const subs = useQuery({ queryKey: ['account', 'subscriptions'], queryFn: () => accountApi.subscriptions(), enabled: !!user, staleTime: 60_000 })
   const tickets = useQuery({ queryKey: ['account', 'tickets'], queryFn: () => accountApi.tickets(), enabled: !!user, staleTime: 60_000 })
+  const dealer = useQuery({ queryKey: ['account', 'dealer'], queryFn: () => accountApi.dealer(), enabled: !!user, staleTime: 60_000 })
 
   if (loading) return <Loading />
   if (!user) return <Navigate to={lp(`/login?next=${encodeURIComponent(location.pathname)}`)} replace />
@@ -41,6 +42,7 @@ export function AccountLayout() {
           <NavLink to={lp('/account')} end className={link}>{t('account.orders')}</NavLink>
           <NavLink to={lp('/account/wishlist')} className={link}>{t('account.wishlist')}</NavLink>
           <NavLink to={lp('/account/wallet')} className={link}>{t('wallet.title')}</NavLink>
+          {dealer.data?.data.enabled && <NavLink to={lp('/account/dealer')} className={link}>{t('dealer.title')}</NavLink>}
           {tickets.data?.enabled && <NavLink to={lp('/account/support')} className={link}>{t('support.title')}</NavLink>}
           {subs.data?.enabled && <NavLink to={lp('/account/subscriptions')} className={link}>{t('subs.title')}</NavLink>}
           <NavLink to={lp('/account/addresses')} className={link}>{t('account.addresses')}</NavLink>
@@ -168,6 +170,55 @@ function HelpLink({ orderNo }: { orderNo: string }) {
     <Link to={lp(`/account/support?order=${encodeURIComponent(orderNo)}`)} className="self-start text-sm font-semibold text-brand">
       ? {t('support.help_order')}
     </Link>
+  )
+}
+
+/** ডিলার অ্যাকাউন্ট: অবস্থা আর আবেদন (মডিউল wholesale, v1.27.0) */
+export function AccountDealer() {
+  const { t } = useTranslation()
+  const lang = useLang()
+  const qc = useQueryClient()
+  const q = useQuery({ queryKey: ['account', 'dealer'], queryFn: () => accountApi.dealer() })
+  const [business, setBusiness] = useState('')
+  const [note, setNote] = useState('')
+  const m = useMutation({
+    mutationFn: () => accountApi.applyDealer({ business_name: business, note: note || undefined }),
+    onSuccess: (r) => qc.setQueryData(['account', 'dealer'], { data: r.data }),
+  })
+  const err = m.error instanceof ApiError ? (Object.values(m.error.errors)[0]?.[0] ?? m.error.message) : null
+  if (q.isLoading) return <Loading />
+  if (q.isError || !q.data) return <ErrorState onRetry={() => void q.refetch()} />
+  const d = q.data.data
+  if (!d.enabled) return <p className="rounded-xl bg-pink-25 p-8 text-center text-muted">{t('dealer.off')}</p>
+  if (d.status === 'approved') {
+    return (
+      <div className="flex flex-col gap-2 rounded-2xl bg-[#ECFDF3] p-6 text-[#067647]">
+        <p className="heading text-xl">✓ {t('dealer.approved', { name: d.business_name ?? '' })}</p>
+        <p>{t('dealer.approved_hint')}</p>
+        {d.min_order ? <p className="text-sm">{t('dealer.min_order', { amount: formatPrice(d.min_order, lang) })}</p> : null}
+      </div>
+    )
+  }
+  if (d.status === 'pending') return <p className="rounded-2xl bg-[#FFF4DB] p-6 font-semibold text-[#8A5A00]">{t('dealer.pending')}</p>
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    m.mutate()
+  }
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-3 rounded-2xl border border-line p-5">
+      <p className="heading text-xl">{t('dealer.apply_title')}</p>
+      <p className="text-sm text-muted">{t('dealer.apply_hint')}</p>
+      {d.status === 'rejected' && <p className="text-sm text-hero">{t('dealer.rejected')}</p>}
+      {!d.can_apply && <p className="text-sm text-hero">{t('dealer.need_phone')}</p>}
+      <label className="flex flex-col gap-1 text-sm font-medium">{t('dealer.business')}
+        <input required minLength={2} maxLength={150} value={business} onChange={(e) => setBusiness(e.target.value)} className={input} />
+      </label>
+      <label className="flex flex-col gap-1 text-sm font-medium">{t('dealer.note')}
+        <input maxLength={255} value={note} onChange={(e) => setNote(e.target.value)} className={input} />
+      </label>
+      {err && <p role="alert" className="text-sm text-hero">{err}</p>}
+      <button type="submit" disabled={m.isPending || !d.can_apply || d.status === 'rejected'} className="btn-pill self-start">{t('dealer.apply')}</button>
+    </form>
   )
 }
 

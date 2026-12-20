@@ -193,7 +193,8 @@ class PosService
     public function quote(PosSession $s, array $items, float $discount = 0, ?string $coupon = null, ?string $phone = null, bool $lock = false, ?User $by = null): array
     {
         $discount = round(max(0, $discount), 2);
-        $q = $this->calculator->quote($items, null, $coupon ?: null, $phone, $lock, maxQty: self::MAX_QTY, extraDiscount: $discount);
+        $q = $this->calculator->quote($items, null, $coupon ?: null, $phone, $lock, maxQty: self::MAX_QTY, extraDiscount: $discount,
+            wholesale: \App\Services\Wholesale\Wholesale::dealerByPhone($phone) !== null); // ডিলারের দাম (মডিউল wholesale)
         // ক্যাশিয়ারের ছাড়ের সীমা: কুপনের পরের দামের সর্বোচ্চ X% (ম্যানেজার/সুপার অ্যাডমিনের সীমা নেই)
         if ($discount > 0 && ! \App\Support\Permissions::allows($by, 'pos', 'discount')) {
             $couponPart = max(0, (float) $q['discount'] - $discount);
@@ -306,6 +307,10 @@ class PosService
                 if (! (bool) $this->settings->get(self::ALLOW_DUE, true)) {
                     throw new CheckoutException('payments', 'Due sales are turned off. Take full payment.');
                 }
+                // ডিলারের বাকির সীমা (মডিউল wholesale)
+                if ($why = \App\Services\Wholesale\Wholesale::creditProblem($customer, $due)) {
+                    throw new CheckoutException('payments', $why);
+                }
             }
 
             $order = Order::create([
@@ -335,6 +340,7 @@ class PosService
                 'coupon_id' => $q['coupon']?->id,
                 'coupon_code' => $q['coupon']?->code,
                 'customer_note' => $data['note'] ?? null,
+                'is_wholesale' => (bool) ($q['wholesale'] ?? false),
                 'locale' => app()->getLocale(),
             ]);
 

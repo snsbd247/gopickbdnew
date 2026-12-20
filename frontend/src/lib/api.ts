@@ -198,6 +198,15 @@ export interface Tracking {
   can_subscribe?: boolean
 }
 
+/** ডিলার অ্যাকাউন্ট (মডিউল wholesale, v1.27.0) */
+export interface DealerInfo {
+  enabled: boolean
+  can_apply?: boolean
+  status?: 'pending' | 'approved' | 'rejected' | null
+  business_name?: string | null
+  min_order?: number | null
+}
+
 /** সাপোর্ট টিকিট (মডিউল helpdesk, v1.26.0) */
 export type TicketStatus = 'open' | 'pending' | 'solved' | 'closed'
 export interface TicketHead {
@@ -258,6 +267,8 @@ export const accountApi = {
   reorder: (no: string) => request<{ data: { items: (Omit<CartItem, 'qty'> & { qty: number })[]; skipped: string[] } }>(`me/orders/${encodeURIComponent(no)}/reorder`, 'en'),
   wallet: () => request<{ data: WalletInfo }>('me/wallet', 'en'),
   convertPoints: (points: number) => request<{ data: WalletInfo }>('me/wallet/convert-points', 'en', post({ points })),
+  dealer: () => request<{ data: DealerInfo }>('me/dealer', 'en'),
+  applyDealer: (b: { business_name: string; note?: string }) => request<{ data: DealerInfo }>('me/dealer', 'en', post(b)),
   tickets: () => request<{ enabled: boolean; categories: string[]; data: TicketHead[] }>('me/tickets', 'en'),
   ticket: (no: string) => request<{ data: TicketFull }>(`me/tickets/${encodeURIComponent(no)}`, 'en'),
   openTicket: (b: { subject: string; category: string; order_no?: string; body: string }) => request<{ data: TicketFull }>('me/tickets', 'en', post(b)),

@@ -40,7 +40,8 @@ class CheckoutController extends Controller
         ]);
 
         $q = $calc->quote($data['items'], $data['delivery_zone_id'] ?? null, $data['coupon'] ?? null, Phone::normalize($data['phone'] ?? null), online: true,
-            warehouses: \App\Support\Branches::stockWarehouses(\App\Models\Order::SOURCE_WEBSITE));
+            warehouses: \App\Support\Branches::stockWarehouses(\App\Models\Order::SOURCE_WEBSITE),
+            wholesale: \App\Services\Wholesale\Wholesale::dealerForUser($request->user('sanctum')) !== null);
 
         return response()->json($this->present($q));
     }

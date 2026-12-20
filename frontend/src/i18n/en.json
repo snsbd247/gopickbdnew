@@ -340,6 +340,25 @@
       "other": "Other"
     }
   },
+  "dealer": {
+    "title": "Dealer account",
+    "your_price": "Your dealer price",
+    "from_qty": "from {{n}} pcs",
+    "price_tag": "Dealer price",
+    "was": "normal {{price}}",
+    "off": "Dealer accounts are not available right now.",
+    "approved": "You are a dealer: {{name}}",
+    "approved_hint": "Dealer prices are applied automatically in your cart when you are logged in.",
+    "min_order": "Minimum dealer order: {{amount}}",
+    "pending": "Thank you! Your dealer application is being checked. We will contact you soon.",
+    "apply_title": "Apply for a dealer (wholesale) account",
+    "apply_hint": "Shops and resellers get dealer prices. Tell us about your business.",
+    "rejected": "Your earlier application was not approved. Please contact us.",
+    "need_phone": "Log in with your mobile number (OTP) and place one order before applying.",
+    "business": "Business / shop name",
+    "note": "Address or trade licence (optional)",
+    "apply": "Apply"
+  },
   "support": {
     "title": "Help & support",
     "new": "Ask a question or report a problem",

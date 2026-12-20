@@ -72,6 +72,7 @@ class Permissions
             // ---------- কাস্টমার
             'customers' => ['Customers & ledger', 'Customers', null, [Resources\CustomerResource::class, Pages\Ledgers\CustomerLedger::class], ['view', 'edit', 'delete', 'export'],
                 [self::M => ['view', 'edit', 'delete', 'export'], self::O => ['view', 'edit'], self::S => ['view']]],
+            'dealers' => ['Dealers (wholesale)', 'Customers', 'wholesale', [Resources\DealerResource::class], ['view', 'edit'], [self::M => ['view', 'edit'], self::S => ['view']]],
             'helpdesk' => ['Helpdesk', 'Customers', 'helpdesk', [Resources\TicketResource::class], ['view', 'create', 'edit'],
                 [self::M => ['view', 'create', 'edit'], self::O => ['view', 'create', 'edit'], self::S => ['view']]],
             'due_book' => ['Due book', 'Customers', 'due_book', [Pages\DueBook::class], ['view', 'edit'], [self::M => ['view', 'edit'], self::S => ['view']]],

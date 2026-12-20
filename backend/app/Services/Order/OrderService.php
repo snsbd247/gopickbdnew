@@ -55,6 +55,7 @@ class OrderService
                 overrides: $meta['price_overrides'] ?? [], freeDelivery: (bool) ($meta['free_delivery'] ?? false),
                 online: $source === Order::SOURCE_WEBSITE,
                 warehouses: \App\Support\Branches::stockWarehouses($source, $branchId),
+                wholesale: \App\Services\Wholesale\Wholesale::forOrder($source, $phone, $meta['user_id'] ?? null),
             );
 
             if (! $quote['zone']) {
@@ -120,6 +121,7 @@ class OrderService
                 'customer_note' => $data['note'] ?? null,
                 'is_duplicate_suspect' => $isDuplicate,
                 'is_preorder' => (bool) ($quote['preorder'] ?? false),
+                'is_wholesale' => (bool) ($quote['wholesale'] ?? false),
                 'subscription_id' => $meta['subscription_id'] ?? null,
                 'locale' => $meta['locale'] ?? app()->getLocale(),
                 'ip' => $meta['ip'] ?? null,

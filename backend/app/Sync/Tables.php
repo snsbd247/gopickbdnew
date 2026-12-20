@@ -70,7 +70,8 @@ class Tables
     /** ক্লাউডই ঠিক করে (সব শাখার অর্ডার মিলিয়ে) — শাখার PC এগুলো পাঠায় না, শুধু নেয় */
     public const CLOUD_AUTHORITY = [
         'customers' => ['total_orders', 'delivered_orders', 'returned_orders', 'cancelled_orders', 'total_spent', 'loyalty_points',
-            'last_risk_score', 'last_risk_level', 'whatsapp_status', 'whatsapp_checked_at', 'is_blocked', 'block_reason'],
+            'last_risk_score', 'last_risk_level', 'whatsapp_status', 'whatsapp_checked_at', 'is_blocked', 'block_reason',
+            'dealer_status', 'business_name', 'dealer_note', 'credit_limit', 'dealer_applied_at', 'dealer_approved_at'],
     ];
 
     /** শাখার PC-তে লেখা যাবে না (টাকার ব্যালান্স — অফলাইনে দুবার খরচ ঠেকাতে) */

@@ -103,6 +103,8 @@ class AdminNavigation
                 self::res(Resources\CustomerResource::class, 'Customers'),
                 self::page(Pages\Ledgers\CustomerLedger::class, 'Customer ledger'),
                 self::page(Pages\DueBook::class, 'Due book'),
+                self::res(Resources\DealerResource::class, 'Dealers')
+                    ->badge(fn () => \App\Services\Wholesale\Wholesale::on() ? (\App\Models\Customer::where('dealer_status', 'pending')->count() ?: null) : null),
                 self::res(Resources\TicketResource::class, 'Helpdesk')
                     ->badge(fn () => \App\Services\Helpdesk\Helpdesk::on() ? (\App\Models\Ticket::where('status', \App\Models\Ticket::OPEN)->count() ?: null) : null),
             ]),

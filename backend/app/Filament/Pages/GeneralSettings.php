@@ -53,6 +53,8 @@ class GeneralSettings extends Page implements HasForms
         $data['product_whatsapp'] = $settings->get('general.product_whatsapp') !== '0';
         $data['product_call'] = $settings->get('general.product_call') !== '0';
         $data['order_list_products'] = $settings->get(\App\Filament\Resources\OrderResource::LIST_PRODUCTS) === '1';
+        $data['wholesale_discount'] = $settings->get(\App\Services\Wholesale\Wholesale::DISCOUNT);
+        $data['wholesale_min_order'] = $settings->get(\App\Services\Wholesale\Wholesale::MIN_ORDER);
         $data['preorder_advance'] = \App\Services\Order\PreOrders::advance();
         $data['min_order'] = $settings->get(\App\Services\Order\PriceCalculator::MIN_ORDER);
         $data['order_prefix'] = $settings->get(\App\Services\Order\OrderNumberGenerator::PREFIX);
@@ -98,6 +100,12 @@ class GeneralSettings extends Page implements HasForms
             Forms\Components\Section::make('Orders list')->schema([
                 Forms\Components\Toggle::make('order_list_products')->label('Show product names and quantity in the Orders list')
                     ->helperText('Off: the list shows only the number of items (e.g. "1 Item").'),
+            ]),
+            Forms\Components\Section::make('Wholesale (dealers)')->columns(2)->visible(fn () => \App\Services\Wholesale\Wholesale::on())->schema([
+                Forms\Components\TextInput::make('wholesale_discount')->label('Default dealer discount (%)')->numeric()->minValue(0)->maxValue(90)->placeholder('0')
+                    ->helperText('For products with no dealer price. 0 = dealers pay the normal price for those.'),
+                Forms\Components\TextInput::make('wholesale_min_order')->label('Dealer minimum order (website)')->numeric()->minValue(0)->prefix('৳')->placeholder('Same as normal')
+                    ->helperText('Replaces the normal minimum order for logged-in dealers.'),
             ]),
             Forms\Components\Section::make('Pre-orders')->visible(fn () => \App\Services\Order\PreOrders::on())->schema([
                 Forms\Components\Toggle::make('preorder_advance')->label('Pre-order: take the delivery charge in advance (bKash)')
@@ -167,6 +175,10 @@ class GeneralSettings extends Page implements HasForms
         $settings->set('general.product_whatsapp', ($state['product_whatsapp'] ?? true) ? null : '0');
         $settings->set('general.product_call', ($state['product_call'] ?? true) ? null : '0');
         $settings->set(\App\Filament\Resources\OrderResource::LIST_PRODUCTS, ! empty($state['order_list_products']) ? '1' : null);
+        if (\App\Services\Wholesale\Wholesale::on()) {
+            $settings->set(\App\Services\Wholesale\Wholesale::DISCOUNT, filled($state['wholesale_discount'] ?? null) ? (string) max(0, min(90, (float) $state['wholesale_discount'])) : null);
+            $settings->set(\App\Services\Wholesale\Wholesale::MIN_ORDER, filled($state['wholesale_min_order'] ?? null) ? (string) max(0, (float) $state['wholesale_min_order']) : null);
+        }
         if (\App\Services\Order\PreOrders::on()) {
             $settings->set(\App\Services\Order\PreOrders::ADVANCE, ($state['preorder_advance'] ?? true) ? null : '0');
         }

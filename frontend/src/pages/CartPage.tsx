@@ -66,6 +66,11 @@ export default function CartPage() {
                     </button>
                   </div>
                   {i.variantLabel && <span className="text-sm text-muted">{i.variantLabel}</span>}
+                  {line?.wholesale && (
+                    <span className="self-start rounded-full bg-[#ECFDF3] px-2.5 py-0.5 text-xs font-semibold text-[#067647]">
+                      {t('dealer.price_tag')}{line.retail_price ? ' · ' + t('dealer.was', { price: formatPrice(line.retail_price, lang) }) : ''}
+                    </span>
+                  )}
                   {line?.preorder && (
                     <span className="self-start rounded-full bg-[#EEF4FF] px-2.5 py-0.5 text-xs font-semibold text-[#3538CD]">
                       {t('product.preorder')}

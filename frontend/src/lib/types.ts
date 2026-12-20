@@ -40,6 +40,8 @@ export interface Variant {
   price: number
   final_price: number
   in_stock: boolean
+  /** লগইন করা ডিলারের দাম (মডিউল wholesale) */
+  dealer_price?: number | null
 }
 
 export interface ProductDetail extends ProductCard {
@@ -48,6 +50,8 @@ export interface ProductDetail extends ProductCard {
   description: string | null
   stock: number
   require_advance: boolean
+  /** লগইন করা ডিলার হলে (মডিউল wholesale) */
+  dealer?: { price: number | null; min_qty: number | null } | null
   brand: { name: string; slug: string } | null
   /** মাল্টি-ভেন্ডর (ফেজ ১৫): ভেন্ডরের প্রোডাক্টে */
   sold_by: { name: string; slug: string } | null
@@ -169,6 +173,9 @@ export interface QuoteLine {
   weighed?: boolean
   available: boolean
   preorder?: { ships_on: string | null } | null
+  /** ডিলারের দাম খেটেছে (মডিউল wholesale) */
+  wholesale?: boolean
+  retail_price?: number | null
 }
 
 export interface Quote {

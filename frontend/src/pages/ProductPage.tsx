@@ -199,6 +199,13 @@ export default function ProductPage() {
               </>
             )}
           </div>
+          {/* ডিলারের দাম (মডিউল wholesale) — শুধু লগইন করা ডিলার */}
+          {p.dealer && (variant?.dealer_price ?? p.dealer.price) != null && (
+            <p className="self-start rounded-xl bg-[#ECFDF3] px-4 py-2 text-[15px] text-[#067647]">
+              <b>{t('dealer.your_price')}: {formatPrice((variant?.dealer_price ?? p.dealer.price) as number, lang)}</b>
+              {p.dealer.min_qty && p.dealer.min_qty > 1 ? ' · ' + t('dealer.from_qty', { n: formatNumber(p.dealer.min_qty, lang) }) : ''}
+            </p>
+          )}
           {p.short_description && <p className="leading-relaxed text-ink-body">{p.short_description}</p>}
 
           {/* ভ্যারিয়েন্ট */}

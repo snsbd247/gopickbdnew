@@ -183,12 +183,13 @@ class CreateOrder extends CreateRecord
         }
 
         $q = app(PriceCalculator::class)->quote($items, $get('delivery_zone_id') ? (int) $get('delivery_zone_id') : null, $get('coupon') ?: null,
-            warehouses: \App\Support\Branches::stockWarehouses((string) ($get('source') ?: Order::SOURCE_PHONE)));
+            warehouses: \App\Support\Branches::stockWarehouses((string) ($get('source') ?: Order::SOURCE_PHONE)),
+            wholesale: \App\Services\Wholesale\Wholesale::forOrder((string) ($get('source') ?: Order::SOURCE_PHONE), $get('phone') ?: null, null));
         $row = fn ($l, $v, $b = false) => sprintf('<div style="display:flex;justify-content:space-between;%s"><span>%s</span><span>৳%s</span></div>', $b ? 'font-weight:700;font-size:1.1em;border-top:1px solid #ddd;padding-top:6px;margin-top:4px' : '', e($l), number_format($v, 0));
         $lines = collect($q['lines'])->map(fn ($l) => isset($l['line_total']) ? $row(($l['name'] ?? '').($l['variant_label'] ? ' ('.$l['variant_label'].')' : '').' × '.\App\Support\Qty::label($l['qty'], $l['unit'] ?? null), $l['line_total']) : '')->implode('');
         $errors = collect($q['errors'])->map(fn ($e) => '<div style="color:#B3261E;font-size:.9em">'.e($e).'</div>')->implode('');
 
-        return new HtmlString('<div style="display:flex;flex-direction:column;gap:4px">'.$lines
+        return new HtmlString('<div style="display:flex;flex-direction:column;gap:4px">'.(! empty($q['wholesale']) ? '<div style="color:#3538CD;font-weight:600">Dealer prices</div>' : '').$lines
             .$row('Subtotal', $q['subtotal']).($q['discount'] > 0 ? $row('Discount', -$q['discount']) : '')
             .$row('Delivery', $q['delivery_charge']).$row('Total (COD)', $q['total'], true).$errors.'</div>');
     }

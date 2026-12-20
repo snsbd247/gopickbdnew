@@ -23,7 +23,7 @@ class Product extends Model
 
     protected $fillable = [
         'category_id', 'brand_id', 'name', 'slug', 'sku', 'barcode', 'short_description', 'description',
-        'price', 'sale_price', 'cost_price', 'stock', 'unit', 'sold_by_weight', 'qty_min', 'qty_step', 'scale_code', 'reorder_level', 'track_batches', 'has_variants', 'weight_grams',
+        'price', 'sale_price', 'wholesale_price', 'wholesale_min_qty', 'cost_price', 'stock', 'unit', 'sold_by_weight', 'qty_min', 'qty_step', 'scale_code', 'reorder_level', 'track_batches', 'has_variants', 'weight_grams',
         'is_featured', 'require_advance', 'preorder', 'preorder_ships_on', 'status', 'sort', 'vendor_id', 'approval_status', 'approval_note', 'commission_type', 'commission_value', 'seo_title', 'seo_description', 'og_image',
     ];
 

@@ -102,6 +102,7 @@ class Order extends Model
         'cod_amount' => 'decimal:2',
         'is_duplicate_suspect' => 'boolean',
         'is_preorder' => 'boolean',
+        'is_wholesale' => 'boolean',
         'requires_advance' => 'boolean',
         'stock_released' => 'boolean',
         'confirmed_at' => 'datetime',

@@ -14,8 +14,15 @@ class ProductDetailResource extends ProductCardResource
     {
         /** @var Product $p */
         $p = $this->resource;
+        // লগইন করা ডিলার (মডিউল wholesale): ডিলারের দাম — অন্য কেউ কখনো দেখে না
+        $dealer = \App\Services\Wholesale\Wholesale::dealerForUser($request->user('sanctum')) !== null;
+        $big = 1000000.0; // সর্বনিম্ন পরিমাণ বাদ দিয়ে দাম দেখা
 
         return array_merge(parent::toArray($request), [
+            'dealer' => $dealer ? [
+                'price' => \App\Services\Wholesale\Wholesale::unitPrice($p, null, $big),
+                'min_qty' => $p->wholesale_min_qty ? (float) $p->wholesale_min_qty : null,
+            ] : null,
             'sku' => $p->sku,
             'short_description' => $p->short_description,
             'description' => \App\Support\SafeHtml::clean($p->description),
@@ -35,6 +42,7 @@ class ProductDetailResource extends ProductCardResource
                 'price' => $v->price !== null ? (float) $v->price : (float) $p->price,
                 'final_price' => $v->effectivePrice(),
                 'in_stock' => (\App\Support\Branches::onlineStock($p->id, $v->id) ?? $v->stock) > 0,
+                'dealer_price' => $dealer ? \App\Services\Wholesale\Wholesale::unitPrice($p, $v->setRelation('product', $p), $big) : null,
             ])->values() : [],
             'seo' => [
                 'title' => $p->seo_title ?: $p->name,

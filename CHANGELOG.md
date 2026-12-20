@@ -2,6 +2,13 @@
 
 ভার্শন নম্বর থাকে `backend/VERSION` ফাইলে (অ্যাপে `config('app.version')`)। নতুন রিলিজে এখানে **উপরে** যোগ করতে হয়, আর প্রতিটা ক্লায়েন্ট-ইনস্টলে `php artisan app:update` চালাতে হয়।
 
+## 1.27.0 — 2026-12-20 (নতুন মডিউল: Wholesale & dealer)
+- নতুন মডিউল **Wholesale & dealer** (Settings → Modules, চালু করেন Platform owner)। মেনু: Customers → **Dealers** (অপেক্ষার আবেদনের সংখ্যা পাশে)।
+- প্রোডাক্টের Pricing-এ **Dealer price** আর **Dealer min. qty**, ভ্যারিয়েন্টেও আলাদা Dealer price। দাম না দিলে Settings → General → Wholesale-এর "Default dealer discount %" খাটে (০ = শুধু যেসব পণ্যে দাম দেয়া)। ডিলারের আলাদা সর্বনিম্ন অর্ডার।
+- কাস্টমার অ্যাকাউন্টের নতুন **Dealer account** পাতা থেকে আবেদন করেন (ব্যবসার নাম, ঠিকানা/লাইসেন্স); স্টাফের বেলে খবর। অনুমোদন হলে লগইন করা অবস্থায় পণ্যের পাতায় সবুজ "Dealer price" বক্স, কার্ট আর চেকআউটে ডিলার দাম। অন্য কেউ ডিলারের নম্বর লিখলে ডিলার দাম পায় না।
+- স্টাফের ফোন অর্ডার আর POS-এ ডিলারের মোবাইল নম্বর দিলেই ডিলার দাম; POS-এ "Dealer" চিহ্ন। ডিলারের **Credit limit** — POS-এ বাকি সীমা পার হলে বিক্রি আটকায়।
+- Dealers পাতায়: Add dealer, Approve (সীমাসহ), Edit, Not a dealer, লেজার; কার্ড: Dealers, Applications waiting, Dealer sales this month, Dealers owe। Orders তালিকায় ডিলার অর্ডারে "Dealer" চিহ্ন। ল্যান্ডিং পেজে কখনো ডিলার দাম নয়।
+
 ## 1.26.0 — 2026-12-20 (নতুন মডিউল: Helpdesk)
 - নতুন মডিউল **Helpdesk** (Settings → Modules, চালু করেন Platform owner)। মেনু: Customers → Helpdesk (খোলা টিকিটের সংখ্যা পাশে)।
 - কাস্টমার নিজের অ্যাকাউন্টের নতুন **Help & support** পাতা থেকে প্রশ্ন বা সমস্যা জানান (বিষয়, শিরোনাম, অর্ডার নম্বর, বার্তা); অর্ডারের পাতায় "Need help with this order?" লিংক। উত্তর দেখা, আবার লেখা আর বন্ধ করা যায়।

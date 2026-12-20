@@ -203,7 +203,7 @@ class OrderResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('order_no')->label('Order ID')->searchable()->sortable()->html()
                     // Pre-order (মডিউল preorder): স্টক ছাড়া নেয়া অর্ডার
-                    ->formatStateUsing(fn ($state, Order $r) => new HtmlString('#'.e($state).($r->is_preorder ? '<span class="nr-pre" title="Ordered before stock arrived">Pre-order</span>' : '')))
+                    ->formatStateUsing(fn ($state, Order $r) => new HtmlString('#'.e($state).($r->is_preorder ? '<span class="nr-pre" title="Ordered before stock arrived">Pre-order</span>' : '').($r->is_wholesale ? '<span class="nr-pre nr-dealer" title="Dealer prices">Dealer</span>' : '')))
                     ->extraAttributes(['class' => 'nr-col-id']),
                 Tables\Columns\TextColumn::make('name')->label('Customer')->searchable(['name', 'phone'])
                     ->description(fn (Order $r) => new HtmlString(e($r->phone).\App\Support\DuplicateOrders::badge($r->dup_nos ?? null)))->extraAttributes(['class' => 'nr-col-cust']),

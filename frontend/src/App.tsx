@@ -27,6 +27,7 @@ const AccountWishlist = named(acct, 'AccountWishlist')
 const AccountWallet = named(acct, 'AccountWallet')
 const AccountSubscriptions = named(acct, 'AccountSubscriptions')
 const AccountSupport = named(acct, 'AccountSupport')
+const AccountDealer = named(acct, 'AccountDealer')
 const AccountTicket = named(acct, 'AccountTicket')
 const AccountAddresses = named(acct, 'AccountAddresses')
 const AccountProfile = named(acct, 'AccountProfile')
@@ -63,6 +64,7 @@ function storeRoutes(prefix: string) {
         <Route path="wallet" element={wrap(<AccountWallet />)} />
         <Route path="subscriptions" element={wrap(<AccountSubscriptions />)} />
         <Route path="support" element={wrap(<AccountSupport />)} />
+        <Route path="dealer" element={wrap(<AccountDealer />)} />
         <Route path="support/:no" element={wrap(<AccountTicket />)} />
         <Route path="addresses" element={wrap(<AccountAddresses />)} />
         <Route path="profile" element={wrap(<AccountProfile />)} />

@@ -36,7 +36,7 @@ class PriceCalculator
      * @param  bool  $online  ওয়েবসাইটের কাস্টমার: ওজনের পণ্যের সর্বনিম্ন/ধাপ আর সর্বনিম্ন অর্ডার যাচাই হয়
      */
     public function quote(array $items, ?int $zoneId, ?string $couponCode = null, ?string $phone = null, bool $lock = false, array $overrides = [], bool $freeDelivery = false,
-        int $maxQty = self::MAX_QTY_PER_LINE, float $extraDiscount = 0, bool $online = false, ?array $warehouses = null): array
+        int $maxQty = self::MAX_QTY_PER_LINE, float $extraDiscount = 0, bool $online = false, ?array $warehouses = null, bool $wholesale = false): array
     {
         $items = $this->mergeDuplicates($items);
         $productIds = array_unique(array_column($items, 'product_id'));
@@ -61,6 +61,7 @@ class PriceCalculator
         $subtotal = 0.0;
         $requireAdvance = false;
         $preorder = false;
+        $usedWholesale = false;
 
         foreach ($items as $k => $item) {
             $product = $products->get($item['product_id']);
@@ -103,6 +104,13 @@ class PriceCalculator
                 }
             }
             $unit = $variant ? $variant->effectivePrice() : $product->effectivePrice();
+            // ডিলারের দাম (মডিউল wholesale) — কে পাবে তা ঠিক করে ডাকার জায়গা (Wholesale::forOrder / dealerForUser / dealerByPhone)
+            $retailUnit = $unit;
+            $dealer = $wholesale ? \App\Services\Wholesale\Wholesale::unitPrice($product, $variant, $qty, $unit) : null;
+            if ($dealer !== null) {
+                $unit = $dealer;
+                $usedWholesale = true;
+            }
             $lineTotal = round($unit * $qty, 2);
             $ov = $overrides[$product->id.'-'.($variant?->id ?? 0)] ?? null;
             if ($ov) {
@@ -139,6 +147,8 @@ class PriceCalculator
                 'stock' => $stock,
                 'available' => $isPre || $stock + 0.0005 >= $qty,
                 'preorder' => $isPre ? ['ships_on' => $product->preorder_ships_on?->toDateString()] : null,
+                'wholesale' => $dealer !== null && ! $ov,
+                'retail_price' => $dealer !== null && ! $ov ? $retailUnit : null,
             ];
         }
 
@@ -146,6 +156,9 @@ class PriceCalculator
 
         $settings = app(SettingsRepository::class);
         $minOrder = (float) $settings->get(self::MIN_ORDER, 0);
+        if ($wholesale && \App\Services\Wholesale\Wholesale::minOrder() > 0) {
+            $minOrder = \App\Services\Wholesale\Wholesale::minOrder(); // ডিলারের সর্বনিম্ন অর্ডার
+        }
         $freeOver = (float) $settings->get(self::FREE_OVER, 0);
         // ফ্রি ডেলিভারি: সাবটোটাল সীমা ছুঁলে (ডেলিভারির সব অর্ডারে)
         $freeByAmount = $freeOver > 0 && $subtotal + 0.001 >= $freeOver;
@@ -188,6 +201,8 @@ class PriceCalculator
             'coupon_message' => $couponMessage,
             'require_advance' => $requireAdvance || ($preorder && PreOrders::advance()),
             'preorder' => $preorder,
+            'wholesale' => $usedWholesale,
+            'dealer' => $wholesale,
             'min_order' => $minOrder > 0 ? $minOrder : null,
             'min_order_short' => $minOrder > 0 && $subtotal < $minOrder ? round($minOrder - $subtotal, 2) : 0.0,
             'free_delivery_over' => $freeOver > 0 ? $freeOver : null,

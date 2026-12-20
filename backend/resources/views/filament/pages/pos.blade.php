@@ -461,7 +461,7 @@
                         @if ($th)<img class="th" src="{{ $th }}" alt="" loading="lazy">@else<span class="th"></span>@endif
                         <div>
                             <div class="nm">{{ $line['name'] ?? 'Item' }}</div>
-                            <div class="sub">{{ $line['variant_label'] ?? '' }} @isset($line['unit_price']) {{ $m($line['unit_price']) }}@if (! empty($line['unit']))/{{ $line['unit'] }}@endif @endisset</div>
+                            <div class="sub">{{ $line['variant_label'] ?? '' }} @isset($line['unit_price']) {{ $m($line['unit_price']) }}@if (! empty($line['unit']))/{{ $line['unit'] }}@endif @endisset @if (! empty($line['wholesale']))<span class="nr-pre" title="Retail {{ $m($line['retail_price'] ?? 0) }}">Dealer</span>@endif</div>
                             @isset($q['errors']['items.'.$i])<div class="err">{{ $q['errors']['items.'.$i] }}</div>@endisset
                         </div>
                         @if (! empty($line['weighed']))

@@ -1426,6 +1426,7 @@ input.nr-select { background-image: none; padding-right: .9rem; }
 .nr-od-pre { display: flex; gap: .6rem; align-items: flex-start; margin: 0 0 1rem; padding: .7rem .9rem; border-radius: .7rem; background: #EEF4FF; border: 1px solid #C7D7FE; color: #2D3282; font-size: .92rem; line-height: 1.6; }
 .nr-od-pre > svg { width: 1.25rem; height: 1.25rem; flex: none; margin-top: .15rem; color: #3538CD; }
 .nr-od-pre a { font-weight: 700; color: #3538CD; text-decoration: underline; }
+.nr-dealer { background: #ECFDF3; color: #067647; border-color: #ABEFC6; }
 .src-subscription { background: #E0F2F1; color: #00695C; }
 
 /* Due book — কিস্তির তালিকা (v1.23.0) */
