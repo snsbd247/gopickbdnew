@@ -112,6 +112,7 @@ class Permissions
                 [self::M => self::VED, self::O => self::VED, self::S => ['view']]],
             'banners' => ['Banners', 'Marketing', 'storefront', [Resources\BannerResource::class], self::CRUD, [self::M => self::CRUD]],
             'reviews' => ['Reviews', 'Marketing', 'storefront', [Resources\ReviewResource::class], self::CRUD, $all(self::CRUD)],
+            'app_push' => ['App & push notifications', 'Marketing', 'customer_app', [Pages\AppPush::class], ['view', 'create'], [self::M => ['view', 'create'], self::O => ['view']]],
             'newsletter' => ['Newsletter', 'Marketing', 'storefront', [Resources\NewsletterSubscriberResource::class], self::VED, [self::M => self::VED]],
             // ---------- নোটিফিকেশন
             'message_templates' => ['Message templates', 'Notifications', null, [Resources\MessageTemplateResource::class], ['view', 'edit'], [self::M => ['view', 'edit']]],

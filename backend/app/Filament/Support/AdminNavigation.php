@@ -48,7 +48,7 @@ class AdminNavigation
      */
     public static function homeUrl(): ?string
     {
-        foreach ([Pages\Pos\PointOfSale::class, Pages\Rider\MyDeliveries::class, Resources\OrderResource::class, Resources\ProductResource::class, Pages\MisReports::class, Pages\Reports::class, Pages\StockLevels::class] as $c) {
+        foreach ([Pages\Pos\PointOfSale::class, Resources\OrderResource::class, Pages\Rider\MyDeliveries::class, Resources\ProductResource::class, Pages\MisReports::class, Pages\Reports::class, Pages\StockLevels::class] as $c) {
             if (! SalesChannels::blocked($c) && $c::canAccess()) {
                 return $c === Pages\MisReports::class && Pages\MisReports::ownOnly() ? Pages\MisReports::getUrl(['cat' => 'sales']) : $c::getUrl();
             }
@@ -158,6 +158,7 @@ class AdminNavigation
                 self::res(Resources\BannerResource::class, 'Banners'),
                 self::res(Resources\ReviewResource::class, 'Reviews'),
                 self::res(Resources\NewsletterSubscriberResource::class, 'Newsletter'),
+                self::page(Pages\AppPush::class, 'App & push'),
             ]),
             NavigationGroup::make('Notifications')->icon('heroicon-o-bell')->collapsed()->items([
                 self::res(Resources\MessageTemplateResource::class, 'Message templates'),

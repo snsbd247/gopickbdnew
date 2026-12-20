@@ -119,6 +119,10 @@ class OrderStatusService
         };
         if ($event) {
             app(\App\Services\Notification\NotificationService::class)->notify($updated, $event);
+            // Customer app (PWA) — ফোনে push (v1.31.0)
+            if (\App\Services\Push\Push::on()) {
+                rescue(fn () => app(\App\Services\Push\Push::class)->orderStatus($updated, $to), report: true);
+            }
         }
         // "কনফার্মের পরে Purchase" মোডে Facebook CAPI
         if ($to === Order::CONFIRMED

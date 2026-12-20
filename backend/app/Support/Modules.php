@@ -37,13 +37,13 @@ class Modules
         'wholesale' => ['Wholesale & dealer (B2B)', 'Dealer prices per product (or a % off), minimum quantity and minimum order for dealers. Customers apply from their account, you approve; dealers get dealer prices on the website (logged in), at the POS and on orders you create. Credit limit for shop due.', false, null],
         'helpdesk' => ['Helpdesk', 'Customer questions and complaints as tickets: customers open them from their account (or staff from a phone call), reply and internal notes, assign to staff, SMS on reply, time to first reply and to solve.', false, null],
         'preorder' => ['Pre-order & subscription', 'Pre-order: products marked "Pre-order" can be ordered when out of stock (with an expected ship date). Subscription: a customer repeats an order every week, 2 weeks or month and the order is created automatically.', false, null],
+        'customer_app' => ['Customer mobile app (PWA)', 'Customers install your website like an app (home-screen icon with your logo, opens full-screen, works on slow internet, offline page). Push notifications: order confirmed / shipped / delivered / cancelled for logged-in customers, and offers you send to everyone who turned them on. No app store needed.', false, null],
         'gift_cards' => ['Gift cards & vouchers', 'Sell gift cards or give free vouchers with a code. The customer adds the code to their Wallet (in their account, or at the POS) and spends it online or in the shop. Printable cards, expiry date, sold/used report.', false, null],
         // ---------- আসন্ন (তৈরি হয়নি — সবসময় বন্ধ; ৪র্থ ঘর = কবে, 'soon' = পরে ঠিক হবে)
         'offline_sync' => ['Offline sync (branch computers)', 'Run the admin/POS on a computer in each branch: it keeps working without internet and syncs with this site automatically when the connection is back. One computer per branch; products, prices and settings are changed here, branch sales/expenses/stock there. Conflict-free: every record has one owner.', false, null],
         'more_couriers' => ['More couriers', 'RedX, Paperfly, eCourier, Sundarban — one-click booking and tracking like Pathao and Steadfast.', false, 'soon'],
         'more_gateways' => ['More payment gateways', 'Nagad, SSLCommerz (cards and all mobile wallets), Rocket.', false, 'soon'],
         'social_inbox' => ['Social commerce inbox', 'Facebook Page and Instagram messages and comments in one place; create orders from there.', false, 'soon'],
-        'customer_app' => ['Customer mobile app (PWA)', 'Install the shop like an app on phones, push notifications for orders and offers.', false, 'soon'],
         'ai_assistant' => ['AI assistant', 'Write product descriptions in English and Bangla, suggest what to reorder, sales summaries.', false, 'soon'],
         'field_sales' => ['Field sales (SR app)', 'Sales representatives take orders from shops on mobile, with routes and targets.', false, 'soon'],
     ];
@@ -67,6 +67,7 @@ class Modules
         'landing_pages' => [['storefront'], 'Needs the online store.'],
         'multivendor' => [['storefront', 'pos'], 'Needs the online store or POS (somewhere to sell).'],
         'riders' => [['storefront'], 'Needs the online store: riders deliver website orders.'],
+        'customer_app' => [['storefront'], 'Needs the online store: the app is your website.'],
         'gift_cards' => [['wallet'], 'Needs Wallet: the card amount goes to the customer\'s wallet.'],
         'offline_sync' => [['branches'], 'Needs Multi-branch: each computer works for one branch.'],
         'branches' => [['inventory'], 'Needs Inventory (multi-warehouse): each branch keeps stock in its own warehouses.'],

@@ -18,6 +18,7 @@ class SalesChannels
         Resources\ShipmentResource::class,
         Resources\RiderResource::class,
         Pages\Rider\MyDeliveries::class,
+        Pages\AppPush::class,
         Resources\PaymentResource::class,
         Resources\IncompleteOrderResource::class,
         Resources\BannerResource::class,

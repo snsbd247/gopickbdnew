@@ -33,6 +33,10 @@ class CatalogController extends Controller
             ),
             'pages' => Page::footerLinks(),
             'locale' => app()->getLocale(),
+            // Customer app (PWA, v1.31.0): মডিউল চালু থাকলে অ্যাপ ইনস্টল + নোটিফিকেশনের পাবলিক key
+            'app' => \App\Services\Push\Push::on()
+                ? ['push_key' => rescue(fn () => app(\App\Services\Push\WebPush::class)->publicKey(), null, report: true)]
+                : null,
         ]);
     }
 

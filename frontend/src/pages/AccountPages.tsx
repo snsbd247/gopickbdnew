@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { NotificationSwitch } from '../components/AppPrompt'
 import CancelOrderBox from '../components/CancelOrderBox'
 import ProductCard from '../components/ProductCard'
 import { ErrorState, Loading } from '../components/States'
@@ -551,6 +552,7 @@ export function AccountProfile() {
   const err = m.error instanceof ApiError ? Object.values(m.error.errors)[0]?.[0] : null
 
   return (
+    <>
     <form onSubmit={(e) => { e.preventDefault(); m.mutate() }} className="flex max-w-md flex-col gap-4">
       <label className="flex flex-col gap-1.5 font-semibold">{t('checkout.name')}<input required value={name} onChange={(e) => setName(e.target.value)} className={`${input} font-normal`} /></label>
       <label className="flex flex-col gap-1.5 font-semibold">{t('account.by_email')}<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={`${input} font-normal`} /></label>
@@ -559,6 +561,8 @@ export function AccountProfile() {
       {m.isSuccess && <p role="status" className="text-sm text-[#14663A]">✓ {t('account.saved')}</p>}
       <button type="submit" disabled={m.isPending} className="btn-pill self-start">{t('account.save')}</button>
     </form>
+    <NotificationSwitch />
+    </>
   )
 }
 

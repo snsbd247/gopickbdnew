@@ -40,6 +40,14 @@ Route::middleware([SetLocale::class, 'throttle:api', 'module:storefront'])->grou
     Route::post('landing/{slug}/order', [LandingController::class, 'order'])->middleware(['module:landing_pages', 'throttle:checkout']);
     Route::post('incomplete-order', [LandingController::class, 'incomplete'])->middleware('throttle:incomplete');
 
+    // Customer app (PWA) — push নোটিফিকেশন (v1.31.0)
+    Route::prefix('push')->middleware('module:customer_app')->group(function () {
+        $c = \App\Http\Controllers\Api\Storefront\PushController::class;
+        Route::post('subscribe', [$c, 'subscribe'])->middleware('throttle:20,1');
+        Route::post('unsubscribe', [$c, 'unsubscribe'])->middleware('throttle:20,1');
+        Route::get('inbox', [$c, 'inbox'])->middleware('throttle:60,1');
+    });
+
     // অর্ডার ট্র্যাকিং (ফেজ ৪)
     Route::post('track', [TrackController::class, 'lookup'])->middleware('throttle:track');
     Route::get('track/{orderNo}', [TrackController::class, 'show']);

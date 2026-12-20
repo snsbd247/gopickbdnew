@@ -124,6 +124,8 @@ export interface Bootstrap {
   /** চালু পেজ (ফুটার); role = slug দেখে return/contact/privacy/terms/about */
   pages?: { slug: string; title: string; role: string | null }[]
   locale: Lang
+  /** Customer app (PWA, v1.31.0): মডিউল চালু থাকলে, push-এর পাবলিক key */
+  app?: { push_key: string | null } | null
 }
 
 export interface HomeData {

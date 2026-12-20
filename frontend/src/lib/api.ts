@@ -329,6 +329,10 @@ export const api = {
     request<PlacedOrder>(`landing/${encodeURIComponent(slug)}/order`, 'bn', post(body)),
   incomplete: (body: { phone: string; name?: string; address?: string; items?: { product_id: number; variant_id: number | null; qty: number; name?: string }[]; landing_slug?: string }) =>
     request<{ ok: boolean }>('incomplete-order', 'en', post({ ...body, website: '' })),
+  // Customer app (PWA, v1.31.0) — ফোনে নোটিফিকেশন
+  pushSubscribe: (lang: Lang, sub: PushSubscriptionJSON) =>
+    request<{ ok: boolean; orders: boolean }>('push/subscribe', lang, post({ endpoint: sub.endpoint, keys: sub.keys ?? {} })),
+  pushUnsubscribe: (endpoint: string) => request<{ ok: boolean }>('push/unsubscribe', 'en', post({ endpoint })),
   orderSummary: (lang: Lang, orderNo: string, token: string) =>
     request<{ data: OrderSummary }>(`orders/${encodeURIComponent(orderNo)}/summary?t=${encodeURIComponent(token)}`, lang),
 }

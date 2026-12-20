@@ -473,5 +473,20 @@
     "resend": "Resend code",
     "resend_in": "Resend in {{s}}s",
     "otp_why": "To keep your order safe, a code is sent to the mobile number used for this order."
+  },
+  "app": {
+    "install": "Install app",
+    "install_title": "Get the {{name}} app",
+    "install_text": "Faster shopping, order updates on your phone.",
+    "ios_hint": "Tap Share, then \"Add to Home Screen\".",
+    "close": "Close",
+    "notifications": "Notifications",
+    "notifications_text": "Get a notification on this phone when your order is confirmed, shipped or delivered, and for special offers.",
+    "turn_on": "Turn on notifications",
+    "turn_off": "Turn off",
+    "on": "Notifications are on for this device",
+    "blocked": "Notifications are blocked in your browser settings for this site. Allow them there and reload.",
+    "unsupported": "This browser does not support notifications. On iPhone, add this site to your Home Screen first and open it from there.",
+    "push_failed": "Could not turn on notifications. Please try again."
   }
 }

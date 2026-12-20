@@ -67,6 +67,15 @@ class SpaController extends Controller
             $html = str_replace('</head>', '<script>window.__BRAND__='.$json.'</script></head>', $html);
         }
 
+        // Customer app (PWA, v1.31.0): manifest + থিম রং + service worker
+        if (\App\Services\Push\Push::on()) {
+            $color = rescue(fn () => app(\App\Services\Theme\ThemeColors::class)->all()['brand'], '#000000', report: false);
+            $tags = '<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="'.e($color).'">'
+                .'<link rel="apple-touch-icon" href="/pwa-icon-192.png"><meta name="mobile-web-app-capable" content="yes">'
+                .'<script>if("serviceWorker"in navigator){addEventListener("load",function(){navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch(function(){})})}</script>';
+            $html = str_replace('</head>', $tags.'</head>', $html);
+        }
+
         // অজানা পাথ বা মুছে যাওয়া প্রোডাক্ট/ক্যাটাগরি/পেজ: আসল 404 (React নিজের "পাওয়া যায়নি" দেখায়)
         return response($html, $resolved['status'] ?? 200, [
             'Content-Type' => 'text/html; charset=UTF-8',

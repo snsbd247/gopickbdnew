@@ -14,6 +14,11 @@ Route::get('/llms.txt', [\App\Http\Controllers\SeoController::class, 'llms']);
 // IndexNow key ফাইল (Bing ইত্যাদি যাচাই করে)
 Route::get('/{key}.txt', [\App\Http\Controllers\SeoController::class, 'indexNowKey'])->where('key', '[a-f0-9]{32}');
 Route::get('/feeds/facebook.csv', [\App\Http\Controllers\SeoController::class, 'facebookFeed'])->middleware('throttle:30,1');
+// Customer app (PWA) — v1.31.0: manifest, service worker (রুট scope), আইকন, অফলাইন পাতা (মডিউল বন্ধ = 404)
+Route::get('/manifest.webmanifest', [\App\Http\Controllers\PwaController::class, 'manifest']);
+Route::get('/sw.js', [\App\Http\Controllers\PwaController::class, 'serviceWorker']);
+Route::get('/pwa-icon-{size}.png', [\App\Http\Controllers\PwaController::class, 'icon'])->whereNumber('size');
+Route::get('/offline', [\App\Http\Controllers\PwaController::class, 'offline']);
 
 // অ্যাডমিন: প্রিন্টযোগ্য ইনভয়েস (?ids=1,2,3)
 Route::get('/admin/invoices', InvoiceController::class)->name('admin.invoices');

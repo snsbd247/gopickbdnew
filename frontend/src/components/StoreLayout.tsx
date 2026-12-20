@@ -6,6 +6,7 @@ import { useSite } from '../hooks/useSite'
 import { initAnalytics, pageView } from '../lib/analytics'
 import { trackVisit } from '../lib/visit'
 import { waLink } from '../lib/format'
+import { InstallBar } from './AppPrompt'
 import Footer from './Footer'
 import Header from './Header'
 import { IconWhatsApp } from './Icons'
@@ -53,6 +54,7 @@ export default function StoreLayout() {
       </main>
       <Newsletter />
       <Footer />
+      <InstallBar />
       {wa && (
         <a
           href={wa}
