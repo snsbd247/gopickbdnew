@@ -26,7 +26,7 @@ class Tables
 
     public const SNAPSHOT = ['settings', 'roles', 'permissions', 'role_has_permissions', 'model_has_roles', 'model_has_permissions', 'branch_user'];
 
-    public const SHARED = ['customers', 'journal_entries', 'journal_lines', 'stock_movements', 'order_status_histories'];
+    public const SHARED = ['customers', 'journal_entries', 'journal_lines', 'stock_movements', 'order_status_histories', 'serial_events'];
 
     /** শাখা খোঁজার নিয়ম: ['col', কলাম] | ['wh', গুদামের কলাম] | ['parent', কলাম, টেবিল] | ['dual', from, to] */
     public const BRANCH = [
@@ -50,6 +50,7 @@ class Tables
         'attendances' => ['parent', 'employee_id', 'employees'],
         'stock_transfers' => ['dual', 'from_warehouse_id', 'to_warehouse_id'],
         'stock_transfer_items' => ['parent', 'stock_transfer_id', 'stock_transfers'],
+        'product_serials' => ['wh', 'warehouse_id'], // সিরিয়াল (মডিউল serials): যে গুদামে আছে সেই শাখার
     ];
 
     /** শেয়ার্ড টেবিলে শাখার ট্যাগ (কোন শাখার PC-তে পাঠানো হবে); না থাকলে সবাইকে */
@@ -57,6 +58,7 @@ class Tables
         'journal_entries' => ['col', 'branch_id'],
         'journal_lines' => ['parent', 'journal_entry_id', 'journal_entries'],
         'order_status_histories' => ['parent', 'order_id', 'orders'],
+        'serial_events' => ['parent', 'product_serial_id', 'product_serials'],
     ];
 
     /** যেটুকু প্রতিটা নোড নিজে হিসাব করে — কখনো পাঠানো হয় না, বদলালে পাহারাও লাগে না */
@@ -75,7 +77,7 @@ class Tables
     ];
 
     /** শাখার PC-তে লেখা যাবে না (টাকার ব্যালান্স — অফলাইনে দুবার খরচ ঠেকাতে) */
-    public const ONLINE_ONLY = ['wallets', 'wallet_transactions', 'shipments', 'payments', 'vendor_payouts', 'gift_cards', 'subscriptions', 'tickets', 'ticket_messages', 'rider_deposits', 'production_runs', 'production_run_items', 'push_subscriptions', 'push_campaigns', 'push_messages', 'sr_routes', 'sr_route_customers', 'sr_visits', 'sr_targets'];
+    public const ONLINE_ONLY = ['wallets', 'wallet_transactions', 'shipments', 'payments', 'vendor_payouts', 'gift_cards', 'subscriptions', 'tickets', 'ticket_messages', 'rider_deposits', 'production_runs', 'production_run_items', 'push_subscriptions', 'push_campaigns', 'push_messages', 'sr_routes', 'sr_route_customers', 'sr_visits', 'sr_targets', 'warranty_claims'];
 
     /** apply-এর ক্রম (মা আগে, সন্তান পরে) */
     public const ORDER = [
@@ -85,7 +87,7 @@ class Tables
         'customers', 'pos_sessions', 'orders', 'order_items', 'order_payments', 'order_calls', 'due_instalments', 'order_status_histories', 'pos_cash_movements',
         'expenses', 'purchases', 'purchase_items', 'supplier_payments', 'product_batches', 'stock_counts', 'stock_count_items',
         'damage_records', 'return_requests', 'return_items', 'attendances', 'stock_transfers', 'stock_transfer_items',
-        'stock_movements', 'journal_entries', 'journal_lines',
+        'product_serials', 'serial_events', 'stock_movements', 'journal_entries', 'journal_lines',
     ];
 
     private static array $cols = [];

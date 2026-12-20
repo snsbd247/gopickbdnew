@@ -46,8 +46,12 @@ class StockTransferResource extends Resource
             ]),
             Forms\Components\Repeater::make('lines')->label('Products')->required()->minItems(1)->columns(6)->addActionLabel('Add product')
                 ->schema([
-                    StockItemSelect::make('item')->columnSpan(5)->distinct(),
+                    StockItemSelect::make('item')->columnSpan(5)->distinct()->live(),
                     Forms\Components\TextInput::make('qty')->numeric()->step('any')->required()->minValue(0.001)->default(1),
+                    // সিরিয়াল (মডিউল serials): কোন পিসগুলো যাচ্ছে
+                    Forms\Components\Textarea::make('serials')->label('Serial numbers being moved (one per line)')->rows(2)->columnSpanFull()
+                        ->visible(fn (Forms\Get $get) => \App\Services\Serial\Serials::tracked(StockItemSelect::parse($get('item'))[0]))
+                        ->placeholder('Scan each box'),
                 ]),
         ]);
     }
@@ -115,7 +119,8 @@ class StockTransferResource extends Resource
             [$pid, $vid] = StockItemSelect::parse($l['item'] ?? null);
             $q = \App\Support\Qty::forProduct(\App\Models\Product::find($pid), $l['qty'] ?? 0);
             if ($pid && $q > 0) {
-                $t->items()->create(['product_id' => $pid, 'product_variant_id' => $vid, 'qty' => $q]);
+                $t->items()->create(['product_id' => $pid, 'product_variant_id' => $vid, 'qty' => $q,
+                    'serials' => \App\Services\Serial\Serials::tracked($pid) ? implode("\n", \App\Services\Serial\Serials::parse($l['serials'] ?? '')) ?: null : null]);
             }
         }
     }

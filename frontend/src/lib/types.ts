@@ -126,6 +126,20 @@ export interface Bootstrap {
   locale: Lang
   /** Customer app (PWA, v1.31.0): মডিউল চালু থাকলে, push-এর পাবলিক key */
   app?: { push_key: string | null } | null
+  /** ওয়েবসাইটে ওয়ারেন্টি চেক (মডিউল serials, v1.33.0) */
+  warranty_check?: boolean
+}
+
+/** /warranty — সিরিয়াল নম্বরের ওয়ারেন্টি (কাস্টমারের তথ্য ছাড়া) */
+export interface WarrantyInfo {
+  serial: string
+  product: string | null
+  sold_on: string | null
+  warranty_months: number | null
+  warranty_until: string | null
+  days_left: number | null
+  state: 'active' | 'expired' | 'not_started' | 'none'
+  claim: { no: string; status: string } | null
 }
 
 export interface HomeData {

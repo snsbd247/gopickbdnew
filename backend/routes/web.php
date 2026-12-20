@@ -26,6 +26,7 @@ Route::get('/admin/invoices', InvoiceController::class)->name('admin.invoices');
 Route::post('/admin/branch', \App\Http\Controllers\Admin\BranchSwitchController::class)->name('admin.branch.switch');
 // বারকোড লেবেল (ফেজ ১১): ?items=12:2,15-7:3
 Route::get('/admin/labels', \App\Http\Controllers\Admin\LabelController::class)->name('admin.labels');
+Route::get('/admin/serials/print', \App\Http\Controllers\Admin\SerialLabelController::class)->name('admin.serials.print');
 Route::get('/admin/print/{type}/{id}', \App\Http\Controllers\Admin\PrintController::class)
     ->whereIn('type', ['purchase', 'expense', 'payment', 'voucher', 'payslip', 'payroll', 'mushak63'])->whereNumber('id')->name('admin.print');
 

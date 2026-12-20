@@ -51,6 +51,7 @@ class PurchaseService
             if ($p->items()->count() === 0) {
                 throw new RuntimeException('Add at least one product before receiving.');
             }
+            app(\App\Services\Serial\Serials::class)->checkPurchase($p->load('items')); // সিরিয়ালের সংখ্যা/ডুপ্লিকেট (মডিউল serials)
             // গুদামে ঢোকা + লেজার + weighted average কেনা দাম + ব্যাচ (ফেজ ১১)
             app(StockService::class)->receivePurchase($p->load('items'));
             $p->update(['status' => Purchase::RECEIVED, 'received_at' => now(), 'received_by' => $by?->id]);

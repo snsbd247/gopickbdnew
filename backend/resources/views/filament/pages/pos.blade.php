@@ -33,6 +33,9 @@
         .pos-line .sub { font-size: 12px; color: #6b7280; }
         .pos-line .err { font-size: 12px; color: #b91c1c; }
         .pos-qty { display: flex; align-items: center; gap: 4px; }
+        .pos-sn { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+        .pos-sn span { font: 600 11px/1 ui-monospace, monospace; background: #EEF6F1; color: #166534; border-radius: 6px; padding: 3px 4px 3px 6px; }
+        .pos-sn button { margin-left: 3px; color: #b91c1c; font-weight: 700; }
         .pos-qty input { width: 52px; text-align: center; padding: 4px; border: 1px solid #e5e7eb; border-radius: 8px; }
         .pos-qty button { width: 26px; height: 26px; border-radius: 8px; background: #f6edf1; font-weight: 700; }
         .pos-tot { width: 100%; font-size: 14px; }
@@ -463,8 +466,13 @@
                             <div class="nm">{{ $line['name'] ?? 'Item' }}</div>
                             <div class="sub">{{ $line['variant_label'] ?? '' }} @isset($line['unit_price']) {{ $m($line['unit_price']) }}@if (! empty($line['unit']))/{{ $line['unit'] }}@endif @endisset @if (! empty($line['wholesale']))<span class="nr-pre" title="Retail {{ $m($line['retail_price'] ?? 0) }}">Dealer</span>@endif</div>
                             @isset($q['errors']['items.'.$i])<div class="err">{{ $q['errors']['items.'.$i] }}</div>@endisset
+                            @if (! empty($cart[$key]['serials']))
+                                <div class="pos-sn">@foreach ($cart[$key]['serials'] as $sn)<span>{{ $sn }}<button type="button" wire:click="removeSerial('{{ $key }}', @js($sn))" title="Remove this piece">×</button></span>@endforeach</div>
+                            @endif
                         </div>
-                        @if (! empty($line['weighed']))
+                        @if (isset($cart[$key]['serials']))
+                            <div class="pos-qty"><span class="sub">× {{ count($cart[$key]['serials']) }}</span></div>
+                        @elseif (! empty($line['weighed']))
                             {{-- ওজনের পণ্য: দশমিক ঘর, +/− নেই --}}
                             <div class="pos-qty">
                                 <input type="number" min="0" step="0.001" inputmode="decimal" style="width: 78px" value="{{ \App\Support\Qty::fmt($line['qty'] ?? 0) }}" wire:change="setQty('{{ $key }}', $event.target.value)">

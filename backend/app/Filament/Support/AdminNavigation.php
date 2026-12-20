@@ -120,6 +120,11 @@ class AdminNavigation
                 self::res(Resources\StockTransferResource::class, 'Transfers'),
                 self::res(Resources\StockCountResource::class, 'Stock counts'),
                 self::res(Resources\ProductBatchResource::class, 'Batches & expiry'),
+                self::res(Resources\ProductSerialResource::class, 'Serial numbers'),
+                self::page(Pages\WarrantyCheck::class, 'Warranty check'),
+                self::res(Resources\WarrantyClaimResource::class, 'Warranty claims')
+                    ->badge(fn () => \App\Services\Serial\Serials::on() ? (\App\Models\WarrantyClaim::whereIn('status', \App\Models\WarrantyClaim::OPEN)->count() ?: null) : null),
+                self::page(Pages\SerialReport::class, 'Serial report'),
                 self::res(Resources\ProductionRunResource::class, 'Production'),
                 self::res(Resources\BrandResource::class, 'Brands'),
             ]),

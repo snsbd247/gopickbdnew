@@ -256,6 +256,18 @@ class PosService
             if (! $q['lines']) {
                 throw new CheckoutException('items', 'The cart is empty.');
             }
+            // সিরিয়ালের পণ্য (মডিউল serials): প্রতিটা পিস স্ক্যান করা, এই দোকানের স্টকে
+            $serials = [];
+            foreach ($data['items'] ?? [] as $in) {
+                if (\App\Services\Serial\Serials::tracked((int) ($in['product_id'] ?? 0))) {
+                    try {
+                        app(\App\Services\Serial\Serials::class)->checkPosLine($in, (int) $s->terminal->warehouse_id);
+                    } catch (RuntimeException $e) {
+                        throw new CheckoutException('items', $e->getMessage());
+                    }
+                    $serials[(int) $in['product_id'].'-'.(int) ($in['variant_id'] ?? 0)] = array_values((array) ($in['serials'] ?? []));
+                }
+            }
             $total = round((float) $q['total'], 2);
 
             // কাস্টমার: ফোন দিলে নিজের রেকর্ড, না দিলে "Walk-in"
@@ -345,7 +357,7 @@ class PosService
             ]);
 
             foreach ($q['lines'] as $line) {
-                $order->items()->create([
+                $created = $order->items()->create([
                     'product_id' => $line['product_id'],
                     'product_variant_id' => $line['variant_id'],
                     'vendor_id' => Product::withTrashed()->whereKey($line['product_id'])->value('vendor_id'),
@@ -358,6 +370,9 @@ class PosService
                     'unit' => $line['unit'] ?? null,
                     'line_total' => $line['line_total'],
                 ]);
+                if ($codes = $serials[(int) $line['product_id'].'-'.(int) ($line['variant_id'] ?? 0)] ?? null) {
+                    app(\App\Services\Serial\Serials::class)->assign($created, $codes, $by, (int) $s->terminal->warehouse_id);
+                }
             }
             $this->stock->sellOrder($order->load('items'));
 
@@ -378,6 +393,7 @@ class PosService
 
             // হাতে দেয়া = Delivered (হিসাবের অটো-এন্ট্রি observer থেকে)
             $order->forceFill(['status' => Order::DELIVERED, 'confirmed_at' => now(), 'delivered_at' => now()])->save();
+            app(\App\Services\Serial\Serials::class)->startWarranty($order); // POS: ওয়ারেন্টি বিক্রির দিন থেকে
             $customer->forceFill([
                 'total_orders' => $customer->total_orders + 1,
                 'delivered_orders' => $customer->delivered_orders + 1,

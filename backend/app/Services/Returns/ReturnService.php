@@ -148,6 +148,9 @@ class ReturnService
                     $c = 'restock';
                 }
                 $item->update(['condition' => $c]);
+                if ($item->order_item_id) { // সিরিয়াল (মডিউল serials): ফেরত পিস QC অনুযায়ী স্টকে / নষ্ট / সাপ্লায়ারে
+                    app(\App\Services\Serial\Serials::class)->returnItem($item->order_item_id, (float) $item->qty, $c, $warehouseId, $r);
+                }
                 // ভেন্ডরের মাল ফেরত (ফেজ ১৫): ডেলিভারির পর হলে ভেন্ডরের আয় থেকে উল্টো লাইন
                 if ($recognized && $item->order_item_id && ($oi = \App\Models\OrderItem::find($item->order_item_id))?->vendor_id) {
                     app(\App\Services\Marketplace\VendorService::class)->reverseItem($oi, \App\Support\Qty::of($item->qty), $r->return_no);

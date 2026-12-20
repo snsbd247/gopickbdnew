@@ -97,7 +97,8 @@
                 <tr>
                     <td>{{ $i + 1 }}</td>
                     <td>{{ $item->product_name }}@if($item->variant_label) <span class="muted">({{ $item->variant_label }})</span>@endif
-                        @if($item->sku)<div class="muted" style="font-size:11px">SKU: {{ $item->sku }}</div>@endif</td>
+                        @if($item->sku)<div class="muted" style="font-size:11px">SKU: {{ $item->sku }}</div>@endif
+                        @foreach (\App\Services\Serial\Serials::invoiceLines($item, $o) as $wl)<div style="font-size:11px">{{ $wl }}</div>@endforeach</td>
                     @unless($slip)<td class="r">৳{{ $m($item->unit_price) }}</td>@endunless
                     <td class="r">{{ $item->qtyLabel() }}</td>
                     @unless($slip)<td class="r">৳{{ $m($item->line_total) }}</td>@endunless

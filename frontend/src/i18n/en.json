@@ -121,7 +121,8 @@
     "contact_us": "Contact Us",
     "rights": "All rights reserved.",
     "cancel_order": "Cancel Order",
-    "developed_by": "Developed by {{name}}"
+    "developed_by": "Developed by {{name}}",
+    "warranty": "Warranty check"
   },
   "common": {
     "loading": "Loading...",
@@ -488,5 +489,27 @@
     "blocked": "Notifications are blocked in your browser settings for this site. Allow them there and reload.",
     "unsupported": "This browser does not support notifications. On iPhone, add this site to your Home Screen first and open it from there.",
     "push_failed": "Could not turn on notifications. Please try again."
+  },
+  "warranty": {
+    "title": "Warranty check",
+    "subtitle": "Type the serial number printed on the product or its box.",
+    "label": "Serial number",
+    "ph": "e.g. CAM123456789",
+    "submit": "Check warranty",
+    "active": "In warranty till {{date}} ({{days}} days left)",
+    "expired": "Warranty ended on {{date}}",
+    "not_started": "{{months}} months warranty — starts on the delivery day",
+    "none": "This product has no warranty",
+    "sold_on": "Sold on",
+    "period": "Warranty",
+    "months_one": "{{count}} month",
+    "months_other": "{{count}} months",
+    "claim": "Claim {{no}}: {{status}}",
+    "claim_status": {
+      "received": "Received",
+      "checking": "Being checked",
+      "at_supplier": "At the service centre",
+      "ready": "Ready — please collect it"
+    }
   }
 }

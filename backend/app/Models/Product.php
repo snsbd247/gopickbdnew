@@ -23,7 +23,7 @@ class Product extends Model
 
     protected $fillable = [
         'category_id', 'brand_id', 'name', 'slug', 'sku', 'barcode', 'short_description', 'description',
-        'price', 'sale_price', 'wholesale_price', 'wholesale_min_qty', 'cost_price', 'stock', 'unit', 'sold_by_weight', 'qty_min', 'qty_step', 'scale_code', 'reorder_level', 'track_batches', 'has_variants', 'weight_grams',
+        'price', 'sale_price', 'wholesale_price', 'wholesale_min_qty', 'cost_price', 'stock', 'unit', 'sold_by_weight', 'qty_min', 'qty_step', 'scale_code', 'reorder_level', 'track_batches', 'track_serial', 'warranty_months', 'warranty_type', 'supplier_warranty_months', 'has_variants', 'weight_grams',
         'is_featured', 'require_advance', 'preorder', 'preorder_ships_on', 'status', 'sort', 'vendor_id', 'approval_status', 'approval_note', 'commission_type', 'commission_value', 'seo_title', 'seo_description', 'og_image',
     ];
 
@@ -34,6 +34,7 @@ class Product extends Model
         'stock' => 'float',
         'reorder_level' => 'float',
         'sold_by_weight' => 'boolean',
+        'track_serial' => 'boolean',
         'qty_min' => 'float',
         'qty_step' => 'float',
         'has_variants' => 'boolean',

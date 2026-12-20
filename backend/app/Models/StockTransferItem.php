@@ -9,7 +9,7 @@ class StockTransferItem extends Model
 {
     public $timestamps = false;
 
-    protected $fillable = ['stock_transfer_id', 'product_id', 'product_variant_id', 'qty'];
+    protected $fillable = ['stock_transfer_id', 'product_id', 'product_variant_id', 'qty', 'serials'];
 
     protected $casts = ['qty' => 'float'];
 

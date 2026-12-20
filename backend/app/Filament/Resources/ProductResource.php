@@ -193,6 +193,16 @@ class ProductResource extends Resource
                         ->placeholder((string) \App\Filament\Pages\StockLevels::LOW)->helperText('Shows as "Low stock" at or below this. Empty = '.\App\Filament\Pages\StockLevels::LOW.'.'),
                     Forms\Components\Toggle::make('track_batches')->label('Track batches & expiry')
                         ->helperText('For cosmetics/food: enter batch no. and expiry when receiving a purchase.'),
+                    // সিরিয়াল নম্বর আর ওয়ারেন্টি (মডিউল serials)
+                    Forms\Components\Toggle::make('track_serial')->label('Track serial numbers')->visible(fn () => \App\Services\Serial\Serials::on())
+                        ->helperText('Each piece has its own number (camera, phone, laptop): scan it when buying and selling. Stock you already have: Inventory → Serial numbers → Add serials.'),
+                    Forms\Components\Grid::make(3)->visible(fn () => \App\Services\Serial\Serials::on())->schema([
+                        Forms\Components\TextInput::make('warranty_months')->label('Warranty (months)')->numeric()->minValue(0)->maxValue(120)->placeholder('No warranty')
+                            ->helperText('Starts on the delivery day (POS: the sale day).'),
+                        Forms\Components\Select::make('warranty_type')->label('Warranty by')->options(['shop' => 'Our shop', 'brand' => 'Brand service centre'])->placeholder('—'),
+                        Forms\Components\TextInput::make('supplier_warranty_months')->label('Supplier warranty to us (months)')->numeric()->minValue(0)->maxValue(120)
+                            ->helperText('To know until when a faulty piece can go back to the supplier.'),
+                    ]),
                 ]),
             ]),
         ])->columns(3);

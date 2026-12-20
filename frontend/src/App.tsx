@@ -13,6 +13,7 @@ const CartPage = lazy(() => import('./pages/CartPage'))
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage'))
 const ThankYouPage = lazy(() => import('./pages/ThankYouPage'))
 const TrackPage = lazy(() => import('./pages/TrackPage'))
+const WarrantyPage = lazy(() => import('./pages/WarrantyPage'))
 const named = <K extends string>(loader: () => Promise<Record<K, React.ComponentType>>, k: K) => lazy(() => loader().then((m) => ({ default: m[k] })))
 const auth = () => import('./pages/AuthPages')
 const acct = () => import('./pages/AccountPages')
@@ -52,6 +53,7 @@ function storeRoutes(prefix: string) {
       <Route path="track-order" element={wrap(<TrackPage />)} />
       <Route path="cancel-order" element={wrap(<TrackPage key="cancel" mode="cancel" />)} />
       <Route path="track/:orderNo" element={wrap(<TrackPage />)} />
+      <Route path="warranty" element={wrap(<WarrantyPage />)} />
       <Route path="login" element={wrap(<LoginPage />)} />
       <Route path="register" element={wrap(<RegisterPage />)} />
       <Route path="forgot-password" element={wrap(<ForgotPasswordPage />)} />

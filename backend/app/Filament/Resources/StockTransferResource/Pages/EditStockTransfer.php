@@ -20,7 +20,7 @@ class EditStockTransfer extends EditRecord
 
     protected function mutateFormDataBeforeFill(array $data): array
     {
-        $data['lines'] = $this->record->items->map(fn ($i) => ['item' => StockItemSelect::value($i->product_id, $i->product_variant_id), 'qty' => $i->qty])->all();
+        $data['lines'] = $this->record->items->map(fn ($i) => ['item' => StockItemSelect::value($i->product_id, $i->product_variant_id), 'qty' => $i->qty, 'serials' => $i->serials])->all();
 
         return $data;
     }

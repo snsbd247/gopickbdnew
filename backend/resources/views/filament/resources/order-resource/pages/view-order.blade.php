@@ -239,7 +239,13 @@
 
         {{-- আইটেম --}}
         <section class="nr-card">
-            <div class="nr-card-head"><h3 class="nr-od-h"><x-filament::icon icon="heroicon-o-clipboard-document-list" />Order Items ({{ $o->items->count() }})</h3></div>
+            @php($snItems = \App\Services\Serial\Serials::on() ? $o->items->filter(fn ($it) => \App\Services\Serial\Serials::tracked($it->product_id)) : collect())
+            <div class="nr-card-head"><h3 class="nr-od-h"><x-filament::icon icon="heroicon-o-clipboard-document-list" />Order Items ({{ $o->items->count() }})</h3>
+                @if ($snItems->isNotEmpty() && ! in_array($o->status, [Order::CANCELLED, Order::RETURNED], true))
+                    @php($snMiss = \App\Services\Serial\Serials::missing($o))
+                    <button type="button" class="nr-chip {{ $snMiss ? 'nr-chip-warn' : '' }}" wire:click="mountAction('assignSerials')"><x-filament::icon icon="heroicon-o-qr-code" />{{ $snMiss ? 'Assign serial numbers' : 'Serial numbers' }}</button>
+                @endif
+            </div>
             <div class="nr-table-wrap">
                 <table class="nr-table nr-od-items">
                     <thead><tr><th>Product</th><th class="r">Price</th><th class="c">Qty</th><th class="r">Subtotal</th></tr></thead>
@@ -253,6 +259,10 @@
                                         <div>
                                             <strong class="nr-bn">{{ $it->product?->getTranslation('name', 'bn', false) ?: $it->product_name }}</strong>
                                             <span class="sub">@if ($it->sku)SKU: {{ $it->sku }}@endif @if ($it->variant_label)<i>|</i> Variant: <span class="nr-bn">{{ $it->variant_label }}</span>@endif</span>
+                                            @if ($snItems->has($loop->index))
+                                                @php($sns = \App\Services\Serial\Serials::assignedTo($it))
+                                                <span class="nr-od-sn">@forelse ($sns as $sn)<b>S/N {{ $sn->serial }}</b>@if ($sn->warranty_until) <i>warranty till {{ $sn->warranty_until->format('j M Y') }}</i>@endif @empty<em>Serial number not assigned yet</em>@endforelse</span>
+                                            @endif
                                         </div>
                                     </div>
                                 </td>

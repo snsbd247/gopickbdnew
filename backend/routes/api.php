@@ -40,6 +40,9 @@ Route::middleware([SetLocale::class, 'throttle:api', 'module:storefront'])->grou
     Route::post('landing/{slug}/order', [LandingController::class, 'order'])->middleware(['module:landing_pages', 'throttle:checkout']);
     Route::post('incomplete-order', [LandingController::class, 'incomplete'])->middleware('throttle:incomplete');
 
+    // ওয়ারেন্টি চেক — সিরিয়াল নম্বর দিয়ে (মডিউল serials, v1.33.0)
+    Route::get('warranty', [\App\Http\Controllers\Api\Storefront\WarrantyController::class, 'check'])->middleware('throttle:20,1');
+
     // Customer app (PWA) — push নোটিফিকেশন (v1.31.0)
     Route::prefix('push')->middleware('module:customer_app')->group(function () {
         $c = \App\Http\Controllers\Api\Storefront\PushController::class;

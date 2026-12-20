@@ -189,6 +189,18 @@ class AutoPoster
         });
     }
 
+    /** ওয়ারেন্টির বাইরে মেরামতের চার্জ নেয়া হলো (মডিউল serials): Dr ক্যাশ/বিকাশ/ব্যাংক / Cr Other income */
+    public function warrantyCharge(\App\Models\WarrantyClaim $c): void
+    {
+        if ((float) $c->charge <= 0) {
+            return;
+        }
+        $this->safely(fn () => $this->ledger->post(now(), [
+            ['account' => $this->coa->forMethod($c->charge_method), 'debit' => (float) $c->charge, 'memo' => $c->claim_no],
+            ['account' => $this->coa->get('other_income'), 'credit' => (float) $c->charge, 'memo' => $c->name],
+        ], ['type' => 'auto', 'source' => $c, 'event' => 'warranty.charge', 'narration' => 'Repair charge '.$c->claim_no.' — '.$c->name]));
+    }
+
     public function supplierPaid(SupplierPayment $sp): void
     {
         $this->safely(fn () => $this->ledger->post($sp->paid_on ?? now(), [
@@ -214,7 +226,7 @@ class AutoPoster
      */
     public function stockMoved(\App\Models\StockMovement $m): void
     {
-        if (! in_array($m->type, ['adjustment', 'count', 'damage'], true)) {
+        if (! in_array($m->type, ['adjustment', 'count', 'damage', 'warranty'], true)) {
             return;
         }
         $this->safely(function () use ($m) {
@@ -223,7 +235,7 @@ class AutoPoster
             if ($value <= 0) {
                 return;
             }
-            $other = $this->coa->get($m->type === 'damage' ? 'damage_loss' : 'inventory_adjustment');
+            $other = $this->coa->get(in_array($m->type, ['damage', 'warranty'], true) ? 'damage_loss' : 'inventory_adjustment');
             $inv = $this->coa->get('inventory');
             [$dr, $cr] = $m->qty > 0 ? [$inv, $other] : [$other, $inv];
             $this->ledger->post(now(), [

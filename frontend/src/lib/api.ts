@@ -12,6 +12,7 @@ import type {
   ProductCard,
   ProductPageData,
   Quote,
+  WarrantyInfo,
 } from './types'
 
 export class ApiError extends Error {
@@ -309,6 +310,7 @@ export const api = {
   category: (lang: Lang, slug: string) => request<{ data: Category }>(`categories/${encodeURIComponent(slug)}`, lang),
   page: (lang: Lang, slug: string) =>
     request<{ data: { slug: string; title: string; content: string | null } }>(`pages/${encodeURIComponent(slug)}`, lang),
+  warranty: (lang: Lang, code: string) => request<{ data: WarrantyInfo }>(`warranty?code=${encodeURIComponent(code)}`, lang),
   subscribe: (lang: Lang, email: string, website: string) => request<{ ok: boolean }>('newsletter', lang, post({ email, website })),
 
   checkoutConfig: (lang: Lang) => request<CheckoutConfig>('checkout/config', lang),

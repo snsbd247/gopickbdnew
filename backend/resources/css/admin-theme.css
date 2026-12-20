@@ -1473,3 +1473,27 @@ td .nr-fs-bar { display: inline-block; width: 70%; vertical-align: middle; margi
 .nr-vm-tab { padding: .45rem .9rem; border-radius: 999px; border: 1px solid #E5DCE2; background: #fff; font-size: .85rem; }
 .nr-vm-tab.is-on { background: #1C1A1F; color: #fff; border-color: #1C1A1F; }
 @media print { .nr-vm-bar button, .nr-vm-tabs, .fi-sidebar, .fi-topbar { display: none !important; } }
+
+/* সিরিয়াল নম্বর আর ওয়ারেন্টি (মডিউল serials, v1.33.0) */
+.nr-sn-hist { display: flex; flex-direction: column; gap: .5rem; font-size: .9rem; }
+.nr-sn-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .6rem .9rem; }
+.nr-sn-top > div > span:first-child { display: block; font-size: .74rem; color: #8A7A83; text-transform: uppercase; letter-spacing: .03em; }
+.nr-sn-h { margin-top: .6rem; font-weight: 700; color: #3A2A33; }
+.nr-sn-list { display: flex; flex-direction: column; gap: .35rem; padding-left: 0; list-style: none; }
+.nr-sn-list li { border-left: 3px solid #F1E9EE; padding-left: .6rem; }
+.nr-sn-list .t { color: #8A7A83; font-size: .8rem; margin-right: .3rem; }
+.nr-sn-photos { display: flex; flex-wrap: wrap; gap: .4rem; }
+.nr-sn-photos img { width: 84px; height: 84px; object-fit: cover; border-radius: .6rem; }
+.nr-od-sn { display: flex; flex-wrap: wrap; gap: .2rem .6rem; margin-top: .25rem; font-size: .78rem; }
+.nr-od-sn b { font-family: ui-monospace, monospace; color: #166534; }
+.nr-od-sn i { font-style: normal; color: #8A7A83; }
+.nr-od-sn em { font-style: normal; color: #B45309; font-weight: 600; }
+.nr-chip-warn { border-color: #F59E0B; color: #92400E; background: #FFFBEB; }
+.nr-card-head .nr-chip { display: inline-flex; align-items: center; gap: .35rem; }
+.nr-card-head .nr-chip svg { width: 1rem; height: 1rem; }
+.nr-wc-bar { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.nr-wc-input { flex: 1 1 260px; min-width: 0; height: 2.8rem; border: 1px solid #E3D6DC; border-radius: .8rem; padding: 0 .9rem; font-size: 1rem; }
+.nr-sr-audit { display: grid; grid-template-columns: 220px 1fr auto; gap: .6rem; align-items: start; }
+.nr-sr-audit textarea { width: 100%; border: 1px solid #E3D6DC; border-radius: .7rem; padding: .5rem .7rem; font-family: ui-monospace, monospace; font-size: .85rem; }
+.nr-sr-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
+@media (max-width: 700px) { .nr-sr-audit { grid-template-columns: 1fr; } }

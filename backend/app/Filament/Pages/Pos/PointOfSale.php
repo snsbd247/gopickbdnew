@@ -164,6 +164,14 @@ class PointOfSale extends Page
             $code = trim($m[2]);
         }
 
+        // সিরিয়াল নম্বর (মডিউল serials): বাক্সের সিরিয়াল স্ক্যান → ঠিক সেই পিসটা বিলে
+        if (($s = $this->session()) && ($serial = \App\Services\Serial\Serials::inStock($code, (int) $s->terminal->warehouse_id))) {
+            $this->search = '';
+            $this->addSerial($serial);
+
+            return;
+        }
+
         if ($hit = $this->pos()->findByCode($code)) {
             $this->search = '';
             [$productId, $variantId] = $hit;
@@ -288,8 +296,49 @@ class PointOfSale extends Page
             ->each(fn (ProductVariant $v) => $v->setAttribute('shop_stock', $s ? $stock->qtyIn($s->terminal->warehouse_id, $v->product_id, $v->id) : null));
     }
 
+    /** সিরিয়ালের পিস কার্টে (একই পিস দুবার নয়; qty = সিরিয়ালের সংখ্যা) */
+    private function addSerial(\App\Models\ProductSerial $serial): void
+    {
+        foreach ($this->cart as $l) {
+            if (in_array($serial->serial, $l['serials'] ?? [], true)) {
+                Notification::make()->title('Serial '.$serial->serial.' is already in the cart')->warning()->send();
+                $this->dispatch('pos-scan', ok: false);
+
+                return;
+            }
+        }
+        $key = $serial->product_id.'-'.($serial->product_variant_id ?? 0);
+        $line = $this->cart[$key] ?? ['product_id' => $serial->product_id, 'variant_id' => $serial->product_variant_id, 'qty' => 0, 'serials' => []];
+        $line['serials'][] = $serial->serial;
+        $line['qty'] = count($line['serials']);
+        unset($this->cart[$key]);
+        $this->cart = [$key => $line] + $this->cart;
+        $this->lastKey = $key;
+        $this->paying = false;
+        $this->dispatch('pos-scan', ok: true);
+    }
+
+    public function removeSerial(string $key, string $serial): void
+    {
+        if (! isset($this->cart[$key])) {
+            return;
+        }
+        $this->cart[$key]['serials'] = array_values(array_diff($this->cart[$key]['serials'] ?? [], [$serial]));
+        $this->cart[$key]['qty'] = count($this->cart[$key]['serials']);
+        if (! $this->cart[$key]['qty']) {
+            unset($this->cart[$key]);
+        }
+        $this->paying = false;
+    }
+
     private function addLine(int $productId, ?int $variantId, $qty = 1): void
     {
+        if (\App\Services\Serial\Serials::tracked($productId)) {
+            Notification::make()->title('This product has serial numbers — scan the serial number on the box.')->warning()->send();
+            $this->dispatch('pos-scan', ok: false);
+
+            return;
+        }
         $key = $productId.'-'.($variantId ?? 0);
         $line = $this->cart[$key] ?? ['product_id' => $productId, 'variant_id' => $variantId, 'qty' => 0];
         $p = Product::find($productId);
@@ -313,6 +362,11 @@ class PointOfSale extends Page
     public function setQty(string $key, $qty): void
     {
         if (! isset($this->cart[$key])) {
+            return;
+        }
+        if (isset($this->cart[$key]['serials'])) { // সিরিয়ালের লাইন: স্ক্যান করে যোগ, ✕ দিয়ে বাদ
+            Notification::make()->title('Scan another serial number to add one more, or remove a serial below the item.')->warning()->send();
+
             return;
         }
         $p = Product::find((int) $this->cart[$key]['product_id']);

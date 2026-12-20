@@ -195,6 +195,39 @@ class ViewOrder extends ViewRecord
             ->action(fn (array $data) => $this->applyStatus(Order::CANCELLED, $data['note']));
     }
 
+    /** সিরিয়াল নম্বর বসানো (মডিউল serials): প্যাকিংয়ের সময় প্রতিটা পিস স্ক্যান — কুরিয়ারে পাঠানোর আগে লাগবে */
+    public function assignSerialsAction(): Actions\Action
+    {
+        $items = fn () => $this->record->items()->get()->filter(fn ($it) => \App\Services\Serial\Serials::tracked($it->product_id))->values();
+
+        return Actions\Action::make('assignSerials')->modalHeading('Serial numbers')->modalSubmitActionLabel('Save')
+            ->modalDescription('Scan the serial number on each box (one per line). Needed before sending to the courier.')
+            ->visible(fn () => \App\Services\Serial\Serials::on() && \App\Support\Permissions::can('orders', 'edit'))
+            ->fillForm(fn () => $items()->mapWithKeys(fn ($it) => ['i'.$it->id => \App\Services\Serial\Serials::assignedTo($it)->pluck('serial')->implode("\n")])->all())
+            ->form(fn () => $items()->map(fn ($it) => Forms\Components\Textarea::make('i'.$it->id)
+                ->label($it->product_name.($it->variant_label ? ' ('.$it->variant_label.')' : '').' × '.$it->qtyLabel())->rows(max(2, min(8, (int) $it->qty)))
+                ->placeholder('Scan '.(int) $it->qty.' serial number(s)')
+                ->helperText(fn () => 'In stock: '.\App\Models\ProductSerial::where('product_id', $it->product_id)
+                    ->when($it->product_variant_id, fn ($q) => $q->where('product_variant_id', $it->product_variant_id))
+                    ->where('status', \App\Models\ProductSerial::IN_STOCK)->limit(6)->pluck('serial')->implode(', ').' …'))->all())
+            ->action(function (array $data) use ($items) {
+                $svc = app(\App\Services\Serial\Serials::class);
+                try {
+                    \Illuminate\Support\Facades\DB::transaction(function () use ($items, $data, $svc) {
+                        foreach ($items() as $it) {
+                            $svc->assign($it, \App\Services\Serial\Serials::parse($data['i'.$it->id] ?? ''), auth()->user(), $this->record->warehouse_id ?: null);
+                        }
+                    });
+                } catch (\RuntimeException $e) {
+                    Notification::make()->title($e->getMessage())->danger()->send();
+
+                    return;
+                }
+                $miss = \App\Services\Serial\Serials::missing($this->record);
+                Notification::make()->title($miss ? 'Saved — still missing: '.$miss : 'Serial numbers saved')->{$miss ? 'warning' : 'success'}()->send();
+            });
+    }
+
     public function addNoteAction(): Actions\Action
     {
         return Actions\Action::make('addNote')->modalHeading('Add note (staff only)')

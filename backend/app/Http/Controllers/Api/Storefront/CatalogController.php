@@ -33,6 +33,8 @@ class CatalogController extends Controller
             ),
             'pages' => Page::footerLinks(),
             'locale' => app()->getLocale(),
+            // ওয়েবসাইটে ওয়ারেন্টি চেক (মডিউল serials, v1.33.0)
+            'warranty_check' => \App\Http\Controllers\Api\Storefront\WarrantyController::enabled(),
             // Customer app (PWA, v1.31.0): মডিউল চালু থাকলে অ্যাপ ইনস্টল + নোটিফিকেশনের পাবলিক key
             'app' => \App\Services\Push\Push::on()
                 ? ['push_key' => rescue(fn () => app(\App\Services\Push\WebPush::class)->publicKey(), null, report: true)]

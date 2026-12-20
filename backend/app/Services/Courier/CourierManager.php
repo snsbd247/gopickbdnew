@@ -89,6 +89,9 @@ class CourierManager
         if ($order->shipments()->where('is_final', false)->exists()) {
             throw new RuntimeException("Order {$order->order_no} is already with a courier.");
         }
+        if ($miss = \App\Services\Serial\Serials::missing($order)) {
+            throw new RuntimeException("Order {$order->order_no}: assign serial numbers first — {$miss}.");
+        }
         if ($order->requires_advance && (float) $order->advance_paid < (float) $order->delivery_charge) {
             throw new RuntimeException("Order {$order->order_no}: delivery charge advance (bKash) is not paid yet.");
         }

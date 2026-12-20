@@ -33,6 +33,11 @@ class OrderStatusService
             }
 
             $from = $order->status;
+            // সিরিয়ালের পণ্য (মডিউল serials): পাঠানোর/হাতে দেয়ার আগে প্রতিটা পিসের সিরিয়াল বসাতে হবে
+            if ($source === 'admin' && in_array($to, [Order::SHIPPED, Order::DELIVERED, Order::PARTIAL_DELIVERED], true)
+                && $order->source !== Order::SOURCE_POS && ($miss = \App\Services\Serial\Serials::missing($order))) {
+                throw new InvalidArgumentException('Assign serial numbers first: '.$miss.' (Order page → Serial numbers).');
+            }
             $order->status = $to;
 
             match ($to) {
@@ -52,6 +57,9 @@ class OrderStatusService
             }
 
             $order->save();
+            if (in_array($to, [Order::DELIVERED, Order::PARTIAL_DELIVERED], true)) {
+                app(\App\Services\Serial\Serials::class)->startWarranty($order); // ওয়ারেন্টি = ডেলিভারির দিন থেকে
+            }
 
             $customer = $order->customer;
             match ($to) {
@@ -167,6 +175,7 @@ class OrderStatusService
                 $order->shipped_at = null;
             }
             $order->save();
+            app(\App\Services\Serial\Serials::class)->clearWarranty($order);
 
             $latest = $order->shipments()->latest('id')->first();
             if ($latest) {

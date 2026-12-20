@@ -140,6 +140,7 @@ class StockService
     /** ক্যানসেল/রিটার্ন: যে গুদাম থেকে গিয়েছিল সেখানেই ফেরত */
     public function unsellOrder(Order $o, string $type = 'sale_cancel'): void
     {
+        app(\App\Services\Serial\Serials::class)->releaseOrder($o); // সিরিয়াল আবার স্টকে
         foreach ($o->items as $item) {
             if (! $item->product_id) {
                 continue;
@@ -177,6 +178,7 @@ class StockService
 
             $variantId = $item->product_variant_id && ProductVariant::whereKey($item->product_variant_id)->exists() ? $item->product_variant_id : null;
             $this->move($product->id, $variantId, $whId, Qty::of($item->qty), 'purchase', $p, $landed, 'Purchase '.$p->purchase_no);
+            app(\App\Services\Serial\Serials::class)->receiveItem($p, $item, $variantId, $whId, $landed); // সিরিয়াল (মডিউল serials)
             self::$silent++;
             try {
                 $product->forceFill(['cost_price' => $newCost])->saveQuietly();
@@ -228,9 +230,11 @@ class StockService
                 throw new RuntimeException('This transfer is already '.(StockTransfer::STATUSES[$t->status] ?? $t->status).'.');
             }
             $this->checkTransfer($t);
+            app(\App\Services\Serial\Serials::class)->checkTransfer($t);
             foreach ($t->items as $i) {
                 $this->move($i->product_id, $i->product_variant_id, $t->from_warehouse_id, -$i->qty, 'transfer_out', $t, null, $t->transfer_no.' (sent)', false);
             }
+            app(\App\Services\Serial\Serials::class)->moveTransfer($t, 'send');
             $t->update(['status' => 'in_transit', 'sent_at' => now()]);
 
             return $t;
@@ -248,6 +252,7 @@ class StockService
             foreach ($t->items as $i) {
                 $this->move($i->product_id, $i->product_variant_id, $t->to_warehouse_id, $i->qty, 'transfer_in', $t, null, $t->transfer_no.' (received)', false);
             }
+            app(\App\Services\Serial\Serials::class)->moveTransfer($t, 'receive');
             $t->update(['status' => 'completed', 'completed_at' => now(), 'received_by' => $by ?? auth()->id()]);
 
             return $t;
@@ -287,6 +292,7 @@ class StockService
             if ($t->items->isEmpty()) {
                 throw new RuntimeException('Add at least one product.');
             }
+            app(\App\Services\Serial\Serials::class)->checkTransfer($t);
             foreach ($t->items as $i) {
                 $has = $this->qtyIn($t->from_warehouse_id, $i->product_id, $i->product_variant_id);
                 if ($has + 0.0005 < $i->qty) {
@@ -295,6 +301,7 @@ class StockService
                 $this->move($i->product_id, $i->product_variant_id, $t->from_warehouse_id, -$i->qty, 'transfer_out', $t, null, $t->transfer_no, false);
                 $this->move($i->product_id, $i->product_variant_id, $t->to_warehouse_id, $i->qty, 'transfer_in', $t, null, $t->transfer_no, false);
             }
+            app(\App\Services\Serial\Serials::class)->moveTransfer($t, 'complete');
             $t->update(['status' => 'completed', 'completed_at' => now()]);
 
             return $t;

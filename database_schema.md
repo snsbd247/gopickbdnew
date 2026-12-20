@@ -1,6 +1,6 @@
 # database_schema.md — ডাটাবেজ স্কিমা
 
-> **শেষ আপডেট:** 2026-12-20 (v1.32.0: নতুন টেবিল `sr_routes`, `sr_route_customers`, `sr_visits`, `sr_targets`; customers.`address`; orders.source-এ `field`; রোল `sr`; v1.31.0: নতুন টেবিল `push_subscriptions`, `push_campaigns`, `push_messages`; v1.30.0: customers.`bin`, suppliers.`bin`, purchases.`supplier_invoice`, `vat_amount`; v1.29.0: নতুন টেবিল `bom_items`, `production_runs`, `production_run_items`; stock_movements.type-এ `production`, `production_use`; v1.28.0: shipments.courier-এ `rider`, shipments.`rider_id`, `attempts`, `rider_note`, `rider_deposit_id`; নতুন টেবিল `rider_deposits`; রোল `rider`; v1.27.0: customers.`dealer_status`, `business_name`, `dealer_note`, `credit_limit`, `dealer_applied_at`, `dealer_approved_at`; products.`wholesale_price`, `wholesale_min_qty`; product_variants.`wholesale_price`; orders.`is_wholesale`; v1.26.0: নতুন টেবিল `tickets`, `ticket_messages`; v1.25.0: নতুন টেবিল `subscriptions`; products.`preorder`, `preorder_ships_on`; orders.`is_preorder`, `subscription_id`, source-এ `subscription`; v1.24.0: নতুন টেবিল `gift_cards`, wallet_transactions.type-এ `gift_card`; v1.23.0: নতুন টেবিল `due_instalments` (Due book); v1.22.0: নতুন টেবিল `auto_calls`; v1.21.0: নতুন কলাম নেই — `orders.status` processing = shipped-এর পরে; `landing_pages.sections` hero-তে `image` → `images[]`, নতুন `videos[]`; অফলাইন সিংক: `sync_*` টেবিল, `stock_movements.affects_total`; Multi-branch: `branches`, `branch_user`, ৮টা টেবিলে `branch_id`, ট্রান্সফারের `in_transit`; ডেটা মাইগ্রেশন: Steadfast শিপমেন্টের ভুল `tracking_url` ঠিক; order_cancellations.seen_at; otp_codes.purpose-এ cancel; order_cancellations; customers.loyalty_points; সেটিং general.points_taka_per_point/points_min_convert, homepage.show_popular_categories/show_popular_products; নতুন টেবিল legacy_imports; সেটিং theme.admin_style; pos_cash_movements.purpose/expense_id; রোলের ডিফল্ট পার্মিশন; চার্ট: cash_over_short, ডুপ্লিকেট খরচের হিসাব মেলানো; ওজনে বিক্রি: পরিমাণ/স্টক decimal(12,3), products.unit/sold_by_weight/qty_min/qty_step/scale_code, order_items.unit; users.avatar; products/product_variants.barcode §১৭; POS টেবিল §১৭) · **স্ট্যাটাস:** সব মাইগ্রেশন লেখা হয়েছে (ফেজ ১–৮ + v3)
+> **শেষ আপডেট:** 2026-12-20 (v1.33.0: নতুন টেবিল `product_serials`, `serial_events`, `warranty_claims`; products.`track_serial`, `warranty_months`, `warranty_type`, `supplier_warranty_months`; purchase_items.`serials`, `auto_serial`; stock_transfer_items.`serials`; v1.32.0: নতুন টেবিল `sr_routes`, `sr_route_customers`, `sr_visits`, `sr_targets`; customers.`address`; orders.source-এ `field`; রোল `sr`; v1.31.0: নতুন টেবিল `push_subscriptions`, `push_campaigns`, `push_messages`; v1.30.0: customers.`bin`, suppliers.`bin`, purchases.`supplier_invoice`, `vat_amount`; v1.29.0: নতুন টেবিল `bom_items`, `production_runs`, `production_run_items`; stock_movements.type-এ `production`, `production_use`; v1.28.0: shipments.courier-এ `rider`, shipments.`rider_id`, `attempts`, `rider_note`, `rider_deposit_id`; নতুন টেবিল `rider_deposits`; রোল `rider`; v1.27.0: customers.`dealer_status`, `business_name`, `dealer_note`, `credit_limit`, `dealer_applied_at`, `dealer_approved_at`; products.`wholesale_price`, `wholesale_min_qty`; product_variants.`wholesale_price`; orders.`is_wholesale`; v1.26.0: নতুন টেবিল `tickets`, `ticket_messages`; v1.25.0: নতুন টেবিল `subscriptions`; products.`preorder`, `preorder_ships_on`; orders.`is_preorder`, `subscription_id`, source-এ `subscription`; v1.24.0: নতুন টেবিল `gift_cards`, wallet_transactions.type-এ `gift_card`; v1.23.0: নতুন টেবিল `due_instalments` (Due book); v1.22.0: নতুন টেবিল `auto_calls`; v1.21.0: নতুন কলাম নেই — `orders.status` processing = shipped-এর পরে; `landing_pages.sections` hero-তে `image` → `images[]`, নতুন `videos[]`; অফলাইন সিংক: `sync_*` টেবিল, `stock_movements.affects_total`; Multi-branch: `branches`, `branch_user`, ৮টা টেবিলে `branch_id`, ট্রান্সফারের `in_transit`; ডেটা মাইগ্রেশন: Steadfast শিপমেন্টের ভুল `tracking_url` ঠিক; order_cancellations.seen_at; otp_codes.purpose-এ cancel; order_cancellations; customers.loyalty_points; সেটিং general.points_taka_per_point/points_min_convert, homepage.show_popular_categories/show_popular_products; নতুন টেবিল legacy_imports; সেটিং theme.admin_style; pos_cash_movements.purpose/expense_id; রোলের ডিফল্ট পার্মিশন; চার্ট: cash_over_short, ডুপ্লিকেট খরচের হিসাব মেলানো; ওজনে বিক্রি: পরিমাণ/স্টক decimal(12,3), products.unit/sold_by_weight/qty_min/qty_step/scale_code, order_items.unit; users.avatar; products/product_variants.barcode §১৭; POS টেবিল §১৭) · **স্ট্যাটাস:** সব মাইগ্রেশন লেখা হয়েছে (ফেজ ১–৮ + v3)
 > **নিয়ম:**
 > - কোনো মাইগ্রেশন যোগ বা পরিবর্তন করলে এই ফাইল আপডেট করতে হবে।
 > - নিচের "পরিবর্তনের লগ"-এ এন্ট্রি দিতে হবে।
@@ -196,6 +196,49 @@
 | order_id FK | from_status NULL | to_status | note NULL | changed_by FK users NULL | source ENUM('admin','system','courier_webhook','customer') | created_at |
 
 VAT Mushak (v1.30.0): suppliers.`bin` VARCHAR(20) NULL; purchases.`supplier_invoice` VARCHAR(50) NULL (সাপ্লায়ারের চালান/6.3 নম্বর), purchases.`vat_amount` DECIMAL(12,2) default 0 (বিলের ভেতরের input VAT — `total` বদলায় না)। সেটিং `mushak.bin` (নিজের BIN)।
+
+### product_serials ✅ (v1.33.0, Serial numbers & warranty — plan.md §১৪.ঝ; সিংক BRANCH, গুদাম দিয়ে)
+| কলাম | টাইপ | নোট |
+|---|---|---|
+| product_id | FK cascade | |
+| product_variant_id | FK NULL | |
+| serial | VARCHAR(100) | UNIQUE(product_id, serial), INDEX(serial) |
+| warehouse_id | FK NULL | কোন গুদামে (বিক্রির পরে যেখান থেকে গেল) |
+| status | VARCHAR(20) INDEX | in_stock, in_transit, sold, claim, at_supplier, damaged, lost, replaced |
+| purchase_id, supplier_id | FK NULL | কোন পারচেজে কেনা |
+| unit_cost | DECIMAL(12,2) NULL | landed cost |
+| supplier_warranty_until | DATE NULL | কেনার দিন + প্রোডাক্টের supplier_warranty_months |
+| order_id, order_item_id, customer_id | FK NULL | বিক্রি হলে |
+| sold_at | TIMESTAMP NULL | |
+| warranty_months | SMALLINT NULL | বিক্রির সময়ের মান |
+| warranty_starts, warranty_until | DATE NULL | অনলাইনে ডেলিভারির দিন, POS-এ বিক্রির দিন থেকে; INDEX(warranty_until) |
+| generated | BOOL | দোকানের বানানো নম্বর (স্টিকার) |
+| note | VARCHAR(255) NULL | |
+
+### serial_events ✅ (v1.33.0; সিংক SHARED, শাখার ট্যাগ সিরিয়াল থেকে)
+| product_serial_id FK cascade | event VARCHAR(30) (received, added, sold, released, returned, warranty_start, transfer_out/in, claim, claim_status, replaced, replacement, to_supplier, from_supplier, damaged, lost, found) | note VARCHAR(255) NULL | reference_type/id NULL | user_id FK NULL |
+
+### warranty_claims ✅ (v1.33.0; শুধু মূল সাইট, সিংক ONLINE_ONLY)
+| কলাম | টাইপ | নোট |
+|---|---|---|
+| claim_no | VARCHAR(30) UNIQUE | WC-00001 |
+| product_serial_id | FK NULL | সিরিয়ালের পণ্য |
+| order_id, order_item_id, product_id, customer_id | FK NULL | সিরিয়াল ছাড়া পণ্যে ইনভয়েসের লাইন |
+| name, phone | VARCHAR | |
+| problem | TEXT | |
+| photos | JSON NULL | public ডিস্ক `warranty/` |
+| status | VARCHAR(20) INDEX | received, checking, at_supplier, ready, delivered, cancelled |
+| in_warranty | BOOL | ক্লেইমের দিন ওয়ারেন্টি ছিল কিনা |
+| resolution | VARCHAR(20) NULL | repaired, replaced, rejected |
+| replacement_serial_id | FK product_serials NULL | বদলে দেয়া নতুন পিস |
+| supplier_id, sent_to_supplier_at, back_from_supplier_at | NULL | |
+| charge | DECIMAL(12,2) | ওয়ারেন্টির বাইরে মেরামতের চার্জ |
+| charge_paid, charge_method | | টাকা নিলে হিসাবে Dr ক্যাশ/বিকাশ/ব্যাংক, Cr Other income |
+| ready_at, closed_at | TIMESTAMP NULL | |
+| staff_note | TEXT NULL | প্রতিটা ধাপের লাইন |
+| created_by | FK users NULL | |
+
+products (v1.33.0): `track_serial` BOOL, `warranty_months` SMALLINT NULL, `warranty_type` VARCHAR(20) NULL (shop/brand), `supplier_warranty_months` SMALLINT NULL। purchase_items: `serials` TEXT NULL (প্রতি লাইনে একটা), `auto_serial` BOOL। stock_transfer_items: `serials` TEXT NULL। stock_movements.type-এ `warranty` (বদলে দেয়া পিস — হিসাবে Damage & write-off)। সেটিং: `serial.prefix`, `warranty.sms_on`, `warranty.sms_received`, `warranty.sms_ready`, `warranty.public_check`।
 
 ### sr_routes ✅ (v1.32.0, Field sales — plan.md §১৪.জ-১০; শুধু মূল সাইট, সিংক ONLINE_ONLY)
 | কলাম | টাইপ | নোট |
@@ -639,6 +682,7 @@ supplier_id, purchase_id NULL, paid_on, amount, account_id (কোথা থে�
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-20 | মাইগ্রেশন `2026_12_20_200000_create_serial_warranty_tables`: নতুন টেবিল `product_serials`, `serial_events`, `warranty_claims`; products, purchase_items, stock_transfer_items-এ সিরিয়াল/ওয়ারেন্টির কলাম (Serial numbers & warranty, v1.33.0)। |
 | 2026-12-20 | মাইগ্রেশন `2026_12_20_190000_create_field_sales_tables`: নতুন টেবিল `sr_routes`, `sr_route_customers`, `sr_visits`, `sr_targets`; customers.`address`; orders.source-এ `field`; রোল `sr` (Field sales, v1.32.0)। |
 | 2026-12-20 | মাইগ্রেশন `2026_12_20_180000_create_push_tables`: নতুন টেবিল `push_subscriptions`, `push_campaigns`, `push_messages` (Customer app / PWA, v1.31.0)। |
 | 2026-12-20 | মাইগ্রেশন `2026_12_20_170000_create_vat_mushak_columns`: customers.`bin`, suppliers.`bin`, purchases.`supplier_invoice`, `vat_amount` (VAT Mushak, v1.30.0)। |

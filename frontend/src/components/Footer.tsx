@@ -72,6 +72,7 @@ export default function Footer() {
           <h2 className="mb-0.5 font-heading text-base font-bold text-white sm:mb-1 sm:text-lg">{t('footer.service')}</h2>
           <Link to={lp('/track-order')} className={linkCls}>{t('footer.track')}</Link>
           <Link to={lp('/cancel-order')} className={linkCls}>{t('footer.cancel_order')}</Link>
+          {data?.warranty_check && <Link to={lp('/warranty')} className={linkCls}>{t('footer.warranty')}</Link>}
           {returnSlug && <Link to={lp(`/page/${returnSlug}`)} className={linkCls}>{t('footer.faq')}</Link>}
           {contactSlug && <Link to={lp(`/page/${contactSlug}`)} className={linkCls}>{t('footer.support')}</Link>}
           {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className={linkCls}>{t('footer.wa_order')}</a>}

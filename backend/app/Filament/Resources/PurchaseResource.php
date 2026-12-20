@@ -81,6 +81,15 @@ class PurchaseResource extends Resource
                             ->afterStateUpdated(fn (Get $get, Set $set) => $set('line_total', round((float) $get('qty') * (float) $get('unit_cost'), 2))),
                         Forms\Components\TextInput::make('line_total')->label('Total')->numeric()->prefix('৳')->columnSpan(1)->readOnly()
                             ->dehydrateStateUsing(fn (Get $get) => round((float) $get('qty') * (float) $get('unit_cost'), 2)),
+                        // সিরিয়াল নম্বর (মডিউল serials): স্ক্যানারে একটার পর একটা, বা Excel থেকে পেস্ট
+                        Forms\Components\Textarea::make('serials')->label('Serial numbers (one per line)')->rows(3)->columnSpan(9)
+                            ->visible(fn (Get $get) => \App\Services\Serial\Serials::tracked((int) $get('product_id')))
+                            ->placeholder("Scan each box with the barcode scanner, or paste from Excel")
+                            ->helperText(fn (Get $get) => count(\App\Services\Serial\Serials::parse($get('serials'))).' of '.(int) $get('qty').' entered. Checked again when you press Receive.')
+                            ->live(debounce: 600),
+                        Forms\Components\Toggle::make('auto_serial')->label('No serial on the box — make numbers for me')->columnSpan(3)->inline(false)
+                            ->visible(fn (Get $get) => \App\Services\Serial\Serials::tracked((int) $get('product_id')))
+                            ->helperText('Numbers are made when you Receive; print stickers after.'),
                     ]),
             ]),
             Forms\Components\Section::make()->columns(3)->columnSpanFull()->schema([
@@ -137,11 +146,18 @@ class PurchaseResource extends Resource
                         ->action(function (Purchase $record) {
                             try {
                                 app(PurchaseService::class)->receive($record, auth()->user());
-                                Notification::make()->title('Stock updated')->success()->send();
+                                $n = \App\Models\ProductSerial::withoutGlobalScope('branch')->where('purchase_id', $record->id)->count();
+                                Notification::make()->title('Stock updated')->body($n ? $n.' serial numbers saved.' : null)->success()
+                                    ->actions($n ? [\Filament\Notifications\Actions\Action::make('stickers')->label('Print serial stickers')
+                                        ->url(route('admin.serials.print', ['purchase' => $record->id]), shouldOpenInNewTab: true)] : [])->send();
                             } catch (Throwable $e) {
                                 Notification::make()->title($e->getMessage())->danger()->send();
                             }
                         }),
+                    Tables\Actions\Action::make('serialStickers')->label('Print serial stickers')->icon('heroicon-o-qr-code')
+                        ->visible(fn (Purchase $record) => \App\Services\Serial\Serials::on() && $record->status === Purchase::RECEIVED
+                            && \App\Models\ProductSerial::withoutGlobalScope('branch')->where('purchase_id', $record->id)->exists())
+                        ->url(fn (Purchase $record) => route('admin.serials.print', ['purchase' => $record->id]))->openUrlInNewTab(),
                     Tables\Actions\Action::make('pay')->label('Add payment')->icon('heroicon-o-banknotes')
                         ->visible(fn (Purchase $record) => $record->status !== Purchase::CANCELLED && $record->due() > 0)
                         ->form(fn (Purchase $record) => [
