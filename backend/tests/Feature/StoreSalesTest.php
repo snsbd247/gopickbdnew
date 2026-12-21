@@ -155,7 +155,9 @@ class StoreSalesTest extends TestCase
 
         $this->get(SaleResource::getUrl('view', ['record' => $sale]))->assertOk()->assertSee('INV-00001');
         $this->get(SaleResource::getUrl('view', ['record' => $online]))->assertNotFound();
-        $this->get(route('admin.sales.invoice', $sale))->assertOk()->assertSee('INVOICE')->assertSee('Rahim Uddin')
+        app(\App\Services\Settings\SettingsRepository::class)->set('sales.invoice_terms', "Keep the full box for warranty.\nGoods once sold are not refunded.");
+        $this->get(route('admin.sales.invoice', $sale))->assertOk()->assertSee('Invoice No')->assertSee('Rahim Uddin')
+            ->assertSee('W. Days')->assertSee('1. Keep the full box for warranty.')->assertSee('2. Goods once sold are not refunded.')
             ->assertSee('Shop 12, Elephant Road, Dhaka')->assertSee('Three thousand taka only');
         $this->get(route('admin.sales.invoice', $pos))->assertNotFound(); // POS-এর রসিদ আলাদা
 
@@ -175,8 +177,9 @@ class StoreSalesTest extends TestCase
         Livewire::test(CreateSale::class)
             ->fillForm(['phone' => '01811000222'])
             ->assertFormSet(['name' => 'Rahim Uddin', 'address' => 'Shop 12, Elephant Road, Dhaka', 'email' => 'rahim@example.com'])
-            ->fillForm(['scan' => 'MOUSE-1'])
-            ->fillForm(['scan' => 'MOUSE-1'])
+            ->call('enterCode', 'MOUSE-1')
+            ->call('enterCode', 'MOUSE-1') // একই পণ্য আবার স্ক্যান = পরিমাণ বাড়ে
+            ->assertCount('cart', 1)
             ->call('save')
             ->assertHasNoFormErrors();
 
@@ -189,6 +192,55 @@ class StoreSalesTest extends TestCase
         $this->actingAs($this->user(User::ROLE_SHAREHOLDER));
         $this->get(SaleResource::getUrl('index'))->assertOk();
         $this->get(SaleResource::getUrl('create'))->assertForbidden();
+    }
+
+    public function test_new_sale_adds_products_by_scan_or_search(): void
+    {
+        $this->actingAs($this->user(User::ROLE_MANAGER));
+        $mouse = Product::factory()->create(['name' => ['en' => 'Wireless Mouse'], 'price' => 250, 'stock' => 5, 'sku' => 'MSE-9', 'barcode' => '8940000000017']);
+        $shirt = Product::factory()->create(['name' => ['en' => 'Polo Shirt'], 'price' => 600, 'stock' => 0, 'has_variants' => true]);
+        $xl = $shirt->variants()->create(['options' => ['size' => 'XL'], 'barcode' => '8940000000024', 'stock' => 4]);
+        Modules::save(['serials' => true]);
+        $laptop = Product::factory()->create(['name' => ['en' => 'Laptop Pro'], 'price' => 50000, 'stock' => 2, 'track_serial' => true]);
+        app(\App\Services\Serial\Serials::class)->addExisting($laptop->id, null, $this->shop->id, ['LP-001', 'LP-002']);
+
+        $page = Livewire::test(CreateSale::class);
+
+        // নাম লিখে খোঁজা: দাম আর এই দোকানের স্টক সহ; ভ্যারিয়েন্ট আলাদা লাইনে
+        $found = $page->instance()->searchProducts('mouse');
+        $this->assertSame([(string) $mouse->id], array_column($found, 'key'));
+        $this->assertSame('৳250.00', $found[0]['price']);
+        $this->assertSame([$shirt->id.'-'.$xl->id], array_column($page->instance()->searchProducts('polo'), 'key'));
+
+        // বারকোড → সরাসরি কার্টে; ভ্যারিয়েন্টের বারকোড → সেই সাইজ; না মিললে কিছু যোগ হয় না
+        $page->call('enterCode', '8940000000017')->call('enterCode', '8940000000024')->call('enterCode', 'NOPE-404');
+        $this->assertCount(2, $page->get('cart'));
+        // তালিকা থেকে বাছাই (একই পণ্য = পরিমাণ বাড়ে)
+        $page->call('addItem', (string) $mouse->id);
+        // সিরিয়াল স্ক্যান → ল্যাপটপ + সেই সিরিয়াল; দ্বিতীয় সিরিয়াল একই লাইনে, একই সিরিয়াল দুবার না
+        $page->call('enterCode', 'LP-001')->call('enterCode', 'LP-002')->call('enterCode', 'LP-002');
+        $this->assertFalse($page->instance()->enterCode('LP-002')['ok']);
+
+        $rows = collect($page->instance()->cartRows())->keyBy('name');
+        $this->assertCount(3, $rows);
+        $this->assertSame(2.0, $rows['Wireless Mouse']['qty']);
+        $this->assertSame('৳500.00', $rows['Wireless Mouse']['total']);
+        $this->assertSame(['LP-001', 'LP-002'], $rows['Laptop Pro']['serials']);
+        $this->assertSame(2.0, $rows['Laptop Pro']['qty']);
+
+        // পরিমাণ − / + / মুছে ফেলা; স্টকের বেশি হলে সতর্ক
+        $mouseRow = $rows['Wireless Mouse']['id'];
+        $page->call('setQty', $mouseRow, 9);
+        $this->assertStringContainsString('in this shop', collect($page->instance()->cartRows())->firstWhere('id', $mouseRow)['error']);
+        $page->call('changeQty', $mouseRow, -8);
+        $this->assertSame(1.0, collect($page->instance()->cartRows())->firstWhere('id', $mouseRow)['qty']);
+        $page->call('changeQty', $mouseRow, -1); // ০ হলে লাইন বাদ
+        $this->assertCount(2, $page->get('cart'));
+
+        $page->fillForm(['phone' => '01911000555', 'name' => 'Nabil'])->call('save')->assertHasNoFormErrors();
+        $o = Order::where('source', Order::SOURCE_STORE)->latest('id')->firstOrFail();
+        $this->assertSame(50000 * 2 + 600.0, (float) $o->total);
+        $this->assertSame(0, \App\Models\ProductSerial::whereIn('serial', ['LP-001', 'LP-002'])->where('status', \App\Models\ProductSerial::IN_STOCK)->count());
     }
 
     public function test_amount_in_words(): void

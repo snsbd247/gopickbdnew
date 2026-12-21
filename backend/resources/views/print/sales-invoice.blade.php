@@ -1,5 +1,10 @@
-{{-- Sales-এর A4 ইনভয়েস (মডিউল store_sales, v1.35.0) — দোকানের পরিচয়, Bill to, পণ্য + সিরিয়াল/ওয়ারেন্টি, পরিশোধ/বাকি, কথায়, সই --}}
+{{--
+    Sales-এর A4 ইনভয়েস (মডিউল store_sales)। মালিকের দেয়া নমুনার ধাঁচে (v1.34.1):
+    ওপরে লোগো + দোকানের নাম/ঠিকানা/হটলাইন, বাঁয়ে Invoice/Sold to, ডানে তারিখ/বিক্রেতা/পেমেন্ট, টেবিলে S/N আর ওয়ারেন্টির দিন,
+    কথায় টাকা + Grand total, "system generated" লাইন, শর্তের তালিকা, প্রিন্টের তথ্য, নিচে রঙিন পট্টি। সব তথ্য সেটিং থেকে।
+--}}
 @php($brand = \App\Services\Theme\ThemeColors::brand())
+@php($payTerms = $paid <= 0 ? 'Credit' : ($due > 0 ? 'Partly paid' : 'Cash'))
 <!doctype html>
 <html lang="en">
 <head>
@@ -7,130 +12,193 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Invoice {{ $o->order_no }}</title>
     <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=hind-siliguri:400,600,700|inter:400,600,700&display=swap" rel="stylesheet">
+    <link href="https://fonts.bunny.net/css?family=hind-siliguri:400,600,700|inter:400,600,700,800&display=swap" rel="stylesheet">
     <style>
-        @page { size: A4; margin: 12mm; }
+        @page { size: A4; margin: 0; }
         * { box-sizing: border-box; }
-        body { font-family: Inter, 'Hind Siliguri', sans-serif; color: #1F1720; font-size: 12.5px; margin: 0; }
-        .doc { max-width: 190mm; margin: 0 auto; padding: 8px; }
-        .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 3px solid {{ $brand }}; padding-bottom: 10px; }
-        .top img { max-height: 58px; max-width: 220px; }
-        .muted { color: #6B5E66; }
-        h1 { margin: 0 0 4px; color: {{ $brand }}; font-size: 24px; letter-spacing: .08em; }
-        .grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; margin: 14px 0; }
-        .box { border: 1px solid color-mix(in srgb, {{ $brand }} 20%, #fff); border-radius: 8px; padding: 10px 12px; }
-        .lbl { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: #8A7480; margin-bottom: 4px; font-weight: 600; }
+        html, body { margin: 0; }
+        body { font-family: Inter, 'Hind Siliguri', sans-serif; color: #1F1720; font-size: 12.5px; background: #eee; }
+        .page { position: relative; width: 210mm; min-height: 297mm; margin: 0 auto; background: #fff; display: flex; flex-direction: column; overflow: hidden; }
+        .in { padding: 10mm 12mm 0; flex: 1; position: relative; z-index: 1; }
         .bn { font-family: 'Hind Siliguri', Inter, sans-serif; }
+
+        .head { display: flex; gap: 18px; align-items: flex-start; }
+        .head .logo img { max-height: 62px; max-width: 190px; }
+        .head .info { flex: 1; text-align: right; }
+        .head .name { font-size: 26px; font-weight: 800; color: {{ $brand }}; letter-spacing: .02em; border-bottom: 2px solid {{ $brand }}; padding-bottom: 3px; margin-bottom: 5px; }
+        .head .row { display: flex; justify-content: flex-end; gap: 6px; font-size: 12px; line-height: 1.5; }
+        .head .row b { color: {{ $brand }}; white-space: nowrap; }
+        .arc { position: absolute; z-index: 0; top: -62mm; left: 22mm; width: 150mm; height: 110mm; border-radius: 50%; border: 14mm solid color-mix(in srgb, {{ $brand }} 7%, #fff); pointer-events: none; }
+
+        .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; margin: 18px 0 12px; }
+        .kv { display: grid; grid-template-columns: 104px 10px 1fr; font-size: 13px; line-height: 1.75; }
+        .gap { height: 10px; }
+
         table.items { width: 100%; border-collapse: collapse; }
-        .items th { background: color-mix(in srgb, {{ $brand }} 10%, #fff); text-align: left; padding: 7px 8px; font-weight: 600; font-size: 11.5px; }
-        .items td { padding: 7px 8px; border-bottom: 1px solid color-mix(in srgb, {{ $brand }} 12%, #fff); vertical-align: top; }
+        .items th { border: 1.2px solid #1F1720; padding: 6px 7px; font-size: 13px; font-weight: 700; text-align: center; }
+        .items td { border: 1.2px solid #1F1720; padding: 5px 7px; vertical-align: middle; }
+        .items .pn { font-weight: 700; }
+        .items .sn { font-size: 11.5px; margin-top: 4px; }
         .r { text-align: right; } .c { text-align: center; }
-        .sn { font-size: 11px; color: #4b4450; margin-top: 3px; }
-        .bottom { display: grid; grid-template-columns: 1fr 72mm; gap: 14px; margin-top: 10px; }
-        .totals { width: 100%; border-collapse: collapse; }
-        .totals td { padding: 4px 8px; }
-        .totals .grand td { font-weight: 700; font-size: 15px; border-top: 2px solid {{ $brand }}; padding-top: 6px; }
-        .totals .due td { font-weight: 700; color: #B3261E; }
-        .paid-stamp { display: inline-block; border: 2px solid #14663A; color: #14663A; border-radius: 6px; padding: 2px 10px; font-weight: 700; letter-spacing: .1em; transform: rotate(-4deg); }
-        .sign { display: flex; gap: 40px; margin-top: 64px; }
-        .sign div { flex: 1; border-top: 1px solid #1F1720; text-align: center; padding-top: 4px; font-size: 11.5px; }
-        .foot { margin-top: 18px; text-align: center; font-size: 11px; color: #6B5E66; }
-        .bar { text-align: center; margin: 14px 0; }
+        .items tr.sum td { border: 0; }
+        .items tr.sum td.box { border: 1.2px solid #1F1720; font-weight: 700; padding: 8px 7px; }
+        .words { font-weight: 700; padding: 8px 7px 8px 18px !important; }
+
+        .watermark { position: absolute; z-index: 0; left: 50%; top: 50%; transform: translate(-50%, -50%); opacity: .07; pointer-events: none; text-align: center; }
+        .watermark img { width: 120mm; max-height: 70mm; object-fit: contain; }
+        .watermark span { font-size: 80px; font-weight: 800; color: {{ $brand }}; white-space: nowrap; }
+
+        .sys { margin-top: 46px; border-top: 3px double #1F1720; border-bottom: 3px double #1F1720; text-align: center; font-weight: 700; font-size: 15px; padding: 3px 0; font-family: Arial, Inter, sans-serif; }
+        .terms { display: flex; gap: 16px; margin-top: 14px; font-size: 11.5px; }
+        .terms ol { margin: 0; padding: 0; list-style: none; flex: 1; line-height: 1.95; }
+        .hours { flex: 0 0 64mm; align-self: flex-start; border: 2px solid #1F1720; text-align: center; font-weight: 700; padding: 6px; line-height: 1.7; }
+        .contact { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-top: 14px; font-size: 12px; border-bottom: 1px solid #1F1720; padding-bottom: 3px; }
+        .printed { display: flex; justify-content: space-around; font-size: 12px; margin: 14px 0 6px; font-family: Arial, Inter, sans-serif; }
+        .band { background: {{ $brand }}; color: #fff; text-align: center; font-weight: 700; font-size: 18px; padding: 11px 10px; margin-top: 10px; font-family: Arial, Inter, sans-serif; min-height: 42px; }
+
+        .bar { text-align: center; padding: 12px; }
         .bar button { padding: 8px 22px; border-radius: 999px; border: 0; background: {{ $brand }}; color: #fff; font-weight: 600; cursor: pointer; }
-        @media print { .bar { display: none; } }
+        @media print {
+            body { background: #fff; }
+            .bar { display: none; }
+            .page { margin: 0; min-height: 296mm; }
+            * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
     </style>
 </head>
 <body>
 <div class="bar"><button onclick="window.print()">Print invoice</button></div>
-<div class="doc">
-    <div class="top">
-        <div>
-            @include('print.brand', ['name' => $site['name'], 'logo' => $site['logo'] ?? null, 'brandStyle' => 'font-size: 24px; font-weight: 800'])
-            @if ($site['address'])<div class="muted bn">{{ $site['address'] }}</div>@endif
-            <div class="muted">{{ $site['phone'] }} @if ($site['email']) · {{ $site['email'] }} @endif</div>
-            @if ($site['bin'])<div class="muted">BIN: {{ $site['bin'] }}</div>@endif
-        </div>
-        <div style="text-align:right">
-            <h1>INVOICE</h1>
-            <div><strong>{{ $o->order_no }}</strong></div>
-            <div class="muted">{{ $o->created_at->format('d M Y, h:i A') }}</div>
-            <div style="margin-top:4px">{!! $barcode !!}</div>
-        </div>
+<div class="page">
+    <div class="arc"></div>
+    <div class="watermark">
+        @if (! empty($site['logo']))<img src="{{ $site['logo'] }}" alt="">@else<span>{{ $site['name'] }}</span>@endif
     </div>
 
-    <div class="grid">
-        <div class="box">
-            <span class="lbl">Bill to</span>
-            <strong class="bn" style="font-size:14px">{{ $o->name }}</strong>
-            <div>{{ $o->phone }}</div>
-            @if ($o->email)<div class="muted">{{ $o->email }}</div>@endif
-            @if ($o->address && ! str_starts_with($o->address, 'In-store'))<div class="muted bn">{{ $o->address }}</div>@endif
-        </div>
-        <div class="box">
-            <span class="lbl">Details</span>
-            <div><span class="muted">Invoice no:</span> {{ $o->order_no }}</div>
-            <div><span class="muted">Date:</span> {{ $o->created_at->format('d M Y') }}</div>
-            <div><span class="muted">Sold by:</span> {{ $o->creator?->name ?? '—' }}</div>
-            <div><span class="muted">Payment:</span>
-                @if ($due <= 0) <span class="paid-stamp">PAID</span>
-                @elseif ($paid > 0) Partly paid
-                @else Due @endif
+    <div class="in">
+        <div class="head">
+            @if (! empty($site['logo']))<div class="logo"><img src="{{ $site['logo'] }}" alt="{{ $site['name'] }}"></div>@endif
+            <div class="info">
+                <div class="name">{{ $site['name'] }}</div>
+                @if ($site['address'])<div class="row bn"><b>{{ $service ? 'Head office' : 'Address' }} :</b><span>{{ $site['address'] }}</span></div>@endif
+                @if ($service)<div class="row bn"><b>Service center :</b><span>{{ $service }}</span></div>@endif
+                @if ($site['phone'])<div class="row"><b>Hot line :</b><span style="color:{{ $brand }}">{{ $site['phone'] }}</span></div>@endif
+                @if ($site['bin'])<div class="row"><b>BIN :</b><span>{{ $site['bin'] }}</span></div>@endif
             </div>
         </div>
-    </div>
 
-    <table class="items">
-        <thead><tr><th style="width:28px">#</th><th>Item</th><th class="c" style="width:60px">Qty</th><th class="r" style="width:90px">Unit price</th><th class="r" style="width:100px">Amount</th></tr></thead>
-        <tbody>
-        @foreach ($o->items as $i => $it)
-            <tr>
-                <td>{{ $i + 1 }}</td>
-                <td>
-                    <span class="bn">{{ $it->product_name }}</span>@if ($it->variant_label) <span class="muted">· {{ $it->variant_label }}</span>@endif
-                    @if ($it->sku)<div class="muted" style="font-size:11px">SKU {{ $it->sku }}</div>@endif
-                    @foreach ($serials[$it->id] ?? [] as $sn)
-                        <div class="sn">S/N {{ $sn->serial }}@if ($sn->warranty_until) · Warranty till {{ $sn->warranty_until->format('d M Y') }}@endif</div>
-                    @endforeach
-                </td>
-                <td class="c">{{ \App\Support\Qty::label($it->qty, $it->unit) }}</td>
-                <td class="r">৳{{ number_format((float) $it->unit_price, 2) }}</td>
-                <td class="r">৳{{ number_format((float) $it->line_total, 2) }}</td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-
-    <div class="bottom">
-        <div>
-            <div class="box">
-                <span class="lbl">In words</span>
-                <div>{{ $words }}</div>
+        <div class="meta">
+            <div>
+                <div class="kv"><span>Invoice No</span><span>:</span><b>{{ $o->order_no }}</b></div>
+                <div class="gap"></div>
+                <div class="kv"><span>Sold To</span><span>:</span><span class="bn">{{ $o->name }}</span></div>
+                @if ($o->address && ! str_starts_with($o->address, 'In-store'))
+                    <div class="kv"><span>Address</span><span>:</span><span class="bn">{{ $o->address }}</span></div>
+                @endif
+                <div class="kv"><span>Phone No</span><span>:</span><span>{{ $o->phone }}</span></div>
+                @if ($o->email)<div class="kv"><span>Email</span><span>:</span><span>{{ $o->email }}</span></div>@endif
+                <div class="gap"></div>
+                <div class="kv"><span>Remark</span><span>:</span><span class="bn">{{ $o->customer_note }}</span></div>
             </div>
-            @if ($o->orderPayments->isNotEmpty())
-                <div class="box" style="margin-top:10px">
-                    <span class="lbl">Payments</span>
-                    @foreach ($o->orderPayments as $p)
-                        <div>{{ \App\Models\OrderPayment::METHODS[$p->method] ?? $p->method }} — ৳{{ number_format((float) $p->amount, 2) }}
-                            @if ($p->reference)<span class="muted">({{ $p->reference }})</span>@endif
-                            <span class="muted">· {{ $p->created_at->format('d M Y') }}</span></div>
-                    @endforeach
-                </div>
+            <div>
+                @if ($location)<div class="kv"><span>Stock Location</span><span>:</span><span>{{ $location }}</span></div>@endif
+                <div class="kv"><span>Date</span><span>:</span><b>{{ strtoupper($o->created_at->format('d-M-Y')) }}</b></div>
+                <div class="kv"><span>Sales Person</span><span>:</span><span>{{ $o->creator?->name ?? '—' }}</span></div>
+                <div class="kv"><span>Payment Terms</span><span>:</span><span>{{ $payTerms }}</span></div>
+                @foreach ($o->orderPayments as $p)
+                    <div class="kv"><span>{{ $loop->first ? 'Paid by' : '' }}</span><span>{{ $loop->first ? ':' : '' }}</span>
+                        <span>{{ \App\Models\OrderPayment::METHODS[$p->method] ?? $p->method }} {{ number_format((float) $p->amount, 2) }}@if ($p->reference) ({{ $p->reference }})@endif</span></div>
+                @endforeach
+            </div>
+        </div>
+
+        <table class="items">
+            <thead>
+                <tr>
+                    <th style="width:52px">SL No</th>
+                    <th>Product Description</th>
+                    <th style="width:62px">W. Days</th>
+                    <th style="width:76px">Quantity</th>
+                    <th style="width:92px">Unit Price</th>
+                    <th style="width:108px">Total Price</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach ($o->items as $i => $it)
+                @php($sns = $serials[$it->id] ?? collect())
+                @php($wd = (int) ($wdays[$it->product_id] ?? 0))
+                <tr>
+                    <td class="c">{{ $i + 1 }}</td>
+                    <td>
+                        <div class="pn bn">{{ $it->product_name }}@if ($it->variant_label) — {{ $it->variant_label }}@endif</div>
+                        @if ($sns->isNotEmpty() || $wd > 0)
+                            <div class="sn">S/N: {{ $sns->pluck('serial')->implode(', ') }}</div>
+                        @endif
+                    </td>
+                    <td class="c">{{ $wd }}</td>
+                    <td class="c">{{ number_format((float) $it->qty, 2) }}@if ($it->unit && ! in_array($it->unit, ['pcs', 'pc', 'piece'], true)) {{ $it->unit }}@endif</td>
+                    <td class="r">{{ number_format((float) $it->unit_price, 2) }}</td>
+                    <td class="r">{{ number_format((float) $it->line_total, 2) }}</td>
+                </tr>
+            @endforeach
+            @php($rowsBelow = array_filter([
+                'Sub Total' => (float) $o->discount > 0 || (float) $o->vat_amount > 0 ? number_format((float) $o->subtotal, 2) : null,
+                'Discount' => (float) $o->discount > 0 ? '−'.number_format((float) $o->discount, 2) : null,
+                'VAT' => (float) $o->vat_amount > 0 ? number_format((float) $o->vat_amount, 2) : null,
+            ]))
+            @foreach ($rowsBelow as $label => $amt)
+                <tr class="sum">
+                    <td colspan="4"></td>
+                    <td class="box r" style="font-weight:600">{{ $label }}</td>
+                    <td class="box r" style="font-weight:600">{{ $amt }}</td>
+                </tr>
+            @endforeach
+                <tr class="sum">
+                    <td colspan="4" class="words">In Word:&nbsp;&nbsp; {{ $words }}</td>
+                    <td class="box r">Grand Total</td>
+                    <td class="box r">{{ number_format((float) $o->total, 2) }}</td>
+                </tr>
+            @if ($due > 0)
+                <tr class="sum"><td colspan="4"></td><td class="box r">Paid</td><td class="box r">{{ number_format($paid, 2) }}</td></tr>
+                <tr class="sum"><td colspan="4"></td><td class="box r" style="color:#B3261E">Due</td><td class="box r" style="color:#B3261E">{{ number_format($due, 2) }}</td></tr>
             @endif
-            @if ($o->customer_note)<div class="box" style="margin-top:10px"><span class="lbl">Note</span><div class="bn">{{ $o->customer_note }}</div></div>@endif
-        </div>
-        <table class="totals">
-            <tr><td>Subtotal</td><td class="r">৳{{ number_format((float) $o->subtotal, 2) }}</td></tr>
-            @if ((float) $o->discount > 0)<tr><td>Discount</td><td class="r">−৳{{ number_format((float) $o->discount, 2) }}</td></tr>@endif
-            @if ((float) $o->vat_amount > 0)<tr><td>VAT</td><td class="r">৳{{ number_format((float) $o->vat_amount, 2) }}</td></tr>@endif
-            <tr class="grand"><td>Total</td><td class="r">৳{{ number_format((float) $o->total, 2) }}</td></tr>
-            <tr><td>Paid</td><td class="r">৳{{ number_format($paid, 2) }}</td></tr>
-            @if ($due > 0)<tr class="due"><td>Due</td><td class="r">৳{{ number_format($due, 2) }}</td></tr>@endif
+            </tbody>
         </table>
+
+        <div class="sys bn">{{ $footer ?: "It's a system generated invoice, signature not required" }}</div>
+
+        @if ($terms || $hours)
+            <div class="terms bn">
+                <ol>
+                    @foreach ($terms as $n => $t)
+                        <li>{{ $n + 1 }}. {{ $t }}</li>
+                    @endforeach
+                </ol>
+                @if ($hours)
+                    <div class="hours">Warranty complaint receiving hour<br>{{ $hours }}</div>
+                @endif
+            </div>
+        @endif
+
+        <div class="contact">
+            <div>
+                @if ($website)<div><b>Website:</b> {{ $website }}</div>@endif
+                @if ($site['email'])<div><b>Email:</b> {{ $site['email'] }}</div>@endif
+            </div>
+            <div>{!! $barcode !!}</div>
+        </div>
+
+        <div class="printed">
+            <span>Page: 1 of 1</span>
+            <span>Time of Printing: {{ now()->format('g:i:s A') }}</span>
+            <span>Date of Printing: {{ now()->format('d-M-Y') }}</span>
+            <span>Printed By: {{ $printedBy }}</span>
+        </div>
+        @include('print.powered', ['gap' => '6px'])
     </div>
 
-    <div class="sign"><div>Customer's signature</div><div>Authorised signature</div></div>
-    <div class="foot bn">{{ $footer ?: 'Thank you for your purchase.' }}</div>
-    @include('print.powered')
+    <div class="band">
+        {{ implode(', ', array_filter([$site['email'] ? 'Email: '.$site['email'] : null, $website])) }}
+    </div>
 </div>
 </body>
 </html>

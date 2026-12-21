@@ -5,6 +5,7 @@ namespace App\Filament\Resources\SaleResource\Pages;
 use App\Filament\Resources\SaleResource;
 use App\Filament\Support\ProductPicker;
 use App\Models\OrderPayment;
+use App\Models\Product;
 use App\Services\Order\CheckoutException;
 use App\Services\Pos\PosService;
 use App\Services\Sales\StoreSales;
@@ -35,6 +36,9 @@ class CreateSale extends Page implements HasForms
 
     public ?array $data = [];
 
+    /** কার্ট: rowId => ['item' => "পণ্য" বা "পণ্য-ভ্যারিয়েন্ট", 'qty' => float, 'serials' => string[]] */
+    public array $cart = [];
+
     private ?array $quoteCache = null;
 
     public static function canAccess(array $parameters = []): bool
@@ -46,7 +50,6 @@ class CreateSale extends Page implements HasForms
     {
         $this->form->fill([
             'warehouse_id' => StoreSales::defaultWarehouse(auth()->user()),
-            'items' => [],
             'discount' => 0,
             'payments' => [['method' => 'cash', 'amount' => null, 'reference' => null]],
         ]);
@@ -69,27 +72,11 @@ class CreateSale extends Page implements HasForms
             ]),
 
             Forms\Components\Section::make('Products')->schema([
-                Forms\Components\Grid::make(3)->schema([
-                    Forms\Components\TextInput::make('scan')->label('Scan barcode / SKU')->placeholder('Scan and press Enter')
-                        ->prefixIcon('heroicon-o-qr-code')->live(onBlur: true)->extraInputAttributes(['x-on:keydown.enter.prevent' => '$el.blur()'])
-                        ->afterStateUpdated(fn (?string $state, Get $get, Set $set) => $this->scan($state, $get, $set))
-                        ->columnSpan(2),
-                    Forms\Components\Select::make('warehouse_id')->label('Sell from')->options($warehouses)->required()->live()
-                        ->visible(count($warehouses) > 1),
-                ]),
-                Forms\Components\Repeater::make('items')->hiddenLabel()->columns(12)->addActionLabel('Add product')->live()
-                    ->defaultItems(0)->reorderable(false)
-                    ->schema([
-                        Forms\Components\Select::make('item')->label('Product')->required()->searchable()->live()->columnSpan(6)
-                            ->getSearchResultsUsing(fn (string $search) => ProductPicker::search($search))
-                            ->getOptionLabelUsing(fn ($value) => ProductPicker::label((string) $value)),
-                        Forms\Components\TextInput::make('qty')->label('Qty')->numeric()->minValue(0.001)->default(1)->required()->live(onBlur: true)->columnSpan(2),
-                        Forms\Components\Placeholder::make('line')->label('Amount')->columnSpan(4)
-                            ->content(fn (Get $get) => $this->lineText($get('item'), $get('qty'))),
-                        Forms\Components\TagsInput::make('serials')->label('Serial numbers (scan each piece)')->columnSpanFull()
-                            ->visible(fn (Get $get) => $get('item') && Serials::tracked(ProductPicker::parse($get('item'))[0]))
-                            ->splitKeys(['Enter', 'Tab', ',', ' '])->reorderable(false),
-                    ]),
+                Forms\Components\Select::make('warehouse_id')->label('Sell from')->options($warehouses)->required()->live()
+                    ->afterStateUpdated(fn () => $this->quoteCache = null)
+                    ->visible(count($warehouses) > 1),
+                // একটাই ঘর: বারকোড/SKU/সিরিয়াল স্ক্যান বা নাম লিখে খোঁজা → নিচের কার্টে (মালিকের চাওয়া, v1.34.1)
+                Forms\Components\View::make('filament.sales.cart'),
             ]),
 
             Forms\Components\Section::make('Payment')->columns(3)->schema([
@@ -147,32 +134,203 @@ class CreateSale extends Page implements HasForms
 
     // ---------- পণ্য আর হিসাব ----------
 
-    private function scan(?string $code, Get $get, Set $set): void
+    private function warehouseId(): ?int
     {
-        $code = trim((string) $code);
+        return ! empty($this->data['warehouse_id']) ? (int) $this->data['warehouse_id'] : StoreSales::defaultWarehouse(auth()->user());
+    }
+
+    /** সার্চের ঘরে লেখা → মিলে যাওয়া পণ্য (নাম, ভ্যারিয়েন্ট, দাম, এই দোকানের স্টক) */
+    #[\Livewire\Attributes\Renderless]
+    public function searchProducts(string $term): array
+    {
+        $term = trim(mb_substr($term, 0, 100));
+        if ($term === '') {
+            return [];
+        }
+        $wh = $this->warehouseId();
+        $stock = app(\App\Services\Inventory\StockService::class);
+        $products = Product::query()->visible()->with('variants')
+            ->where(fn ($w) => $w->where('name->en', 'like', "%{$term}%")->orWhere('name->bn', 'like', "%{$term}%")
+                ->orWhere('sku', 'like', "%{$term}%")->orWhere('barcode', $term)
+                ->orWhereHas('variants', fn ($v) => $v->where('sku', 'like', "%{$term}%")->orWhere('barcode', $term)))
+            ->orderBy('name->en')->limit(20)->get();
+
+        $out = [];
+        foreach ($products as $p) {
+            $name = $p->getTranslation('name', 'en');
+            $rows = $p->has_variants && $p->variants->isNotEmpty()
+                ? $p->variants->map(fn ($v) => [$p->id.'-'.$v->id, $v->label(), $v->effectivePrice(), $v->sku ?: $p->sku, $v->id])
+                : collect([[(string) $p->id, null, $p->effectivePrice(), $p->sku, null]]);
+            foreach ($rows as [$key, $variant, $price, $sku, $vid]) {
+                $have = $wh ? $stock->qtyIn($wh, $p->id, $vid) : null;
+                $out[] = [
+                    'key' => $key, 'name' => $name, 'variant' => $variant, 'sku' => $sku,
+                    'price' => '৳'.number_format((float) $price, 2),
+                    'stock' => $have !== null ? \App\Support\Qty::label($have, $p->unit ?? null) : null,
+                    'out' => $have !== null && $have <= 0,
+                    'serial' => (bool) $p->track_serial && Serials::on(),
+                ];
+            }
+        }
+
+        return array_slice($out, 0, 30);
+    }
+
+    /**
+     * Enter চাপলে: স্টকের সিরিয়াল → বারকোড/SKU → নামে একটাই মিল থাকলে সেটা যোগ।
+     *
+     * @return array{ok: bool, msg?: string}
+     */
+    public function enterCode(string $code): array
+    {
+        $code = trim(mb_substr($code, 0, 100));
         if ($code === '') {
+            return ['ok' => false];
+        }
+        if ($s = Serials::inStock($code, $this->warehouseId())) {
+            return $this->put($s->product_id.($s->product_variant_id ? '-'.$s->product_variant_id : ''), 1, $code);
+        }
+        if ($hit = app(PosService::class)->findByCode($code)) {
+            if ($hit[1] === null && Product::whereKey($hit[0])->value('has_variants')) {
+                return ['ok' => false, 'msg' => 'Choose the size / colour from the list'];
+            }
+
+            return $this->put($hit[0].($hit[1] ? '-'.$hit[1] : ''), isset($hit[2]) ? (float) $hit[2] : 1);
+        }
+        $found = $this->searchProducts($code);
+        if (count($found) === 1) {
+            return $this->put($found[0]['key'], 1);
+        }
+
+        return ['ok' => false, 'msg' => $found ? 'Several products match — pick one from the list' : 'No product with this code or name'];
+    }
+
+    /** তালিকা থেকে বাছাই */
+    public function addItem(string $key): array
+    {
+        return $this->put($key, 1);
+    }
+
+    /** কার্টে যোগ: একই পণ্য থাকলে পরিমাণ বাড়ে; সিরিয়াল দিলে সেই লাইনে যোগ হয় */
+    private function put(string $key, float $qty, ?string $serial = null): array
+    {
+        [$pid, $vid] = ProductPicker::parse($key);
+        $p = Product::query()->visible()->find($pid);
+        if (! $p || ($p->has_variants && ! $vid) || ($vid && ! $p->variants()->whereKey($vid)->exists())) {
+            return ['ok' => false, 'msg' => 'This product cannot be sold'];
+        }
+        $key = $pid.($vid ? '-'.$vid : '');
+        $this->quoteCache = null;
+        foreach ($this->cart as $id => $row) {
+            if ($row['item'] !== $key) {
+                continue;
+            }
+            if ($serial !== null) {
+                if (in_array($serial, $row['serials'], true)) {
+                    return ['ok' => false, 'msg' => "Serial {$serial} is already in this sale"];
+                }
+                $this->cart[$id]['serials'][] = $serial;
+                $this->cart[$id]['qty'] = max((float) $row['qty'], count($this->cart[$id]['serials']));
+            } else {
+                $this->cart[$id]['qty'] = round((float) $row['qty'] + $qty, 3);
+            }
+
+            return ['ok' => true, 'row' => $id];
+        }
+        $id = 'r'.substr(md5(uniqid('', true)), 0, 10);
+        $this->cart[$id] = ['item' => $key, 'qty' => $qty, 'serials' => $serial !== null ? [$serial] : []];
+
+        return ['ok' => true, 'row' => $id];
+    }
+
+    public function changeQty(string $row, float $delta): void
+    {
+        if (isset($this->cart[$row])) {
+            $this->setQty($row, (float) $this->cart[$row]['qty'] + $delta);
+        }
+    }
+
+    public function setQty(string $row, $qty): void
+    {
+        if (! isset($this->cart[$row])) {
             return;
         }
-        $set('scan', null);
-        $hit = app(PosService::class)->findByCode($code);
-        if (! $hit || ($hit[1] === null && \App\Models\Product::whereKey($hit[0])->value('has_variants'))) {
-            Notification::make()->title($hit ? 'Choose the size / colour from the list' : 'No product with this code')->warning()->send();
-            if (! $hit) {
-                return;
-            }
-        }
-        $key = $hit[0].($hit[1] ? '-'.$hit[1] : '');
-        $items = $get('items') ?? [];
-        foreach ($items as $k => $row) {
-            if (($row['item'] ?? null) === $key && ! Serials::tracked($hit[0])) {
-                $items[$k]['qty'] = (float) ($row['qty'] ?? 0) + (isset($hit[2]) ? (float) $hit[2] : 1);
-                $set('items', $items);
+        $qty = round((float) $qty, 3);
+        if ($qty <= 0) {
+            $this->removeItem($row);
 
-                return;
+            return;
+        }
+        $this->cart[$row]['qty'] = min($qty, 99999);
+        $this->quoteCache = null;
+    }
+
+    public function removeItem(string $row): void
+    {
+        unset($this->cart[$row]);
+        $this->quoteCache = null;
+    }
+
+    public function addSerial(string $row, string $code): array
+    {
+        $code = trim(mb_substr($code, 0, 100));
+        if (! isset($this->cart[$row]) || $code === '') {
+            return ['ok' => false];
+        }
+        foreach ($this->cart as $r) {
+            if (in_array($code, $r['serials'], true)) {
+                return ['ok' => false, 'msg' => "Serial {$code} is already in this sale"];
             }
         }
-        $items[(string) \Illuminate\Support\Str::uuid()] = ['item' => $key, 'qty' => isset($hit[2]) ? (float) $hit[2] : 1, 'serials' => Serials::tracked($hit[0]) ? [$code] : []];
-        $set('items', $items);
+        $this->cart[$row]['serials'][] = $code;
+        $this->cart[$row]['qty'] = max((float) $this->cart[$row]['qty'], count($this->cart[$row]['serials']));
+        $this->quoteCache = null;
+
+        return ['ok' => true];
+    }
+
+    public function removeSerial(string $row, int $i): void
+    {
+        if (isset($this->cart[$row]['serials'][$i])) {
+            array_splice($this->cart[$row]['serials'], $i, 1);
+            $this->quoteCache = null;
+        }
+    }
+
+    /** কার্ট টেবিলের জন্য: সার্ভারের হিসাবের দাম, মোট, স্টক, ভুল */
+    public function cartRows(): array
+    {
+        $q = $this->quote();
+        $out = [];
+        foreach ($this->cart as $id => $row) {
+            [$pid, $vid] = ProductPicker::parse($row['item']);
+            $line = null;
+            $err = null;
+            foreach ($q['lines'] ?? [] as $k => $l) {
+                if ((int) $l['product_id'] === $pid && (int) ($l['variant_id'] ?? 0) === (int) $vid) {
+                    $line = $l;
+                    $err = $q['errors']["items.$k"] ?? null;
+                    break;
+                }
+            }
+            $tracked = Serials::tracked($pid);
+            $qty = (float) $row['qty'];
+            $out[] = [
+                'id' => $id,
+                'name' => $line['name'] ?? ProductPicker::label($row['item']),
+                'unit_price' => $line ? '৳'.number_format((float) $line['unit_price'], 2) : '—',
+                'total' => $line ? '৳'.number_format((float) $line['line_total'], 2) : '—',
+                'qty' => $qty,
+                'step' => fmod($qty, 1.0) != 0.0 ? 0.001 : 1,
+                'stock' => isset($line['shop_stock']) ? \App\Support\Qty::label($line['shop_stock'], $line['unit'] ?? null) : null,
+                'error' => $err,
+                'tracked' => $tracked,
+                'serials' => $row['serials'],
+                'serial_hint' => $tracked && count($row['serials']) !== (int) round($qty) ? count($row['serials']).' of '.(int) round($qty).' serials scanned' : null,
+            ];
+        }
+
+        return $out;
     }
 
     /** ফর্মের লাইন → PosService-এর items */
@@ -196,30 +354,12 @@ class CreateSale extends Page implements HasForms
             return $this->quoteCache;
         }
         $d = $this->data ?? [];
-        $items = $this->itemsInput($d['items'] ?? []);
-        if (! $items || empty($d['warehouse_id'])) {
+        $items = $this->itemsInput($this->cart);
+        if (! $items || ! ($wh = $this->warehouseId())) {
             return null;
         }
 
-        return $this->quoteCache = rescue(fn () => app(StoreSales::class)->quote((int) $d['warehouse_id'], $items, (float) ($d['discount'] ?? 0), $d['phone'] ?? null, auth()->user()), null);
-    }
-
-    private function lineText(?string $item, $qty): string
-    {
-        if (! $item || ! ($q = $this->quote())) {
-            return '—';
-        }
-        [$pid, $vid] = ProductPicker::parse($item);
-        foreach ($q['lines'] as $k => $l) {
-            if ((int) $l['product_id'] === $pid && (int) ($l['variant_id'] ?? 0) === (int) $vid) {
-                $err = $q['errors']["items.$k"] ?? null;
-
-                return $err ?: '৳'.number_format((float) $l['unit_price'], 2).' × '.\App\Support\Qty::label($l['qty'], $l['unit'] ?? null).' = ৳'.number_format((float) $l['line_total'], 2)
-                    .(isset($l['shop_stock']) ? '  (stock '.\App\Support\Qty::label($l['shop_stock'], $l['unit'] ?? null).')' : '');
-            }
-        }
-
-        return '—';
+        return $this->quoteCache = rescue(fn () => app(StoreSales::class)->quote($wh, $items, (float) ($d['discount'] ?? 0), $d['phone'] ?? null, auth()->user()), null);
     }
 
     private function summary(Get $get): HtmlString
@@ -285,6 +425,11 @@ class CreateSale extends Page implements HasForms
     public function save(bool $print = false): void
     {
         $d = $this->form->getState();
+        if (! $this->cart) {
+            Notification::make()->title('Add at least one product')->warning()->send();
+
+            return;
+        }
         $q = $this->quote();
         try {
             $order = app(StoreSales::class)->create([
@@ -293,7 +438,7 @@ class CreateSale extends Page implements HasForms
                 'address' => $d['address'] ?? null,
                 'email' => $d['email'] ?? null,
                 'warehouse_id' => (int) ($d['warehouse_id'] ?? StoreSales::defaultWarehouse(auth()->user())),
-                'items' => $this->itemsInput($d['items'] ?? []),
+                'items' => $this->itemsInput($this->cart),
                 'discount' => (float) ($d['discount'] ?? 0),
                 'payments' => $this->paymentsInput($d['payments'] ?? [], (float) ($q['total'] ?? 0)),
                 'note' => $d['note'] ?? null,

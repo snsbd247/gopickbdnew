@@ -62,6 +62,9 @@ class GeneralSettings extends Page implements HasForms
         $data['order_prefix'] = $settings->get(\App\Services\Order\OrderNumberGenerator::PREFIX);
         $data['sales_prefix'] = $settings->get(\App\Services\Sales\StoreSales::PREFIX);
         $data['sales_footer'] = $settings->get('sales.invoice_footer');
+        $data['sales_terms'] = $settings->get('sales.invoice_terms');
+        $data['sales_service'] = $settings->get('sales.service_center');
+        $data['sales_warranty_hours'] = $settings->get('sales.warranty_hours');
         $data['free_over'] = $settings->get(\App\Services\Order\PriceCalculator::FREE_OVER);
         $this->form->fill($data);
     }
@@ -104,7 +107,13 @@ class GeneralSettings extends Page implements HasForms
             Forms\Components\Section::make('Sales invoices')->columns(2)->visible(fn () => \App\Services\Sales\StoreSales::on())->schema([
                 Forms\Components\TextInput::make('sales_prefix')->label('Invoice number starts with')->maxLength(6)->placeholder(\App\Services\Sales\StoreSales::DEFAULT_PREFIX)
                     ->rule('regex:/^[A-Za-z0-9]*$/')->helperText(fn ($state) => 'Letters/numbers only. Like '.(strtoupper((string) $state) ?: \App\Services\Sales\StoreSales::DEFAULT_PREFIX).'-00001'),
-                Forms\Components\TextInput::make('sales_footer')->label('Line at the bottom of the invoice')->maxLength(200)->placeholder('Thank you for your purchase.'),
+                Forms\Components\TextInput::make('sales_footer')->label('Line at the bottom of the invoice')->maxLength(200)->placeholder("It's a system generated invoice, signature not required"),
+                Forms\Components\TextInput::make('sales_service')->label('Service center address (optional)')->maxLength(200)
+                    ->helperText('Shown under the shop address on the invoice.'),
+                Forms\Components\TextInput::make('sales_warranty_hours')->label('Warranty complaint hours (optional)')->maxLength(60)->placeholder('11:00 AM to 6:00 PM'),
+                Forms\Components\Textarea::make('sales_terms')->label('Terms on the invoice')->rows(5)->maxLength(2000)->columnSpanFull()
+                    ->placeholder("Please keep the full box for warranty.\nGoods once sold will not be refunded or changed.")
+                    ->helperText('One term per line. They print as a numbered list.'),
             ]),
             Forms\Components\Section::make('Orders list')->schema([
                 Forms\Components\Toggle::make('order_list_products')->label('Show product names and quantity in the Orders list')
@@ -199,6 +208,9 @@ class GeneralSettings extends Page implements HasForms
         if (\App\Services\Sales\StoreSales::on()) {
             $settings->set(\App\Services\Sales\StoreSales::PREFIX, filled($state['sales_prefix'] ?? null) ? strtoupper(trim((string) $state['sales_prefix'])) : null);
             $settings->set('sales.invoice_footer', filled($state['sales_footer'] ?? null) ? trim((string) $state['sales_footer']) : null);
+            foreach (['sales_terms' => 'sales.invoice_terms', 'sales_service' => 'sales.service_center', 'sales_warranty_hours' => 'sales.warranty_hours'] as $f => $key) {
+                $settings->set($key, filled($state[$f] ?? null) ? trim((string) $state[$f]) : null);
+            }
         }
         if (\App\Services\Rider\Riders::on()) {
             $settings->set(\App\Services\Rider\Riders::FEE, filled($state['rider_fee'] ?? null) ? (string) max(0, (float) $state['rider_fee']) : null);

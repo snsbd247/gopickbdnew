@@ -40,6 +40,15 @@ class SalesPrintController extends Controller
             'due' => max(0, round((float) $order->total - $paid, 2)),
             'words' => \App\Support\AmountInWords::taka((float) $order->total),
             'footer' => (string) $s->get('sales.invoice_footer', ''),
+            'terms' => array_values(array_filter(array_map('trim', preg_split('/\R/', (string) $s->get('sales.invoice_terms', ''))))),
+            'service' => (string) $s->get('sales.service_center', ''),
+            'hours' => (string) $s->get('sales.warranty_hours', ''),
+            'website' => preg_replace('#^https?://#', '', rtrim((string) config('app.url'), '/')),
+            'location' => $order->warehouse_id ? \App\Models\Warehouse::withoutGlobalScope('branch')->whereKey($order->warehouse_id)->value('name') : null,
+            // ওয়ারেন্টি (দিন): পণ্যের warranty_months থেকে — ১২ মাস = ৩৬৫ দিন, ৬ মাস = ১৮০ দিন
+            'wdays' => \App\Models\Product::withTrashed()->whereIn('id', $order->items->pluck('product_id'))->pluck('warranty_months', 'id')
+                ->map(fn ($m) => (int) $m % 12 === 0 ? intdiv((int) $m, 12) * 365 : (int) $m * 30)->all(),
+            'printedBy' => $u->name,
             'barcode' => \App\Support\Barcode128::svg($order->order_no, 34, 1.6),
         ]);
     }
