@@ -40,6 +40,14 @@ class PartyLedger
                 $sp->purchase?->purchase_no, (float) $sp->amount, 0, $sp->id));
         }
 
+        // সাপ্লায়ারকে মাল ফেরত (v1.36.0): দেনা কমে; বিল আগেই শোধ থাকলে সাপ্লায়ার টাকা ফেরত দেয়
+        foreach (\App\Models\PurchaseReturn::where('supplier_id', $s->id)->with('purchase:id,purchase_no')->get() as $pr) {
+            $rows->push($this->row($pr->created_at, 'Goods returned '.$pr->return_no, $pr->purchase?->purchase_no, (float) $pr->amount, 0, $pr->id));
+            if ((float) $pr->refund_amount > 0) {
+                $rows->push($this->row($pr->created_at, 'Money back from supplier '.$pr->return_no, $pr->purchase?->purchase_no, 0, (float) $pr->refund_amount, $pr->id));
+            }
+        }
+
         // সাপ্লায়ারের ক্ষেত্রে ব্যালান্স = Credit − Debit (আমাদের দেনা)
         return $this->build($rows, $from, $to, fn ($r) => $r->credit - $r->debit);
     }
@@ -90,6 +98,15 @@ class PartyLedger
                 if ((float) $o->wallet_used > 0 && ($o->status === Order::CANCELLED || ! $wasDelivered)) {
                     $rows->push($this->row($at, 'Refunded to wallet', $no, (float) $o->wallet_used, 0, $o->id));
                 }
+            }
+        }
+
+        // বাকির বেশি দেয়া টাকা ওয়ালেটে অগ্রিম (v1.36.0): টাকা পাওয়া গেল, আবার ওয়ালেটে গেল — পরে ওয়ালেট থেকে বিল শোধ হলে "Paid from wallet"
+        $wallet = \App\Models\Wallet::where(['owner_type' => $c->getMorphClass(), 'owner_id' => $c->id])->value('id');
+        if ($wallet) {
+            foreach (\App\Models\WalletTransaction::where('wallet_id', $wallet)->where('type', 'advance')->get() as $t) {
+                $rows->push($this->row($t->created_at, 'Advance received'.($t->note ? ' — '.$t->note : ''), null, 0, (float) $t->amount, $t->id));
+                $rows->push($this->row($t->created_at, 'Kept in wallet (advance)', null, (float) $t->amount, 0, $t->id));
             }
         }
 

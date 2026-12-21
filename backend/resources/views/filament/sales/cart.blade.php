@@ -1,6 +1,17 @@
 {{-- New sale → পণ্য: একটাই ঘরে বারকোড/SKU/সিরিয়াল স্ক্যান অথবা নাম লিখে খোঁজা; নিচে কার্ট (দাম সার্ভারের হিসাবে) --}}
 @php($rows = $getLivewire()->cartRows())
 <style>
+    /* New sale-এর সেকশন (মালিকের দেয়া ডিজাইন, v1.37.0): মাথায় আইকনসহ হালকা রঙের পট্টি */
+    .nr-sale-sec .fi-section-header { background: rgba(var(--primary-500), .09); margin: .55rem .55rem 0; border-radius: .55rem; padding: .55rem .9rem; }
+    .nr-sale-sec .fi-section-header-icon { color: rgb(var(--primary-600)); }
+    .nr-sale-sec .fi-section-header-heading { font-size: 1.02rem; font-weight: 700; }
+    .nr-sale-sec .fi-section-content-ctn { border-top: 0 !important; }
+    .nr-sale-sec .fi-section-content { padding-top: .9rem; }
+    .dark .nr-sale-sec .fi-section-header { background: rgba(var(--primary-400), .12); }
+    .ns-empty { display: flex; flex-direction: column; align-items: center; gap: .15rem; }
+    .ns-empty .ns-empty-ic { width: 2.6rem; height: 2.6rem; color: rgb(var(--primary-600)); margin-bottom: .2rem; }
+    .ns-empty b { font-size: 1.05rem; color: #1f1720; } .dark .ns-empty b { color: #f4f4f5; }
+
 .ns-wrap{display:flex;flex-direction:column;gap:14px}.ns-rel{position:relative}.ns-lbl{display:block;font-size:.875rem;font-weight:500;margin-bottom:4px}.ns-lbl small{font-weight:400;color:#6b6470}
 .ns-box{display:flex;align-items:center;gap:8px;border:1.5px solid #d6cdd2;border-radius:10px;background:#fff;padding:0 12px}.ns-box:focus-within{border-color:var(--nr-primary,#8F2252);box-shadow:0 0 0 2px color-mix(in srgb,var(--nr-primary,#8F2252) 18%,transparent)}
 .ns-box input{flex:1;border:0;outline:0;background:transparent;padding:11px 0;font-size:1rem;box-shadow:none}.ns-box input:focus{box-shadow:none}.ns-ico{width:20px;height:20px;color:#9a8f96;flex-shrink:0}
@@ -88,7 +99,9 @@
 
     @if (! $rows)
         <div class="ns-empty">
-            No products yet. Scan a barcode or search above.
+            <x-filament::icon icon="heroicon-o-cube" class="ns-empty-ic" />
+            <b>No products yet.</b>
+            <span>Scan a barcode or search above to add products.</span>
         </div>
     @else
         <div class="ns-tw">

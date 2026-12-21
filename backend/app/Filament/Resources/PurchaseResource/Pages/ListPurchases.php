@@ -40,7 +40,7 @@ class ListPurchases extends ListRecords
             ['This Month', Ui::money((clone $received)->where('purchase_date', '>=', now()->startOfMonth())->sum('total')), 'purple', 'heroicon-o-calendar-days', 'month'],
             ['Pending', Purchase::whereIn('status', [Purchase::DRAFT, Purchase::ORDERED])->count(), 'blue', 'heroicon-o-clock', 'pending'],
             ['Received', (clone $received)->count(), 'green', 'heroicon-o-inbox-arrow-down', 'received'],
-            ['Total Due', Ui::money((clone $received)->selectRaw('coalesce(sum(total - paid), 0) as d')->value('d')), 'red', 'heroicon-o-banknotes', 'due'],
+            ['Total Due', Ui::money((clone $received)->selectRaw('coalesce(sum('.\App\Models\Purchase::DUE_SQL.'), 0) as d')->value('d')), 'red', 'heroicon-o-banknotes', 'due'],
             ['Suppliers', Supplier::where('is_active', true)->count(), 'amber', 'heroicon-o-building-office-2', null],
         ];
     }
@@ -51,7 +51,7 @@ class ListPurchases extends ListRecords
             'month' => $q->where('status', Purchase::RECEIVED)->where('purchase_date', '>=', now()->startOfMonth()),
             'pending' => $q->whereIn('status', [Purchase::DRAFT, Purchase::ORDERED]),
             'received' => $q->where('status', Purchase::RECEIVED),
-            'due' => $q->where('status', Purchase::RECEIVED)->whereColumn('paid', '<', 'total'),
+            'due' => $q->where('status', Purchase::RECEIVED)->whereRaw(Purchase::DUE_SQL.' > 0.009'),
             default => $q,
         };
     }

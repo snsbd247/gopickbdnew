@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** সাপ্লায়ারকে টাকা দেয়া (ফেজ ১০ — আগে শুধু purchases.paid বাড়ত, এখন প্রতিটা পেমেন্ট আলাদা লাইন) */
 class SupplierPayment extends Model
 {
-    protected $fillable = ['supplier_id', 'purchase_id', 'paid_on', 'amount', 'account_id', 'reference', 'created_by'];
+    protected $fillable = ['supplier_id', 'purchase_id', 'paid_on', 'amount', 'account_id', 'reference', 'created_by', 'receipt_no', 'note'];
 
     protected $casts = ['paid_on' => 'date', 'amount' => 'decimal:2'];
 
@@ -20,6 +20,20 @@ class SupplierPayment extends Model
     public function purchase(): BelongsTo
     {
         return $this->belongsTo(Purchase::class);
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /** সাপ্লায়ার পেমেন্ট ভাউচারের নম্বর (v1.36.0) — PV-{শাখা}{yymm}-0001 */
+    public static function nextReceiptNo(): string
+    {
+        $prefix = 'PV-'.\App\Sync\Node::tag().now()->format('ym').'-';
+        $last = static::where('receipt_no', 'like', $prefix.'%')->orderByDesc('receipt_no')->value('receipt_no');
+
+        return $prefix.str_pad((string) ($last ? (int) substr($last, -4) + 1 : 1), 4, '0', STR_PAD_LEFT);
     }
 
     public function account(): BelongsTo

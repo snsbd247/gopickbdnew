@@ -4,7 +4,7 @@
     কথায় টাকা + Grand total, "system generated" লাইন, শর্তের তালিকা, প্রিন্টের তথ্য, নিচে রঙিন পট্টি। সব তথ্য সেটিং থেকে।
 --}}
 @php($brand = \App\Services\Theme\ThemeColors::brand())
-@php($payTerms = $paid <= 0 ? 'Credit' : ($due > 0 ? 'Partly paid' : 'Cash'))
+@php($payTerms = $o->sale_type ? (\App\Models\Order::SALE_TYPES[$o->sale_type] ?? $o->sale_type).($o->sale_type === 'cheque' && $due > 0 ? ' (pending)' : '') : ($paid <= 0 ? 'Credit' : ($due > 0 ? 'Partly paid' : 'Cash')))
 <!doctype html>
 <html lang="en">
 <head>

@@ -101,7 +101,8 @@ class SaleResource extends Resource
                 Tables\Columns\TextColumn::make('order_no')->label('Invoice')->html()->searchable()
                     ->formatStateUsing(fn ($state, Order $r) => Ui::two((string) $state, $r->created_at?->format('d M Y, h:i A'))),
                 Tables\Columns\TextColumn::make('source')->label('Type')->html()
-                    ->formatStateUsing(fn ($state) => $state === Order::SOURCE_STORE ? Ui::pill('Sale', 'blue') : Ui::pill('POS', 'green')),
+                    ->formatStateUsing(fn ($state, Order $r) => ($state === Order::SOURCE_STORE ? Ui::pill('Sale', 'blue') : Ui::pill('POS', 'green'))
+                        .($r->sale_type ? '<br><small style="color:#6b6470">'.e(Order::SALE_TYPES[$r->sale_type] ?? $r->sale_type).'</small>' : '')),
                 Tables\Columns\TextColumn::make('name')->label('Customer')->html()->searchable(['name', 'phone'])
                     ->formatStateUsing(fn ($state, Order $r) => $r->phone === \App\Services\Pos\PosService::WALK_IN_PHONE ? Ui::two('Walk-in customer') : Ui::two((string) $state, $r->phone)),
                 Tables\Columns\TextColumn::make('items_count')->label('Items')->alignCenter(),
@@ -132,6 +133,7 @@ class SaleResource extends Resource
                     }),
                 Tables\Filters\SelectFilter::make('method')->label('Paid by')->options(OrderPayment::METHODS)
                     ->query(fn (Builder $query, array $data) => ($data['value'] ?? null) ? $query->whereHas('orderPayments', fn ($p) => $p->where('method', $data['value'])) : $query),
+                Tables\Filters\SelectFilter::make('sale_type')->label('Sale type')->options(Order::SALE_TYPES),
                 Tables\Filters\SelectFilter::make('created_by')->label('Sold by')->relationship('creator', 'name'),
             ])
             ->actions([
@@ -141,6 +143,8 @@ class SaleResource extends Resource
                 Tables\Actions\Action::make('receipt')->iconButton()->icon('heroicon-o-printer')->color('gray')
                     ->tooltip('Print receipt (thermal)')
                     ->url(fn (Order $r) => self::receiptUrl($r))->openUrlInNewTab(),
+                // বাকি থাকা ইনভয়েসে টাকা নেয়া (v1.36.0) — View-এর আগে
+                \App\Filament\Support\PartyPayment::invoice(Tables\Actions\Action::class)->iconButton(),
                 Tables\Actions\ViewAction::make()->iconButton(),
             ], position: Tables\Enums\ActionsPosition::AfterColumns)
             ->recordUrl(fn (Order $r) => static::getUrl('view', ['record' => $r]));
@@ -183,7 +187,9 @@ class SaleResource extends Resource
                     Infolists\Components\TextEntry::make('method')->formatStateUsing(fn ($state) => OrderPayment::METHODS[$state] ?? $state),
                     Infolists\Components\TextEntry::make('amount')->money('BDT'),
                     Infolists\Components\TextEntry::make('reference')->placeholder('—')
-                        ->suffix(fn ($record) => $record->is_due_collection ? ' (due collected)' : ''),
+                        ->suffix(fn ($record) => $record->is_due_collection ? ' (due collected)' : '')
+                        ->url(fn ($record) => $record->receipt_no ? route('admin.payments.receipt', ['no' => $record->receipt_no]) : null, true)
+                        ->formatStateUsing(fn ($state, $record) => trim(($record->receipt_no ? $record->receipt_no.' · ' : '').($state ?? ''), ' ·') ?: '—'),
                 ]),
             ]),
             Infolists\Components\Section::make('Note')->visible(fn (Order $r) => filled($r->customer_note))->schema([

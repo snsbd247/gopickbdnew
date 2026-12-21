@@ -19,7 +19,7 @@ class Tables
 {
     public const MASTER = [
         'users', 'branches', 'warehouses', 'pos_terminals', 'accounts', 'categories', 'brands', 'vendors',
-        'products', 'product_variants', 'product_images', 'coupons', 'delivery_zones', 'expense_categories', 'suppliers',
+        'products', 'product_variants', 'product_images', 'coupons', 'delivery_zones', 'expense_categories', 'suppliers', 'customer_groups', 'product_group_prices',
         'departments', 'designations', 'employees', 'leave_types', 'holidays', 'message_templates',
         'payroll_runs', 'payslips', 'leave_requests', 'salary_advances', 'blocked_entries',
     ];
@@ -41,6 +41,9 @@ class Tables
         'purchases' => ['col', 'branch_id'],
         'purchase_items' => ['parent', 'purchase_id', 'purchases'],
         'supplier_payments' => ['parent', 'purchase_id', 'purchases'],
+        'cheques' => ['parent', 'order_id', 'orders'], // চেকে বিক্রি (v1.37.0)
+        'purchase_returns' => ['parent', 'purchase_id', 'purchases'], // সাপ্লায়ারকে মাল ফেরত (v1.36.0)
+        'purchase_return_items' => ['parent', 'purchase_return_id', 'purchase_returns'],
         'product_batches' => ['wh', 'warehouse_id'],
         'stock_counts' => ['wh', 'warehouse_id'],
         'stock_count_items' => ['parent', 'stock_count_id', 'stock_counts'],
@@ -82,10 +85,10 @@ class Tables
     /** apply-এর ক্রম (মা আগে, সন্তান পরে) */
     public const ORDER = [
         'users', 'branches', 'accounts', 'warehouses', 'pos_terminals', 'categories', 'brands', 'vendors', 'products', 'product_variants',
-        'product_images', 'coupons', 'delivery_zones', 'expense_categories', 'suppliers', 'departments', 'designations', 'employees',
+        'product_images', 'customer_groups', 'product_group_prices', 'coupons', 'delivery_zones', 'expense_categories', 'suppliers', 'departments', 'designations', 'employees',
         'leave_types', 'holidays', 'message_templates', 'blocked_entries', 'payroll_runs', 'payslips', 'leave_requests', 'salary_advances',
-        'customers', 'pos_sessions', 'orders', 'order_items', 'order_payments', 'order_calls', 'due_instalments', 'order_status_histories', 'pos_cash_movements',
-        'expenses', 'purchases', 'purchase_items', 'supplier_payments', 'product_batches', 'stock_counts', 'stock_count_items',
+        'customers', 'pos_sessions', 'orders', 'order_items', 'order_payments', 'order_calls', 'due_instalments', 'cheques', 'order_status_histories', 'pos_cash_movements',
+        'expenses', 'purchases', 'purchase_items', 'supplier_payments', 'purchase_returns', 'purchase_return_items', 'product_batches', 'stock_counts', 'stock_count_items',
         'damage_records', 'return_requests', 'return_items', 'attendances', 'stock_transfers', 'stock_transfer_items',
         'product_serials', 'serial_events', 'stock_movements', 'journal_entries', 'journal_lines',
     ];

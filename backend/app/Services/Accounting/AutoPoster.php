@@ -219,6 +219,26 @@ class AutoPoster
         ], ['type' => 'auto', 'source' => $sp, 'event' => 'supplier.paid', 'narration' => 'Payment to '.$sp->supplier?->name]));
     }
 
+    /**
+     * সাপ্লায়ারকে মাল ফেরত (v1.36.0): Supplier payable / Inventory (কেনা দামে)।
+     * বিল আগেই শোধ থাকলে সাপ্লায়ারের ফেরত দেয়া টাকা: Cash-Bank / Supplier payable।
+     */
+    public function purchaseReturned(\App\Models\PurchaseReturn $r): void
+    {
+        $this->safely(function () use ($r) {
+            $this->ledger->post($r->return_date ?? now(), [
+                ['account' => $this->coa->get('supplier_payable'), 'debit' => (float) $r->amount, 'supplier_id' => $r->supplier_id, 'memo' => $r->purchase?->purchase_no],
+                ['account' => $this->coa->get('inventory'), 'credit' => (float) $r->amount, 'memo' => $r->return_no],
+            ], ['type' => 'auto', 'source' => $r, 'event' => 'purchase.returned', 'narration' => 'Goods returned to '.$r->supplier?->name.' — '.$r->return_no]);
+            if ((float) $r->refund_amount > 0) {
+                $this->ledger->post($r->return_date ?? now(), [
+                    ['account' => $r->refundAccount ?? $this->coa->get('cash'), 'debit' => (float) $r->refund_amount, 'memo' => $r->return_no],
+                    ['account' => $this->coa->get('supplier_payable'), 'credit' => (float) $r->refund_amount, 'supplier_id' => $r->supplier_id],
+                ], ['type' => 'auto', 'source' => $r, 'event' => 'purchase.return_refund', 'narration' => 'Money back from '.$r->supplier?->name.' — '.$r->return_no]);
+            }
+        });
+    }
+
     public function expenseSaved(Expense $e): void
     {
         $this->safely(function () use ($e) {

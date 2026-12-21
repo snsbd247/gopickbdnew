@@ -47,6 +47,10 @@ Route::get('/admin/pos/receipt/{order}', [\App\Http\Controllers\Admin\PosPrintCo
 Route::get('/admin/pos/invoice/{order}', [\App\Http\Controllers\Admin\PosPrintController::class, 'invoice'])->whereNumber('order')->name('admin.pos.invoice');
 // Sales-এর A4 ইনভয়েস (মডিউল store_sales, v1.35.0)
 Route::get('/admin/sales/invoice/{order}', [\App\Http\Controllers\Admin\SalesPrintController::class, 'invoice'])->whereNumber('order')->name('admin.sales.invoice');
+// v1.36.0: মানি রিসিট (MR-) / সাপ্লায়ার ভাউচার (PV-), সাপ্লায়ারকে মাল ফেরত, কাস্টমার/সাপ্লায়ারের স্টেটমেন্ট (?from&to&format=csv)
+Route::get('/admin/payments/receipt/{no}', [\App\Http\Controllers\Admin\PartyPrintController::class, 'receipt'])->where('no', '[A-Za-z0-9\-]+')->name('admin.payments.receipt');
+Route::get('/admin/purchase-returns/{id}/print', [\App\Http\Controllers\Admin\PartyPrintController::class, 'purchaseReturn'])->whereNumber('id')->name('admin.purchase-returns.print');
+Route::get('/admin/statement/{type}/{id}', [\App\Http\Controllers\Admin\PartyPrintController::class, 'statement'])->whereIn('type', ['customer', 'supplier'])->whereNumber('id')->name('admin.statement');
 Route::get('/admin/pos/shift/{session}/print', [\App\Http\Controllers\Admin\PosPrintController::class, 'shift'])->whereNumber('session')->name('admin.pos.shift');
 
 // ভেন্ডরের স্টেটমেন্ট (ফেজ ১৫) — অ্যাডমিন বা সেই ভেন্ডর নিজে

@@ -13,6 +13,14 @@ class OrdersRelationManager extends RelationManager
 {
     protected static string $relationship = 'orders';
 
+    protected static ?string $icon = 'heroicon-o-shopping-cart';
+
+    /** দোকানের বিক্রি আলাদা ট্যাবে (Sales history) থাকলে এখানে শুধু অনলাইন অর্ডার */
+    public static function getTitle(\Illuminate\Database\Eloquent\Model $ownerRecord, string $pageClass): string
+    {
+        return SalesRelationManager::shown($ownerRecord) ? 'Online orders' : 'Orders';
+    }
+
     public function isReadOnly(): bool
     {
         return true;
@@ -22,6 +30,7 @@ class OrdersRelationManager extends RelationManager
     {
         return $table
             ->recordTitleAttribute('order_no')
+            ->modifyQueryUsing(fn ($query) => SalesRelationManager::shown($this->getOwnerRecord()) ? $query->whereNotIn('source', Order::COUNTER_SOURCES) : $query)
             ->defaultSort('created_at', 'desc')
             ->columns([
                 Tables\Columns\TextColumn::make('order_no')->weight('bold'),

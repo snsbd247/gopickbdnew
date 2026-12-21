@@ -36,7 +36,7 @@ class PriceCalculator
      * @param  bool  $online  ওয়েবসাইটের কাস্টমার: ওজনের পণ্যের সর্বনিম্ন/ধাপ আর সর্বনিম্ন অর্ডার যাচাই হয়
      */
     public function quote(array $items, ?int $zoneId, ?string $couponCode = null, ?string $phone = null, bool $lock = false, array $overrides = [], bool $freeDelivery = false,
-        int $maxQty = self::MAX_QTY_PER_LINE, float $extraDiscount = 0, bool $online = false, ?array $warehouses = null, bool $wholesale = false): array
+        int $maxQty = self::MAX_QTY_PER_LINE, float $extraDiscount = 0, bool $online = false, ?array $warehouses = null, bool $wholesale = false, ?\App\Models\CustomerGroup $group = null): array
     {
         $items = $this->mergeDuplicates($items);
         $productIds = array_unique(array_column($items, 'product_id'));
@@ -111,6 +111,11 @@ class PriceCalculator
                 $unit = $dealer;
                 $usedWholesale = true;
             }
+            // কাস্টমার গ্রুপের দাম (v1.37.0, শুধু দোকানের বিক্রি) — ডিলারের দাম থাকলে সেটাই
+            $groupUnit = $dealer === null && $group ? app(\App\Services\Sales\GroupPricing::class)->unitPrice($group, $product, $variant, $unit) : null;
+            if ($groupUnit !== null) {
+                $unit = $groupUnit;
+            }
             $lineTotal = round($unit * $qty, 2);
             $ov = $overrides[$product->id.'-'.($variant?->id ?? 0)] ?? null;
             if ($ov) {
@@ -148,7 +153,8 @@ class PriceCalculator
                 'available' => $isPre || $stock + 0.0005 >= $qty,
                 'preorder' => $isPre ? ['ships_on' => $product->preorder_ships_on?->toDateString()] : null,
                 'wholesale' => $dealer !== null && ! $ov,
-                'retail_price' => $dealer !== null && ! $ov ? $retailUnit : null,
+                'retail_price' => ($dealer !== null || $groupUnit !== null) && ! $ov ? $retailUnit : null,
+                'group_price' => $groupUnit !== null && ! $ov ? $group->name : null,
             ];
         }
 

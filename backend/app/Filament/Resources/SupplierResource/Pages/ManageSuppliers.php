@@ -34,7 +34,7 @@ class ManageSuppliers extends ManageRecords
 
     private function withDue(Builder $q): Builder
     {
-        return $q->whereHas('purchases', fn ($p) => $p->where('status', Purchase::RECEIVED)->whereColumn('paid', '<', 'total'));
+        return $q->whereHas('purchases', fn ($p) => $p->where('status', Purchase::RECEIVED)->whereRaw(Purchase::DUE_SQL.' > 0.009'));
     }
 
     public function nrCards(): array
@@ -45,7 +45,7 @@ class ManageSuppliers extends ManageRecords
             ['Total Suppliers', Supplier::count(), 'pink', 'heroicon-o-building-office-2', null],
             ['Active', Supplier::where('is_active', true)->count(), 'green', 'heroicon-o-check-circle', 'active'],
             ['With Due', $this->withDue(Supplier::query())->count(), 'red', 'heroicon-o-exclamation-triangle', 'due'],
-            ['Total Due', Ui::money((clone $received)->selectRaw('coalesce(sum(total - paid), 0) as d')->value('d')), 'amber', 'heroicon-o-banknotes', 'due'],
+            ['Total Due', Ui::money((clone $received)->selectRaw('coalesce(sum('.Purchase::DUE_SQL.'), 0) as d')->value('d')), 'amber', 'heroicon-o-banknotes', 'due'],
             ['Bought (Month)', Ui::money((clone $received)->where('purchase_date', '>=', now()->startOfMonth())->sum('total')), 'purple', 'heroicon-o-calendar-days', null],
             ['Inactive', Supplier::where('is_active', false)->count(), 'blue', 'heroicon-o-pause-circle', 'inactive'],
         ];

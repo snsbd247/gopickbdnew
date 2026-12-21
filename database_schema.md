@@ -1,6 +1,6 @@
 # database_schema.md — ডাটাবেজ স্কিমা
 
-> **শেষ আপডেট:** 2026-12-21 (v1.34.0: ENUM-এ নতুন মান — shipments.courier `redx/paperfly/ecourier`, orders.payment_method `sslcommerz/nagad`, payments.method `sslcommerz/nagad`, orders.source `store`। আগে: v1.33.0: নতুন টেবিল `product_serials`, `serial_events`, `warranty_claims`; products.`track_serial`, `warranty_months`, `warranty_type`, `supplier_warranty_months`; purchase_items.`serials`, `auto_serial`; stock_transfer_items.`serials`; v1.32.0: নতুন টেবিল `sr_routes`, `sr_route_customers`, `sr_visits`, `sr_targets`; customers.`address`; orders.source-এ `field`; রোল `sr`; v1.31.0: নতুন টেবিল `push_subscriptions`, `push_campaigns`, `push_messages`; v1.30.0: customers.`bin`, suppliers.`bin`, purchases.`supplier_invoice`, `vat_amount`; v1.29.0: নতুন টেবিল `bom_items`, `production_runs`, `production_run_items`; stock_movements.type-এ `production`, `production_use`; v1.28.0: shipments.courier-এ `rider`, shipments.`rider_id`, `attempts`, `rider_note`, `rider_deposit_id`; নতুন টেবিল `rider_deposits`; রোল `rider`; v1.27.0: customers.`dealer_status`, `business_name`, `dealer_note`, `credit_limit`, `dealer_applied_at`, `dealer_approved_at`; products.`wholesale_price`, `wholesale_min_qty`; product_variants.`wholesale_price`; orders.`is_wholesale`; v1.26.0: নতুন টেবিল `tickets`, `ticket_messages`; v1.25.0: নতুন টেবিল `subscriptions`; products.`preorder`, `preorder_ships_on`; orders.`is_preorder`, `subscription_id`, source-এ `subscription`; v1.24.0: নতুন টেবিল `gift_cards`, wallet_transactions.type-এ `gift_card`; v1.23.0: নতুন টেবিল `due_instalments` (Due book); v1.22.0: নতুন টেবিল `auto_calls`; v1.21.0: নতুন কলাম নেই — `orders.status` processing = shipped-এর পরে; `landing_pages.sections` hero-তে `image` → `images[]`, নতুন `videos[]`; অফলাইন সিংক: `sync_*` টেবিল, `stock_movements.affects_total`; Multi-branch: `branches`, `branch_user`, ৮টা টেবিলে `branch_id`, ট্রান্সফারের `in_transit`; ডেটা মাইগ্রেশন: Steadfast শিপমেন্টের ভুল `tracking_url` ঠিক; order_cancellations.seen_at; otp_codes.purpose-এ cancel; order_cancellations; customers.loyalty_points; সেটিং general.points_taka_per_point/points_min_convert, homepage.show_popular_categories/show_popular_products; নতুন টেবিল legacy_imports; সেটিং theme.admin_style; pos_cash_movements.purpose/expense_id; রোলের ডিফল্ট পার্মিশন; চার্ট: cash_over_short, ডুপ্লিকেট খরচের হিসাব মেলানো; ওজনে বিক্রি: পরিমাণ/স্টক decimal(12,3), products.unit/sold_by_weight/qty_min/qty_step/scale_code, order_items.unit; users.avatar; products/product_variants.barcode §১৭; POS টেবিল §১৭) · **স্ট্যাটাস:** সব মাইগ্রেশন লেখা হয়েছে (ফেজ ১–৮ + v3)
+> **শেষ আপডেট:** 2026-12-22 (v1.37.0: orders.`sale_type`; customers.`customer_group_id`; নতুন `customer_groups`, `product_group_prices`, `cheques`; order_payments.method-এ `cheque`। v1.36.0: order_payments/supplier_payments.`receipt_no`,`note`; purchases.`returned_amount`; নতুন `purchase_returns`, `purchase_return_items`; product_serials.status `returned_supplier`; wallet_transactions.type `advance`। v1.34.0: ENUM-এ নতুন মান — shipments.courier `redx/paperfly/ecourier`, orders.payment_method `sslcommerz/nagad`, payments.method `sslcommerz/nagad`, orders.source `store`। আগে: v1.33.0: নতুন টেবিল `product_serials`, `serial_events`, `warranty_claims`; products.`track_serial`, `warranty_months`, `warranty_type`, `supplier_warranty_months`; purchase_items.`serials`, `auto_serial`; stock_transfer_items.`serials`; v1.32.0: নতুন টেবিল `sr_routes`, `sr_route_customers`, `sr_visits`, `sr_targets`; customers.`address`; orders.source-এ `field`; রোল `sr`; v1.31.0: নতুন টেবিল `push_subscriptions`, `push_campaigns`, `push_messages`; v1.30.0: customers.`bin`, suppliers.`bin`, purchases.`supplier_invoice`, `vat_amount`; v1.29.0: নতুন টেবিল `bom_items`, `production_runs`, `production_run_items`; stock_movements.type-এ `production`, `production_use`; v1.28.0: shipments.courier-এ `rider`, shipments.`rider_id`, `attempts`, `rider_note`, `rider_deposit_id`; নতুন টেবিল `rider_deposits`; রোল `rider`; v1.27.0: customers.`dealer_status`, `business_name`, `dealer_note`, `credit_limit`, `dealer_applied_at`, `dealer_approved_at`; products.`wholesale_price`, `wholesale_min_qty`; product_variants.`wholesale_price`; orders.`is_wholesale`; v1.26.0: নতুন টেবিল `tickets`, `ticket_messages`; v1.25.0: নতুন টেবিল `subscriptions`; products.`preorder`, `preorder_ships_on`; orders.`is_preorder`, `subscription_id`, source-এ `subscription`; v1.24.0: নতুন টেবিল `gift_cards`, wallet_transactions.type-এ `gift_card`; v1.23.0: নতুন টেবিল `due_instalments` (Due book); v1.22.0: নতুন টেবিল `auto_calls`; v1.21.0: নতুন কলাম নেই — `orders.status` processing = shipped-এর পরে; `landing_pages.sections` hero-তে `image` → `images[]`, নতুন `videos[]`; অফলাইন সিংক: `sync_*` টেবিল, `stock_movements.affects_total`; Multi-branch: `branches`, `branch_user`, ৮টা টেবিলে `branch_id`, ট্রান্সফারের `in_transit`; ডেটা মাইগ্রেশন: Steadfast শিপমেন্টের ভুল `tracking_url` ঠিক; order_cancellations.seen_at; otp_codes.purpose-এ cancel; order_cancellations; customers.loyalty_points; সেটিং general.points_taka_per_point/points_min_convert, homepage.show_popular_categories/show_popular_products; নতুন টেবিল legacy_imports; সেটিং theme.admin_style; pos_cash_movements.purpose/expense_id; রোলের ডিফল্ট পার্মিশন; চার্ট: cash_over_short, ডুপ্লিকেট খরচের হিসাব মেলানো; ওজনে বিক্রি: পরিমাণ/স্টক decimal(12,3), products.unit/sold_by_weight/qty_min/qty_step/scale_code, order_items.unit; users.avatar; products/product_variants.barcode §১৭; POS টেবিল §১৭) · **স্ট্যাটাস:** সব মাইগ্রেশন লেখা হয়েছে (ফেজ ১–৮ + v3)
 > **নিয়ম:**
 > - কোনো মাইগ্রেশন যোগ বা পরিবর্তন করলে এই ফাইল আপডেট করতে হবে।
 > - নিচের "পরিবর্তনের লগ"-এ এন্ট্রি দিতে হবে।
@@ -678,10 +678,62 @@ supplier_id, purchase_id NULL, paid_on, amount, account_id (কোথা থে�
 
 নোডের পরিচয় DB-তে নয়, `storage/app/sync/node.json`-এ (role, slot, টোকেন — gitignored)। সিংক চালু নোডে `auto_increment_increment=100`, offset = slot।
 
+## ২১. টাকার রসিদ আর সাপ্লায়ারকে মাল ফেরত (v1.36.0)
+
+### order_payments / supplier_payments (নতুন কলাম)
+| কলাম | টাইপ | নোট |
+|---|---|---|
+| receipt_no | varchar(30) null, index | এক পেমেন্টের সব লাইনে একই — কাস্টমার `MR-{শাখা}{yymm}-0001`, সাপ্লায়ার `PV-…` |
+| note | varchar(255) null | |
+
+### purchases.returned_amount
+decimal(12,2) default 0 — সাপ্লায়ারকে ফেরত দেয়া মালের দাম। বাকি = `greatest(total − paid − returned_amount, 0)` (`Purchase::DUE_SQL`)।
+
+### purchase_returns
+| কলাম | টাইপ | নোট |
+|---|---|---|
+| id | bigint PK | |
+| return_no | varchar(30) unique | `PR-{শাখা}{yymm}-0001` |
+| purchase_id | FK purchases (restrict) | |
+| supplier_id | FK suppliers (restrict) | |
+| warehouse_id | FK warehouses null | যে গুদাম থেকে বের হলো |
+| return_date | date | |
+| amount | decimal(12,2) | ফেরত মালের দাম (কেনা দামে) |
+| refund_amount | decimal(12,2) default 0 | বিল আগে শোধ থাকলে সাপ্লায়ারের ফেরত দেয়া টাকা |
+| refund_account_id | FK accounts null | টাকা কোন হিসাবে ঢুকল |
+| reason | varchar(255) null | |
+| created_by | FK users null | |
+
+### purchase_return_items
+purchase_return_id (FK, cascade), purchase_item_id (FK null), product_id, product_variant_id, description, qty decimal(12,3), unit_cost, line_total, serials (json — ফেরত যাওয়া সিরিয়াল)।
+
+সিংক: দুটোই BRANCH (পারচেজের শাখা ধরে)। সিরিয়ালের স্ট্যাটাস `returned_supplier`; ওয়ালেট লেনদেন `advance` (বাকির বেশি দেয়া টাকা)।
+
+## ২২. বিক্রির ধরন, চেক, কাস্টমার গ্রুপ (v1.37.0)
+
+- **orders.sale_type** varchar(10) null — দোকানের বিক্রির ধরন: cash, credit, cheque, card, bank, mixed (`Order::SALE_TYPES`)। POS আর অনলাইনে null।
+- **order_payments.method**-এ নতুন মান `cheque` (চেক পাস হলে; হিসাবে ব্যাংক)।
+
+### customer_groups
+id, name varchar(80) unique, price_basis varchar(12) (`retail` | `wholesale` | `discount`), discount_percent decimal(5,2) default 0, is_default bool, timestamps।
+
+### customers.customer_group_id
+FK customer_groups null (nullOnDelete) — null = সাধারণ দাম।
+
+### product_group_prices
+id, product_id (FK cascade), product_variant_id (FK null cascade), vkey (0 = পুরো প্রোডাক্ট), customer_group_id (FK cascade), price decimal(12,2); unique(product_id, vkey, customer_group_id)।
+
+### cheques
+id, order_id (FK cascade), customer_id (FK null), cheque_no varchar(50), bank_name varchar(100), cheque_date date, amount decimal(12,2), status varchar(10) `pending|cleared|bounced` (index), settled_at, receipt_no (Cleared হলে মানি রিসিট), note, created_by, settled_by, timestamps।
+
+সিংক: customer_groups, product_group_prices = MASTER; cheques = BRANCH (অর্ডারের শাখা)।
+
 ## ১০. পরিবর্তনের লগ
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-22 | মাইগ্রেশন `2026_12_22_200000_sale_types_cheques_customer_groups`: orders.`sale_type`; নতুন `customer_groups`, `product_group_prices`, `cheques`; customers.`customer_group_id` (v1.37.0)। |
+| 2026-12-22 | মাইগ্রেশন `2026_12_22_100000_party_payments_and_purchase_returns`: order_payments/supplier_payments-এ `receipt_no`, `note`; purchases.`returned_amount`; নতুন টেবিল `purchase_returns`, `purchase_return_items` (v1.36.0)। |
 | 2026-12-21 | মাইগ্রেশন `2026_12_21_100000_more_couriers_and_gateways`: shipments.courier-এ `redx`, `paperfly`, `ecourier`; orders.payment_method-এ `sslcommerz`, `nagad`; payments.method-এ `sslcommerz`, `nagad` (More couriers / gateways, v1.34.0)। `2026_12_21_120000_add_store_sales_source`: orders.source-এ `store` (Sales মডিউল) + পার্মিশন sync। |
 | 2026-12-20 | মাইগ্রেশন `2026_12_20_200000_create_serial_warranty_tables`: নতুন টেবিল `product_serials`, `serial_events`, `warranty_claims`; products, purchase_items, stock_transfer_items-এ সিরিয়াল/ওয়ারেন্টির কলাম (Serial numbers & warranty, v1.33.0)। |
 | 2026-12-20 | মাইগ্রেশন `2026_12_20_190000_create_field_sales_tables`: নতুন টেবিল `sr_routes`, `sr_route_customers`, `sr_visits`, `sr_targets`; customers.`address`; orders.source-এ `field`; রোল `sr` (Field sales, v1.32.0)। |

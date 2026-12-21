@@ -51,6 +51,9 @@ class CreateSale extends Page implements HasForms
         $this->form->fill([
             'warehouse_id' => StoreSales::defaultWarehouse(auth()->user()),
             'discount' => 0,
+            'sale_type' => 'cash',
+            'customer_group_id' => \App\Models\CustomerGroup::defaultId(),
+            'cheque_date' => now()->toDateString(),
             'payments' => [['method' => 'cash', 'amount' => null, 'reference' => null]],
         ]);
     }
@@ -60,7 +63,7 @@ class CreateSale extends Page implements HasForms
         $warehouses = StoreSales::warehouses(auth()->user());
 
         return $form->statePath('data')->schema([
-            Forms\Components\Section::make('Customer')->columns(4)->schema([
+            Forms\Components\Section::make('Customer')->icon('heroicon-o-user')->extraAttributes(['class' => 'nr-sale-sec'])->columns(4)->schema([
                 Forms\Components\TextInput::make('phone')->label('Customer phone')->tel()->required()->autofocus()->maxLength(20)
                     ->placeholder('01XXXXXXXXX')->live(onBlur: true)->columnSpan(1)
                     ->afterStateUpdated(fn (?string $state, Set $set) => $this->fillCustomer($state, $set)),
@@ -68,10 +71,16 @@ class CreateSale extends Page implements HasForms
                     ->content(fn (Get $get) => $this->customerBadge($get('phone'))),
                 Forms\Components\TextInput::make('name')->required()->maxLength(120)->columnSpan(2),
                 Forms\Components\TextInput::make('email')->email()->maxLength(191)->columnSpan(2),
+                // কাস্টমার গ্রুপ (v1.37.0): নতুন কাস্টমারে বাছাই — দাম গ্রুপ অনুযায়ী
+                Forms\Components\Select::make('customer_group_id')->label('Customer group')->native(false)->columnSpan(2)
+                    ->options(fn () => \App\Models\CustomerGroup::orderBy('name')->pluck('name', 'id'))->placeholder('Normal price')
+                    ->visible(fn (Get $get) => \App\Models\CustomerGroup::exists() && ! (app(StoreSales::class)->lookup($get('phone'))['found'] ?? false))
+                    ->live()->afterStateUpdated(fn () => $this->quoteCache = null)
+                    ->helperText('Prices follow the group. Change it later on the customer\'s profile.'),
                 Forms\Components\Textarea::make('address')->rows(2)->maxLength(500)->columnSpanFull(),
             ]),
 
-            Forms\Components\Section::make('Products')->schema([
+            Forms\Components\Section::make('Products')->icon('heroicon-o-cube')->extraAttributes(['class' => 'nr-sale-sec'])->schema([
                 Forms\Components\Select::make('warehouse_id')->label('Sell from')->options($warehouses)->required()->live()
                     ->afterStateUpdated(fn () => $this->quoteCache = null)
                     ->visible(count($warehouses) > 1),
@@ -79,14 +88,37 @@ class CreateSale extends Page implements HasForms
                 Forms\Components\View::make('filament.sales.cart'),
             ]),
 
-            Forms\Components\Section::make('Payment')->columns(3)->schema([
+            Forms\Components\Section::make('Payment')->icon('heroicon-o-credit-card')->extraAttributes(['class' => 'nr-sale-sec'])->columns(3)->schema([
                 Forms\Components\TextInput::make('discount')->label('Discount (৳)')->numeric()->minValue(0)->prefix('৳')->live(onBlur: true),
                 Forms\Components\Placeholder::make('summary')->hiddenLabel()->columnSpan(2)
                     ->content(fn (Get $get) => $this->summary($get)),
+                // বিক্রির ধরন (v1.37.0)
+                Forms\Components\ToggleButtons::make('sale_type')->label('Sale type')->options(\App\Models\Order::SALE_TYPES)->inline()
+                    ->default('cash')->required()->live()->columnSpanFull()
+                    ->icons(['cash' => 'heroicon-o-banknotes', 'credit' => 'heroicon-o-clock', 'cheque' => 'heroicon-o-document-check',
+                        'card' => 'heroicon-o-credit-card', 'bank' => 'heroicon-o-building-library', 'mixed' => 'heroicon-o-squares-2x2']),
+                Forms\Components\TextInput::make('paid_amount')->label('Amount received')->numeric()->minValue(0)->prefix('৳')->live(onBlur: true)
+                    ->placeholder('Empty = full amount')->helperText('Less than the total = the rest is due')
+                    ->visible(fn (Get $get) => in_array($get('sale_type'), ['cash', 'card', 'bank'], true)),
+                Forms\Components\TextInput::make('tendered')->label('Cash given')->numeric()->minValue(0)->prefix('৳')->live(onBlur: true)
+                    ->helperText(fn (Get $get) => $this->changeText($get))->visible(fn (Get $get) => $get('sale_type') === 'cash'),
+                Forms\Components\TextInput::make('reference')->label(fn (Get $get) => $get('sale_type') === 'card' ? 'Card / approval no.' : 'Bank reference / TrxID')->maxLength(100)
+                    ->visible(fn (Get $get) => in_array($get('sale_type'), ['card', 'bank'], true)),
+                Forms\Components\Placeholder::make('credit_note')->hiddenLabel()->columnSpan(2)
+                    ->content('The whole amount stays due on the customer. Collect later from Sales or the customer profile.')
+                    ->visible(fn (Get $get) => $get('sale_type') === 'credit'),
+                Forms\Components\TextInput::make('cheque_no')->label('Cheque no.')->maxLength(50)
+                    ->visible(fn (Get $get) => $get('sale_type') === 'cheque')->required(fn (Get $get) => $get('sale_type') === 'cheque'),
+                Forms\Components\TextInput::make('bank_name')->label('Bank')->maxLength(100)
+                    ->visible(fn (Get $get) => $get('sale_type') === 'cheque')->required(fn (Get $get) => $get('sale_type') === 'cheque'),
+                Forms\Components\DatePicker::make('cheque_date')->label('Cheque date')->native(false)
+                    ->visible(fn (Get $get) => $get('sale_type') === 'cheque')->required(fn (Get $get) => $get('sale_type') === 'cheque')
+                    ->helperText('The bill stays due until the cheque is cleared (Shop sales → Cheques).'),
                 Forms\Components\Repeater::make('payments')->label('Received')->columns(3)->columnSpanFull()->addActionLabel('Split payment')
+                    ->visible(fn (Get $get) => $get('sale_type') === 'mixed')
                     ->reorderable(false)->live()
                     ->schema([
-                        Forms\Components\Select::make('method')->options(array_diff_key(OrderPayment::METHODS, ['wallet' => 1]))->required()->default('cash'),
+                        Forms\Components\Select::make('method')->options(array_diff_key(OrderPayment::METHODS, ['wallet' => 1, 'cheque' => 1]))->required()->default('cash'),
                         Forms\Components\TextInput::make('amount')->numeric()->minValue(0)->prefix('৳')->live(onBlur: true)
                             ->placeholder('Empty = full amount')->helperText('Less than the total = the rest is due'),
                         Forms\Components\TextInput::make('reference')->label('Reference / TrxID')->maxLength(100),
@@ -121,7 +153,8 @@ class CreateSale extends Page implements HasForms
         if (! $c['found']) {
             return new HtmlString('<span class="nr-pill st-confirmed">New customer</span> <span style="color:#6b6470">Fill in the name (address and email if you have them). The customer is saved with the invoice.</span>');
         }
-        $bits = [number_format($c['orders']).' orders', '৳'.number_format($c['total_spent']).' bought'];
+        $bits = [number_format($c['orders']).' orders',
+            ...($c['group'] ?? null ? ['Group: <b>'.e($c['group']).'</b>'] : []), '৳'.number_format($c['total_spent']).' bought'];
         if ($c['due'] > 0) {
             $bits[] = '<b style="color:#B3261E">Due ৳'.number_format($c['due']).'</b>';
         }
@@ -359,7 +392,8 @@ class CreateSale extends Page implements HasForms
             return null;
         }
 
-        return $this->quoteCache = rescue(fn () => app(StoreSales::class)->quote($wh, $items, (float) ($d['discount'] ?? 0), $d['phone'] ?? null, auth()->user()), null);
+        return $this->quoteCache = rescue(fn () => app(StoreSales::class)->quote($wh, $items, (float) ($d['discount'] ?? 0), $d['phone'] ?? null, auth()->user(),
+            ! empty($d['customer_group_id']) ? (int) $d['customer_group_id'] : null), null);
     }
 
     private function summary(Get $get): HtmlString
@@ -368,13 +402,14 @@ class CreateSale extends Page implements HasForms
         if (! $q) {
             return new HtmlString('<span style="color:#6b6470">Add products to see the total.</span>');
         }
-        $paid = $this->paidFrom((array) $get('payments'), (float) $q['total']);
+        $paid = array_sum(array_column($this->paymentsFor($get('sale_type'), $get('paid_amount'), (array) $get('payments'), (float) $q['total'], null, null), 'amount'));
         $due = max(0, round((float) $q['total'] - $paid, 2));
         $row = fn ($k, $v, $s = '') => '<div style="display:flex;justify-content:space-between;gap:24px;'.$s.'"><span>'.$k.'</span><span>'.$v.'</span></div>';
         $html = '<div style="max-width:340px;margin-left:auto">'
             .$row('Subtotal', '৳'.number_format((float) $q['subtotal'], 2))
             .((float) $q['discount'] > 0 ? $row('Discount', '−৳'.number_format((float) $q['discount'], 2)) : '')
             .((float) ($q['vat'] ?? 0) > 0 ? $row('VAT', '৳'.number_format((float) $q['vat'], 2)) : '')
+            .(($q['group'] ?? null) ? $row('Price', e($q['group']).' group') : '')
             .$row('<b>Total</b>', '<b>৳'.number_format((float) $q['total'], 2).'</b>', 'font-size:1.1rem;border-top:1px solid #ddd;padding-top:4px')
             .$row('Paid', '৳'.number_format($paid, 2))
             .($due > 0 ? $row('<b style="color:#B3261E">Due</b>', '<b style="color:#B3261E">৳'.number_format($due, 2).'</b>') : '')
@@ -385,6 +420,30 @@ class CreateSale extends Page implements HasForms
         }
 
         return new HtmlString($html);
+    }
+
+    /** বিক্রির ধরন → পেমেন্টের লাইন (v1.37.0) */
+    private function paymentsFor(?string $type, $amount, array $rows, float $total, $tendered, ?string $reference): array
+    {
+        return match ($type ?: 'cash') {
+            'credit', 'cheque' => [],
+            'mixed' => $this->paymentsInput($rows, $total),
+            default => ($amt = ($amount === null || $amount === '') ? $total : round((float) $amount, 2)) > 0
+                ? [['method' => $type ?: 'cash', 'amount' => $amt, 'reference' => $reference ?: null,
+                    'tendered' => ($type ?: 'cash') === 'cash' && $tendered !== null && $tendered !== '' ? (float) $tendered : null]] : [],
+        };
+    }
+
+    private function changeText(Get $get): ?string
+    {
+        $q = $this->quote();
+        $t = (float) $get('tendered');
+        if (! $q || $t <= 0) {
+            return null;
+        }
+        $amt = $get('paid_amount') === null || $get('paid_amount') === '' ? (float) $q['total'] : (float) $get('paid_amount');
+
+        return $t >= $amt ? 'Change: ৳'.number_format($t - $amt, 2) : 'Less than the amount received';
     }
 
     /** পেমেন্টের ঘর: পরিমাণ খালি = বাকি পুরো টাকা (প্রথম খালি ঘরে) */
@@ -445,7 +504,11 @@ class CreateSale extends Page implements HasForms
                 'warehouse_id' => (int) ($d['warehouse_id'] ?? StoreSales::defaultWarehouse(auth()->user())),
                 'items' => $this->itemsInput($this->cart),
                 'discount' => (float) ($d['discount'] ?? 0),
-                'payments' => $this->paymentsInput($d['payments'] ?? [], (float) ($q['total'] ?? 0)),
+                'sale_type' => $d['sale_type'] ?? 'cash',
+                'payments' => $this->paymentsFor($d['sale_type'] ?? 'cash', $d['paid_amount'] ?? null, $d['payments'] ?? [], (float) ($q['total'] ?? 0), $d['tendered'] ?? null, $d['reference'] ?? null),
+                'reference' => $d['reference'] ?? null,
+                'cheque' => ['cheque_no' => $d['cheque_no'] ?? null, 'bank_name' => $d['bank_name'] ?? null, 'cheque_date' => $d['cheque_date'] ?? null],
+                'customer_group_id' => $d['customer_group_id'] ?? null,
                 'note' => $d['note'] ?? null,
             ], auth()->user());
         } catch (CheckoutException $e) {

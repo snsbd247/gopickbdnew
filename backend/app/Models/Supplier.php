@@ -11,6 +11,16 @@ class Supplier extends Model
 
     protected $casts = ['is_active' => 'boolean'];
 
+    public function payments(): HasMany
+    {
+        return $this->hasMany(SupplierPayment::class);
+    }
+
+    public function purchaseReturns(): HasMany
+    {
+        return $this->hasMany(PurchaseReturn::class);
+    }
+
     public function purchases(): HasMany
     {
         return $this->hasMany(Purchase::class);
@@ -20,6 +30,6 @@ class Supplier extends Model
     public function due(): float
     {
         return (float) $this->purchases()->where('status', Purchase::RECEIVED)
-            ->selectRaw('coalesce(sum(total - paid), 0) as d')->value('d');
+            ->selectRaw('coalesce(sum('.Purchase::DUE_SQL.'), 0) as d')->value('d');
     }
 }

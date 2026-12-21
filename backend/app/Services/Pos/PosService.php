@@ -196,11 +196,13 @@ class PosService
     }
 
     /** একই হিসাব, নির্দিষ্ট গুদামের স্টক দেখে (POS-এর কাউন্টার বা Sales-এর বাছাই করা দোকান) */
-    public function quoteAt(int $whId, array $items, float $discount = 0, ?string $coupon = null, ?string $phone = null, bool $lock = false, ?User $by = null, string $limitAbility = 'pos'): array
+    public function quoteAt(int $whId, array $items, float $discount = 0, ?string $coupon = null, ?string $phone = null, bool $lock = false, ?User $by = null, string $limitAbility = 'pos', ?int $groupId = null): array
     {
         $discount = round(max(0, $discount), 2);
         $q = $this->calculator->quote($items, null, $coupon ?: null, $phone, $lock, maxQty: self::MAX_QTY, extraDiscount: $discount,
-            wholesale: \App\Services\Wholesale\Wholesale::dealerByPhone($phone) !== null); // ডিলারের দাম (মডিউল wholesale)
+            wholesale: \App\Services\Wholesale\Wholesale::dealerByPhone($phone) !== null, // ডিলারের দাম (মডিউল wholesale)
+            group: \App\Services\Sales\GroupPricing::groupFor($phone, $groupId)); // কাস্টমার গ্রুপের দাম (v1.37.0)
+        $q['group'] = \App\Services\Sales\GroupPricing::groupFor($phone, $groupId)?->name;
         // ক্যাশিয়ারের ছাড়ের সীমা: কুপনের পরের দামের সর্বোচ্চ X% (ম্যানেজার/সুপার অ্যাডমিনের সীমা নেই)
         if ($discount > 0 && ! \App\Support\Permissions::allows($by, $limitAbility, 'discount')) {
             $couponPart = max(0, (float) $q['discount'] - $discount);
@@ -278,7 +280,8 @@ class PosService
                 }
             }
             $whId = (int) $ctx['warehouse_id'];
-            $q = $this->quoteAt($whId, $data['items'] ?? [], (float) ($data['discount'] ?? 0), $data['coupon'] ?? null, $phone, lock: true, by: $by, limitAbility: $ctx['ability'] ?? 'pos');
+            $q = $this->quoteAt($whId, $data['items'] ?? [], (float) ($data['discount'] ?? 0), $data['coupon'] ?? null, $phone, lock: true, by: $by, limitAbility: $ctx['ability'] ?? 'pos',
+                groupId: ! empty($data['customer_group_id']) ? (int) $data['customer_group_id'] : null);
             if ($q['errors']) {
                 $f = array_key_first($q['errors']);
                 throw new CheckoutException($f, $q['errors'][$f]);
@@ -300,6 +303,25 @@ class PosService
             }
             $total = round((float) $q['total'], 2);
 
+            // বিক্রির ধরন (v1.37.0): Cash/Card/Bank = পুরো টাকা (বা দেয়া অঙ্ক) ওই পদ্ধতিতে; Credit = সব বাকি; Cheque = পাস না হওয়া পর্যন্ত বাকি; Mixed = ভাগ করে
+            $saleType = isset($data['sale_type']) && $data['sale_type'] !== '' ? (string) $data['sale_type'] : null;
+            if ($saleType !== null) {
+                if (! array_key_exists($saleType, Order::SALE_TYPES)) {
+                    throw new CheckoutException('sale_type', 'Choose how the sale is paid.');
+                }
+                if (in_array($saleType, ['credit', 'cheque'], true)) {
+                    if (! $phone) {
+                        throw new CheckoutException('phone', 'For a credit or cheque sale, enter the customer\'s phone.');
+                    }
+                    $data['payments'] = [];
+                } elseif ($saleType !== 'mixed') {
+                    $given = array_values(array_filter((array) ($data['payments'] ?? []), fn ($p) => (float) ($p['amount'] ?? 0) > 0));
+                    $amt = $given ? round(array_sum(array_map(fn ($p) => (float) $p['amount'], $given)), 2) : $total;
+                    $data['payments'] = $amt > 0 ? [['method' => $saleType, 'amount' => $amt, 'tendered' => $given[0]['tendered'] ?? null,
+                        'reference' => $data['reference'] ?? ($given[0]['reference'] ?? null)]] : [];
+                }
+            }
+
             // কাস্টমার: ফোন দিলে নিজের রেকর্ড, না দিলে "Walk-in"
             if ($phone) {
                 $customer = Customer::firstOrNew(['phone' => $phone]);
@@ -315,6 +337,10 @@ class PosService
                 }
                 if ($customer->isDirty('email') && $customer->email && Customer::where('email', $customer->email)->whereKeyNot($customer->id ?? 0)->exists()) {
                     $customer->email = $customer->getOriginal('email'); // অন্য কাস্টমারের ইমেইল হলে বদলায় না
+                }
+                // কাস্টমার গ্রুপ (v1.37.0): নতুন কাস্টমারে ফর্মে বাছাই করা, না হলে ডিফল্ট গ্রুপ
+                if (! $customer->exists) {
+                    $customer->customer_group_id = ! empty($data['customer_group_id']) ? (int) $data['customer_group_id'] : \App\Models\CustomerGroup::defaultId();
                 }
                 $customer->save();
             } else {
@@ -356,11 +382,11 @@ class PosService
                 if (! $phone) {
                     throw new CheckoutException('payments', 'For a due (credit) sale, enter the customer\'s phone.');
                 }
-                if (! (bool) $this->settings->get(self::ALLOW_DUE, true)) {
+                if ($saleType !== 'cheque' && ! (bool) $this->settings->get(self::ALLOW_DUE, true)) {
                     throw new CheckoutException('payments', 'Due sales are turned off. Take full payment.');
                 }
                 // ডিলারের বাকির সীমা (মডিউল wholesale)
-                if ($why = \App\Services\Wholesale\Wholesale::creditProblem($customer, $due)) {
+                if ($saleType !== 'cheque' && ($why = \App\Services\Wholesale\Wholesale::creditProblem($customer, $due))) {
                     throw new CheckoutException('payments', $why);
                 }
             }
@@ -370,6 +396,7 @@ class PosService
                 'branch_id' => $ctx['branch_id'], // কাউন্টারের / দোকানের শাখা
                 'customer_id' => $customer->id,
                 'source' => $ctx['source'],
+                'sale_type' => $saleType,
                 'pos_session_id' => $s?->id,
                 'warehouse_id' => $whId,
                 'created_by' => $by->id,
@@ -416,6 +443,13 @@ class PosService
                 }
             }
             $this->stock->sellOrder($order->load('items'));
+            if ($saleType === 'cheque') {
+                try {
+                    app(\App\Services\Sales\Cheques::class)->record($order, (array) ($data['cheque'] ?? []), $total, $by);
+                } catch (RuntimeException $e) {
+                    throw new CheckoutException('cheque', $e->getMessage());
+                }
+            }
 
             if ($c = $q['coupon']) {
                 $ok = \App\Models\Coupon::whereKey($c->id)
@@ -468,32 +502,14 @@ class PosService
         if ($amount <= 0 || ! array_key_exists($method, OrderPayment::METHODS) || $method === 'wallet') {
             throw new RuntimeException('Invalid payment.');
         }
+        // POS/Due book: বাকির বেশি দিলে বাকিটুকুই নেয়া হয় (ক্যাশিয়ার ফেরত দেন); পুরনো বিল আগে — CustomerPayments (v1.36.0)
+        $due = static::customerDue($c);
+        if ($due <= 0) {
+            throw new RuntimeException('This customer has no POS due.');
+        }
 
-        return DB::transaction(function () use ($c, $amount, $method, $reference, $by, $s) {
-            $left = round($amount, 2);
-            $orders = Order::where('customer_id', $c->id)->whereIn('source', Order::COUNTER_SOURCES)
-                ->whereIn('payment_status', ['unpaid', 'partial'])->where('status', Order::DELIVERED)
-                ->orderBy('id')->lockForUpdate()->get();
-            foreach ($orders as $o) {
-                if ($left <= 0) {
-                    break;
-                }
-                $due = $o->posDue();
-                if ($due <= 0) {
-                    continue;
-                }
-                $take = min($due, $left);
-                OrderPayment::create(['order_id' => $o->id, 'pos_session_id' => $s?->id, 'method' => $method, 'amount' => $take,
-                    'reference' => $reference ? mb_substr($reference, 0, 100) : null, 'is_due_collection' => true, 'received_by' => $by->id]);
-                $o->forceFill(['payment_status' => $take >= $due ? 'paid' : 'partial'])->save();
-                $left = round($left - $take, 2);
-            }
-            if ($left >= $amount) {
-                throw new RuntimeException('This customer has no POS due.');
-            }
-
-            return round($amount - $left, 2);
-        });
+        return app(\App\Services\Payments\CustomerPayments::class)
+            ->receive($c, min(round($amount, 2), $due), $method, $reference, null, $by, $s, false)['applied'];
     }
 
     public static function customerDue(Customer $c): float

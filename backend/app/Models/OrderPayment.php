@@ -8,15 +8,29 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** অর্ডারের টাকা পাওয়া (POS: একাধিক পদ্ধতি, পরে বাকি আদায়)। অনলাইনের বিকাশ PGW থাকে `payments`-এ। */
 class OrderPayment extends Model
 {
-    public const METHODS = ['cash' => 'Cash', 'card' => 'Card', 'bkash' => 'bKash', 'nagad' => 'Nagad', 'bank' => 'Bank transfer', 'wallet' => 'Wallet'];
+    public const METHODS = ['cash' => 'Cash', 'card' => 'Card', 'bkash' => 'bKash', 'nagad' => 'Nagad', 'bank' => 'Bank transfer', 'cheque' => 'Cheque', 'wallet' => 'Wallet'];
 
-    protected $fillable = ['order_id', 'pos_session_id', 'method', 'amount', 'tendered', 'reference', 'is_due_collection', 'received_by'];
+    protected $fillable = ['order_id', 'pos_session_id', 'method', 'amount', 'tendered', 'reference', 'is_due_collection', 'received_by', 'receipt_no', 'note'];
 
     protected $casts = ['amount' => 'decimal:2', 'tendered' => 'decimal:2', 'is_due_collection' => 'boolean'];
 
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
+    }
+
+    public function receiver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'received_by');
+    }
+
+    /** মানি রিসিটের নম্বর (v1.36.0): এক রসিদে কয়েকটা বিলের টাকা থাকতে পারে — MR-{শাখা}{yymm}-0001 */
+    public static function nextReceiptNo(): string
+    {
+        $prefix = 'MR-'.\App\Sync\Node::tag().now()->format('ym').'-';
+        $last = static::where('receipt_no', 'like', $prefix.'%')->orderByDesc('receipt_no')->value('receipt_no');
+
+        return $prefix.str_pad((string) ($last ? (int) substr($last, -4) + 1 : 1), 4, '0', STR_PAD_LEFT);
     }
 
     public function session(): BelongsTo

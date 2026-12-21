@@ -43,6 +43,9 @@ class Order extends Model
     /** দোকানে হাতে হাতে বিক্রি (কুরিয়ার নেই): POS + Sales — বাকি, ফেরত, রিপোর্টে একই নিয়ম */
     public const COUNTER_SOURCES = [self::SOURCE_POS, self::SOURCE_STORE];
 
+    /** দোকানের বিক্রির ধরন (v1.37.0) */
+    public const SALE_TYPES = ['cash' => 'Cash', 'credit' => 'Credit (due)', 'cheque' => 'Cheque', 'card' => 'Card', 'bank' => 'Bank', 'mixed' => 'Mixed'];
+
     public const SOURCES = [
         self::SOURCE_WEBSITE => 'Website',
         self::SOURCE_LANDING => 'Landing page',

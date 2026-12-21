@@ -153,7 +153,7 @@ class MisReport
         $low = DB::table('products')->whereNull('deleted_at')->where('status', 'active')->whereColumn('stock', '<=', 'reorder_level')->count();
         $dues = array_sum(array_column($this->customersDues()['rows'], 'due'));
         $newC = DB::table('customers')->whereBetween('created_at', [$this->from, $this->to])->count();
-        $payable = (float) DB::table('purchases')->where('status', 'received')->selectRaw('coalesce(sum(total - paid),0) d')->value('d');
+        $payable = (float) DB::table('purchases')->where('status', 'received')->selectRaw('coalesce(sum('.\App\Models\Purchase::DUE_SQL.'),0) d')->value('d');
 
         // [নাম, মান, ধরন, ছোট লেখা, আইকন, রং] — ড্যাশবোর্ডের কার্ডের মতো
         $cards = [

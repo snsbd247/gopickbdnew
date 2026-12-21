@@ -18,6 +18,7 @@ class WalletTransaction extends Model
         'payout' => 'Paid out', 'payout_reversal' => 'Payout cancelled',
         'points_conversion' => 'Loyalty points converted',
         'gift_card' => 'Gift card added',
+        'advance' => 'Advance payment (extra paid)',
     ];
 
     protected $fillable = ['wallet_id', 'amount', 'balance_after', 'type', 'reference_type', 'reference_id', 'note', 'created_by'];

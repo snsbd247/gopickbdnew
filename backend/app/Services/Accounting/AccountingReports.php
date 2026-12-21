@@ -110,7 +110,7 @@ class AccountingReports
     /** সাপ্লায়ারের কাছে দেনা — Received পারচেজের বাকি, কত দিনের পুরোনো */
     public function payableAging(): Collection
     {
-        return Purchase::with('supplier')->where('status', Purchase::RECEIVED)->whereColumn('paid', '<', 'total')->get()
+        return Purchase::with('supplier')->where('status', Purchase::RECEIVED)->whereRaw(Purchase::DUE_SQL.' > 0.009')->get()
             ->groupBy('supplier_id')->map(function ($ps) {
                 $b = [0.0, 0.0, 0.0, 0.0];
                 foreach ($ps as $p) {

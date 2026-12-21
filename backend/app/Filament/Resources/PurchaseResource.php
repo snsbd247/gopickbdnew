@@ -176,6 +176,11 @@ class PurchaseResource extends Resource
                                 Notification::make()->title($e->getMessage())->danger()->send();
                             }
                         }),
+                    // সাপ্লায়ারকে মাল ফেরত (v1.36.0)
+                    \App\Filament\Support\PurchaseReturnAction::make(Tables\Actions\Action::class),
+                    Tables\Actions\Action::make('supplierProfile')->label('Supplier profile')->icon('heroicon-o-building-office-2')
+                        ->visible(fn (Purchase $record) => (bool) $record->supplier_id)
+                        ->url(fn (Purchase $record) => SupplierResource::getUrl('view', ['record' => $record->supplier_id])),
                     Tables\Actions\Action::make('cancel')->label('Cancel purchase')->icon('heroicon-o-x-mark')
                         ->visible(fn (Purchase $record) => in_array($record->status, [Purchase::DRAFT, Purchase::ORDERED], true))
                         ->requiresConfirmation()->action(fn (Purchase $record) => $record->update(['status' => Purchase::CANCELLED])),

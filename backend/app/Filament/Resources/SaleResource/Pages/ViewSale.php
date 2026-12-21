@@ -28,10 +28,12 @@ class ViewSale extends ViewRecord
                 ->icon('heroicon-o-document-text')->url(SaleResource::printUrl($o))->openUrlInNewTab(),
             Actions\Action::make('receipt')->label('Print receipt (thermal)')->color('gray')
                 ->icon('heroicon-o-printer')->url(SaleResource::receiptUrl($o))->openUrlInNewTab(),
-            Actions\Action::make('dueBook')->label('Collect due')->icon('heroicon-o-banknotes')->color('gray')
-                ->visible(fn () => \App\Support\Modules::enabled('due_book') && $o->status === Order::DELIVERED
-                    && (float) $o->total - SaleResource::paidOf($o) > 0.009 && class_exists(\App\Filament\Pages\DueBook::class))
-                ->url(fn () => \App\Filament\Pages\DueBook::getUrl()),
+            // এই ইনভয়েসে টাকা নেয়া (v1.36.0)
+            \App\Filament\Support\PartyPayment::invoice(Actions\Action::class, fn () => $this->record->refresh())
+                ->after(fn () => $this->redirect(SaleResource::getUrl('view', ['record' => $this->record]))),
+            Actions\Action::make('customer')->label('Customer profile')->icon('heroicon-o-user')->color('gray')
+                ->visible(fn () => $o->customer_id && $o->phone !== \App\Services\Pos\PosService::WALK_IN_PHONE && \App\Filament\Resources\CustomerResource::canViewAny())
+                ->url(fn () => \App\Filament\Resources\CustomerResource::getUrl('view', ['record' => $o->customer_id])),
             // ফেরত / ভুল বিক্রি: Returns মডিউল দিয়ে (স্টক ফেরত, টাকা ফেরত আর হিসাব সেখানে ঠিক হয়)
             Actions\Action::make('returnItems')->label('Return items')->icon('heroicon-o-arrow-uturn-left')->color('danger')
                 ->visible(fn () => \App\Support\Modules::enabled('returns') && in_array($o->status, [Order::DELIVERED, Order::PARTIAL_DELIVERED], true)

@@ -23,14 +23,14 @@ class Purchase extends Model
     public const STATUSES = [self::DRAFT => 'Draft', self::ORDERED => 'Ordered', self::RECEIVED => 'Received', self::CANCELLED => 'Cancelled'];
 
     protected $fillable = [
-        'branch_id', 'purchase_no', 'supplier_id', 'warehouse_id', 'purchase_date', 'status', 'subtotal', 'other_cost', 'total', 'paid',
+        'branch_id', 'purchase_no', 'supplier_id', 'warehouse_id', 'purchase_date', 'status', 'subtotal', 'other_cost', 'total', 'paid', 'returned_amount',
         'supplier_invoice', 'vat_amount',
         'note', 'received_at', 'received_by', 'created_by',
     ];
 
     protected $casts = [
         'purchase_date' => 'date', 'received_at' => 'datetime',
-        'subtotal' => 'decimal:2', 'other_cost' => 'decimal:2', 'vat_amount' => 'decimal:2', 'total' => 'decimal:2', 'paid' => 'decimal:2',
+        'subtotal' => 'decimal:2', 'other_cost' => 'decimal:2', 'vat_amount' => 'decimal:2', 'total' => 'decimal:2', 'paid' => 'decimal:2', 'returned_amount' => 'decimal:2',
     ];
 
     public function supplier(): BelongsTo
@@ -49,10 +49,20 @@ class Purchase extends Model
         return $this->hasMany(PurchaseItem::class);
     }
 
+    /** সাপ্লায়ারকে ফেরত (v1.36.0) */
+    public function returns(): HasMany
+    {
+        return $this->hasMany(PurchaseReturn::class);
+    }
+
+    /** বাকি = মোট − দেয়া − ফেরত দেয়া মালের দাম */
     public function due(): float
     {
-        return max(0, (float) $this->total - (float) $this->paid);
+        return max(0, round((float) $this->total - (float) $this->paid - (float) $this->returned_amount, 2));
     }
+
+    /** SQL-এ একই বাকি (তালিকা/কার্ডের যোগফল) */
+    public const DUE_SQL = 'greatest(total - paid - returned_amount, 0)';
 
     public static function nextNumber(): string
     {

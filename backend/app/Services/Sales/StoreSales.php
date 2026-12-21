@@ -75,6 +75,7 @@ class StoreSales
             'found' => true, 'phone' => $phone, 'id' => $c->id, 'name' => $c->name, 'address' => $c->address, 'email' => $c->email,
             'blocked' => (bool) $c->is_blocked, 'due' => PosService::customerDue($c), 'total_spent' => (float) $c->total_spent,
             'orders' => (int) $c->total_orders, 'dealer' => \App\Services\Wholesale\Wholesale::dealerByPhone($phone) !== null,
+            'group' => $c->customer_group_id ? \App\Models\CustomerGroup::whereKey($c->customer_group_id)->value('name') : null,
         ];
     }
 
@@ -101,9 +102,9 @@ class StoreSales
         return array_key_first(self::warehouses($u));
     }
 
-    public function quote(int $warehouseId, array $items, float $discount, ?string $phone, ?User $by): array
+    public function quote(int $warehouseId, array $items, float $discount, ?string $phone, ?User $by, ?int $groupId = null): array
     {
-        return $this->pos->quoteAt($warehouseId, $items, $discount, null, Phone::normalize((string) $phone) ?: null, by: $by, limitAbility: 'sales');
+        return $this->pos->quoteAt($warehouseId, $items, $discount, null, Phone::normalize((string) $phone) ?: null, by: $by, limitAbility: 'sales', groupId: $groupId);
     }
 
     /**

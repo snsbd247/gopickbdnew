@@ -45,4 +45,20 @@ class Customer extends Model
     {
         return $this->hasMany(Order::class);
     }
+
+    /** দোকানের বিক্রির (আর অন্য অর্ডারের) হাতে নেয়া টাকা — কাস্টমার প্রোফাইলের Payment history (v1.36.0) */
+    public function orderPayments(): \Illuminate\Database\Eloquent\Relations\HasManyThrough
+    {
+        return $this->hasManyThrough(OrderPayment::class, Order::class);
+    }
+
+    public function group(): BelongsTo
+    {
+        return $this->belongsTo(CustomerGroup::class, 'customer_group_id');
+    }
+
+    public function returnRequests(): HasMany
+    {
+        return $this->hasMany(ReturnRequest::class);
+    }
 }

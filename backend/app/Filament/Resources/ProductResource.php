@@ -165,12 +165,21 @@ class ProductResource extends Resource
                     Forms\Components\TextInput::make('cost_price')->numeric()->minValue(0)->prefix('৳')
                         ->helperText('শুধু অ্যাডমিন দেখবে (লাভ হিসাব)'),
                     // Wholesale & dealer (মডিউল wholesale): শুধু অনুমোদিত ডিলার এই দাম পান
-                    Forms\Components\Grid::make(2)->visible(fn () => \App\Services\Wholesale\Wholesale::on())->schema([
+                    Forms\Components\Grid::make(2)->visible(fn () => \App\Services\Wholesale\Wholesale::on() || \App\Models\CustomerGroup::where('price_basis', 'wholesale')->exists())->schema([
                         Forms\Components\TextInput::make('wholesale_price')->label('Dealer price')->numeric()->minValue(0)->prefix('৳')
                             ->helperText(fn () => ($pct = \App\Services\Wholesale\Wholesale::discountPercent()) > 0 ? 'Empty = '.rtrim(rtrim(number_format($pct, 2), '0'), '.').'% off for dealers (Settings).' : 'Empty = dealers pay the normal price.'),
                         Forms\Components\TextInput::make('wholesale_min_qty')->label('Dealer price from (qty)')->numeric()->minValue(0)->placeholder('1')
                             ->helperText('Fewer than this in one order = normal price.'),
                     ]),
+                    // কাস্টমার গ্রুপের নির্দিষ্ট দাম (v1.37.0, New sale + POS) — গ্রুপের নিয়মের আগে খাটে
+                    Forms\Components\Repeater::make('groupPrices')->relationship()->label('Group prices')
+                        ->visible(fn () => \App\Models\CustomerGroup::exists())->columns(2)->defaultItems(0)->addActionLabel('Add group price')
+                        ->helperText('Shop sales only (New sale, POS). Empty = the group\'s rule.')
+                        ->schema([
+                            Forms\Components\Select::make('customer_group_id')->label('Group')->options(fn () => \App\Models\CustomerGroup::orderBy('name')->pluck('name', 'id'))
+                                ->required()->distinct()->native(false),
+                            Forms\Components\TextInput::make('price')->numeric()->minValue(0)->prefix('৳')->required(),
+                        ]),
                     Forms\Components\Toggle::make('has_variants')->label('Has variants (size/color)')->live(),
                     // একক আর ওজনে বিক্রি (plan.md §১৪.ঙ-ক)
                     Forms\Components\Select::make('unit')->label('Unit')->options(\App\Support\Qty::UNITS)->default('pcs')->required()->selectablePlaceholder(false)

@@ -96,6 +96,12 @@ class Product extends Model
         return $this->hasMany(StockMovement::class);
     }
 
+    /** কাস্টমার গ্রুপের নির্দিষ্ট দাম (v1.37.0) */
+    public function groupPrices(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ProductGroupPrice::class);
+    }
+
     public function serials(): HasMany
     {
         return $this->hasMany(ProductSerial::class);

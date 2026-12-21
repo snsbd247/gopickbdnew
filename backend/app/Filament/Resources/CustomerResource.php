@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\CustomerResource\Pages;
 use App\Filament\Resources\CustomerResource\RelationManagers\OrdersRelationManager;
+use App\Filament\Resources\CustomerResource\RelationManagers;
 use App\Models\BlockedEntry;
 use App\Models\Customer;
 use Filament\Forms;
@@ -57,6 +58,9 @@ class CustomerResource extends Resource
             Forms\Components\Section::make()->columns(2)->schema([
                 Forms\Components\TextInput::make('name')->required()->maxLength(120),
                 Forms\Components\TextInput::make('email')->email(),
+                Forms\Components\Select::make('customer_group_id')->label('Customer group')->relationship('group', 'name')->native(false)
+                    ->placeholder('Normal price')->visible(fn () => \App\Models\CustomerGroup::exists())
+                    ->helperText('Sets the price in New sale and POS.'),
                 // Field sales (v1.32.0): দোকানের নাম/ঠিকানা — SR-এর অর্ডার এই ঠিকানায় যায়
                 Forms\Components\TextInput::make('business_name')->label('Shop / business name')->maxLength(150)->visible(fn () => \App\Services\FieldSales\FieldSales::on()),
                 Forms\Components\TextInput::make('address')->label('Shop address')->maxLength(255)->visible(fn () => \App\Services\FieldSales\FieldSales::on()),
@@ -130,6 +134,8 @@ class CustomerResource extends Resource
                     ->formatStateUsing(fn ($state, Customer $r) => static::customerCell($r))
                     ->searchable(['name', 'phone', 'email']),
                 Tables\Columns\TextColumn::make('phone')->label('Phone')->extraAttributes(['class' => 'nr-col-phone']),
+                Tables\Columns\TextColumn::make('group.name')->label('Group')->badge()->color('gray')->placeholder('—')
+                    ->visible(fn () => \App\Models\CustomerGroup::exists()),
                 Tables\Columns\TextColumn::make('total_orders')->label('Orders')->alignCenter()->sortable()->extraAttributes(['class' => 'nr-col-amt']),
                 Tables\Columns\TextColumn::make('delivered_orders')->label('Del. / Ret.')->tooltip('Delivered / Returned')->alignCenter()->html()
                     ->formatStateUsing(fn ($state, Customer $r) => new HtmlString('<span class="nr-dr"><b>'.(int) $r->delivered_orders.'</b> / <em>'.(int) $r->returned_orders.'</em></span>')),
@@ -181,7 +187,11 @@ class CustomerResource extends Resource
     public static function infolist(Infolist $infolist): Infolist
     {
         return $infolist->schema([
-            Infolists\Components\Section::make()->columns(4)->schema([
+            // দোকানের হিসাবের কার্ড (v1.36.0)
+            Infolists\Components\ViewEntry::make('account_summary')->hiddenLabel()->columnSpanFull()
+                ->view('filament.party.customer-summary')
+                ->state(fn (Customer $r) => \App\Services\Payments\CustomerPayments::summary($r)),
+            Infolists\Components\Section::make('Details')->collapsible()->columns(4)->schema([
                 Infolists\Components\TextEntry::make('name'),
                 Infolists\Components\TextEntry::make('phone')->copyable()->url(fn (Customer $r) => 'tel:'.$r->phone),
                 Infolists\Components\TextEntry::make('email')->placeholder('—'),
@@ -199,7 +209,14 @@ class CustomerResource extends Resource
 
     public static function getRelations(): array
     {
-        return [OrdersRelationManager::class];
+        // কাস্টমার প্রোফাইল (v1.36.0): দোকানের বিক্রি, অনলাইন অর্ডার, ফেরত, টাকা, স্টেটমেন্ট
+        return [
+            RelationManagers\SalesRelationManager::class,
+            OrdersRelationManager::class,
+            RelationManagers\ReturnsRelationManager::class,
+            RelationManagers\PaymentsRelationManager::class,
+            RelationManagers\StatementRelationManager::class,
+        ];
     }
 
     public static function getPages(): array

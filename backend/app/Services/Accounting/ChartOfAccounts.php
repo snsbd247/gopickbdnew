@@ -193,14 +193,14 @@ class ChartOfAccounts
     /** পেমেন্টের ধরন → ক্যাশ/বিকাশ/ব্যাংক হিসাব (নগদ হলে শাখার ক্যাশ) */
     public function forMethod(?string $method, ?int $branchId = null): Account
     {
-        if (! in_array($method, ['bkash', 'nagad', 'bank', 'card'], true)) {
+        if (! in_array($method, ['bkash', 'nagad', 'bank', 'card', 'cheque'], true)) {
             return $this->cashFor($branchId);
         }
 
         return $this->get(match ($method) {
             'bkash' => 'bkash',
             'nagad' => 'nagad',
-            'bank', 'card' => 'bank',
+            'bank', 'card', 'cheque' => 'bank',
             default => 'cash',
         });
     }

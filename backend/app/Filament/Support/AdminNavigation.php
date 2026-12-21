@@ -103,6 +103,8 @@ class AdminNavigation
                     ->visible(fn () => ! SalesChannels::blocked(Resources\SaleResource::class) && Resources\SaleResource::canCreate()),
                 self::res(Resources\SaleResource::class, 'Sales')
                     ->isActiveWhen(fn () => request()->routeIs(Resources\SaleResource::getRouteBaseName().'.index', Resources\SaleResource::getRouteBaseName().'.view')),
+                self::res(Resources\ChequeResource::class, 'Cheques')
+                    ->badge(fn () => \App\Models\Cheque::where('status', 'pending')->count() ?: null),
                 self::page(Pages\Pos\PointOfSale::class, 'Sell (POS)'),
                 self::res(Resources\PosSessionResource::class, 'Shifts'),
                 self::page(Pages\Pos\PosReport::class, 'POS report'),
@@ -111,6 +113,7 @@ class AdminNavigation
             ]),
             NavigationGroup::make('Customers')->icon('heroicon-o-user-group')->collapsed()->items([
                 self::res(Resources\CustomerResource::class, 'Customers'),
+                self::res(Resources\CustomerGroupResource::class, 'Customer groups'),
                 self::page(Pages\DueBook::class, 'Due book'),
                 self::page(Pages\Ledgers\CustomerLedger::class, 'Customer ledger'),
                 self::res(Resources\WalletResource::class, 'Customer wallets'),

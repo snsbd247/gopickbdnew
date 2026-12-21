@@ -22,6 +22,7 @@ class ProductSerial extends Model
     public const DAMAGED = 'damaged';
     public const LOST = 'lost';
     public const REPLACED = 'replaced';
+    public const RETURNED_SUPPLIER = 'returned_supplier'; // সাপ্লায়ারকে ফেরত (Purchase return, v1.36.0)
 
     public const STATUSES = [
         self::IN_STOCK => 'In stock',
@@ -32,11 +33,12 @@ class ProductSerial extends Model
         self::DAMAGED => 'Damaged',
         self::LOST => 'Lost / missing',
         self::REPLACED => 'Replaced (old unit)',
+        self::RETURNED_SUPPLIER => 'Returned to supplier',
     ];
 
     public const TONES = [
         self::IN_STOCK => 'green', self::IN_TRANSIT => 'blue', self::SOLD => 'purple', self::CLAIM => 'amber',
-        self::AT_SUPPLIER => 'amber', self::DAMAGED => 'red', self::LOST => 'red', self::REPLACED => 'gray',
+        self::AT_SUPPLIER => 'amber', self::DAMAGED => 'red', self::LOST => 'red', self::REPLACED => 'gray', self::RETURNED_SUPPLIER => 'gray',
     ];
 
     protected $fillable = [

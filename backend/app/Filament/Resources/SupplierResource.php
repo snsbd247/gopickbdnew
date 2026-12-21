@@ -43,7 +43,9 @@ class SupplierResource extends Resource
             ->defaultSort('name')
             ->modifyQueryUsing(fn ($query) => $query->withCount('purchases')
                 ->withSum(['purchases as bought' => fn ($q) => $q->where('status', \App\Models\Purchase::RECEIVED)], 'total')
-                ->withSum(['purchases as paid_sum' => fn ($q) => $q->where('status', \App\Models\Purchase::RECEIVED)], 'paid'))
+                ->withSum(['purchases as paid_sum' => fn ($q) => $q->where('status', \App\Models\Purchase::RECEIVED)], 'paid')
+                ->withSum(['purchases as returned_sum' => fn ($q) => $q->where('status', \App\Models\Purchase::RECEIVED)], 'returned_amount'))
+            ->recordUrl(fn (Supplier $r) => static::getUrl('view', ['record' => $r]))
             ->columns([
                 Tables\Columns\TextColumn::make('name')->label('Supplier')->sortable()->html()
                     ->formatStateUsing(fn ($state, Supplier $r) => Ui::two($r->name, $r->contact_person)),
@@ -52,13 +54,13 @@ class SupplierResource extends Resource
                 Tables\Columns\TextColumn::make('purchases_count')->label('Purchases')->alignCenter()->sortable()->extraAttributes(['class' => 'nr-col-amt']),
                 Tables\Columns\TextColumn::make('bought')->label('Total bought')->sortable()->formatStateUsing(fn ($state) => Ui::money($state))->default(0),
                 Tables\Columns\TextColumn::make('due')->label('Due')->html()
-                    ->state(fn (Supplier $r) => ($d = (float) $r->bought - (float) $r->paid_sum) > 0 ? new \Illuminate\Support\HtmlString('<b class="nr-due">'.e(Ui::money($d)).'</b>') : Ui::pill('No due', 'green')),
+                    ->state(fn (Supplier $r) => ($d = round((float) $r->bought - (float) $r->paid_sum - (float) $r->returned_sum, 2)) > 0 ? new \Illuminate\Support\HtmlString('<b class="nr-due">'.e(Ui::money($d)).'</b>') : Ui::pill('No due', 'green')),
                 Tables\Columns\ToggleColumn::make('is_active')->label('Active')->alignCenter()->onColor('primary'),
             ])
             ->actions([
-                Tables\Actions\Action::make('view')->iconButton()->icon('heroicon-o-eye')->color('gray')->tooltip('View')
-                    ->modalHeading(fn (Supplier $r) => $r->name)->modalSubmitAction(false)->modalCancelActionLabel('Close')
-                    ->modalContent(fn (Supplier $r) => view('filament.partials.supplier', ['s' => $r, 'purchases' => $r->purchases()->latest('purchase_date')->limit(10)->get()])),
+                // সাপ্লায়ার প্রোফাইল (v1.36.0)
+                Tables\Actions\Action::make('view')->iconButton()->icon('heroicon-o-eye')->color('gray')->tooltip('Profile')
+                    ->url(fn (Supplier $r) => static::getUrl('view', ['record' => $r])),
                 Tables\Actions\EditAction::make()->iconButton()->icon('heroicon-o-pencil')->color('gray')->tooltip('Edit'),
                 Tables\Actions\Action::make('ledger')->iconButton()->icon('heroicon-o-book-open')->color('gray')->tooltip('Ledger')
                     ->url(fn (Supplier $r) => \App\Filament\Pages\Ledgers\SupplierLedger::getUrl(['party' => $r->id])),
@@ -72,6 +74,16 @@ class SupplierResource extends Resource
 
     public static function getPages(): array
     {
-        return ['index' => Pages\ManageSuppliers::route('/')];
+        return ['index' => Pages\ManageSuppliers::route('/'), 'view' => Pages\ViewSupplier::route('/{record}')];
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            SupplierResource\RelationManagers\PurchasesRelationManager::class,
+            SupplierResource\RelationManagers\ReturnsRelationManager::class,
+            SupplierResource\RelationManagers\PaymentsRelationManager::class,
+            SupplierResource\RelationManagers\StatementRelationManager::class,
+        ];
     }
 }
