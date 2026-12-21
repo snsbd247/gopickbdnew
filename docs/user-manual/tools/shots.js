@@ -97,6 +97,16 @@ async function scrub(page, brand) {
   await shot('pos-shifts', '/admin/pos/shifts');
   await shot('customers', '/admin/customers');
   await shot('due-book', '/admin/due-book');
+  // v1.36.0: প্রোফাইল আর টাকা নেয়া (CUSTOMER_ID / SUPPLIER_ID — বাকি থাকা ডেমো কাস্টমার/সাপ্লায়ার)
+  await shot('customer-profile', '/admin/customers/' + (process.env.CUSTOMER_ID || '1'), { wait: 3500 });
+  await shot('receive-payment', '/admin/customers/' + (process.env.CUSTOMER_ID || '1'), { wait: 2500, before: async () => {
+    await page.getByRole('button', { name: 'Receive payment' }).first().click();
+    await page.waitForSelector('.nr-alloc', { timeout: 15000 });
+    const amt = page.locator('.fi-modal-window input[type=number]').first();
+    const due = Number(await amt.inputValue()); await amt.fill(String(Math.round(due * 0.6)));
+    await amt.blur(); await page.waitForTimeout(2200);
+  } });
+  await shot('supplier-profile', '/admin/suppliers/' + (process.env.SUPPLIER_ID || '1'), { wait: 3500 });
   await shot('stock-levels', '/admin/stock');
   await shot('stock-movements', '/admin/inventory/movements');
   await shot('transfer-create', '/admin/inventory/transfers/create');

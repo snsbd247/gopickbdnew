@@ -42,6 +42,12 @@
 
 ## লগ
 
+### 2026-12-22 — ইউজার ম্যানুয়াল v1.37-এর জন্য আপডেট ✅
+- `docs/user-manual/parts/02-sales.html`: New sale-এ কাস্টমার গ্রুপ আর Sale type (Cash/Credit/Cheque/Card-Bank/Mixed, চেক Cleared/Bounced), ইনভয়েসের Payment Terms, Sales list-এ 💵 Receive payment আর মানি রিসিট `MR-…`।
+- `03-stock.html`: নতুন ৯.২ কাস্টমার প্রোফাইল আর টাকা নেয়া (পুরনো বিল আগে), ৯.৫ কাস্টমার গ্রুপ আর গ্রুপের দাম, ১২.৩ সাপ্লায়ার প্রোফাইল আর টাকা দেয়া (`PV-…`), ১২.৪ সাপ্লায়ারকে মাল ফেরত (`PR-…`); বাকি অংশের নম্বর বদল।
+- নতুন ছবি `customer-profile`, `receive-payment`, `supplier-profile`; নতুন ডিজাইনের `new-sale`, `new-sale-cart`, `sales-list` আবার তোলা (`tools/shots.js`-এ তিনটা নতুন শট)।
+- HTML, PDF (৬৬ পৃষ্ঠা), Word (১০৪ পৃষ্ঠা) আবার বানানো; কভারে ভার্শন 1.37।
+
 ### 2026-12-22 — বিক্রির ধরন, চেক, কাস্টমার গ্রুপ (v1.37.0) ✅
 - **মালিক:** New sale-এ ক্রেডিট/ক্যাশ/চেক/কার্ড/ব্যাংক বাছাই; কাস্টমার যোগের সময় গ্রুপ, গ্রুপ অনুযায়ী দাম → প্ল্যান "পরামর্শ মতো করেন"; পরে New sale পেজের ডিজাইন স্ক্রিনশটের মতো।
 - **মাইগ্রেশন** `2026_12_22_200000_sale_types_cheques_customer_groups`: orders.`sale_type`; নতুন `customer_groups`, `product_group_prices`, `cheques`; customers.`customer_group_id`। পেমেন্ট পদ্ধতিতে `cheque` (হিসাবে ব্যাংক)।
