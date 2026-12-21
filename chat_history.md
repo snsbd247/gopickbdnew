@@ -7,6 +7,9 @@
 
 ---
 
+### 2026-12-21 — ডিটেইলসে স্টকে থাকা সিরিয়াল
+- **মালিক:** "product er kon kon serial number gula stock a ache eigulaw dekha jabe", কাজের মাঝে: "veriant thakle oitaw dekha jabe" → প্রোডাক্টের ডিটেইলসে Serial numbers ট্যাব (ডিফল্টে স্টকে থাকা, ভ্যারিয়েন্ট/গুদাম ধরে, ফিল্টারে বাকি অবস্থা), স্টক টেবিলে Serials in stock — v1.35.1।
+
 ### 2026-12-21 — প্রোডাক্টের ডিটেইলস পেজ
 - **মালিক:** "proti ta product er details page koren, proti ta products er sales history, purchase history, stock movement sob dekha jabe" → তৈরি: সারাংশের কার্ড + ৩টা ট্যাব; কেনা দাম শুধু Purchases পার্মিশনে।
 

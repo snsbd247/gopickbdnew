@@ -14,6 +14,7 @@ use Filament\Resources\Pages\ViewRecord;
 /**
  * প্রোডাক্টের ডিটেইলস পেজ (মালিকের অনুরোধ 2026-12-21, v1.35.0):
  * ওপরে ছবি/দাম/স্টক আর সারাংশের কার্ড, নিচে ট্যাবে Sales history, Purchase history, Stock movement।
+ * সিরিয়াল-ট্র্যাক করা প্রোডাক্টে প্রথম ট্যাব Serial numbers: কোন কোন পিস স্টকে আছে (v1.35.1)।
  */
 class ViewProduct extends ViewRecord
 {
@@ -48,6 +49,7 @@ class ViewProduct extends ViewRecord
     public function getRelationManagers(): array
     {
         return [
+            RelationManagers\SerialsRelationManager::class,
             RelationManagers\SalesRelationManager::class,
             RelationManagers\PurchasesRelationManager::class,
             RelationManagers\StockMovementsRelationManager::class,

@@ -96,6 +96,11 @@ class Product extends Model
         return $this->hasMany(StockMovement::class);
     }
 
+    public function serials(): HasMany
+    {
+        return $this->hasMany(ProductSerial::class);
+    }
+
     public function reviews(): HasMany
     {
         return $this->hasMany(Review::class);

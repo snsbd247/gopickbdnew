@@ -6,6 +6,8 @@ use App\Filament\Resources\ProductResource;
 use App\Filament\Resources\ProductResource\Pages\ViewProduct;
 use App\Filament\Resources\ProductResource\RelationManagers\PurchasesRelationManager;
 use App\Filament\Resources\ProductResource\RelationManagers\SalesRelationManager;
+use App\Filament\Resources\ProductResource\RelationManagers\SerialsRelationManager;
+use App\Models\ProductSerial;
 use App\Filament\Resources\ProductResource\RelationManagers\StockMovementsRelationManager;
 use App\Models\DeliveryZone;
 use App\Models\Order;
@@ -90,5 +92,49 @@ class ProductDetailsTest extends TestCase
         $this->actingAs($staff);
         $this->assertFalse(PurchasesRelationManager::canViewForRecord($p, ViewProduct::class));
         $this->assertTrue(SalesRelationManager::canViewForRecord($p, ViewProduct::class));
+    }
+
+    public function test_serial_tab_shows_pieces_in_stock_by_variant(): void
+    {
+        $this->seed(RolesSeeder::class);
+        Modules::save(['serials' => true]);
+        $admin = User::factory()->create(['type' => User::TYPE_ADMIN]);
+        $admin->assignRole(User::ROLE_SUPER_ADMIN);
+        $this->actingAs($admin);
+
+        $phone = Product::factory()->create(['name' => ['en' => 'Phone X'], 'price' => 20000, 'stock' => 0, 'track_serial' => true, 'has_variants' => true]);
+        $black = $phone->variants()->create(['options' => ['color' => 'Black'], 'stock' => 0]);
+        $blue = $phone->variants()->create(['options' => ['color' => 'Blue'], 'stock' => 0]);
+        $buy = Purchase::create(['purchase_no' => Purchase::nextNumber(), 'supplier_id' => Supplier::create(['name' => 'Importer'])->id,
+            'purchase_date' => now(), 'status' => Purchase::ORDERED]);
+        $buy->items()->create(['product_id' => $phone->id, 'product_variant_id' => $black->id, 'description' => 'Black', 'qty' => 2, 'unit_cost' => 15000, 'line_total' => 30000, 'serials' => "BK1\nBK2"]);
+        $buy->items()->create(['product_id' => $phone->id, 'product_variant_id' => $blue->id, 'description' => 'Blue', 'qty' => 1, 'unit_cost' => 15000, 'line_total' => 15000, 'serials' => 'BL1']);
+        app(PurchaseService::class)->recalc($buy);
+        app(PurchaseService::class)->receive($buy, $admin);
+        ProductSerial::where('serial', 'BK2')->update(['status' => ProductSerial::SOLD]);
+
+        $x = app(ProductHistory::class)->summary($phone->fresh());
+        $this->assertSame(2, $x['serials_in_stock']);
+        $rows = collect($x['stock'])->keyBy('variant');
+        $this->assertSame(1, $rows['Color: Black']['serials']);
+        $this->assertSame(1, $rows['Color: Blue']['serials']);
+
+        $this->assertTrue(SerialsRelationManager::canViewForRecord($phone, ViewProduct::class));
+        $this->assertSame('2', SerialsRelationManager::getBadge($phone, ViewProduct::class));
+        $all = ProductSerial::pluck('id', 'serial');
+
+        Livewire::test(SerialsRelationManager::class, ['ownerRecord' => $phone, 'pageClass' => ViewProduct::class])
+            ->assertOk()->assertCanSeeTableRecords([$all['BK1'], $all['BL1']])->assertCanNotSeeTableRecords([$all['BK2']])
+            ->assertSee('Black')->assertSee('Blue')
+            ->filterTable('product_variant_id', $blue->id)->assertCanSeeTableRecords([$all['BL1']])->assertCanNotSeeTableRecords([$all['BK1']])
+            ->resetTableFilters()->filterTable('status', [ProductSerial::SOLD])->assertCanSeeTableRecords([$all['BK2']])->assertCanNotSeeTableRecords([$all['BK1']]);
+
+        $this->get(ProductResource::getUrl('view', ['record' => $phone]))->assertOk()->assertSee('Serial numbers')->assertSee('Serials in stock');
+
+        // সিরিয়াল ছাড়া প্রোডাক্টে ট্যাব নেই; মডিউল বন্ধ হলেও নেই
+        $plain = Product::factory()->create(['stock' => 3]);
+        $this->assertFalse(SerialsRelationManager::canViewForRecord($plain, ViewProduct::class));
+        Modules::save(['serials' => false]);
+        $this->assertFalse(SerialsRelationManager::canViewForRecord($phone, ViewProduct::class));
     }
 }
