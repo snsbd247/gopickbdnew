@@ -42,6 +42,7 @@ Route::get('/admin/gift-cards/print', \App\Http\Controllers\Admin\GiftCardPrintC
 Route::get('/admin/mis-reports/print', \App\Http\Controllers\Admin\MisPrintController::class)->name('admin.mis.print');
 
 // POS (মালিকের অনুরোধ 2026-12-03): রসিদ আর শিফটের Z-রিপোর্ট
+Route::get('/admin/sales/receipt/{order}', [\App\Http\Controllers\Admin\SalesPrintController::class, 'receipt'])->whereNumber('order')->name('admin.sales.receipt');
 Route::get('/admin/pos/receipt/{order}', [\App\Http\Controllers\Admin\PosPrintController::class, 'receipt'])->whereNumber('order')->name('admin.pos.receipt');
 Route::get('/admin/pos/invoice/{order}', [\App\Http\Controllers\Admin\PosPrintController::class, 'invoice'])->whereNumber('order')->name('admin.pos.invoice');
 // Sales-এর A4 ইনভয়েস (মডিউল store_sales, v1.35.0)

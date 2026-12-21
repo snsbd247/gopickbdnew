@@ -24,7 +24,7 @@ class PosPrintController extends Controller
     }
 
     /** দোকানের তথ্য; Multi-branch-এ শাখার রসিদের ঠিকানা/ফোন (Head office ছাড়া) */
-    private function shop(SettingsRepository $s, ?int $branchId = null): array
+    public static function shopInfo(SettingsRepository $s, ?int $branchId = null): array
     {
         $b = $branchId && \App\Support\Branches::enabled() ? \App\Models\Branch::find($branchId) : null;
         $b = $b && ! $b->is_head_office ? $b : null;
@@ -37,6 +37,11 @@ class PosPrintController extends Controller
             'paper' => (string) $s->get(PosService::PAPER, '80') === '58' ? 58 : 80,
             'footer' => (string) $s->get(PosService::FOOTER, 'Thank you for shopping with us!'),
         ];
+    }
+
+    private function shop(SettingsRepository $s, ?int $branchId = null): array
+    {
+        return self::shopInfo($s, $branchId);
     }
 
     public function receipt(Request $r, SettingsRepository $s, Order $order)

@@ -12,12 +12,33 @@ use Illuminate\Http\Request;
 /** Sales-এর A4 ইনভয়েস (মডিউল store_sales) — POS-এর থার্মাল রসিদ আলাদা (PosPrintController) */
 class SalesPrintController extends Controller
 {
-    public function invoice(Request $r, SettingsRepository $s, Order $order)
+    private function guard(Request $r, Order $order, array $sources = [Order::SOURCE_STORE]): \App\Models\User
     {
         $u = $r->user();
         abort_unless($u && $u->canAccessPanel(Filament::getPanel('admin')) && StoreSales::on()
             && (\App\Support\Permissions::allows($u, 'sales') || \App\Support\Permissions::allows($u, 'orders')), 403);
-        abort_unless($order->source === Order::SOURCE_STORE, 404);
+        abort_unless(in_array($order->source, $sources, true), 404);
+
+        return $u;
+    }
+
+    /** একই বিক্রি থার্মাল প্রিন্টারে — POS রসিদের ডিজাইন, কাগজ/লোগো/নিচের লেখা POS settings থেকে (মালিকের অনুরোধ, v1.34.2) */
+    public function receipt(Request $r, SettingsRepository $s, Order $order)
+    {
+        $this->guard($r, $order);
+        $order->load(['items', 'orderPayments', 'creator']);
+
+        return response()->view('print.pos-receipt', [
+            'o' => $order, 'shop' => PosPrintController::shopInfo($s, $order->branch_id), 'walkIn' => false,
+            'auto' => false, 'copies' => 1,
+            'barcode' => \App\Support\Barcode128::svg($order->order_no, 40, 2),
+        ]);
+    }
+
+    public function invoice(Request $r, SettingsRepository $s, Order $order)
+    {
+        // A4: দোকানের সেল আর POS-এর বিক্রি দুটোই একই ডিজাইনে (মালিকের অনুরোধ)
+        $u = $this->guard($r, $order, Order::COUNTER_SOURCES);
         $order->load(['items', 'orderPayments', 'creator', 'customer']);
 
         $b = $order->branch_id && \App\Support\Branches::enabled() ? \App\Models\Branch::find($order->branch_id) : null;

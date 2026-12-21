@@ -47,7 +47,11 @@
     <table>
         <tr><td>Bill</td><td class="n"><b>{{ $o->order_no }}</b></td></tr>
         <tr><td>Date</td><td class="n">{{ $o->created_at->format('d M Y, h:i A') }}</td></tr>
+        @if ($o->posSession)
         <tr><td>Counter</td><td class="n">{{ $o->posSession?->terminal?->name }} · {{ $o->creator?->name }}</td></tr>
+        @else
+        <tr><td>Sold by</td><td class="n">{{ $o->creator?->name }}</td></tr>
+        @endif
         @unless ($walkIn)<tr><td>Customer</td><td class="n">{{ $o->name }} · {{ $o->phone }}</td></tr>@endunless
     </table>
     <hr>

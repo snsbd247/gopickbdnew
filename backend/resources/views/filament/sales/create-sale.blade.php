@@ -5,7 +5,8 @@
 
         <div class="flex flex-wrap gap-3">
             <x-filament::button type="submit" icon="heroicon-o-check" wire:loading.attr="disabled">Save invoice</x-filament::button>
-            <x-filament::button type="button" color="gray" icon="heroicon-o-printer" wire:click="saveAndPrint" wire:loading.attr="disabled">Save &amp; print</x-filament::button>
+            <x-filament::button type="button" color="gray" icon="heroicon-o-document-text" wire:click="saveAndPrint" wire:loading.attr="disabled">Save &amp; print A4</x-filament::button>
+            <x-filament::button type="button" color="gray" icon="heroicon-o-printer" wire:click="saveAndReceipt" wire:loading.attr="disabled">Save &amp; print receipt</x-filament::button>
         </div>
     </form>
 </x-filament-panels::page>

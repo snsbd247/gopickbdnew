@@ -419,10 +419,15 @@ class CreateSale extends Page implements HasForms
 
     public function saveAndPrint(): void
     {
-        $this->save(print: true);
+        $this->save(print: 'a4');
     }
 
-    public function save(bool $print = false): void
+    public function saveAndReceipt(): void
+    {
+        $this->save(print: 'receipt');
+    }
+
+    public function save(?string $print = null): void
     {
         $d = $this->form->getState();
         if (! $this->cart) {
@@ -456,7 +461,7 @@ class CreateSale extends Page implements HasForms
 
         Notification::make()->title('Invoice '.$order->order_no.' saved')->success()->send();
         if ($print) {
-            $this->js('window.open('.json_encode(route('admin.sales.invoice', $order)).', "_blank")');
+            $this->js('window.open('.json_encode(route($print === 'receipt' ? 'admin.sales.receipt' : 'admin.sales.invoice', $order)).', "_blank")');
         }
         $this->redirect(SaleResource::getUrl('view', ['record' => $order]));
     }

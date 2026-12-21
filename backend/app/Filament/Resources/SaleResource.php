@@ -73,9 +73,16 @@ class SaleResource extends Resource
         return parent::getEloquentQuery()->whereIn('source', Order::COUNTER_SOURCES);
     }
 
+    /** A4 ইনভয়েস — দোকানের সেল আর POS দুটোই নতুন Sales ইনভয়েসের ডিজাইনে */
     public static function printUrl(Order $o): string
     {
-        return $o->source === Order::SOURCE_STORE ? route('admin.sales.invoice', $o) : route('admin.pos.receipt', $o);
+        return route('admin.sales.invoice', $o);
+    }
+
+    /** থার্মাল প্রিন্টারের রসিদ (POS রসিদের ডিজাইন) */
+    public static function receiptUrl(Order $o): string
+    {
+        return $o->source === Order::SOURCE_STORE ? route('admin.sales.receipt', $o) : route('admin.pos.receipt', $o);
     }
 
     public static function paidOf(Order $o): float
@@ -128,9 +135,12 @@ class SaleResource extends Resource
                 Tables\Filters\SelectFilter::make('created_by')->label('Sold by')->relationship('creator', 'name'),
             ])
             ->actions([
-                Tables\Actions\Action::make('print')->iconButton()->icon('heroicon-o-printer')->color('gray')
-                    ->tooltip(fn (Order $r) => $r->source === Order::SOURCE_STORE ? 'Print invoice (A4)' : 'Print receipt')
+                Tables\Actions\Action::make('print')->iconButton()->icon('heroicon-o-document-text')->color('gray')
+                    ->tooltip('Print invoice (A4)')
                     ->url(fn (Order $r) => self::printUrl($r))->openUrlInNewTab(),
+                Tables\Actions\Action::make('receipt')->iconButton()->icon('heroicon-o-printer')->color('gray')
+                    ->tooltip('Print receipt (thermal)')
+                    ->url(fn (Order $r) => self::receiptUrl($r))->openUrlInNewTab(),
                 Tables\Actions\ViewAction::make()->iconButton(),
             ], position: Tables\Enums\ActionsPosition::AfterColumns)
             ->recordUrl(fn (Order $r) => static::getUrl('view', ['record' => $r]));
@@ -142,7 +152,7 @@ class SaleResource extends Resource
             Infolists\Components\Section::make()->columns(4)->schema([
                 Infolists\Components\TextEntry::make('order_no')->label('Invoice')->weight('bold')->copyable(),
                 Infolists\Components\TextEntry::make('created_at')->label('Date')->dateTime('d M Y, h:i A'),
-                Infolists\Components\TextEntry::make('source')->label('Type')->formatStateUsing(fn ($state) => $state === Order::SOURCE_STORE ? 'Sale (A4 invoice)' : 'POS'),
+                Infolists\Components\TextEntry::make('source')->label('Type')->formatStateUsing(fn ($state) => $state === Order::SOURCE_STORE ? 'Sale' : 'POS'),
                 Infolists\Components\TextEntry::make('creator.name')->label('Sold by')->placeholder('—'),
                 Infolists\Components\TextEntry::make('name')->label('Customer'),
                 Infolists\Components\TextEntry::make('phone'),

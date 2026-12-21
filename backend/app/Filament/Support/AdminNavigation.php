@@ -82,6 +82,11 @@ class AdminNavigation
                 self::page(Pages\Dashboard::class, 'Dashboard', 'heroicon-o-home', 1),
                 self::res(Resources\OrderResource::class, 'Orders', 'heroicon-o-shopping-cart', 2)
                     ->badge(fn () => Order::where('status', Order::PENDING)->count() ?: null), // Orders পাতার Pending কার্ডের সমান (মালিকের নির্দেশ 2026-12-15)
+                // দোকানের বিক্রি (মডিউল store_sales): তালিকা + সরাসরি New sale — মডিউল বন্ধ থাকলে লুকানো (SaleResource::canAccess)
+                self::res(Resources\SaleResource::class, 'Sales', 'heroicon-o-receipt-percent', 2)
+                    ->isActiveWhen(fn () => request()->routeIs(Resources\SaleResource::getRouteBaseName().'.index', Resources\SaleResource::getRouteBaseName().'.view')),
+                self::res(Resources\SaleResource::class, 'New sale', 'heroicon-o-plus-circle', 2, Resources\SaleResource::getUrl('create'))
+                    ->visible(fn () => ! SalesChannels::blocked(Resources\SaleResource::class) && Resources\SaleResource::canCreate()),
                 self::res(Resources\OrderCancellationResource::class, 'Cancellations', 'heroicon-o-x-circle', 2)
                     ->badge(fn () => \App\Models\OrderCancellation::whereNull('seen_at')->count() ?: null), // দেখা হয়নি এমন নতুন বাতিল
                 self::res(Resources\SubscriptionResource::class, 'Subscriptions', 'heroicon-o-arrow-path', 2),

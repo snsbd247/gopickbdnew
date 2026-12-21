@@ -24,8 +24,10 @@ class ViewSale extends ViewRecord
         $o = $this->record;
 
         return [
-            Actions\Action::make('print')->label($o->source === Order::SOURCE_STORE ? 'Print invoice' : 'Print receipt')
-                ->icon('heroicon-o-printer')->url(SaleResource::printUrl($o))->openUrlInNewTab(),
+            Actions\Action::make('print')->label('Print invoice (A4)')
+                ->icon('heroicon-o-document-text')->url(SaleResource::printUrl($o))->openUrlInNewTab(),
+            Actions\Action::make('receipt')->label('Print receipt (thermal)')->color('gray')
+                ->icon('heroicon-o-printer')->url(SaleResource::receiptUrl($o))->openUrlInNewTab(),
             Actions\Action::make('dueBook')->label('Collect due')->icon('heroicon-o-banknotes')->color('gray')
                 ->visible(fn () => \App\Support\Modules::enabled('due_book') && $o->status === Order::DELIVERED
                     && (float) $o->total - SaleResource::paidOf($o) > 0.009 && class_exists(\App\Filament\Pages\DueBook::class))

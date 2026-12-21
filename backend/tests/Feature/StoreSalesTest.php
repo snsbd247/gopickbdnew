@@ -154,17 +154,26 @@ class StoreSalesTest extends TestCase
         Livewire::test(ListSales::class)->assertCanSeeTableRecords([$sale, $pos])->assertCanNotSeeTableRecords([$online]);
 
         $this->get(SaleResource::getUrl('view', ['record' => $sale]))->assertOk()->assertSee('INV-00001');
+        // বাঁ পাশের মেনুতে Sales আর New sale (মডিউল বন্ধ হলে লুকায় — নিচে)
+        $this->get(\App\Filament\Pages\Dashboard::getUrl())->assertOk()->assertSee(SaleResource::getUrl('index'))->assertSee(SaleResource::getUrl('create'));
         $this->get(SaleResource::getUrl('view', ['record' => $online]))->assertNotFound();
         app(\App\Services\Settings\SettingsRepository::class)->set('sales.invoice_terms', "Keep the full box for warranty.\nGoods once sold are not refunded.");
         $this->get(route('admin.sales.invoice', $sale))->assertOk()->assertSee('Invoice No')->assertSee('Rahim Uddin')
             ->assertSee('W. Days')->assertSee('1. Keep the full box for warranty.')->assertSee('2. Goods once sold are not refunded.')
             ->assertSee('Shop 12, Elephant Road, Dhaka')->assertSee('Three thousand taka only');
-        $this->get(route('admin.sales.invoice', $pos))->assertNotFound(); // POS-এর রসিদ আলাদা
+        $this->get(route('admin.sales.invoice', $pos))->assertOk()->assertSee($pos->order_no); // POS-এর বিক্রিও একই A4 ডিজাইনে
+        $this->get(route('admin.sales.invoice', $online))->assertNotFound();
+        // থার্মাল রসিদ: দোকানের সেলেও (POS রসিদের ডিজাইন, কাউন্টারের বদলে বিক্রেতা); POS-এর A4-ও খোলে
+        $this->get(route('admin.sales.receipt', $sale))->assertOk()->assertSee('INV-00001')->assertSee('Sold by')->assertSee('Rahim Uddin');
+        $this->get(route('admin.sales.receipt', $online))->assertNotFound();
+        $this->assertSame(route('admin.sales.invoice', $pos), SaleResource::printUrl($pos));
+        $this->assertSame(route('admin.pos.receipt', $pos), SaleResource::receiptUrl($pos));
 
         // মডিউল বন্ধ: Orders-এ আগের মতো সব
         Modules::save(['store_sales' => false]);
         Livewire::test(ListOrders::class)->assertCanSeeTableRecords([$online, $sale, $pos]);
         $this->get(SaleResource::getUrl('index'))->assertForbidden();
+        $this->get(\App\Filament\Pages\Dashboard::getUrl())->assertOk()->assertDontSee(SaleResource::getUrl('create'));
     }
 
     public function test_new_sale_form_fills_existing_customer_and_saves(): void
