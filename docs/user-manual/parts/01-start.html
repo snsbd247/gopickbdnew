@@ -43,6 +43,9 @@
   .two { display: flex; gap: 12pt; }
   .two > div { flex: 1; }
   a { color: #8f2252; }
+  figure { margin: 8pt 0 12pt; text-align: center; page-break-inside: avoid; break-inside: avoid; }
+  figure img { width: 100%; border: 1px solid #d9cfd5; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  figcaption { font-size: 9pt; color: #6b6470; margin-top: 3pt; }
 </style>
 </head>
 <body>
@@ -115,6 +118,8 @@
   <li><b>Low stock:</b> যে পণ্যের স্টক কমে গেছে। নামে ক্লিক করলে পণ্যের ডিটেইলস পেজ খোলে।</li>
   <li>সবচেয়ে বেশি বিক্রি হওয়া পণ্য আর ল্যান্ডিং পেজ।</li>
 </ul>
+
+<figure><img src="img/dashboard.jpg" alt=""><figcaption>ছবি: ড্যাশবোর্ড। ওপরে আজকের হিসাব, মাঝে বিক্রির চার্ট আর উৎস, ডানে Quick Actions আর To Do List।</figcaption></figure>
 <p><span class="ui">My sales report</span> মেনুতে নিজের বিক্রির হিসাব দেখা যায় (যেমন ক্যাশিয়ার বা SR নিজের বিক্রি দেখবেন)।</p>
 
 <h2>২.৩ মেনু কীভাবে সাজানো</h2>
@@ -140,6 +145,8 @@
   <tr><td><b>Settings</b></td><td>দোকানের সব সেটিং এক জায়গায় (<a href="#c23">অধ্যায় ২৩</a>)</td></tr>
 </table>
 
+
+<figure><img src="img/menu.jpg" alt="" style="width:32%"><figcaption>ছবি: বাঁ পাশের মেনু। ভাগের নামে চাপলে ভেতরের পেজগুলো খোলে।</figcaption></figure>
 <h2>২.৪ সব তালিকায় একই রকম কাজ</h2>
 <ul>
   <li><b>খোঁজা:</b> তালিকার ওপরের সার্চ বক্সে নাম, ফোন, অর্ডার নম্বর বা SKU লিখুন।</li>
@@ -179,6 +186,8 @@
 <h2>৪.১ আগে ক্যাটাগরি আর ব্র্যান্ড</h2>
 <p><span class="path">Products → Categories</span>-এ ক্যাটাগরি বানান (ভেতরে সাব-ক্যাটাগরিও রাখা যায়)। <span class="path">Products → Brands</span>-এ ব্র্যান্ড। ক্যাটাগরির ছবি দিলে ওয়েবসাইটে সুন্দর দেখায়।</p>
 
+
+<figure><img src="img/products-list.jpg" alt=""><figcaption>ছবি: প্রোডাক্টের তালিকা। সারিতে ক্লিক করলে ডিটেইলস পেজ খোলে।</figcaption></figure>
 <h2>৪.২ নতুন প্রোডাক্ট যোগ করা</h2>
 <ol class="steps">
   <li><span class="path">Products → Products</span> খুলে ওপরে <span class="ui">Add Product</span> চাপুন।</li>
@@ -192,6 +201,8 @@
   <li>স্ট্যাটাস <b>Active</b> রাখলে ওয়েবসাইটে দেখাবে, <b>Draft</b> রাখলে লুকানো থাকবে। <span class="ui">Create</span> চাপুন।</li>
 </ol>
 
+
+<figure><img src="img/product-create.jpg" alt=""><figcaption>ছবি: নতুন প্রোডাক্ট যোগ করার পেজ (Add Product)।</figcaption></figure>
 <h2>৪.৩ ভ্যারিয়েন্ট (সাইজ, রং, মডেল)</h2>
 <p>একই পণ্যের সাইজ বা রং আলাদা হলে <b>Has variants (size/color)</b> চালু করুন। প্রতিটা ভ্যারিয়েন্টের (যেমন "Size: XL / Color: Red") আলাদা দাম, SKU, বারকোড আর স্টক থাকে। কাস্টমার ওয়েবসাইটে ভ্যারিয়েন্ট বেছে অর্ডার করে, POS-এ ভ্যারিয়েন্টের বারকোড স্ক্যান করলেই ঠিক ভ্যারিয়েন্ট যোগ হয়।</p>
 
@@ -222,6 +233,8 @@
     </ul>
   </li>
 </ul>
+
+<figure><img src="img/product-details.jpg" alt=""><figcaption>ছবি: প্রোডাক্টের ডিটেইলস পেজ। ওপরে চারটা কার্ড, নিচে Serial numbers, Sales history, Purchase history, Stock movement ট্যাব।</figcaption></figure>
 <div class="note"><b>কেনা দাম কে দেখবে?</b> Cost, লাভ আর Purchase history শুধু Purchases অনুমতি থাকা স্টাফ দেখে। ক্যাশিয়ার বা অর্ডার স্টাফ এগুলো দেখে না।</div>
 
 <h2>৪.৭ প্রোডাক্ট লুকানো বা মুছে ফেলা</h2>

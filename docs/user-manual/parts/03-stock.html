@@ -6,6 +6,8 @@
 <h2>৯.১ কাস্টমারের তালিকা</h2>
 <p><span class="path">Customers → Customers</span>-এ সব কাস্টমার, অনলাইন আর দোকানের দুই ধরনের। কাস্টমার খুললে দেখা যায় তার সব অর্ডার, মোট কেনা, ফ্রড চেকের ইতিহাস, বাকি আর ওয়ালেটের টাকা। ঝামেলা করা কাস্টমারকে Block করা যায়। তালিকা <span class="ui">Export CSV</span> করে নেয়া যায়।</p>
 
+
+<figure><img src="img/customers.jpg" alt=""><figcaption>ছবি: কাস্টমারের তালিকা।</figcaption></figure>
 <h2>৯.২ বাকির খাতা (Due book)</h2>
 <p>দোকানে যারা বাকিতে কিনেছে, তাদের সবার হিসাব এক তালিকায়: মোট বাকি আর কতদিন ধরে বাকি।</p>
 <ul>
@@ -14,6 +16,8 @@
   <li><span class="ui">SMS reminder</span>: হাতে রিমাইন্ডার পাঠান। <span class="ui">Reminder settings</span>-এ নিজে থেকে রিমাইন্ডার পাঠানোর নিয়ম ঠিক করুন।</li>
   <li><span class="ui">Ledger</span>: কাস্টমারের পুরো লেনদেনের খাতা।</li>
 </ul>
+
+<figure><img src="img/due-book.jpg" alt=""><figcaption>ছবি: Due book, কার কত বাকি আর কতদিন ধরে।</figcaption></figure>
 <div class="note"><b>বাকির সীমা।</b> ডিলারের জন্য ক্রেডিট লিমিট দেয়া যায়। সীমা পার হলে POS-এ বাকিতে বিক্রি আটকায়।</div>
 
 <h2>৯.৩ কাস্টমারের লেজার</h2>
@@ -36,6 +40,10 @@
   <li><span class="ui">Stock movements</span>: সব পণ্যের স্টক কবে, কেন, কত বাড়ল বা কমল (বিক্রি, কেনা, ফেরত, ট্রান্সফার, নষ্ট, গণনা)। কে করেছে আর কোন অর্ডার বা কেনার জন্য, সেটাও দেখায়।</li>
 </ul>
 
+
+<figure><img src="img/stock-levels.jpg" alt=""><figcaption>ছবি: Stock levels, পণ্য আর গুদাম ধরে স্টক।</figcaption></figure>
+
+<figure><img src="img/stock-movements.jpg" alt=""><figcaption>ছবি: Stock movements, স্টক কবে কেন বদলেছে।</figcaption></figure>
 <h2>১০.২ গুদাম (Warehouses)</h2>
 <p>একাধিক জায়গায় মাল থাকলে প্রতিটা জায়গা আলাদা গুদাম হিসেবে যোগ করুন (যেমন দোকান, গোডাউন)। অনলাইন অর্ডার ডিফল্ট (অনলাইন) গুদাম থেকে যায়।</p>
 
@@ -47,6 +55,8 @@
   <li>ভুল হলে Completed হওয়ার আগে <span class="ui">Cancel transfer</span>।</li>
 </ol>
 
+
+<figure><img src="img/transfer-create.jpg" alt=""><figcaption>ছবি: নতুন ট্রান্সফার।</figcaption></figure>
 <h2>১০.৪ স্টক গণনা (Stock counts)</h2>
 <ol class="steps">
   <li><span class="path">Inventory → Stock counts</span> → <span class="ui">Start count</span>। গুদাম বাছাই করুন।</li>
@@ -101,6 +111,8 @@
 </table>
 <p><span class="path">Serial &amp; warranty → Serial numbers</span>-এ সব সিরিয়াল খোঁজা যায়। প্রতিটার পুরো ইতিহাস দেখা, স্টিকার প্রিন্ট, Mark damaged / Mark lost / Back in stock করা যায়। একটা পণ্যের সিরিয়াল দেখতে পণ্যের ডিটেইলস পেজের <b>Serial numbers</b> ট্যাবও আছে (<a href="#c4">৪.৬</a>)।</p>
 
+
+<figure><img src="img/serials.jpg" alt=""><figcaption>ছবি: Serial numbers, প্রতিটা পিসের অবস্থা, গুদাম আর ওয়ারেন্টি।</figcaption></figure>
 <h2>১১.৫ ওয়ারেন্টি চেক আর ক্লেইম</h2>
 <ol class="steps">
   <li>কাস্টমার পণ্য নিয়ে এলে <span class="path">Serial &amp; warranty → Warranty check</span>-এ সিরিয়াল, ফোন নম্বর বা ইনভয়েস নম্বর দিয়ে খুঁজুন। ওয়ারেন্টি আছে কি না, কবে পর্যন্ত, দেখায়।</li>
@@ -115,6 +127,10 @@
   </li>
   <li><span class="ui">Give back to customer</span>। প্রতিটা ধাপে কাস্টমারকে SMS যেতে পারে।</li>
 </ol>
+
+<figure><img src="img/warranty-check.jpg" alt=""><figcaption>ছবি: Warranty check, সিরিয়াল, ফোন বা ইনভয়েস দিয়ে খোঁজা।</figcaption></figure>
+
+<figure><img src="img/warranty-claims.jpg" alt=""><figcaption>ছবি: Warranty claims, প্রতিটা ক্লেইমের অবস্থা।</figcaption></figure>
 <p>কাস্টমার নিজেও ওয়েবসাইটের ওয়ারেন্টি চেক পেজে সিরিয়াল দিয়ে মেয়াদ দেখতে পারে। সেখানে শুধু তারিখ দেখায়, কাস্টমারের তথ্য দেখায় না। <span class="ui">Serial report</span>-এ স্টকে, বিক্রি আর ক্লেইমের হিসাব।</p>
 
 <!-- ============================================================ -->
@@ -133,6 +149,8 @@
   <li>এখনই কিছু টাকা দিলে <b>Paid to supplier now</b> আর কোথা থেকে (<b>Paid from</b>: ক্যাশ/ব্যাংক/বিকাশ)।</li>
   <li>মাল হাতে পেলে <span class="ui">Receive (add stock)</span> চাপুন, কোন গুদামে (<b>Receive into</b>) বাছাই করুন। তখনই স্টকে যোগ হয়, পণ্যের গড় কেনা দামও আপডেট হয়।</li>
 </ol>
+
+<figure><img src="img/purchase-create.jpg" alt=""><figcaption>ছবি: নতুন পারচেজ। পণ্য, কেনা দাম, অন্য খরচ, সাপ্লায়ারকে দেয়া টাকা।</figcaption></figure>
 <table>
   <tr><th style="width:25%">অবস্থা</th><th>মানে</th></tr>
   <tr><td>Draft</td><td>খসড়া, এখনো অর্ডার দেয়া হয়নি</td></tr>
@@ -141,6 +159,8 @@
   <tr><td>Cancelled</td><td>বাতিল (<span class="ui">Cancel purchase</span>)</td></tr>
 </table>
 
+
+<figure><img src="img/purchases.jpg" alt=""><figcaption>ছবি: Purchases তালিকা, অবস্থা আর বাকি (Due)।</figcaption></figure>
 <h2>১২.৩ সাপ্লায়ারকে টাকা দেয়া</h2>
 <p>পারচেজ খুলে <span class="ui">Add payment</span>: কত টাকা, কোথা থেকে, রেফারেন্স বা TrxID। বাকি কত, তা পারচেজের তালিকায় <b>Due</b> কলামে দেখায়। <span class="path">Purchases → Supplier ledger</span>-এ সাপ্লায়ার ধরে পুরো হিসাব।</p>
 
@@ -157,5 +177,7 @@
   <li><span class="ui">Refund &amp; complete</span>: টাকা ফেরত দিন (ক্যাশ, বিকাশ বা ওয়ালেটে)। রিটার্ন Completed।</li>
 </ol>
 
+
+<figure><img src="img/returns.jpg" alt=""><figcaption>ছবি: Returns, প্রতিটা রিটার্নের অবস্থা আর কারণ।</figcaption></figure>
 <h2>১৩.২ নষ্ট পণ্য</h2>
 <p><span class="path">Returns → Damaged stock</span>-এ নষ্ট বা ভাঙা পণ্য লিখে রাখুন। স্টক থেকে বাদ যায়, ক্ষতির হিসাবও রাখা হয়। <span class="ui">Returns report</span>-এ কোন পণ্য বেশি ফেরত আসে আর কেন, দেখা যায়।</p>

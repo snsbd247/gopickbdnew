@@ -13,6 +13,8 @@
   <tr><td>Field sales (SR)</td><td>মাঠের বিক্রয়কর্মী দোকান থেকে অর্ডার নিয়েছে।</td></tr>
   <tr><td>Subscription</td><td>নিয়মিত অর্ডার নিজে থেকে তৈরি হয়েছে।</td></tr>
 </table>
+
+<figure><img src="img/orders-list.jpg" alt=""><figcaption>ছবি: অনলাইন অর্ডারের তালিকা, উৎস আর স্ট্যাটাসের রঙিন ব্যাজসহ।</figcaption></figure>
 <div class="note"><b>দোকানের বিক্রি আলাদা।</b> Sales মডিউল চালু থাকলে কাউন্টারের বিক্রি (POS আর New sale) Orders-এ আসে না, আসে <span class="path">Shop sales → Sales</span>-এ (<a href="#c7">অধ্যায় ৭</a>)।</div>
 
 <h2>৫.২ অর্ডারের স্ট্যাটাস</h2>
@@ -40,6 +42,8 @@
   <li><b>কুরিয়ারে দিন:</b> <span class="ui">Create Shipment</span> (<a href="#c6">অধ্যায় ৬</a>)। অর্ডার Shipped হয়ে যায়, কাস্টমার ট্র্যাকিং নম্বরসহ মেসেজ পায়।</li>
   <li><b>বাকিটা নিজে হয়:</b> কুরিয়ার পার্সেল তুললে Processing, পৌঁছালে Delivered বা ফেরত এলে Returned।</li>
 </ol>
+
+<figure><img src="img/order-view.jpg" alt=""><figcaption>ছবি: একটা অর্ডারের পেজ। ওপরে প্রিন্ট আর Update Status, ডানে Actions (Create Shipment, Send SMS…), মাঝে কাস্টমার, ফ্রড চেক আর পণ্য।</figcaption></figure>
 <div class="tip"><b>Order Timeline</b> অংশে অর্ডারের পুরো ইতিহাস থাকে: কে কখন স্ট্যাটাস বদলাল, কল, মেসেজ, কুরিয়ারের আপডেট। <span class="ui">Add Note</span> দিয়ে শুধু স্টাফদের জন্য নোট রাখা যায়, কাস্টমার এটা দেখে না।</div>
 
 <h2>৫.৪ হাতে অর্ডার বসানো (ফোন, WhatsApp, Facebook)</h2>
@@ -52,6 +56,8 @@
   <li>সেভ করুন। কোন স্টাফ অর্ডারটা বসাল, সেটাও রেকর্ড থাকে।</li>
 </ol>
 
+
+<figure><img src="img/order-create.jpg" alt=""><figcaption>ছবি: হাতে অর্ডার বসানো (Create Order)।</figcaption></figure>
 <h2>৫.৫ অর্ডার বদলানো, বাতিল, ফেরত টাকা</h2>
 <ul>
   <li><span class="ui">Edit Order</span>: পণ্য, পরিমাণ, দাম, ডেলিভারি চার্জ, ছাড়, কাস্টমারের তথ্য বদলানো যায়। মোট টাকা আবার হিসাব হয়।</li>
@@ -102,6 +108,8 @@
 <h2>৬.৪ Shipments আর লেবেল</h2>
 <p><span class="path">Delivery → Shipments</span>-এ সব পার্সেলের তালিকা, কুরিয়ারের সর্বশেষ অবস্থাসহ। পার্সেলে লাগানোর স্টিকার: টিক দিয়ে <span class="ui">Print labels</span>।</p>
 
+
+<figure><img src="img/shipments.jpg" alt=""><figcaption>ছবি: Shipments, সব পার্সেল আর কুরিয়ারের অবস্থা।</figcaption></figure>
 <h2>৬.৫ COD টাকা মেলানো</h2>
 <p><span class="path">Delivery → COD collection</span>-এ দেখায় কোন ডেলিভারড পার্সেলের টাকা কুরিয়ার এখনো দেয়নি। কুরিয়ার টাকা পাঠালে সেগুলোতে টিক দিয়ে <span class="ui">Mark COD received</span>। ভুল হলে <span class="ui">Undo COD received</span>।</p>
 
@@ -130,6 +138,10 @@
   <li><b>ছাড়, VAT, পেমেন্ট:</b> Cash, Card, bKash, Nagad, Bank, কয়েকভাবে ভাগ করে (split), বা বাকি (due)।</li>
   <li>সেভ: <span class="ui">Save invoice</span>, <span class="ui">Save &amp; print A4</span> বা <span class="ui">Save &amp; print receipt</span> (থার্মাল)।</li>
 </ol>
+
+<figure><img src="img/new-sale.jpg" alt=""><figcaption>ছবি: নাম লিখলে দাম আর স্টকসহ পণ্যের তালিকা আসে। একাধিক মিললে তালিকা থেকে বেছে নিন।</figcaption></figure>
+
+<figure><img src="img/new-sale-cart.jpg" alt=""><figcaption>ছবি: New sale। ফোন দিতেই পুরোনো কাস্টমারের তথ্য বসেছে, কার্টে দুটো পণ্য, নিচে পেমেন্ট আর সেভের তিনটা বোতাম।</figcaption></figure>
 <table>
   <tr><th style="width:30%">কিবোর্ড শর্টকাট</th><th>কাজ</th></tr>
   <tr><td><kbd>F2</kbd></td><td>স্ক্যান/সার্চ বক্সে চলে যায়</td></tr>
@@ -149,6 +161,8 @@
   <li>বাকি থাকলে সেটা কাস্টমারের বাকির খাতায় (Due book) যায়।</li>
 </ul>
 
+
+<figure><img src="img/sales-list.jpg" alt=""><figcaption>ছবি: Sales তালিকা, প্রতি সারিতে A4 আর থার্মাল প্রিন্টের আইকন।</figcaption></figure>
 <!-- ============================================================ -->
 <h1 id="c8"><span class="no">৮</span>POS (কাউন্টারে বিক্রি)</h1>
 <p class="muted">মেনু: Shop sales → Sell (POS)। মডিউল: POS।</p>
@@ -160,24 +174,33 @@
   <li>ড্রয়ারে শুরুতে কত ক্যাশ আছে লিখে <span class="ui">Open shift</span>।</li>
 </ol>
 
+
+<figure><img src="img/pos.jpg" alt="" style="width:70%"><figcaption>ছবি: শিফট খোলা। কাউন্টার বাছাই করে ড্রয়ারের ক্যাশ লিখুন।</figcaption></figure>
 <h2>৮.২ বিক্রি করা</h2>
 <ol class="steps">
-  <li>পণ্যের বারকোড স্ক্যান করুন, অথবা সার্চ করে বা পণ্যের ছবিতে চেপে যোগ করুন। ক্যাটাগরি দিয়ে ছেঁকে নেয়া যায়।</li>
+  <li>পণ্যের বারকোড স্ক্যান করুন, অথবা সার্চ করে বা পণ্যের ছবিতে চেপে যোগ করুন। ক্যাটাগরি দিয়ে ছেঁকে নেয়া যায়। একই পণ্য আবার স্ক্যান করলে ১টা বাড়ে। একসাথে অনেকগুলো যোগ করতে আগে সংখ্যা আর তারা লিখে স্ক্যান করুন, যেমন <code>5*</code> লিখে স্ক্যান করলে ৫টা যোগ হয়।</li>
   <li>পরিমাণ বদলান। ওজনের পণ্যে ওজন লিখুন, বা ওজন-মেশিনের লেবেল স্ক্যান করুন।</li>
   <li>দরকারে <b>Discount / Coupon</b>। ক্যাশিয়ার কত শতাংশ ছাড় দিতে পারবে, সেটার সীমা POS settings-এ।</li>
   <li>হোলসেল ক্রেতা হলে <b>Dealer</b> বাছাই করুন, ডিলারের দাম বসে যাবে।</li>
   <li><span class="ui">Pay</span> চাপুন। Cash দিলে কত ফেরত দিতে হবে (<b>Change to give</b>) দেখায়। Card, bKash, ভাগ করে বা <b>Due (credit)</b>, মানে বাকিতে।</li>
   <li>রসিদ প্রিন্ট হয় (থার্মাল ৫৮/৮০ মিমি বা A4, সেটিং অনুযায়ী)।</li>
 </ol>
+
+<figure><img src="img/pos-sell.jpg" alt=""><figcaption>ছবি: POS-এ বিক্রি। বাঁয়ে স্ক্যান বক্স, ক্যাটাগরি আর পণ্য; ডানে কার্ট, ছাড়, Hold আর Pay।</figcaption></figure>
 <div class="tip"><b>কাস্টমার অপেক্ষা করছে?</b> একটা কার্ট <span class="ui">⏸ Hold</span> করে পরের কাস্টমারের বিক্রি করুন। পরে <span class="ui">Held carts</span> থেকে আগেরটা ফিরিয়ে আনুন।</div>
 
 <h2>৮.৩ ক্যাশ ইন/আউট আর শিফট বন্ধ</h2>
 <ul>
   <li><span class="ui">Cash in / out</span>: ড্রয়ার থেকে টাকা বের করলে বা রাখলে কারণসহ লিখুন (যেমন চা-নাস্তা, ব্যাংকে জমা)। খরচ হলে Expenses-এও যায়।</li>
   <li><span class="ui">Close shift</span>: দিনের শেষে ড্রয়ারের ক্যাশ গুনে লিখুন। সফটওয়্যার কত থাকার কথা আর কত পাওয়া গেল মিলিয়ে কম-বেশি দেখায়, আর Z-report প্রিন্ট করে।</li>
+  <li>POS-এর ওপরের <span class="ui">Due collection</span> দিয়ে কাউন্টার থেকেই বাকি টাকা জমা নেয়া যায়, <span class="ui">Gift card</span> দিয়ে গিফট কার্ড বিক্রি বা ব্যবহার। <span class="ui">Full screen</span> চাপলে POS পুরো স্ক্রিন জুড়ে খোলে।</li>
   <li><span class="path">Shop sales → Shifts</span>-এ সব শিফটের ইতিহাস, <span class="ui">POS report</span>-এ দিন/ক্যাশিয়ার/পেমেন্ট ধরে বিক্রি।</li>
 </ul>
 
+
+<figure><img src="img/pos-shifts.jpg" alt=""><figcaption>ছবি: Shifts, প্রতিটা শিফটের ক্যাশ আর কম-বেশি।</figcaption></figure>
 <h2>৮.৪ POS settings আর Counters</h2>
 <p><span class="path">Shop sales → POS settings</span>: রসিদের কাগজের মাপ আর নিচের লেখা, ক্যাশিয়ারের ছাড়ের সীমা, বাকিতে বিক্রি চালু/বন্ধ। <span class="path">Shop sales → Counters</span>: ক্যাশ কাউন্টার যোগ করা।</p>
+
+<figure><img src="img/pos-settings.jpg" alt=""><figcaption>ছবি: POS settings।</figcaption></figure>
 <div class="note"><b>সিরিয়ালওয়ালা পণ্য</b> POS-এ বিক্রি করতে প্রতিটা পিসের সিরিয়াল স্ক্যান করতে হয়। শুধু স্টকে থাকা সিরিয়ালই নেয়।</div>
