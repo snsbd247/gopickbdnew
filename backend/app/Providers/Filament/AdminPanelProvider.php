@@ -57,6 +57,7 @@ class AdminPanelProvider extends PanelProvider
             // প্রোফাইল মেনু: উপরে কার্ড (ছবি, নাম, ইমেইল, রোল), তারপর লিংক, শেষে লাল Sign out
             ->renderHook(\Filament\View\PanelsRenderHook::USER_MENU_PROFILE_BEFORE, fn () => view('filament.hooks.user-menu-header'))
             ->renderHook(\Filament\View\PanelsRenderHook::BODY_END, fn () => view('filament.hooks.print-powered'))
+            ->renderHook(\Filament\View\PanelsRenderHook::FOOTER, fn () => view('filament.hooks.admin-footer'))
             ->renderHook(\Filament\View\PanelsRenderHook::HEAD_END, fn () => view('filament.hooks.theme-vars'))
             // মোবাইলের নিচের ট্যাব বার (Dashboard, Orders, Products, POS, More)
             ->renderHook(\Filament\View\PanelsRenderHook::BODY_END, fn () => view('filament.hooks.mobile-tabs'))
