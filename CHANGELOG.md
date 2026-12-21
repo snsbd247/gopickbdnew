@@ -2,6 +2,11 @@
 
 ভার্শন নম্বর থাকে `backend/VERSION` ফাইলে (অ্যাপে `config('app.version')`)। নতুন রিলিজে এখানে **উপরে** যোগ করতে হয়, আর প্রতিটা ক্লায়েন্ট-ইনস্টলে `php artisan app:update` চালাতে হয়।
 
+## 1.35.0 — 2026-12-21 (প্রতিটা প্রোডাক্টের ডিটেইলস পেজ)
+- **Products → সারিতে ক্লিক (বা 👁)** = প্রোডাক্টের ডিটেইলস: ছবি, দাম, SKU/বারকোড, ক্যাটাগরি/ব্র্যান্ড; ৪টা কার্ড — In stock (কেনা দামে মূল্য), Sold (টাকা, অর্ডার, অনলাইন বনাম দোকান), Last 30 days (+ শেষ বিক্রি), Bought (গড় কেনা দাম, লাভ); গুদাম/ভ্যারিয়েন্ট ধরে স্টক।
+- ট্যাব **Sales history** (সব অর্ডার আর সেল — উৎস, কাস্টমার, পরিমাণ, দাম, স্ট্যাটাস; ফিল্টার অনলাইন/দোকান, স্ট্যাটাস, তারিখ; ক্লিকে অর্ডার/সেল), **Purchase history** (সাপ্লায়ার, কেনা দাম, ব্যাচ; শুধু Purchases পার্মিশনে), **Stock movement** (কী হলো, গুদাম, +/−, পরে কত, রেফারেন্স, কে)।
+- Edit পেজে "Details & history" বাটন; Stock levels আর ড্যাশবোর্ডের Low stock থেকে ডিটেইলসে। Multi-branch-এ বাছাই করা শাখার হিসাব।
+
 ## 1.34.3 — 2026-12-21 (অ্যাডমিন মেনু গোছানো)
 - বাঁ পাশের মেনু কাজ ধরে: **Online orders** (Orders, Ready to ship, Cancellations, Abandoned Carts, Subscriptions) আর **Shop sales** (New sale, Sales, Sell (POS), Shifts, POS report, Counters, POS settings) সবসময় খোলা; Customers, **Field sales**, **Products** (Products, Categories, Brands), Inventory, **Serial & warranty**, Returns, **Delivery** (Shipments, Riders, My deliveries, COD collection), Purchases, **Accounts** (Online payments + Expenses + হিসাব), Reports, MIS Reports, Marketing (+ Landing Pages, Message templates/log), Marketplace, HR, Staff & Roles, Settings। "bKash payments" → "Online payments"। মডিউল/পার্মিশন না থাকলে লাইন লুকানো (আগের মতো)।
 

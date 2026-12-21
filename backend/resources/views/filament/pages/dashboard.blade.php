@@ -317,7 +317,7 @@
             </div>
             <div class="nr-low">
                 @forelse ($low as $p)
-                    <a href="{{ ProductResource::getUrl('edit', ['record' => $p]) }}">
+                    <a href="{{ ProductResource::getUrl('view', ['record' => $p]) }}">
                         <img src="{{ $p->mainImage ? \Illuminate\Support\Facades\Storage::disk('public')->url($p->mainImage->path) : asset('images/logo-round.png') }}" alt="" loading="lazy">
                         <span class="grow">
                             <span class="name">{{ $p->getTranslation('name', 'bn', false) ?: $p->name }}</span>

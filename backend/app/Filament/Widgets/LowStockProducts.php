@@ -30,7 +30,7 @@ class LowStockProducts extends BaseWidget
             ->defaultPaginationPageOption(5)
             ->columns([
                 Tables\Columns\TextColumn::make('name')->limit(40)
-                    ->url(fn (Product $record) => ProductResource::getUrl('edit', ['record' => $record])),
+                    ->url(fn (Product $record) => ProductResource::getUrl('view', ['record' => $record])),
                 Tables\Columns\TextColumn::make('sku')->placeholder('—'),
                 Tables\Columns\TextColumn::make('stock_info')->label('Stock')->badge()->color('danger')
                     ->state(fn (Product $record) => $record->has_variants

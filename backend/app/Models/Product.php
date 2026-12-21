@@ -80,6 +80,22 @@ class Product extends Model
         return $this->hasMany(ProductVariant::class)->orderBy('sort');
     }
 
+    /** প্রোডাক্টের ডিটেইলস পেজ (v1.35.0): বিক্রি, কেনা আর স্টকের ইতিহাস */
+    public function orderItems(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
+    public function purchaseItems(): HasMany
+    {
+        return $this->hasMany(PurchaseItem::class);
+    }
+
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class);
+    }
+
     public function reviews(): HasMany
     {
         return $this->hasMany(Review::class);

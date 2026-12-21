@@ -152,6 +152,8 @@ class StockLevels extends Page implements HasTable
                     ->state(fn (Product $r) => Ui::money((float) $r->cost_price * max(0, (float) $r->total_stock))),
             ])
             ->actions([
+                Tables\Actions\Action::make('history')->iconButton()->icon('heroicon-o-eye')->color('gray')->tooltip('Details & stock history')
+                    ->url(fn (Product $r) => ProductResource::getUrl('view', ['record' => $r])),
                 Tables\Actions\Action::make('edit')->iconButton()->icon('heroicon-o-pencil')->color('gray')->tooltip('Edit product')
                     ->url(fn (Product $r) => ProductResource::getUrl('edit', ['record' => $r])),
                 Tables\Actions\Action::make('adjust')->iconButton()->icon('heroicon-o-plus-circle')->color('primary')->tooltip('Add / correct stock')

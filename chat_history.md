@@ -7,6 +7,9 @@
 
 ---
 
+### 2026-12-21 — প্রোডাক্টের ডিটেইলস পেজ
+- **মালিক:** "proti ta product er details page koren, proti ta products er sales history, purchase history, stock movement sob dekha jabe" → তৈরি: সারাংশের কার্ড + ৩টা ট্যাব; কেনা দাম শুধু Purchases পার্মিশনে।
+
 ### 2026-12-21 — মেনু গোছানো
 - **মালিক:** "menu gulo guchiye den" → দুটো প্রস্তাব (পুরো মেনু কাজ ধরে / শুধু ওপরের অংশ); মালিক: **"প্রস্তাব মতো করেন"** → পুরো মেনু কাজ ধরে গ্রুপে, অনলাইন অর্ডার আর দোকানের বিক্রি আলাদা গ্রুপ।
 

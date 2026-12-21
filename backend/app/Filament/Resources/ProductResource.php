@@ -318,6 +318,8 @@ class ProductResource extends Resource
             ->paginated([10, 25, 50, 100])->defaultPaginationPageOption(10)
             ->columns(static::listColumns())
             ->actions(static::rowActions(), position: Tables\Enums\ActionsPosition::AfterColumns)
+            // সারিতে ক্লিক = প্রোডাক্টের ডিটেইলস (বিক্রি/কেনা/স্টকের ইতিহাস), এডিট = পেন্সিল (মালিক 2026-12-21)
+            ->recordUrl(fn (Product $record) => static::getUrl('view', ['record' => $record]))
             ->bulkActions([
                 Tables\Actions\BulkAction::make('activate')->label('Mark active')->icon('heroicon-o-check-circle')
                     ->action(fn (\Illuminate\Database\Eloquent\Collection $records) => Product::whereKey($records->modelKeys())->update(['status' => Product::STATUS_ACTIVE]))
@@ -356,7 +358,9 @@ class ProductResource extends Resource
     public static function rowActions(): array
     {
         return [
-            Tables\Actions\Action::make('view')->iconButton()->icon('heroicon-o-eye')->color('gray')->tooltip('View on site')
+            Tables\Actions\Action::make('details')->iconButton()->icon('heroicon-o-eye')->color('gray')->tooltip('Details & history')
+                ->url(fn (Product $r) => static::getUrl('view', ['record' => $r])),
+            Tables\Actions\Action::make('site')->iconButton()->icon('heroicon-o-arrow-top-right-on-square')->color('gray')->tooltip('View on site')
                 ->url(fn (Product $r) => url('/product/'.$r->slug))->openUrlInNewTab(),
             Tables\Actions\EditAction::make()->iconButton()->icon('heroicon-o-pencil')->color('gray')->tooltip('Edit'),
             Tables\Actions\Action::make('duplicate')->iconButton()->icon('heroicon-o-document-duplicate')->color('gray')->tooltip('Duplicate')
@@ -381,6 +385,7 @@ class ProductResource extends Resource
         return [
             'index' => Pages\ListProducts::route('/'),
             'create' => Pages\CreateProduct::route('/create'),
+            'view' => Pages\ViewProduct::route('/{record}'),
             'edit' => Pages\EditProduct::route('/{record}/edit'),
         ];
     }

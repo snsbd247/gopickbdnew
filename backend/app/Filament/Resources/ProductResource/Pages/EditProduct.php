@@ -15,6 +15,7 @@ class EditProduct extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            Actions\ViewAction::make()->label('Details & history')->icon('heroicon-o-eye')->color('gray'),
             Actions\DeleteAction::make(),
         ];
     }
