@@ -66,6 +66,8 @@ class LandingService
             'free_delivery' => $page->free_delivery,
             'require_advance' => $page->require_advance || $product->require_advance,
             'bkash_enabled' => app(\App\Services\Payment\BkashClient::class)->enabled(),
+            // মডিউল more_gateways: চালু থাকা SSLCommerz / Nagad
+            'gateways' => array_values(array_intersect(app(\App\Services\Payment\OnlinePayments::class)->methods(), \App\Services\Payment\OnlinePayments::GATEWAYS)),
             'sections' => $sections,
             'packages' => $page->cleanPackages(),
             'product' => [

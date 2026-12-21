@@ -41,10 +41,11 @@ class Modules
         'customer_app' => ['Customer mobile app (PWA)', 'Customers install your website like an app (home-screen icon with your logo, opens full-screen, works on slow internet, offline page). Push notifications: order confirmed / shipped / delivered / cancelled for logged-in customers, and offers you send to everyone who turned them on. No app store needed.', false, null],
         'serials' => ['Serial numbers & warranty', 'For cameras, phones, electronics: every piece has its own serial number. Scan or paste serials when receiving a purchase (or make your own numbers and print stickers), scan at the POS, assign serials to orders before the courier. Invoice shows serial and warranty date. Warranty check by serial / phone / invoice, warranty claims (repair, replace, send to supplier, repair charge), SMS to the customer, warranty check page on the website, reports.', false, null],
         'gift_cards' => ['Gift cards & vouchers', 'Sell gift cards or give free vouchers with a code. The customer adds the code to their Wallet (in their account, or at the POS) and spends it online or in the shop. Printable cards, expiry date, sold/used report.', false, null],
+        'more_couriers' => ['More couriers', 'RedX, Paperfly and eCourier: one-click booking, bulk send and status tracking like Pathao and Steadfast. Each needs its own merchant account (API keys in Settings → Payment & messaging). Sundarban has no API: use "Other (manual)".', false, null],
+        'more_gateways' => ['More payment gateways', 'SSLCommerz (cards, Rocket, Nagad, Upay and all mobile banking) and Nagad\'s own gateway: customers pay the full amount online at checkout and on landing pages. Needs a merchant account for each (keys in Settings → Payment & messaging).', false, null],
+        'store_sales' => ['Sales (shop invoices)', 'Shop sales on their own page: Orders shows only online orders (website, landing pages, Facebook, WhatsApp, phone, SR); Sales lists sales made in the shop with their own A4 invoice (INV-00001) and POS sales. New sale: type the customer\'s phone, an existing customer\'s name, address and email fill in; a new customer is saved with the invoice. Cash, card, bKash, Nagad, bank, split or due.', false, null],
         // ---------- আসন্ন (তৈরি হয়নি — সবসময় বন্ধ; ৪র্থ ঘর = কবে, 'soon' = পরে ঠিক হবে)
         'offline_sync' => ['Offline sync (branch computers)', 'Run the admin/POS on a computer in each branch: it keeps working without internet and syncs with this site automatically when the connection is back. One computer per branch; products, prices and settings are changed here, branch sales/expenses/stock there. Conflict-free: every record has one owner.', false, null],
-        'more_couriers' => ['More couriers', 'RedX, Paperfly, eCourier, Sundarban — one-click booking and tracking like Pathao and Steadfast.', false, 'soon'],
-        'more_gateways' => ['More payment gateways', 'Nagad, SSLCommerz (cards and all mobile wallets), Rocket.', false, 'soon'],
         'social_inbox' => ['Social commerce inbox', 'Facebook Page and Instagram messages and comments in one place; create orders from there.', false, 'soon'],
         'ai_assistant' => ['AI assistant', 'Write product descriptions in English and Bangla, suggest what to reorder, sales summaries.', false, 'soon'],
     ];
@@ -69,6 +70,8 @@ class Modules
         'multivendor' => [['storefront', 'pos'], 'Needs the online store or POS (somewhere to sell).'],
         'riders' => [['storefront'], 'Needs the online store: riders deliver website orders.'],
         'customer_app' => [['storefront'], 'Needs the online store: the app is your website.'],
+        'more_couriers' => [['storefront'], 'Needs the online store: couriers deliver website orders.'],
+        'more_gateways' => [['storefront'], 'Needs the online store: customers pay at the website checkout.'],
         'gift_cards' => [['wallet'], 'Needs Wallet: the card amount goes to the customer\'s wallet.'],
         'offline_sync' => [['branches'], 'Needs Multi-branch: each computer works for one branch.'],
         'branches' => [['inventory'], 'Needs Inventory (multi-warehouse): each branch keeps stock in its own warehouses.'],

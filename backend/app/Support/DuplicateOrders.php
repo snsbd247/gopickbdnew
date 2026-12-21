@@ -31,7 +31,7 @@ class DuplicateOrders
             ->whereNotIn('d.status', [Order::CANCELLED, Order::RETURNED])
             ->whereRaw("d.created_at between orders.created_at - interval {$h} hour and orders.created_at + interval {$h} hour")
             ->whereIn('orders.status', self::OPEN)
-            ->where('orders.source', '!=', Order::SOURCE_POS)
+            ->whereNotIn('orders.source', Order::COUNTER_SOURCES)
             ->where('orders.phone', '!=', '');
     }
 
@@ -50,7 +50,7 @@ class DuplicateOrders
     /** একটা অর্ডারের সাথে মেলা অন্য অর্ডারগুলো (অর্ডারের পাতার সতর্কবার্তা) */
     public static function for(Order $order): Collection
     {
-        if (! in_array($order->status, self::OPEN, true) || $order->source === Order::SOURCE_POS || (string) $order->phone === '') {
+        if (! in_array($order->status, self::OPEN, true) || $order->isCounterSale() || (string) $order->phone === '') {
             return collect();
         }
 

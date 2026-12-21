@@ -58,7 +58,7 @@ class ListShipments extends ListRecords
     public function nrFilters(): array
     {
         return [
-            'courier' => ['All Couriers', Shipment::COURIERS + (\App\Services\Rider\Riders::on() ? [Shipment::RIDER => 'Own riders'] : [])],
+            'courier' => ['All Couriers', Shipment::couriers() + (\App\Services\Rider\Riders::on() ? [Shipment::RIDER => 'Own riders'] : [])],
             'state' => ['All States', ['transit' => 'In transit', 'delivered' => 'Delivered', 'returned' => 'Returned']],
             'cod' => ['COD: All', ['due' => 'COD due', 'received' => 'COD received']],
             ...(\App\Services\Rider\Riders::on() ? ['rider' => ['All riders', \App\Services\Rider\Riders::riders()->pluck('name', 'id')->all()]] : []),

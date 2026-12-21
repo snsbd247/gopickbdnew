@@ -109,6 +109,8 @@ Route::middleware([SetLocale::class, 'throttle:api', 'module:storefront'])->grou
 Route::post('webhooks/steadfast', \App\Http\Controllers\Webhook\SteadfastWebhookController::class);
 // Pathao webhook — v1.16.2 (X-PATHAO-Signature = webhook secret)
 Route::post('webhooks/pathao', \App\Http\Controllers\Webhook\PathaoWebhookController::class);
+// মডিউল more_couriers (v1.34.0): RedX
+Route::post('webhooks/courier/{courier}', \App\Http\Controllers\Webhook\CourierWebhookController::class)->whereIn('courier', ['redx'])->middleware('throttle:120,1');
 // অটো কলের ফল — v1.22.0 (X-Webhook-Token = Settings-এর গোপন token)
 Route::match(['get', 'post'], 'webhooks/auto-call', \App\Http\Controllers\Webhook\AutoCallWebhookController::class)->middleware('throttle:120,1');
 

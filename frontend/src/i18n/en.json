@@ -181,7 +181,9 @@
     "required": "This field is required.",
     "invalid_phone": "Enter a valid mobile number (01XXXXXXXXX).",
     "no_zones": "Online ordering is not available right now. Please call or WhatsApp us to order.",
-    "secure": "Your information is safe with us."
+    "secure": "Your information is safe with us.",
+    "sslcommerz": "Card / mobile banking",
+    "nagad": "Nagad"
   },
   "thanks": {
     "title": "Thank you! Your order has been placed.",
@@ -307,7 +309,11 @@
     "due": "Payment due: {{amount}}",
     "pay_now": "Pay {{amount}} with bKash",
     "paid": "Paid",
-    "cod_left": "Cash on delivery: {{amount}}"
+    "cod_left": "Cash on delivery: {{amount}}",
+    "sslcommerz_hint": "Visa, Mastercard, Rocket, Nagad, Upay & more (SSLCommerz)",
+    "nagad_hint": "Pay securely with Nagad",
+    "pay_now_via": "Pay {{amount}} with {{via}}",
+    "redirecting_gateway": "Taking you to the payment page..."
   },
   "returns": {
     "title": "Returns",

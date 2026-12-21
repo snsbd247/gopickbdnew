@@ -38,6 +38,10 @@ class Order extends Model
     public const SOURCE_POS = 'pos'; // দোকানের কাউন্টারে বিক্রি (POS মডিউল)
     public const SOURCE_FIELD = 'field'; // SR (ফিল্ড সেলস) দোকান থেকে নেয়া অর্ডার (মডিউল field_sales, v1.32.0)
     public const SOURCE_SUBSCRIPTION = 'subscription'; // সাবস্ক্রিপশনের নিজে থেকে তৈরি অর্ডার (মডিউল preorder, v1.25.0)
+    public const SOURCE_STORE = 'store'; // দোকানের বিক্রি, A4 ইনভয়েস (মডিউল store_sales, v1.35.0)
+
+    /** দোকানে হাতে হাতে বিক্রি (কুরিয়ার নেই): POS + Sales — বাকি, ফেরত, রিপোর্টে একই নিয়ম */
+    public const COUNTER_SOURCES = [self::SOURCE_POS, self::SOURCE_STORE];
 
     public const SOURCES = [
         self::SOURCE_WEBSITE => 'Website',
@@ -49,7 +53,13 @@ class Order extends Model
         self::SOURCE_POS => 'POS',
         self::SOURCE_SUBSCRIPTION => 'Subscription',
         self::SOURCE_FIELD => 'Field sales (SR)',
+        self::SOURCE_STORE => 'Sale (shop invoice)',
     ];
+
+    public function isCounterSale(): bool
+    {
+        return in_array($this->source, self::COUNTER_SOURCES, true);
+    }
 
     // স্ট্যাটাস
     public const PENDING = 'pending';

@@ -28,6 +28,9 @@ class CourierManager
         return match ($courier) {
             'pathao' => app(PathaoDriver::class),
             'steadfast' => app(SteadfastDriver::class),
+            'redx' => app(RedxDriver::class),
+            'paperfly' => app(PaperflyDriver::class),
+            'ecourier' => app(ECourierDriver::class),
             default => throw new InvalidArgumentException("Unknown courier [$courier]"),
         };
     }
@@ -83,6 +86,9 @@ class CourierManager
         if (! in_array($courier, ['manual', Shipment::RIDER], true) && $order->isDemo()) {
             throw new RuntimeException("Order {$order->order_no} is demo data — not sent to a real courier.");
         }
+        if (isset(Shipment::EXTRA[$courier]) && ! \App\Support\Modules::enabled('more_couriers')) {
+            throw new RuntimeException(Shipment::label($courier).' is not turned on (module "More couriers").');
+        }
         if (! in_array($order->status, self::SENDABLE, true)) {
             throw new RuntimeException("Order {$order->order_no} must be confirmed before sending to courier.");
         }
@@ -118,7 +124,7 @@ class CourierManager
         } else {
             $driver = $this->driver($courier);
             if (! $driver->configured()) {
-                throw new RuntimeException(ucfirst($courier).' API is not configured (Settings → Payment & messaging).');
+                throw new RuntimeException(Shipment::label($courier).' API is not configured (Settings → Payment & messaging).');
             }
             // পপ-আপে বাছাই করা জেলা/থানা/এরিয়া অর্ডারে রাখা (Order Details-এ দেখায়, Steadfast-এর ঠিকানায় যায়)
             $names = array_filter(\Illuminate\Support\Arr::only($opts, ['district', 'upazila', 'area']), fn ($v) => $v !== null);
@@ -166,6 +172,13 @@ class CourierManager
                         throw new RuntimeException("{$order->order_no}: choose District / Thana (send one by one)");
                     }
                     $opts = ['city_id' => $loc['city_id'], 'zone_id' => $loc['zone_id'], 'area_id' => $loc['area_id'], 'district' => $loc['district'], 'upazila' => $loc['upazila']];
+                } elseif (isset(Shipment::EXTRA[$courier]) && ! ($order->district && $order->upazila)) {
+                    // RedX/Paperfly/eCourier: জেলা/থানা লাগে — আগের অর্ডার বা ঠিকানা থেকে আন্দাজ
+                    $loc = $this->locationDefaults($order);
+                    if (! $loc['district'] || ! $loc['upazila']) {
+                        throw new RuntimeException("{$order->order_no}: choose District / Thana (send one by one)");
+                    }
+                    $opts = ['district' => $loc['district'], 'upazila' => $loc['upazila'], 'area' => $loc['area'] ?? ''];
                 }
                 $ok[] = $this->send($order, $courier, $opts, $by)->order_id;
             } catch (Throwable $e) {
@@ -191,7 +204,7 @@ class CourierManager
 
         $order = $shipment->order()->first();
         if ($order->canTransitionTo($to)) {
-            $this->status->change($order, $to, ucfirst($shipment->courier).' status: '.$raw, null, $source);
+            $this->status->change($order, $to, Shipment::label($shipment->courier).' status: '.$raw, null, $source);
         }
         if (in_array($to, [Order::DELIVERED, Order::PARTIAL_DELIVERED, Order::RETURNED], true)) {
             $shipment->update(['is_final' => true]);
@@ -202,7 +215,7 @@ class CourierManager
     public function syncPending(int $staleMinutes = 25): int
     {
         $n = 0;
-        Shipment::where('is_final', false)->whereIn('courier', ['pathao', 'steadfast'])
+        Shipment::where('is_final', false)->whereIn('courier', Shipment::API_COURIERS)
             ->whereNotIn('order_id', \App\Models\DemoRecord::idsOf(Order::class) ?: [0]) // ডেমো শিপমেন্ট আসল কুরিয়ারে চেক হয় না
             ->where(fn ($q) => $q->whereNull('last_synced_at')->orWhere('last_synced_at', '<', now()->subMinutes($staleMinutes)))
             ->limit(100)->get()

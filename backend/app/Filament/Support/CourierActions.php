@@ -32,6 +32,9 @@ class CourierActions
         $compose = fn (Get $get) => BdLocations::compose($order?->address, $get('sf_area'), $get('sf_upazila'), $get('sf_district'));
         $refresh = fn (Get $get, Set $set) => $set('address', $compose($get));
         $is = fn (string $c) => fn (Get $get) => $get('courier') === $c;
+        // জেলা/থানা আমাদের তালিকা থেকে: Steadfast + (মডিউল more_couriers) RedX, Paperfly, eCourier
+        $named = fn (Get $get) => in_array($get('courier'), ['steadfast', 'redx', 'paperfly', 'ecourier'], true);
+        $redx = app(\App\Services\Courier\RedxDriver::class);
 
         return [
             Forms\Components\Placeholder::make('risk')->hiddenLabel()
@@ -42,7 +45,7 @@ class CourierActions
                     .' · COD ৳'.number_format((float) $order?->cod_amount).'<br><span style="color:#6b6470">'.e($order?->address).'</span></div>')),
             Forms\Components\ToggleButtons::make('courier')->required()->inline()->live()
                 ->default(app(CourierManager::class)->defaultCourier())
-                ->options(Shipment::COURIERS + (\App\Services\Rider\Riders::on() ? [Shipment::RIDER => 'Own rider'] : [])),
+                ->options(Shipment::couriers() + (\App\Services\Rider\Riders::on() ? [Shipment::RIDER => 'Own rider'] : [])),
 
             // নিজের রাইডার (মডিউল riders)
             Forms\Components\Select::make('rider_id')->label('Rider')->visible($is(Shipment::RIDER))->required($is(Shipment::RIDER))
@@ -68,24 +71,33 @@ class CourierActions
                 Forms\Components\TextInput::make('weight')->label('Weight (kg)')->numeric()->default(0.5)->minValue(0.1),
             ]),
 
-            // Steadfast: API-তে জেলা/থানার ঘর নেই — বাছাই ঠিকানার শেষে যায়
-            Forms\Components\Grid::make(3)->visible($is('steadfast'))->schema([
-                Forms\Components\Select::make('sf_district')->label('District')->live()->searchable()->required($is('steadfast'))
+            // Steadfast: API-তে জেলা/থানার ঘর নেই — বাছাই ঠিকানার শেষে যায়। RedX/Paperfly/eCourier-এও একই ঘর
+            Forms\Components\Grid::make(3)->visible($named)->schema([
+                Forms\Components\Select::make('sf_district')->label('District')->live()->searchable()->required($named)
                     ->default($sfDistrict)
                     ->options(BdLocations::districts())
                     ->afterStateUpdated(function (Get $get, Set $set) use ($refresh) {
                         $set('sf_upazila', null);
+                        $set('rx_area_id', null);
                         $refresh($get, $set);
                     }),
-                Forms\Components\Select::make('sf_upazila')->label('Upazila / Thana')->live()->searchable()->required($is('steadfast'))
+                Forms\Components\Select::make('sf_upazila')->label('Upazila / Thana')->live()->searchable()->required($named)
                     ->default($sfUpazila)
                     ->options(fn (Get $get) => BdLocations::upazilas($get('sf_district')))
                     ->afterStateUpdated($refresh),
                 Forms\Components\TextInput::make('sf_area')->label('Area (optional)')->maxLength(120)->live(onBlur: true)
                     ->default($loc['area'] ?? null)
                     ->afterStateUpdated($refresh),
-                Forms\Components\Textarea::make('address')->label('Address sent to Steadfast')->rows(2)->columnSpanFull()
-                    ->maxLength(250)->required($is('steadfast'))
+                // RedX: নিজের এলাকার তালিকা (API থেকে, জেলা অনুযায়ী)
+                Forms\Components\Select::make('rx_area_id')->label('RedX area')->searchable()->columnSpan(2)
+                    ->visible($is('redx'))->required($is('redx'))
+                    ->default(fn () => $order && ($loc['district'] ?? null) ? rescue(fn () => $redx->matchArea($loc['district'], $loc['upazila'] ?? null, $loc['area'] ?? null, $order->address), null, false) : null)
+                    ->options(fn (Get $get) => $get('sf_district') ? rescue(fn () => $redx->areas($get('sf_district')), [], false) : [])
+                    ->helperText(fn () => $redx->configured() ? null : 'Add the RedX API token in Settings → Payment & messaging.'),
+                Forms\Components\TextInput::make('rx_weight')->label('Weight (kg)')->numeric()->default(0.5)->minValue(0.1)->visible($is('redx')),
+                Forms\Components\TextInput::make('pf_weight')->label('Weight (kg)')->numeric()->default(0.5)->minValue(0.1)->visible($is('paperfly')),
+                Forms\Components\Textarea::make('address')->label('Address sent to the courier')->rows(2)->columnSpanFull()
+                    ->maxLength(250)->required($named)
                     ->default(BdLocations::compose($order?->address, $loc['area'] ?? null, $sfUpazila, $sfDistrict))
                     ->helperText('District / Thana / Area are added to the end automatically. You can still edit it.'),
             ]),
@@ -107,7 +119,7 @@ class CourierActions
 
             return $data + ['district' => $name('city', $data['city_id'] ?? null), 'upazila' => $name('zone', $data['zone_id'] ?? null), 'area' => $name('area', $data['area_id'] ?? null) ?? ''];
         }
-        if (($data['courier'] ?? null) === 'steadfast') {
+        if (in_array($data['courier'] ?? null, ['steadfast', 'redx', 'paperfly', 'ecourier'], true)) {
             return $data + ['district' => $data['sf_district'] ?? null, 'upazila' => $data['sf_upazila'] ?? null, 'area' => $data['sf_area'] ?? ''];
         }
 
@@ -143,13 +155,14 @@ class CourierActions
     public static function bulk(string $courier, string $label): BulkAction
     {
         return BulkAction::make('bulk_'.$courier)->label($label)->icon('heroicon-o-truck')
+            ->visible(fn () => ! isset(Shipment::EXTRA[$courier]) || \App\Support\Modules::enabled('more_couriers'))
             ->requiresConfirmation()
             ->modalDescription('শুধু কনফার্মড অর্ডার পাঠানো হবে; বাকিগুলো কারণসহ বাদ যাবে।')
             ->deselectRecordsAfterCompletion()
             ->action(function (Collection $records) use ($courier) {
                 $r = app(CourierManager::class)->sendMany($records, $courier, auth()->user());
                 Notification::make()
-                    ->title(count($r['ok']).' sent to '.ucfirst($courier))
+                    ->title(count($r['ok']).' sent to '.Shipment::label($courier))
                     ->body($r['failed'] ? collect($r['failed'])->map(fn ($m, $no) => "• {$m}")->implode("\n") : null)
                     ->{$r['failed'] ? 'warning' : 'success'}()->persistent()->send();
             });

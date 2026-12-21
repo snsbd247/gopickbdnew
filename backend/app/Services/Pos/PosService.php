@@ -192,11 +192,17 @@ class PosService
      */
     public function quote(PosSession $s, array $items, float $discount = 0, ?string $coupon = null, ?string $phone = null, bool $lock = false, ?User $by = null): array
     {
+        return $this->quoteAt((int) $s->terminal->warehouse_id, $items, $discount, $coupon, $phone, $lock, $by);
+    }
+
+    /** একই হিসাব, নির্দিষ্ট গুদামের স্টক দেখে (POS-এর কাউন্টার বা Sales-এর বাছাই করা দোকান) */
+    public function quoteAt(int $whId, array $items, float $discount = 0, ?string $coupon = null, ?string $phone = null, bool $lock = false, ?User $by = null, string $limitAbility = 'pos'): array
+    {
         $discount = round(max(0, $discount), 2);
         $q = $this->calculator->quote($items, null, $coupon ?: null, $phone, $lock, maxQty: self::MAX_QTY, extraDiscount: $discount,
             wholesale: \App\Services\Wholesale\Wholesale::dealerByPhone($phone) !== null); // ডিলারের দাম (মডিউল wholesale)
         // ক্যাশিয়ারের ছাড়ের সীমা: কুপনের পরের দামের সর্বোচ্চ X% (ম্যানেজার/সুপার অ্যাডমিনের সীমা নেই)
-        if ($discount > 0 && ! \App\Support\Permissions::allows($by, 'pos', 'discount')) {
+        if ($discount > 0 && ! \App\Support\Permissions::allows($by, $limitAbility, 'discount')) {
             $couponPart = max(0, (float) $q['discount'] - $discount);
             $base = max(0, (float) $q['subtotal'] - $couponPart);
             $maxPct = (float) $this->settings->get(self::MAX_DISCOUNT, 10);
@@ -207,7 +213,6 @@ class PosService
         $q['manual_discount'] = $discount;
 
         // দোকানের স্টক (কাউন্টারের গুদাম) — অন্য গুদামের মাল এখান থেকে বিক্রি নয়
-        $whId = $s->terminal->warehouse_id;
         foreach ($q['lines'] as $k => $line) {
             if (! isset($line['unit_price'])) { // পাওয়া যায়নি / ভ্যারিয়েন্ট বাছাই হয়নি — calculator আগেই error দিয়েছে
                 continue;
@@ -238,17 +243,42 @@ class PosService
         if (! $s->isOpen() || $s->user_id !== $by->id) {
             throw new CheckoutException('session', 'Open your shift first.');
         }
+        return $this->sell([
+            'session' => $s,
+            'source' => Order::SOURCE_POS,
+            'warehouse_id' => (int) $s->terminal->warehouse_id,
+            'branch_id' => $s->terminal->branch_id,
+            'label' => 'POS sale — '.$s->terminal->name,
+        ], $data, $by);
+    }
+
+    /**
+     * দোকানের বিক্রির মূল কাজ — POS আর Sales (মডিউল store_sales) দুটোই এটা দিয়ে:
+     * দাম সার্ভারে, স্টক কমে, সিরিয়াল, কাস্টমার, পেমেন্ট/বাকি, Delivered, হিসাব (observer)।
+     *
+     * @param  array{session?:?PosSession, source:string, warehouse_id:int, branch_id:?int, label:string, order_no?:callable,
+     *               customer_required?:bool, ability?:string}  $ctx
+     */
+    public function sell(array $ctx, array $data, User $by): Order
+    {
         $phone = ! empty($data['phone']) ? Phone::normalize((string) $data['phone']) : null;
         if (! empty($data['phone']) && ! $phone) {
             throw new CheckoutException('phone', 'Invalid phone number.');
         }
+        if (! empty($ctx['customer_required']) && ! $phone) {
+            throw new CheckoutException('phone', 'Enter the customer\'s phone number.');
+        }
 
-        return OrderNumberGenerator::retryOnDuplicate(fn () => DB::transaction(function () use ($s, $data, $by, $phone) {
-            $s = PosSession::with('terminal.warehouse')->lockForUpdate()->findOrFail($s->id);
-            if (! $s->isOpen()) {
-                throw new CheckoutException('session', 'This shift is closed.');
+        return OrderNumberGenerator::retryOnDuplicate(fn () => DB::transaction(function () use ($ctx, $data, $by, $phone) {
+            $s = null;
+            if (! empty($ctx['session'])) {
+                $s = PosSession::with('terminal.warehouse')->lockForUpdate()->findOrFail($ctx['session']->id);
+                if (! $s->isOpen()) {
+                    throw new CheckoutException('session', 'This shift is closed.');
+                }
             }
-            $q = $this->quote($s, $data['items'] ?? [], (float) ($data['discount'] ?? 0), $data['coupon'] ?? null, $phone, lock: true, by: $by);
+            $whId = (int) $ctx['warehouse_id'];
+            $q = $this->quoteAt($whId, $data['items'] ?? [], (float) ($data['discount'] ?? 0), $data['coupon'] ?? null, $phone, lock: true, by: $by, limitAbility: $ctx['ability'] ?? 'pos');
             if ($q['errors']) {
                 $f = array_key_first($q['errors']);
                 throw new CheckoutException($f, $q['errors'][$f]);
@@ -261,7 +291,7 @@ class PosService
             foreach ($data['items'] ?? [] as $in) {
                 if (\App\Services\Serial\Serials::tracked((int) ($in['product_id'] ?? 0))) {
                     try {
-                        app(\App\Services\Serial\Serials::class)->checkPosLine($in, (int) $s->terminal->warehouse_id);
+                        app(\App\Services\Serial\Serials::class)->checkPosLine($in, $whId);
                     } catch (RuntimeException $e) {
                         throw new CheckoutException('items', $e->getMessage());
                     }
@@ -276,7 +306,17 @@ class PosService
                 if ($customer->exists && $customer->is_blocked) {
                     throw new CheckoutException('phone', 'This customer is blocked.');
                 }
-                $customer->fill(['name' => trim((string) ($data['name'] ?? '')) ?: ($customer->name ?: 'Customer')])->save();
+                $customer->fill(['name' => trim((string) ($data['name'] ?? '')) ?: ($customer->name ?: 'Customer')]);
+                // Sales: ঠিকানা আর ইমেইলও কাস্টমারের রেকর্ডে (নতুন হলে এখানেই তৈরি)
+                foreach (['address', 'email'] as $k) {
+                    if (array_key_exists($k, $data) && trim((string) $data[$k]) !== '') {
+                        $customer->{$k} = mb_substr(trim((string) $data[$k]), 0, $k === 'email' ? 191 : 500);
+                    }
+                }
+                if ($customer->isDirty('email') && $customer->email && Customer::where('email', $customer->email)->whereKeyNot($customer->id ?? 0)->exists()) {
+                    $customer->email = $customer->getOriginal('email'); // অন্য কাস্টমারের ইমেইল হলে বদলায় না
+                }
+                $customer->save();
             } else {
                 $customer = Customer::firstOrCreate(['phone' => self::WALK_IN_PHONE], ['name' => 'Walk-in customer']);
             }
@@ -326,17 +366,18 @@ class PosService
             }
 
             $order = Order::create([
-                'order_no' => app(OrderNumberGenerator::class)->next($s->terminal->branch_id),
-                'branch_id' => $s->terminal->branch_id, // কাউন্টারের শাখা
+                'order_no' => isset($ctx['order_no']) ? ($ctx['order_no'])() : app(OrderNumberGenerator::class)->next($ctx['branch_id']),
+                'branch_id' => $ctx['branch_id'], // কাউন্টারের / দোকানের শাখা
                 'customer_id' => $customer->id,
-                'source' => Order::SOURCE_POS,
-                'pos_session_id' => $s->id,
-                'warehouse_id' => $s->terminal->warehouse_id,
+                'source' => $ctx['source'],
+                'pos_session_id' => $s?->id,
+                'warehouse_id' => $whId,
                 'created_by' => $by->id,
                 'assigned_to' => $by->id,
                 'name' => $customer->name,
                 'phone' => $phone ?? self::WALK_IN_PHONE,
-                'address' => 'In-store — '.($s->terminal->warehouse?->name ?? $s->terminal->name),
+                'address' => trim((string) ($data['address'] ?? '')) ?: 'In-store — '.($s ? ($s->terminal->warehouse?->name ?? $s->terminal->name) : (\App\Models\Warehouse::withoutGlobalScope('branch')->whereKey($whId)->value('name') ?? 'shop')),
+                'email' => $phone && ! empty($data['email']) ? mb_substr(trim((string) $data['email']), 0, 191) : null,
                 'delivery_zone_id' => null,
                 'area_type' => null,
                 'subtotal' => $q['subtotal'],
@@ -371,7 +412,7 @@ class PosService
                     'line_total' => $line['line_total'],
                 ]);
                 if ($codes = $serials[(int) $line['product_id'].'-'.(int) ($line['variant_id'] ?? 0)] ?? null) {
-                    app(\App\Services\Serial\Serials::class)->assign($created, $codes, $by, (int) $s->terminal->warehouse_id);
+                    app(\App\Services\Serial\Serials::class)->assign($created, $codes, $by, $whId);
                 }
             }
             $this->stock->sellOrder($order->load('items'));
@@ -387,7 +428,7 @@ class PosService
 
             // ওয়ালেট: ব্যালান্স থেকে কাটা (হিসাব: ওয়ালেট দেনা ↓, কাস্টমারের পাওনা ↓)
             if ($wallet > 0) {
-                app(\App\Services\Wallet\WalletService::class)->move($customer, -$wallet, 'order_payment', $order, 'POS '.$order->order_no, 'customer_receivable', $by);
+                app(\App\Services\Wallet\WalletService::class)->move($customer, -$wallet, 'order_payment', $order, ($s ? 'POS ' : 'Sale ').$order->order_no, 'customer_receivable', $by);
                 $order->forceFill(['wallet_used' => $wallet])->save();
             }
 
@@ -400,10 +441,10 @@ class PosService
                 'total_spent' => (float) $customer->total_spent + $total,
             ])->save();
             $order->histories()->create(['from_status' => null, 'to_status' => Order::DELIVERED,
-                'note' => 'POS sale — '.$s->terminal->name, 'changed_by' => $by->id, 'source' => 'admin']);
+                'note' => $ctx['label'], 'changed_by' => $by->id, 'source' => 'admin']);
 
             foreach ($payments as $p) {
-                OrderPayment::create($p + ['order_id' => $order->id, 'pos_session_id' => $s->id, 'received_by' => $by->id]);
+                OrderPayment::create($p + ['order_id' => $order->id, 'pos_session_id' => $s?->id, 'received_by' => $by->id]);
             }
 
             DB::afterCommit(function () use ($order) {
@@ -430,7 +471,7 @@ class PosService
 
         return DB::transaction(function () use ($c, $amount, $method, $reference, $by, $s) {
             $left = round($amount, 2);
-            $orders = Order::where('customer_id', $c->id)->where('source', Order::SOURCE_POS)
+            $orders = Order::where('customer_id', $c->id)->whereIn('source', Order::COUNTER_SOURCES)
                 ->whereIn('payment_status', ['unpaid', 'partial'])->where('status', Order::DELIVERED)
                 ->orderBy('id')->lockForUpdate()->get();
             foreach ($orders as $o) {
@@ -457,7 +498,7 @@ class PosService
 
     public static function customerDue(Customer $c): float
     {
-        return round(Order::where('customer_id', $c->id)->where('source', Order::SOURCE_POS)
+        return round(Order::where('customer_id', $c->id)->whereIn('source', Order::COUNTER_SOURCES)
             ->whereIn('payment_status', ['unpaid', 'partial'])->where('status', Order::DELIVERED)->get()
             ->sum(fn (Order $o) => $o->posDue()), 2);
     }
@@ -465,7 +506,7 @@ class PosService
     /** সব কাস্টমারের মোট বাকি (ড্যাশবোর্ড) */
     public static function totalDue(): float
     {
-        return round(Order::where('source', Order::SOURCE_POS)->whereIn('payment_status', ['unpaid', 'partial'])
+        return round(Order::whereIn('source', Order::COUNTER_SOURCES)->whereIn('payment_status', ['unpaid', 'partial'])
             ->where('status', Order::DELIVERED)->get()->sum(fn (Order $o) => $o->posDue()), 2);
     }
 

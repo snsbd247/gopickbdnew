@@ -13,6 +13,7 @@ import type {
   ProductPageData,
   Quote,
   WarrantyInfo,
+  PayMethod,
 } from './types'
 
 export class ApiError extends Error {
@@ -136,7 +137,7 @@ export interface CheckoutInput {
   delivery_zone_id: number
   note?: string
   coupon?: string
-  payment_method: 'cod' | 'bkash'
+  payment_method: PayMethod
   use_wallet?: boolean
   items: CartLineInput[]
   website: string

@@ -37,6 +37,10 @@ class IntegrationSettings extends Page implements HasForms
         'courier.steadfast.api_key', 'courier.steadfast.secret_key', 'courier.steadfast.webhook_token', 'courier.pathao.webhook_secret',
         'marketing.capi_token',
         'autocall.webhook_token', 'autocall.epbx.token',
+        // মডিউল more_gateways / more_couriers (v1.34.0)
+        'payment.sslcommerz.store_password', 'payment.nagad.public_key', 'payment.nagad.private_key',
+        'courier.redx.token', 'courier.paperfly.username', 'courier.paperfly.password', 'courier.paperfly.key',
+        'courier.ecourier.user_id', 'courier.ecourier.api_key', 'courier.ecourier.api_secret',
     ];
 
     private const PLAIN = [
@@ -49,6 +53,10 @@ class IntegrationSettings extends Page implements HasForms
         'seo.google_verification', 'seo.facebook_domain_verification', 'seo.bing_verification', 'seo.indexnow',
         'seo.home_title_en', 'seo.home_title_bn', 'seo.home_description_en', 'seo.home_description_bn',
         'autocall.enabled', 'autocall.provider', 'autocall.delay', 'autocall.quiet_from', 'autocall.quiet_to', 'autocall.retries', 'autocall.retry_gap', 'autocall.daily_limit', 'autocall.message', 'autocall.epbx.url', 'autocall.epbx.caller_id',
+        'payment.sslcommerz.enabled', 'payment.sslcommerz.mode', 'payment.sslcommerz.store_id',
+        'payment.nagad.enabled', 'payment.nagad.mode', 'payment.nagad.merchant_id', 'payment.nagad.merchant_number',
+        'courier.redx.mode', 'courier.redx.pickup_store_id', 'courier.ecourier.mode', 'courier.ecourier.package_code',
+        'courier.paperfly.pickup_address', 'courier.paperfly.pickup_thana', 'courier.paperfly.pickup_district', 'courier.paperfly.pickup_phone',
         'notify.order_placed', 'notify.order_confirmed', 'notify.order_shipped', 'notify.order_delivered', 'notify.order_cancelled',
     ];
 
@@ -77,6 +85,9 @@ class IntegrationSettings extends Page implements HasForms
         $fill[self::field('payment.bkash.mode')] ??= 'sandbox';
         $fill[self::field('courier.default')] ??= 'pathao';
         $fill[self::field('courier.pathao.mode')] ??= 'sandbox';
+        foreach (['payment.sslcommerz.mode', 'payment.nagad.mode', 'courier.redx.mode', 'courier.ecourier.mode'] as $k) {
+            $fill[self::field($k)] ??= 'sandbox';
+        }
         $fill[self::field('fraud.threshold')] ??= 50;
         $fill[self::field('fraud.min_parcels')] ??= 3;
         $fill[self::field('marketing.purchase_on')] ??= 'placed';
@@ -119,6 +130,7 @@ class IntegrationSettings extends Page implements HasForms
                     $this->secret('payment.bkash.password', 'Password'),
                     Forms\Components\Placeholder::make('callback')->label('Callback URL (auto)')->content(route('payments.bkash.callback')),
                 ]),
+            ...$this->gatewaySections($f),
             Forms\Components\Section::make('SMS gateway')
                 ->description('প্রধান গেটওয়ে ব্যর্থ হলে ব্যাকআপ দিয়ে পাঠানো হয়। কোনোটা সেট না থাকলে SMS শুধু লগে লেখা হয় (আসল SMS যায় না)।')
                 ->columns(2)->schema([
@@ -142,7 +154,7 @@ class IntegrationSettings extends Page implements HasForms
             Forms\Components\Section::make('Couriers')
                 ->description(new HtmlString('মালিকের সিদ্ধান্ত: ডিফল্ট Pathao, শুধু বাটনে চাপলে পোস্ট। Steadfast webhook URL: <code>'.e(url('/api/webhooks/steadfast')).'</code> (Authorization: Bearer &lt;webhook token&gt;)<br>Pathao webhook URL: <code>'.e(url('/api/webhooks/pathao')).'</code> (Pathao প্যানেলে একই webhook secret দিন)'))
                 ->columns(2)->schema([
-                    Forms\Components\Select::make($f('courier.default'))->label('Default courier')->options(['pathao' => 'Pathao', 'steadfast' => 'Steadfast']),
+                    Forms\Components\Select::make($f('courier.default'))->label('Default courier')->options(array_diff_key(\App\Models\Shipment::couriers(), ['manual' => 1])),
                     Forms\Components\Select::make($f('courier.pathao.mode'))->label('Pathao mode')->options(['sandbox' => 'Sandbox (test)', 'live' => 'Live']),
                     $this->secret('courier.pathao.client_id', 'Pathao client ID'),
                     $this->secret('courier.pathao.client_secret', 'Pathao client secret'),
@@ -156,6 +168,7 @@ class IntegrationSettings extends Page implements HasForms
                     $this->secret('courier.steadfast.secret_key', 'Steadfast secret key'),
                     $this->secret('courier.steadfast.webhook_token', 'Steadfast webhook token'),
                 ]),
+            ...$this->courierSections($f),
             Forms\Components\Section::make('Auto confirmation call')
                 ->visible(fn () => \App\Support\Modules::enabled(\App\Services\AutoCall\AutoCallService::MODULE))
                 ->description(fn () => new HtmlString('New cash-on-delivery website orders get a call: the customer presses 1 to confirm, 2 to cancel, 3 to talk. '
@@ -249,6 +262,82 @@ class IntegrationSettings extends Page implements HasForms
         ];
     }
 
+    /** মডিউল more_gateways: SSLCommerz, Nagad */
+    private function gatewaySections(\Closure $f): array
+    {
+        if (! \App\Support\Modules::enabled('more_gateways')) {
+            return [];
+        }
+        $mode = ['sandbox' => 'Sandbox (test)', 'live' => 'Live'];
+
+        return [
+            Forms\Components\Section::make('SSLCommerz (cards, Rocket, Nagad, Upay & all mobile banking)')->columns(2)->collapsible()
+                ->description('Customers choose "Card / mobile banking" at checkout and pay the full amount. Keep Sandbox until SSLCommerz gives you a live store.')
+                ->schema([
+                    Forms\Components\Toggle::make($f('payment.sslcommerz.enabled'))->label('Enable SSLCommerz at checkout'),
+                    Forms\Components\Select::make($f('payment.sslcommerz.mode'))->label('Mode')->options($mode),
+                    Forms\Components\TextInput::make($f('payment.sslcommerz.store_id'))->label('Store ID'),
+                    $this->secret('payment.sslcommerz.store_password', 'Store password'),
+                    Forms\Components\Placeholder::make('ssl_ipn')->label('IPN URL (give this to SSLCommerz)')->columnSpanFull()
+                        ->content(route('payments.sslcommerz.ipn')),
+                ]),
+            Forms\Components\Section::make('Nagad payment gateway')->columns(2)->collapsible()
+                ->description('From your Nagad merchant account: merchant ID, Nagad\'s public key and your merchant private key (paste them as given — one line is fine).')
+                ->schema([
+                    Forms\Components\Toggle::make($f('payment.nagad.enabled'))->label('Enable Nagad at checkout'),
+                    Forms\Components\Select::make($f('payment.nagad.mode'))->label('Mode')->options($mode),
+                    Forms\Components\TextInput::make($f('payment.nagad.merchant_id'))->label('Merchant ID'),
+                    Forms\Components\TextInput::make($f('payment.nagad.merchant_number'))->label('Merchant number (optional)'),
+                    $this->secret('payment.nagad.public_key', 'Nagad public key'),
+                    $this->secret('payment.nagad.private_key', 'Merchant private key'),
+                    Forms\Components\Placeholder::make('nagad_cb')->label('Callback URL (auto)')->columnSpanFull()
+                        ->content(route('payments.nagad.callback')),
+                ]),
+        ];
+    }
+
+    /** মডিউল more_couriers: RedX, Paperfly, eCourier */
+    private function courierSections(\Closure $f): array
+    {
+        if (! \App\Support\Modules::enabled('more_couriers')) {
+            return [];
+        }
+        $mode = ['sandbox' => 'Sandbox (test)', 'live' => 'Live'];
+        $token = (string) app(SettingsRepository::class)->get('courier.redx.webhook_token');
+
+        return [
+            Forms\Components\Section::make('RedX')->columns(2)->collapsible()
+                ->description(new HtmlString('API token from the RedX merchant panel (Developer API). Webhook URL for RedX: <code>'
+                    .e($token ? url('/api/webhooks/courier/redx?token='.$token) : 'save once to create it').'</code>'))
+                ->schema([
+                    Forms\Components\Select::make($f('courier.redx.mode'))->label('Mode')->options($mode),
+                    $this->secret('courier.redx.token', 'API access token'),
+                    Forms\Components\TextInput::make($f('courier.redx.pickup_store_id'))->label('Pickup store ID (optional)'),
+                ]),
+            Forms\Components\Section::make('Paperfly')->columns(2)->collapsible()
+                ->description('Paperfly has no test server: parcels are real once the account is set. Pickup = where Paperfly collects the parcels.')
+                ->schema([
+                    $this->secret('courier.paperfly.username', 'Username'),
+                    $this->secret('courier.paperfly.password', 'Password'),
+                    $this->secret('courier.paperfly.key', 'Paperfly key'),
+                    Forms\Components\TextInput::make($f('courier.paperfly.pickup_phone'))->label('Pickup phone (empty = shop phone)'),
+                    Forms\Components\TextInput::make($f('courier.paperfly.pickup_address'))->label('Pickup address')->columnSpanFull(),
+                    Forms\Components\Select::make($f('courier.paperfly.pickup_district'))->label('Pickup district')->searchable()->live()
+                        ->options(\App\Support\BdLocations::districts()),
+                    Forms\Components\Select::make($f('courier.paperfly.pickup_thana'))->label('Pickup thana')->searchable()
+                        ->options(fn (Forms\Get $get) => \App\Support\BdLocations::upazilas($get($f('courier.paperfly.pickup_district')))),
+                ]),
+            Forms\Components\Section::make('eCourier')->columns(2)->collapsible()
+                ->schema([
+                    Forms\Components\Select::make($f('courier.ecourier.mode'))->label('Mode')->options($mode),
+                    Forms\Components\TextInput::make($f('courier.ecourier.package_code'))->label('Package code (from eCourier)'),
+                    $this->secret('courier.ecourier.user_id', 'User ID'),
+                    $this->secret('courier.ecourier.api_key', 'API key'),
+                    $this->secret('courier.ecourier.api_secret', 'API secret'),
+                ]),
+        ];
+    }
+
     public function save(SettingsRepository $s): void
     {
         $state = $this->form->getState();
@@ -266,6 +355,10 @@ class IntegrationSettings extends Page implements HasForms
         // অটো কল চালু করলে ফলের token না থাকলে নিজে বানানো
         if (($state[self::field('autocall.enabled')] ?? false) && ! $s->get('autocall.webhook_token')) {
             $s->set('autocall.webhook_token', \Illuminate\Support\Str::random(40), encrypted: true);
+        }
+        // RedX webhook-এর token নিজে বানানো (মডিউল চালু থাকলে)
+        if (\App\Support\Modules::enabled('more_couriers') && ! $s->get('courier.redx.webhook_token')) {
+            $s->set('courier.redx.webhook_token', \Illuminate\Support\Str::random(40), encrypted: true);
         }
         // বিকাশ টোকেনের ক্যাশ key app_key + mode অনুযায়ী, তাই credential বদলালে নতুন টোকেন নিজে থেকে নেয়া হয়
 

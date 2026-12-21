@@ -60,7 +60,7 @@ class DueBook
         $paid = DB::table('order_payments')->selectRaw('order_id, sum(amount) a')->where('method', '!=', 'wallet')->groupBy('order_id');
 
         return Branches::apply(DB::table('orders'), 'orders.branch_id')->whereNull('orders.deleted_at')
-            ->where('orders.source', Order::SOURCE_POS)->where('orders.status', Order::DELIVERED)
+            ->whereIn('orders.source', Order::COUNTER_SOURCES)->where('orders.status', Order::DELIVERED)
             ->whereIn('orders.payment_status', ['unpaid', 'partial'])->whereNotNull('orders.customer_id')
             ->leftJoinSub($paid, 'pd', 'pd.order_id', '=', 'orders.id');
     }
@@ -106,7 +106,7 @@ class DueBook
     /** একটা কাস্টমারের বাকি বিলগুলো (পুরনো আগে) */
     public static function billsOf(Customer $c): Collection
     {
-        return Order::where('customer_id', $c->id)->where('source', Order::SOURCE_POS)->where('status', Order::DELIVERED)
+        return Order::where('customer_id', $c->id)->whereIn('source', Order::COUNTER_SOURCES)->where('status', Order::DELIVERED)
             ->whereIn('payment_status', ['unpaid', 'partial'])->orderBy('id')->with('dueInstalments')->get()
             ->filter(fn (Order $o) => $o->posDue() > 0)->values();
     }
@@ -119,7 +119,7 @@ class DueBook
      */
     public function makePlan(Order $o, int $count, string $firstDate, int $everyDays, ?User $by): Collection
     {
-        if ($o->source !== Order::SOURCE_POS || $o->status !== Order::DELIVERED || ! in_array($o->payment_status, ['unpaid', 'partial'], true)) {
+        if (! $o->isCounterSale() || $o->status !== Order::DELIVERED || ! in_array($o->payment_status, ['unpaid', 'partial'], true)) {
             throw new RuntimeException('This bill has no due.');
         }
 

@@ -6,6 +6,11 @@ use Illuminate\Support\Facades\Route;
 
 // বিকাশ পেমেন্ট শেষে ফেরা (ব্রাউজার রিডাইরেক্ট)
 Route::get('/payments/bkash/callback', [\App\Http\Controllers\PaymentController::class, 'bkashCallback'])->name('payments.bkash.callback');
+// মডিউল more_gateways (v1.34.0) — SSLCommerz ব্রাউজার দিয়ে POST করে, তাই CSRF-মুক্ত (bootstrap/app.php)
+Route::match(['get', 'post'], '/payments/sslcommerz/return/{result}', [\App\Http\Controllers\PaymentController::class, 'sslcommerzReturn'])
+    ->whereIn('result', ['success', 'fail', 'cancel'])->middleware('throttle:60,1')->name('payments.sslcommerz.return');
+Route::post('/payments/sslcommerz/ipn', [\App\Http\Controllers\PaymentController::class, 'sslcommerzIpn'])->middleware('throttle:120,1')->name('payments.sslcommerz.ipn');
+Route::get('/payments/nagad/callback', [\App\Http\Controllers\PaymentController::class, 'nagadCallback'])->middleware('throttle:60,1')->name('payments.nagad.callback');
 
 // SEO + ক্যাটালগ ফিড (SPA catch-all-এর আগে)
 Route::get('/robots.txt', [\App\Http\Controllers\SeoController::class, 'robots']);
@@ -39,6 +44,8 @@ Route::get('/admin/mis-reports/print', \App\Http\Controllers\Admin\MisPrintContr
 // POS (মালিকের অনুরোধ 2026-12-03): রসিদ আর শিফটের Z-রিপোর্ট
 Route::get('/admin/pos/receipt/{order}', [\App\Http\Controllers\Admin\PosPrintController::class, 'receipt'])->whereNumber('order')->name('admin.pos.receipt');
 Route::get('/admin/pos/invoice/{order}', [\App\Http\Controllers\Admin\PosPrintController::class, 'invoice'])->whereNumber('order')->name('admin.pos.invoice');
+// Sales-এর A4 ইনভয়েস (মডিউল store_sales, v1.35.0)
+Route::get('/admin/sales/invoice/{order}', [\App\Http\Controllers\Admin\SalesPrintController::class, 'invoice'])->whereNumber('order')->name('admin.sales.invoice');
 Route::get('/admin/pos/shift/{session}/print', [\App\Http\Controllers\Admin\PosPrintController::class, 'shift'])->whereNumber('session')->name('admin.pos.shift');
 
 // ভেন্ডরের স্টেটমেন্ট (ফেজ ১৫) — অ্যাডমিন বা সেই ভেন্ডর নিজে

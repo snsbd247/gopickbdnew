@@ -192,6 +192,9 @@ class OrderResource extends Resource
         if ($r->payment_method === 'pos') {
             return new HtmlString('<span class="nr-pill nr-pill-cod">'.($r->payment_status === 'paid' ? 'POS' : 'POS · Due').'</span>');
         }
+        if (in_array($r->payment_method, \App\Services\Payment\OnlinePayments::GATEWAYS, true)) {
+            return new HtmlString('<span class="nr-pill nr-pill-cod">'.e(\App\Services\Payment\OnlinePayments::label($r->payment_method)).($r->payment_status === 'paid' ? ' · Paid' : '').'</span>');
+        }
         if ($r->payment_method === 'bkash') {
             return new HtmlString('<span class="nr-bkash">bKash<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M1 1 L11 4 L6 6 L8 11 Z" fill="#E2136E"/></svg></span>');
         }
@@ -288,6 +291,9 @@ class OrderResource extends Resource
                         ->download(Order::query()->whereKey($records->modelKeys()), 'orders-selected-'.now()->format('Ymd-His').'.csv')),
                 CourierActions::bulk('pathao', 'Send to Pathao'),
                 CourierActions::bulk('steadfast', 'Send to Steadfast'),
+                CourierActions::bulk('redx', 'Send to RedX'),
+                CourierActions::bulk('paperfly', 'Send to Paperfly'),
+                CourierActions::bulk('ecourier', 'Send to eCourier'),
                 CourierActions::bulkRider(),
                 Tables\Actions\BulkAction::make('assignMe')->label('Assign to me')->icon('heroicon-o-user')
                     ->action(fn (Collection $records) => Order::whereIn('id', $records->pluck('id'))->update(['assigned_to' => auth()->id()]))
@@ -367,13 +373,14 @@ class OrderResource extends Resource
                             ->map(fn ($v, $k) => ucfirst($k).': '.(! empty($v['estimated']) ? '~' : '').$v['delivered'].' delivered / '.$v['returned'].' returned (total '.$v['total'].')'
                                 .(! empty($v['reports']) ? ', '.$v['reports'].' fraud report(s)' : ''))->implode(' · ')),
                 ]),
-            Infolists\Components\Section::make('bKash payments')->collapsible()
-                ->visible(fn (Order $r) => $r->payments()->exists() || $r->requires_advance || $r->payment_method === 'bkash')
+            Infolists\Components\Section::make('Online payments')->collapsible()
+                ->visible(fn (Order $r) => $r->payments()->exists() || $r->requires_advance || in_array($r->payment_method, \App\Services\Payment\OnlinePayments::PREPAID, true))
                 ->description(fn (Order $r) => $r->requires_advance && (float) $r->advance_paid < (float) $r->delivery_charge
                     ? '⚠ Delivery charge advance (bKash) is still due' : null)
                 ->schema([
-                    Infolists\Components\RepeatableEntry::make('payments')->hiddenLabel()->columns(5)->schema([
+                    Infolists\Components\RepeatableEntry::make('payments')->hiddenLabel()->columns(6)->schema([
                         Infolists\Components\TextEntry::make('created_at')->label('When')->dateTime('d M, h:i A'),
+                        Infolists\Components\TextEntry::make('method')->label('Via')->formatStateUsing(fn ($state) => \App\Services\Payment\OnlinePayments::label($state)),
                         Infolists\Components\TextEntry::make('purpose'),
                         Infolists\Components\TextEntry::make('amount')->money('BDT'),
                         Infolists\Components\TextEntry::make('status')->badge()->color(fn ($state) => match ($state) {

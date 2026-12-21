@@ -89,7 +89,7 @@ class LandingController extends Controller
                 'address' => $data['address'],
                 'delivery_zone_id' => $data['delivery_zone_id'],
                 'note' => trim(($p['package'] ? 'Package: '.$p['package']['label'].'. ' : '').($data['note'] ?? '')) ?: null,
-                'payment_method' => ($data['payment_method'] ?? 'cod') === 'bkash' && $placement->bkashEnabled() ? 'bkash' : 'cod',
+                'payment_method' => in_array($data['payment_method'] ?? 'cod', $placement->onlineMethods(), true) ? $data['payment_method'] : 'cod',
                 'items' => $p['items'],
             ], Order::SOURCE_LANDING, [
                 'landing_page_id' => $page->id,
@@ -129,7 +129,7 @@ class LandingController extends Controller
                 'phone' => ['required', 'string', 'max:20'],
                 'address' => ['required', 'string', 'min:8', 'max:500'],
                 'note' => ['nullable', 'string', 'max:300'],
-                'payment_method' => ['nullable', 'in:cod,bkash'],
+                'payment_method' => ['nullable', 'in:cod,bkash,sslcommerz,nagad'],
                 'website' => ['nullable', 'max:0'],
                 'utm_source' => ['nullable', 'string', 'max:100'],
                 'utm_medium' => ['nullable', 'string', 'max:100'],

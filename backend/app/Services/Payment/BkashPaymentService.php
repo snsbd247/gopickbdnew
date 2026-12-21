@@ -25,7 +25,8 @@ class BkashPaymentService
         if ($order->payment_status === 'paid' || in_array($order->status, [Order::CANCELLED, Order::RETURNED], true)) {
             return null;
         }
-        if ($order->payment_method === 'bkash') {
+        // পুরো টাকা অনলাইনে: বিকাশ, আর মডিউল more_gateways-এর SSLCommerz/Nagad (OnlinePayments)
+        if (in_array($order->payment_method, OnlinePayments::PREPAID, true)) {
             return ['purpose' => 'full', 'amount' => round((float) $order->total - (float) $order->advance_paid, 2)];
         }
         if ($order->requires_advance && (float) $order->advance_paid < (float) $order->delivery_charge && (float) $order->delivery_charge > 0) {

@@ -73,7 +73,7 @@ class PartyLedger
             }
 
             $wasDelivered = $o->delivered_at !== null;
-            if ($o->source === Order::SOURCE_POS) {
+            if ($o->isCounterSale()) {
                 // POS: টাকা উপরের পেমেন্ট লাইনে; ফেরত হলে বিল উল্টো
                 if ($o->status === Order::RETURNED) {
                     $rows->push($this->row($o->updated_at, 'Order returned', $no, 0, (float) $o->total, $o->id));

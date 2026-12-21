@@ -48,7 +48,7 @@ class PosReport extends Page
     {
         $range = [\Carbon\Carbon::parse($this->from)->startOfDay(), \Carbon\Carbon::parse($this->to)->endOfDay()];
         $pos = Order::where('orders.source', Order::SOURCE_POS)->whereBetween('orders.created_at', $range)->where('orders.status', '!=', Order::CANCELLED);
-        $online = Order::where('source', '!=', Order::SOURCE_POS)->whereBetween('created_at', $range)->whereIn('status', [Order::DELIVERED, Order::PARTIAL_DELIVERED]);
+        $online = Order::whereNotIn('source', Order::COUNTER_SOURCES)->whereBetween('created_at', $range)->whereIn('status', [Order::DELIVERED, Order::PARTIAL_DELIVERED]);
         $pays = OrderPayment::whereBetween('created_at', $range)->whereHas('order', fn ($q) => $q->where('source', Order::SOURCE_POS));
 
         return [

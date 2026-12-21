@@ -17,6 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias(['module' => \App\Http\Middleware\EnsureModule::class]);
         // Facebook Pixel-এর কুকি (Laravel-এর encrypted কুকি নয়) — CAPI-র জন্য যেমন আছে তেমন পড়তে হবে
         $middleware->encryptCookies(except: ['_fbp', '_fbc']);
+        // SSLCommerz কাস্টমারের ব্রাউজার দিয়ে POST করে ফেরায় (CSRF টোকেন থাকে না) — টাকা জমা হয় শুধু সার্ভার-যাচাইয়ে
+        $middleware->validateCsrfTokens(except: ['payments/sslcommerz/*']);
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
         // http → https, www → মূল ডোমেইন (APP_URL অনুযায়ী, শুধু production)
         $middleware->web(prepend: [\App\Http\Middleware\CanonicalHost::class]);

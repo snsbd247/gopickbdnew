@@ -252,7 +252,7 @@ class MisReport
 
     public function salesCashier(): array
     {
-        $rows = $this->orders(false)->where('orders.source', Order::SOURCE_POS)->leftJoin('users as u', 'u.id', '=', 'orders.created_by')
+        $rows = $this->orders(false)->whereIn('orders.source', Order::COUNTER_SOURCES)->leftJoin('users as u', 'u.id', '=', 'orders.created_by')
             ->selectRaw("coalesce(u.name, 'Unknown') who, sum(case when status not in (?, ?) then 1 else 0 end) n,
                 sum(case when status not in (?, ?) then total else 0 end) s, sum(case when status not in (?, ?) then discount else 0 end) d,
                 sum(case when status in (?, ?) then 1 else 0 end) lost", [...self::LOST, ...self::LOST, ...self::LOST, ...self::LOST])
@@ -271,7 +271,7 @@ class MisReport
             ->whereBetween('op.created_at', [$this->from, $this->to])->whereNotIn('orders.status', self::LOST)
             ->when($this->userId, fn ($q) => $q->where('op.received_by', $this->userId))
             ->selectRaw('op.method m, count(*) n, sum(op.amount) a')->groupBy('m')->get();
-        $web = $this->orders()->where('orders.source', '!=', Order::SOURCE_POS)->selectRaw('payment_method m, count(*) n, sum(total) a')->groupBy('m')->get();
+        $web = $this->orders()->whereNotIn('orders.source', Order::COUNTER_SOURCES)->selectRaw('payment_method m, count(*) n, sum(total) a')->groupBy('m')->get();
 
         $rows = [];
         foreach ([['Shop (POS)', $shop], ['Online', $web]] as [$ch, $list]) {
@@ -312,7 +312,7 @@ class MisReport
 
     public function salesArea(): array
     {
-        $rows = $this->orders()->where('orders.source', '!=', Order::SOURCE_POS)
+        $rows = $this->orders()->whereNotIn('orders.source', Order::COUNTER_SOURCES)
             ->selectRaw("coalesce(nullif(district, ''), 'Not set') d, coalesce(nullif(area, ''), nullif(upazila, ''), '—') a, count(*) n, sum(total) s, sum(delivery_charge) dc")
             ->groupBy('d', 'a')->orderByDesc('s')->limit(500)->get()
             ->map(fn ($r) => ['district' => $r->d, 'area' => $r->a, 'n' => (int) $r->n, 'sales' => (float) $r->s, 'charge' => (float) $r->dc])->all();
@@ -513,7 +513,7 @@ class MisReport
     {
         $paid = DB::table('order_payments')->selectRaw('order_id, sum(amount) a')->groupBy('order_id');
         $rows = \App\Support\Branches::apply(DB::table('orders'), 'orders.branch_id')->whereNull('orders.deleted_at')->whereIn('orders.payment_status', ['partial', 'unpaid'])
-            ->where('orders.source', Order::SOURCE_POS)->whereNotIn('orders.status', self::LOST)
+            ->whereIn('orders.source', Order::COUNTER_SOURCES)->whereNotIn('orders.status', self::LOST)
             ->leftJoinSub($paid, 'pd', 'pd.order_id', '=', 'orders.id')->leftJoin('customers as c', 'c.id', '=', 'orders.customer_id')
             ->get(['c.id', 'c.name', 'c.phone', 'orders.created_at', 'orders.total', 'orders.wallet_used', 'pd.a'])
             ->groupBy('id')->map(function ($list) {
@@ -571,7 +571,7 @@ class MisReport
 
     private function delivered(): Builder
     {
-        return $this->orders()->where('orders.source', '!=', Order::SOURCE_POS)->whereNotNull('orders.delivered_at');
+        return $this->orders()->whereNotIn('orders.source', Order::COUNTER_SOURCES)->whereNotNull('orders.delivered_at');
     }
 
     public function deliveryTime(): array
@@ -588,7 +588,7 @@ class MisReport
 
     public function deliveryCharge(): array
     {
-        $rows = $this->orders()->where('orders.source', '!=', Order::SOURCE_POS)->join('shipments as s', 's.order_id', '=', 'orders.id')
+        $rows = $this->orders()->whereNotIn('orders.source', Order::COUNTER_SOURCES)->join('shipments as s', 's.order_id', '=', 'orders.id')
             ->selectRaw("coalesce(nullif(s.courier_name, ''), s.courier) c, count(*) n, sum(orders.delivery_charge) ch, sum(s.delivery_fee) fee")
             ->groupBy('c')->orderByDesc('n')->get()
             ->map(fn ($r) => ['courier' => ucfirst((string) $r->c), 'n' => (int) $r->n, 'charged' => (float) $r->ch, 'fee' => (float) $r->fee, 'diff' => round((float) $r->ch - (float) $r->fee, 2)])->all();
@@ -599,7 +599,7 @@ class MisReport
 
     public function deliveryFree(): array
     {
-        $rows = $this->orders()->where('orders.source', '!=', Order::SOURCE_POS)
+        $rows = $this->orders()->whereNotIn('orders.source', Order::COUNTER_SOURCES)
             ->selectRaw("case when delivery_charge > 0 then 'Paid delivery' else 'Free delivery' end t, count(*) n, sum(subtotal) sub, sum(delivery_charge) dc, sum(total) s")
             ->groupBy('t')->orderBy('t')->get()
             ->map(fn ($r) => ['type' => $r->t, 'n' => (int) $r->n, 'basket' => round((float) $r->sub / max(1, (int) $r->n)), 'charge' => (float) $r->dc, 'sales' => (float) $r->s])->all();

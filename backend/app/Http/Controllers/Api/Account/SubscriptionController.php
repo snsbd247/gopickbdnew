@@ -77,7 +77,7 @@ class SubscriptionController extends Controller
     /** অর্ডারের পাতায় "Subscribe" দেখাবে কিনা */
     public static function canSubscribe(Order $o): bool
     {
-        return Subscriptions::on() && ! in_array($o->status, [Order::CANCELLED, Order::RETURNED], true) && $o->source !== Order::SOURCE_POS
+        return Subscriptions::on() && ! in_array($o->status, [Order::CANCELLED, Order::RETURNED], true) && ! $o->isCounterSale()
             && ! $o->subscription_id && ! Subscription::where('from_order_id', $o->id)->whereIn('status', [Subscription::ACTIVE, Subscription::PAUSED])->exists();
     }
 }

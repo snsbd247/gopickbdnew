@@ -32,8 +32,8 @@ class ListOrders extends ListRecords
         'preorders' => 'Pre-orders (not shipped yet)',
     ];
     public const DATE_OPTIONS = ['today' => 'Today', 'yesterday' => 'Yesterday', '7d' => 'Last 7 days', '30d' => 'Last 30 days', 'month' => 'This month', 'last_month' => 'Last month'];
-    public const PAYMENT_OPTIONS = ['cod' => 'COD', 'bkash' => 'bKash', 'paid' => 'Paid', 'unpaid' => 'Unpaid'];
-    public const COURIER_OPTIONS = ['pathao' => 'Pathao', 'steadfast' => 'Steadfast', 'manual' => 'Other courier', 'none' => 'Not assigned'];
+    public const PAYMENT_OPTIONS = ['cod' => 'COD', 'bkash' => 'bKash', 'sslcommerz' => 'SSLCommerz', 'nagad' => 'Nagad', 'paid' => 'Paid', 'unpaid' => 'Unpaid'];
+    public const COURIER_OPTIONS = ['pathao' => 'Pathao', 'steadfast' => 'Steadfast', 'redx' => 'RedX', 'paperfly' => 'Paperfly', 'ecourier' => 'eCourier', 'manual' => 'Other courier', 'none' => 'Not assigned'];
 
     #[Url]
     public ?string $status = null;
@@ -85,6 +85,8 @@ class ListOrders extends ListRecords
     /** ফিল্টার সারি → কোয়েরি */
     public function applyBar(Builder $q): Builder
     {
+        // মডিউল store_sales: দোকানের বিক্রি (Sales + POS) Sales পেজে — এখানে শুধু অনলাইন অর্ডার
+        $q->when(\App\Services\Sales\StoreSales::on(), fn ($q) => $q->whereNotIn('orders.source', Order::COUNTER_SOURCES));
         $statuses = match ($this->status) {
             'to_call' => [Order::PENDING, Order::ON_HOLD],
             'duplicates' => \App\Support\DuplicateOrders::OPEN,
@@ -98,13 +100,13 @@ class ListOrders extends ListRecords
         $q->when($this->status === 'preorders', fn ($q) => $q->where('orders.is_preorder', true)->whereIn('orders.status', [Order::PENDING, Order::ON_HOLD, Order::CONFIRMED]));
         $q->when($this->source && array_key_exists($this->source, Order::SOURCES), fn ($q) => $q->where('orders.source', $this->source));
         match ($this->payment) {
-            'cod', 'bkash' => $q->where('payment_method', $this->payment),
+            'cod', 'bkash', 'sslcommerz', 'nagad' => $q->where('payment_method', $this->payment),
             'paid' => $q->where('payment_status', 'paid'),
             'unpaid' => $q->where('payment_status', '!=', 'paid'),
             default => null,
         };
         match ($this->courier) {
-            'pathao', 'steadfast', 'manual' => $q->whereHas('latestShipment', fn ($s) => $s->where('courier', $this->courier)),
+            'pathao', 'steadfast', 'redx', 'paperfly', 'ecourier', 'manual' => $q->whereHas('latestShipment', fn ($s) => $s->where('courier', $this->courier)),
             'none' => $q->doesntHave('shipments'),
             default => null,
         };
@@ -130,7 +132,8 @@ class ListOrders extends ListRecords
     /** কার্ডের সংখ্যা (সব অর্ডার) */
     public function statusCounts(): array
     {
-        $c = Order::query()->selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status');
+        $c = Order::query()->when(\App\Services\Sales\StoreSales::on(), fn ($q) => $q->whereNotIn('source', Order::COUNTER_SOURCES))
+            ->selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status');
 
         return [
             'total' => (int) $c->sum(),
@@ -146,7 +149,9 @@ class ListOrders extends ListRecords
 
     public function getTabs(): array
     {
-        $counts = Order::query()->selectRaw('source, count(*) as c')->groupBy('source')->pluck('c', 'source');
+        $sales = \App\Services\Sales\StoreSales::on();
+        $counts = Order::query()->when($sales, fn ($q) => $q->whereNotIn('source', Order::COUNTER_SOURCES))
+            ->selectRaw('source, count(*) as c')->groupBy('source')->pluck('c', 'source');
         $tab = fn (string $source, string $label, string $icon) => Tab::make($label.' ('.number_format((int) ($counts[$source] ?? 0)).')')
             ->icon($icon)->modifyQueryUsing(fn (Builder $query) => $query->where('orders.source', $source));
 
@@ -163,7 +168,7 @@ class ListOrders extends ListRecords
                 Order::SOURCE_PHONE => $tab(Order::SOURCE_PHONE, 'Phone', 'heroicon-o-phone'),
                 Order::SOURCE_ADMIN => $tab(Order::SOURCE_ADMIN, 'Admin', 'heroicon-o-user'),
             ], fn ($t, $src) => $online || ($counts[$src] ?? 0), ARRAY_FILTER_USE_BOTH),
-            ...(\App\Support\Modules::enabled('pos') || ($counts[Order::SOURCE_POS] ?? 0) ? [Order::SOURCE_POS => $tab(Order::SOURCE_POS, 'POS', 'heroicon-o-calculator')] : []),
+            ...(! $sales && (\App\Support\Modules::enabled('pos') || ($counts[Order::SOURCE_POS] ?? 0)) ? [Order::SOURCE_POS => $tab(Order::SOURCE_POS, 'POS', 'heroicon-o-calculator')] : []),
         ];
     }
 
@@ -176,6 +181,11 @@ class ListOrders extends ListRecords
             ['bulkStatus', 'Change status', 'heroicon-o-arrow-path'],
             ['bulk_pathao', 'Send to Pathao', 'heroicon-o-truck'],
             ['bulk_steadfast', 'Send to Steadfast', 'heroicon-o-truck'],
+            ...(\App\Support\Modules::enabled('more_couriers') ? [
+                ['bulk_redx', 'Send to RedX', 'heroicon-o-truck'],
+                ['bulk_paperfly', 'Send to Paperfly', 'heroicon-o-truck'],
+                ['bulk_ecourier', 'Send to eCourier', 'heroicon-o-truck'],
+            ] : []),
             ['printInvoices', 'Print invoices', 'heroicon-o-printer'],
             ['assignMe', 'Assign to me', 'heroicon-o-user'],
             $canExport ? ['exportCsv', 'Export selected (CSV)', 'heroicon-o-arrow-down-tray'] : null,

@@ -279,18 +279,27 @@ class ViewOrder extends ViewRecord
 
     public function refundAction(): Actions\Action
     {
-        return Actions\Action::make('refund')->label('Refund bKash')->color('danger')
+        // বিকাশ: API দিয়ে টাকা ফেরত। SSLCommerz/Nagad: ওদের প্যানেল থেকে ফেরত দিয়ে এখানে রেফারেন্স লিখে রাখা
+        return Actions\Action::make('refund')->label('Refund')->color('danger')
             ->visible(fn () => auth()->user()?->isSuperAdmin() && $this->record->payments()->where('status', 'completed')->exists())
             ->requiresConfirmation()
             ->form([
                 Forms\Components\Select::make('payment_id')->label('Payment')->required()
                     ->options(fn () => $this->record->payments()->where('status', 'completed')->get()
-                        ->mapWithKeys(fn ($p) => [$p->id => '৳'.number_format((float) $p->amount).' · '.$p->trx_id])),
-                Forms\Components\TextInput::make('reason')->required()->maxLength(200),
+                        ->mapWithKeys(fn ($p) => [$p->id => \App\Services\Payment\OnlinePayments::label($p->method).' · ৳'.number_format((float) $p->amount).' · '.$p->trx_id]))
+                    ->live(),
+                Forms\Components\Placeholder::make('gateway_note')->hiddenLabel()
+                    ->visible(fn (Forms\Get $get) => $get('payment_id') && $this->record->payments()->whereKey($get('payment_id'))->value('method') !== 'bkash_pgw')
+                    ->content('Send the money back from your SSLCommerz / Nagad merchant panel first, then write its refund reference here. This only records it.'),
+                Forms\Components\TextInput::make('reason')->label(fn (Forms\Get $get) => $get('payment_id') && $this->record->payments()->whereKey($get('payment_id'))->value('method') !== 'bkash_pgw' ? 'Refund reference / note' : 'Reason')
+                    ->required()->maxLength(200),
             ])
             ->action(function (array $data) {
                 try {
-                    app(\App\Services\Payment\BkashPaymentService::class)->refund($this->record->payments()->findOrFail($data['payment_id']), $data['reason'], auth()->id());
+                    $p = $this->record->payments()->findOrFail($data['payment_id']);
+                    $p->method === 'bkash_pgw'
+                        ? app(\App\Services\Payment\BkashPaymentService::class)->refund($p, $data['reason'], auth()->id())
+                        : app(\App\Services\Payment\OnlinePayments::class)->markRefunded($p, $data['reason'], auth()->id());
                     Notification::make()->title('Refunded')->success()->send();
                 } catch (Throwable $e) {
                     Notification::make()->title($e->getMessage())->danger()->send();

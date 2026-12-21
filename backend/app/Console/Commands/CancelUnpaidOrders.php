@@ -15,18 +15,18 @@ class CancelUnpaidOrders extends Command
 {
     protected $signature = 'orders:cancel-unpaid {--hours=2}';
 
-    protected $description = 'Cancel bKash orders that were never paid';
+    protected $description = 'Cancel prepaid (bKash / SSLCommerz / Nagad) orders that were never paid';
 
     public function handle(OrderStatusService $status): int
     {
         $n = 0;
-        Order::where('payment_method', 'bkash')
+        Order::whereIn('payment_method', \App\Services\Payment\OnlinePayments::PREPAID)
             ->where('payment_status', 'unpaid')
             ->where('status', Order::PENDING)
             ->where('created_at', '<', now()->subHours((int) $this->option('hours')))
             ->each(function (Order $order) use ($status, &$n) {
                 try {
-                    $status->change($order, Order::CANCELLED, 'Auto-cancelled: bKash payment not completed', null, 'system');
+                    $status->change($order, Order::CANCELLED, 'Auto-cancelled: online payment not completed', null, 'system');
                     $n++;
                 } catch (Throwable $e) {
                     report($e);

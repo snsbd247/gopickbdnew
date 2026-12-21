@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { api, ApiError, getUtm, normalizePhone } from '../../lib/api'
 import { formatNumber, formatPrice } from '../../lib/format'
 import { beginCheckout } from '../../lib/analytics'
-import type { LandingData } from '../../lib/types'
+import type { LandingData, PayMethod } from '../../lib/types'
 
 /** ল্যান্ডিং পেজের ভেতরের অর্ডার ফর্ম — কার্ট ছাড়া সরাসরি অর্ডার */
 export default function LandingOrderForm({ page, title, buttonText }: { page: LandingData; title?: string; buttonText?: string }) {
@@ -22,7 +22,7 @@ export default function LandingOrderForm({ page, title, buttonText }: { page: La
   const [phone, setPhone] = useState('')
   const [address, setAddress] = useState('')
   const [website, setWebsite] = useState('')
-  const [payMethod, setPayMethod] = useState<'cod' | 'bkash'>('cod')
+  const [payMethod, setPayMethod] = useState<PayMethod>('cod')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const savedDraft = useRef<string>('')
   const startedCheckout = useRef(false)
@@ -206,6 +206,11 @@ export default function LandingOrderForm({ page, title, buttonText }: { page: La
             className={`${pill(payMethod === 'bkash')} ${page.bkash_enabled ? '' : 'cursor-not-allowed opacity-50'}`} title={page.bkash_enabled ? undefined : t('checkout.coming_soon')}>
             {t('checkout.bkash')}
           </button>
+          {(page.gateways ?? []).map((g) => (
+            <button key={g} type="button" aria-pressed={payMethod === g} onClick={() => setPayMethod(g)} className={pill(payMethod === g)}>
+              {t(`checkout.${g}`)}
+            </button>
+          ))}
         </div>
 
         <dl className="flex flex-col gap-2 rounded-xl bg-pink-25 px-4 py-3.5 text-[14px]">

@@ -13,6 +13,7 @@ import { beginCheckout } from '../lib/analytics'
 import { accountApi, api, ApiError, getUtm, normalizePhone } from '../lib/api'
 import { qFmt } from '../lib/qty'
 import { formatPrice, waLink } from '../lib/format'
+import type { PayMethod } from '../lib/types'
 
 const SAVED = 'nr_checkout_info_v1'
 
@@ -45,7 +46,7 @@ export default function CheckoutPage() {
   const [couponInput, setCouponInput] = useState('')
   const [coupon, setCoupon] = useState<string | null>(null)
   const [website, setWebsite] = useState('') // honeypot
-  const [payMethod, setPayMethod] = useState<'cod' | 'bkash'>('cod')
+  const [payMethod, setPayMethod] = useState<PayMethod>('cod')
   const [useWallet, setUseWallet] = useState(true)
   const [redirecting, setRedirecting] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -182,6 +183,7 @@ export default function CheckoutPage() {
 
   const q = quote.data
   const bkashOn = !!config.data?.payment_methods.find((m) => m.code === 'bkash')?.enabled
+  const gateways = (config.data?.payment_methods ?? []).filter((m) => m.enabled && (m.code === 'sslcommerz' || m.code === 'nagad')).map((m) => m.code)
   const walletUse = walletBalance > 0 && useWallet ? Math.min(walletBalance, q?.total ?? 0) : 0
   // COD অর্ডারে ডেলিভারি চার্জ অগ্রিম (প্রোডাক্টের নিয়ম; বিকাশ চালু থাকলে)
   const advanceNeeded = bkashOn && payMethod === 'cod' && !!q?.require_advance && (q?.delivery_charge ?? 0) > 0
@@ -336,6 +338,16 @@ export default function CheckoutPage() {
                   <span className="text-xs text-muted">{bkashOn ? t('payment.bkash_hint') : t('checkout.coming_soon')}</span>
                 </span>
               </label>
+              {/* মডিউল more_gateways: চালু থাকলেই আসে */}
+              {gateways.map((g) => (
+                <label key={g} className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 p-4 ${payMethod === g ? 'border-brand bg-pink-50' : 'border-line'}`}>
+                  <input type="radio" name="pay" checked={payMethod === g} onChange={() => setPayMethod(g)} className="h-5 w-5 accent-brand" />
+                  <span className="flex flex-col">
+                    <span className="font-semibold">{t(`checkout.${g}`)}</span>
+                    <span className="text-xs text-muted">{t(`payment.${g}_hint`)}</span>
+                  </span>
+                </label>
+              ))}
             </div>
             {walletBalance > 0 && (
               <label className="mt-3 flex cursor-pointer items-center gap-3 rounded-xl border-2 border-brand-border bg-pink-25 p-4">

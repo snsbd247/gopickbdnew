@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Services\Notification\NotificationService;
 use App\Services\Payment\BkashClient;
 use App\Services\Payment\BkashPaymentService;
+use App\Services\Payment\OnlinePayments;
 use Throwable;
 
 /**
@@ -19,11 +20,23 @@ class OrderPlacement
         private BkashClient $bkash,
         private BkashPaymentService $payments,
         private NotificationService $notifications,
+        private OnlinePayments $online,
     ) {}
 
     public function bkashEnabled(): bool
     {
         return $this->bkash->enabled();
+    }
+
+    /** চেকআউটে COD ছাড়া চালু পেমেন্ট: bkash, sslcommerz, nagad */
+    public function onlineMethods(): array
+    {
+        return $this->online->methods();
+    }
+
+    public function checkoutMethods(): array
+    {
+        return $this->online->checkoutList();
     }
 
     /** @return array{payment_url:?string, payment_error:?string} */
@@ -36,7 +49,7 @@ class OrderPlacement
         }
 
         try {
-            return ['payment_url' => $this->payments->start($order), 'payment_error' => null];
+            return ['payment_url' => $this->online->start($order), 'payment_error' => null];
         } catch (Throwable $e) {
             report($e);
 

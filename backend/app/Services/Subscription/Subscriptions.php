@@ -50,7 +50,7 @@ class Subscriptions
         if (! isset(Subscription::EVERY[$every])) {
             throw new RuntimeException('Choose how often.');
         }
-        if (in_array($order->status, self::NOT_FROM, true) || $order->source === Order::SOURCE_POS || ! $order->delivery_zone_id) {
+        if (in_array($order->status, self::NOT_FROM, true) || $order->isCounterSale() || ! $order->delivery_zone_id) {
             throw new RuntimeException('This order cannot be repeated.');
         }
         $items = $order->items()->whereNotNull('product_id')->get()

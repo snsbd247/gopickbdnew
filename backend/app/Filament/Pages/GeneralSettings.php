@@ -60,6 +60,8 @@ class GeneralSettings extends Page implements HasForms
         $data['preorder_advance'] = \App\Services\Order\PreOrders::advance();
         $data['min_order'] = $settings->get(\App\Services\Order\PriceCalculator::MIN_ORDER);
         $data['order_prefix'] = $settings->get(\App\Services\Order\OrderNumberGenerator::PREFIX);
+        $data['sales_prefix'] = $settings->get(\App\Services\Sales\StoreSales::PREFIX);
+        $data['sales_footer'] = $settings->get('sales.invoice_footer');
         $data['free_over'] = $settings->get(\App\Services\Order\PriceCalculator::FREE_OVER);
         $this->form->fill($data);
     }
@@ -98,6 +100,11 @@ class GeneralSettings extends Page implements HasForms
             Forms\Components\Section::make('Order numbers')->columns(2)->schema([
                 Forms\Components\TextInput::make('order_prefix')->label('Order number starts with')->maxLength(6)->placeholder(\App\Services\Order\OrderNumberGenerator::DEFAULT_PREFIX)
                     ->rule('regex:/^[A-Za-z0-9]*$/')->helperText(fn ($state) => 'Letters/numbers only. Next order: '.(strtoupper((string) $state) ?: \App\Services\Order\OrderNumberGenerator::DEFAULT_PREFIX).'-'.now()->format('ymd').'-1'),
+            ]),
+            Forms\Components\Section::make('Sales invoices')->columns(2)->visible(fn () => \App\Services\Sales\StoreSales::on())->schema([
+                Forms\Components\TextInput::make('sales_prefix')->label('Invoice number starts with')->maxLength(6)->placeholder(\App\Services\Sales\StoreSales::DEFAULT_PREFIX)
+                    ->rule('regex:/^[A-Za-z0-9]*$/')->helperText(fn ($state) => 'Letters/numbers only. Like '.(strtoupper((string) $state) ?: \App\Services\Sales\StoreSales::DEFAULT_PREFIX).'-00001'),
+                Forms\Components\TextInput::make('sales_footer')->label('Line at the bottom of the invoice')->maxLength(200)->placeholder('Thank you for your purchase.'),
             ]),
             Forms\Components\Section::make('Orders list')->schema([
                 Forms\Components\Toggle::make('order_list_products')->label('Show product names and quantity in the Orders list')
@@ -188,6 +195,10 @@ class GeneralSettings extends Page implements HasForms
         if (\App\Services\Wholesale\Wholesale::on()) {
             $settings->set(\App\Services\Wholesale\Wholesale::DISCOUNT, filled($state['wholesale_discount'] ?? null) ? (string) max(0, min(90, (float) $state['wholesale_discount'])) : null);
             $settings->set(\App\Services\Wholesale\Wholesale::MIN_ORDER, filled($state['wholesale_min_order'] ?? null) ? (string) max(0, (float) $state['wholesale_min_order']) : null);
+        }
+        if (\App\Services\Sales\StoreSales::on()) {
+            $settings->set(\App\Services\Sales\StoreSales::PREFIX, filled($state['sales_prefix'] ?? null) ? strtoupper(trim((string) $state['sales_prefix'])) : null);
+            $settings->set('sales.invoice_footer', filled($state['sales_footer'] ?? null) ? trim((string) $state['sales_footer']) : null);
         }
         if (\App\Services\Rider\Riders::on()) {
             $settings->set(\App\Services\Rider\Riders::FEE, filled($state['rider_fee'] ?? null) ? (string) max(0, (float) $state['rider_fee']) : null);

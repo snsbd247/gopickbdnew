@@ -95,17 +95,27 @@ class AutoPoster
     public function paymentCompleted(Payment $p): void
     {
         $this->safely(fn () => $this->ledger->post(now(), [
-            ['account' => $this->coa->get('bkash'), 'debit' => (float) $p->amount, 'memo' => 'TrxID '.$p->trx_id],
+            ['account' => $this->coa->get(self::gatewayAccount($p)), 'debit' => (float) $p->amount, 'memo' => 'TrxID '.$p->trx_id],
             ['account' => $this->coa->get('customer_advance'), 'credit' => (float) $p->amount, 'customer_id' => $p->order?->customer_id],
-        ], ['type' => 'auto', 'source' => $p, 'event' => 'payment.completed', 'narration' => 'bKash payment for order '.$p->order?->order_no]));
+        ], ['type' => 'auto', 'source' => $p, 'event' => 'payment.completed', 'narration' => \App\Services\Payment\OnlinePayments::label($p->method).' payment for order '.$p->order?->order_no]));
     }
 
     public function paymentRefunded(Payment $p): void
     {
         $this->safely(fn () => $this->ledger->post(now(), [
             ['account' => $this->coa->get('customer_advance'), 'debit' => (float) $p->amount, 'customer_id' => $p->order?->customer_id],
-            ['account' => $this->coa->get('bkash'), 'credit' => (float) $p->amount, 'memo' => 'Refund '.$p->refund_trx_id],
-        ], ['type' => 'auto', 'source' => $p, 'event' => 'payment.refunded', 'narration' => 'bKash refund for order '.$p->order?->order_no]));
+            ['account' => $this->coa->get(self::gatewayAccount($p)), 'credit' => (float) $p->amount, 'memo' => 'Refund '.$p->refund_trx_id],
+        ], ['type' => 'auto', 'source' => $p, 'event' => 'payment.refunded', 'narration' => \App\Services\Payment\OnlinePayments::label($p->method).' refund for order '.$p->order?->order_no]));
+    }
+
+    /** অনলাইন পেমেন্টের টাকা কোথায় জমা: বিকাশ → bKash, Nagad → Nagad, SSLCommerz → ব্যাংক (সেটেলমেন্ট ব্যাংকে আসে) */
+    private static function gatewayAccount(Payment $p): string
+    {
+        return match ($p->method) {
+            'nagad' => 'nagad',
+            'sslcommerz' => 'bank',
+            default => 'bkash',
+        };
     }
 
     public function codSettled(Shipment $s): void
@@ -149,7 +159,7 @@ class AutoPoster
             ['account' => $this->coa->forMethod($p->method, $p->order?->branch_id), 'debit' => (float) $p->amount, 'memo' => $p->reference],
             ['account' => $this->coa->get('customer_receivable'), 'credit' => (float) $p->amount, 'customer_id' => $p->order?->customer_id],
         ], ['type' => 'auto', 'source' => $p, 'event' => 'order.payment',
-            'narration' => ($p->is_due_collection ? 'Due collected' : 'POS payment').' ('.(\App\Models\OrderPayment::METHODS[$p->method] ?? $p->method).') — order '.$p->order?->order_no]));
+            'narration' => ($p->is_due_collection ? 'Due collected' : ($p->order?->source === Order::SOURCE_STORE ? 'Sale payment' : 'POS payment')).' ('.(\App\Models\OrderPayment::METHODS[$p->method] ?? $p->method).') — order '.$p->order?->order_no]));
     }
 
     /** POS শিফট বন্ধ: ড্রয়ারে কম হলে খরচ (Cash over / short), বেশি হলে উল্টো — ক্যাশ বুক আর ড্রয়ার মেলে */

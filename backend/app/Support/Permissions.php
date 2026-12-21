@@ -60,6 +60,8 @@ class Permissions
             'dashboard' => ['Dashboard', 'Main', null, [Pages\Dashboard::class], ['view'], [self::M => ['view'], self::O => ['view'], self::S => ['view']]],
             'orders' => ['Orders', 'Main', null, [Resources\OrderResource::class], ['view', 'create', 'edit', 'export'],
                 [self::M => ['view', 'create', 'edit', 'export'], self::O => ['view', 'create', 'edit'], self::S => ['view']]],
+            'sales' => ['Sales (shop invoices)', 'Main', 'store_sales', [Resources\SaleResource::class], ['view', 'create', 'edit', 'export', 'discount'],
+                [self::M => ['view', 'create', 'edit', 'export', 'discount'], self::O => ['view', 'create'], self::C => ['view', 'create'], self::S => ['view']]],
             'cancellations' => ['Customer cancellations', 'Main', 'storefront', [Resources\OrderCancellationResource::class], ['view', 'edit'],
                 [self::M => ['view', 'edit'], self::O => ['view', 'edit'], self::S => ['view']]],
             'subscriptions' => ['Subscriptions', 'Main', 'preorder', [Resources\SubscriptionResource::class], ['view', 'create', 'edit'],

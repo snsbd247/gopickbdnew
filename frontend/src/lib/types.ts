@@ -169,9 +169,12 @@ export interface DeliveryZone {
   free_above: number | null
 }
 
+/** cod + অনলাইন: bKash, আর মডিউল more_gateways চালু থাকলে SSLCommerz / Nagad */
+export type PayMethod = 'cod' | 'bkash' | 'sslcommerz' | 'nagad'
+
 export interface CheckoutConfig {
   zones: DeliveryZone[]
-  payment_methods: { code: 'cod' | 'bkash'; enabled: boolean }[]
+  payment_methods: { code: PayMethod; enabled: boolean }[]
 }
 
 export interface QuoteLine {
@@ -224,6 +227,7 @@ export interface OrderSummary {
   advance_paid: number
   cod_amount: number
   payment_due: { purpose: string; amount: number } | null
+  payment_label?: string
   subtotal: number
   delivery_charge: number
   discount: number
@@ -258,6 +262,7 @@ export interface LandingData {
   free_delivery: boolean
   require_advance: boolean
   bkash_enabled: boolean
+  gateways?: ('sslcommerz' | 'nagad')[]
   sections: LandingSection[]
   packages: LandingPackage[]
   product: {

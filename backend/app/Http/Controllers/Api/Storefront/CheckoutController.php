@@ -26,8 +26,8 @@ class CheckoutController extends Controller
                 'charge' => (float) $z->charge,
                 'free_above' => $z->free_above !== null ? (float) $z->free_above : null,
             ]),
-            // বিকাশ PGW যোগ হবে ফেজ ৫-এ
-            'payment_methods' => [['code' => 'cod', 'enabled' => true], ['code' => 'bkash', 'enabled' => $placement->bkashEnabled()]],
+            // বিকাশ + (মডিউল more_gateways) SSLCommerz / Nagad
+            'payment_methods' => $placement->checkoutMethods(),
         ]);
     }
 
@@ -56,7 +56,7 @@ class CheckoutController extends Controller
             'delivery_zone_id' => ['required', 'integer'],
             'coupon' => ['nullable', 'string', 'max:40'],
             'note' => ['nullable', 'string', 'max:500'],
-            'payment_method' => ['required', $placement->bkashEnabled() ? 'in:cod,bkash' : 'in:cod'],
+            'payment_method' => ['required', 'in:'.implode(',', ['cod', ...$placement->onlineMethods()])],
             'website' => ['nullable', 'max:0'], // honeypot
             'use_wallet' => ['nullable', 'boolean'],
             'utm_source' => ['nullable', 'string', 'max:100'],
@@ -108,6 +108,7 @@ class CheckoutController extends Controller
             'advance_paid' => (float) $order->advance_paid,
             'cod_amount' => (float) $order->cod_amount,
             'payment_due' => app(\App\Services\Payment\BkashPaymentService::class)->dueFor($order),
+            'payment_label' => \App\Services\Payment\OnlinePayments::label($order->payment_method),
             'subtotal' => (float) $order->subtotal,
             'delivery_charge' => (float) $order->delivery_charge,
             'discount' => (float) $order->discount,

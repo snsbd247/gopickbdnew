@@ -155,7 +155,7 @@ class ReportService
                 [...self::DELIVERED, Order::RETURNED, ...self::DELIVERED]
             )->get()
             ->map(fn ($r) => [
-                'courier' => Shipment::COURIERS[$r->courier] ?? ucfirst($r->courier),
+                'courier' => Shipment::label($r->courier),
                 'sent' => (int) $r->sent,
                 'delivered' => (int) $r->delivered,
                 'returned' => (int) $r->returned,

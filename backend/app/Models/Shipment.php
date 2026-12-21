@@ -9,6 +9,25 @@ class Shipment extends Model
 {
     public const COURIERS = ['pathao' => 'Pathao', 'steadfast' => 'Steadfast', 'manual' => 'Other (manual)'];
 
+    /** মডিউল more_couriers (v1.34.0) — চালু থাকলেই তালিকায় */
+    public const EXTRA = ['redx' => 'RedX', 'paperfly' => 'Paperfly', 'ecourier' => 'eCourier'];
+
+    /** API দিয়ে বুক/ট্র্যাক হয় এমন কুরিয়ার */
+    public const API_COURIERS = ['pathao', 'steadfast', 'redx', 'paperfly', 'ecourier'];
+
+    /** পপ-আপ/ফিল্টারের তালিকা: Pathao, Steadfast, (চালু থাকলে RedX, Paperfly, eCourier), Other */
+    public static function couriers(): array
+    {
+        $extra = \App\Support\Modules::enabled('more_couriers') ? self::EXTRA : [];
+
+        return ['pathao' => 'Pathao', 'steadfast' => 'Steadfast'] + $extra + ['manual' => 'Other (manual)'];
+    }
+
+    public static function label(?string $courier): string
+    {
+        return (self::COURIERS + self::EXTRA)[$courier] ?? ucfirst((string) $courier);
+    }
+
     /** নিজের ডেলিভারি রাইডার (মডিউল riders) — COURIERS-এ নেই, মডিউল চালু থাকলে পপ-আপে যোগ হয় */
     public const RIDER = 'rider';
 
@@ -44,6 +63,6 @@ class Shipment extends Model
             return 'Rider '.($this->rider?->name ?? '');
         }
 
-        return $this->courier === 'manual' ? ($this->courier_name ?: 'Courier') : (self::COURIERS[$this->courier] ?? $this->courier);
+        return $this->courier === 'manual' ? ($this->courier_name ?: 'Courier') : self::label($this->courier);
     }
 }
