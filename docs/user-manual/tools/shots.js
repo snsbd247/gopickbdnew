@@ -1,4 +1,4 @@
-// ম্যানুয়ালের স্ক্রিনশট: ডেমো সাইট (smartpos365.click) থেকে, শুধু দেখা — কিছু সেভ করে না।
+// ম্যানুয়ালের স্ক্রিনশট: লোকাল ডেমো (gopickbd_manual DB, "Your Shop") থেকে; নিয়ম ../README.md-তে। New sale-এ কার্টে পণ্য যোগ হয়, সেভ হয় না; POS-এ শিফট খোলে (শুধু লোকাল ডেমোতে চালাবেন)।
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 const fs = require('fs');
 
