@@ -42,6 +42,11 @@
 
 ## লগ
 
+### 2026-12-21 — পুরো সফটওয়্যারের ইউজার ম্যানুয়াল ✅
+- **মালিক:** "পুরো সফটওয়্যার এর ইউজার ম্যানুয়াল বানান" → জিজ্ঞাসায় বাছাই: **আলাদা PDF/Word ফাইল** (অ্যাপের ভেতরে নয়)।
+- `docs/user-manual/`: বাংলা ম্যানুয়াল, ২৬ অধ্যায় (শুরু, সেটআপ চেকলিস্ট, প্রোডাক্ট, অনলাইন অর্ডার, কুরিয়ার, New sale/Sales, POS, কাস্টমার/বাকি, স্টক, সিরিয়াল-ওয়ারেন্টি, কেনা, রিটার্ন, হিসাব, রিপোর্ট, মার্কেটিং, SR, ডিলার/হেল্পডেস্ক, মার্কেটপ্লেস, HR, রোল, শাখা/অফলাইন, সেটিংস, মডিউল, কাস্টমারের দিক, সমস্যা-সমাধান)। মেনু/বোতামের নাম কোড থেকে মেলানো (v1.35.1 অনুযায়ী); কোনো দোকানের নাম নেই।
+- ফাইল: `user-manual.pdf` (৪৪ পাতা, Edge headless), `user-manual.docx` (MS Word COM), উৎস `parts/*.html`; আবার বানানোর নিয়ম `docs/user-manual/README.md`। নতুন ফিচার/মেনু বদলালে সংশ্লিষ্ট অধ্যায় আপডেট করতে হবে।
+
 ### 2026-12-21 — ডিটেইলসে স্টকে থাকা সিরিয়াল (v1.35.1) ✅
 - **মালিক:** "product er kon kon serial number gula stock a ache eigulaw dekha jabe" + "veriant thakle oitaw dekha jabe"।
 - `Product::serials()` রিলেশন; নতুন `ProductResource/RelationManagers/SerialsRelationManager` (ViewProduct-এ প্রথম ট্যাব; দেখা যায় `ProductSerialResource::canAccess()` আর প্রোডাক্ট track_serial বা সিরিয়াল আছে হলে; badge = in_stock সংখ্যা; ডিফল্ট ফিল্টার status=in_stock; Variant কলাম/ফিল্টার শুধু ভ্যারিয়েন্ট থাকলে; history modal + sticker)।

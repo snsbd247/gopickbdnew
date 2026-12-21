@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>ইউজার ম্যানুয়াল — অনলাইন শপ, POS ও হিসাব সফটওয়্যার</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Noto Sans Bengali", "Nirmala UI", "Segoe UI", sans-serif; font-size: 11pt; line-height: 1.65; color: #23202a; margin: 0; }
+  h1, h2, h3, h4 { font-family: "Noto Sans Bengali", "Nirmala UI", sans-serif; line-height: 1.3; color: #1f1b2e; }
+  h1 { font-size: 21pt; margin: 0 0 6pt; padding-bottom: 6pt; border-bottom: 3px solid #8f2252; page-break-before: always; break-before: page; }
+  h1 .no { color: #8f2252; margin-right: 6pt; }
+  h2 { font-size: 14.5pt; margin: 18pt 0 6pt; color: #8f2252; page-break-after: avoid; break-after: avoid; }
+  h3 { font-size: 12pt; margin: 12pt 0 4pt; page-break-after: avoid; break-after: avoid; }
+  p { margin: 0 0 7pt; }
+  ul, ol { margin: 0 0 8pt; padding-left: 20pt; }
+  li { margin-bottom: 3pt; }
+  b.ui, .ui { font-family: "Segoe UI", Arial, sans-serif; font-weight: 600; color: #3b2a63; background: #f2eefa; padding: 0 4px; border-radius: 3px; font-size: 10pt; white-space: nowrap; }
+  .path { font-family: "Segoe UI", Arial, sans-serif; font-weight: 600; color: #8f2252; font-size: 10pt; }
+  code, kbd { font-family: Consolas, "Courier New", monospace; font-size: 9.5pt; background: #f4f1f3; padding: 0 4px; border-radius: 3px; }
+  kbd { border: 1px solid #cfc6cc; border-bottom-width: 2px; background: #fff; }
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 10pt; font-size: 10pt; page-break-inside: avoid; break-inside: avoid; }
+  th { background: #f6eef2; text-align: left; padding: 5pt 7pt; border: 1px solid #e2d3da; }
+  td { padding: 5pt 7pt; border: 1px solid #e8dde2; vertical-align: top; }
+  .note, .tip, .warn { border-left: 4px solid; padding: 6pt 10pt; margin: 8pt 0 10pt; border-radius: 0 4px 4px 0; page-break-inside: avoid; break-inside: avoid; }
+  .note { border-color: #3b82f6; background: #eff5ff; }
+  .tip { border-color: #16a34a; background: #effaf2; }
+  .warn { border-color: #d97706; background: #fff7e8; }
+  .note b:first-child, .tip b:first-child, .warn b:first-child { margin-right: 4pt; }
+  .steps { counter-reset: s; list-style: none; padding-left: 0; }
+  .steps > li { counter-increment: s; position: relative; padding-left: 26pt; margin-bottom: 5pt; }
+  .steps > li::before { content: counter(s); position: absolute; left: 0; top: 1pt; width: 18pt; height: 18pt; border-radius: 50%; background: #8f2252; color: #fff; font-size: 9pt; text-align: center; line-height: 18pt; font-family: "Segoe UI", Arial, sans-serif; }
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+  .cover .t1 { font-size: 30pt; font-weight: 700; color: #8f2252; margin-bottom: 8pt; }
+  .cover .t2 { font-size: 15pt; color: #3b2a63; margin-bottom: 28pt; }
+  .cover .t3 { font-size: 11pt; color: #6b6470; }
+  .cover .band { height: 8px; width: 60%; margin: 22pt auto; background: linear-gradient(90deg, #8f2252, #3b2a63); border-radius: 4px; }
+  .toc { columns: 2; column-gap: 18pt; font-size: 10.5pt; }
+  .toc a { color: #23202a; text-decoration: none; }
+  .toc li { break-inside: avoid; }
+  .toc .part { font-weight: 700; color: #8f2252; }
+  .muted { color: #6b6470; }
+  .two { display: flex; gap: 12pt; }
+  .two > div { flex: 1; }
+  a { color: #8f2252; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="t1">ইউজার ম্যানুয়াল</div>
+  <div class="t2">অনলাইন শপ · দোকানের বিক্রি (POS) · স্টক · হিসাব<br>পুরো সফটওয়্যার ব্যবহারের নির্দেশিকা</div>
+  <div class="band"></div>
+  <div class="t3">সফটওয়্যার ভার্শন 1.35 · ডিসেম্বর ২০২৬<br>দোকানের মালিক, ম্যানেজার আর স্টাফদের জন্য</div>
+</div>
+
+<h1 id="toc">সূচিপত্র</h1>
+<ol class="toc">
+  <li><a href="#c1">এই ম্যানুয়াল কীভাবে পড়বেন</a></li>
+  <li><a href="#c2">শুরু করা: লগইন, ড্যাশবোর্ড, মেনু</a></li>
+  <li><a href="#c3">প্রথমবারের সেটআপ (চেকলিস্ট)</a></li>
+  <li><a href="#c4">প্রোডাক্ট, ক্যাটাগরি, ব্র্যান্ড</a></li>
+  <li><a href="#c5">অনলাইন অর্ডার</a></li>
+  <li><a href="#c6">কুরিয়ার আর ডেলিভারি</a></li>
+  <li><a href="#c7">দোকানের বিক্রি: New sale আর Sales</a></li>
+  <li><a href="#c8">POS (কাউন্টারে বিক্রি)</a></li>
+  <li><a href="#c9">কাস্টমার, বাকির খাতা, ওয়ালেট</a></li>
+  <li><a href="#c10">স্টক আর গুদাম</a></li>
+  <li><a href="#c11">সিরিয়াল নম্বর আর ওয়ারেন্টি</a></li>
+  <li><a href="#c12">কেনাকাটা আর সাপ্লায়ার</a></li>
+  <li><a href="#c13">রিটার্ন আর নষ্ট পণ্য</a></li>
+  <li><a href="#c14">হিসাব (Accounts)</a></li>
+  <li><a href="#c15">রিপোর্ট</a></li>
+  <li><a href="#c16">মার্কেটিং আর ল্যান্ডিং পেজ</a></li>
+  <li><a href="#c17">ফিল্ড সেলস (SR)</a></li>
+  <li><a href="#c18">হোলসেল, ডিলার, হেল্পডেস্ক, সাবস্ক্রিপশন</a></li>
+  <li><a href="#c19">মার্কেটপ্লেস (ভেন্ডর)</a></li>
+  <li><a href="#c20">HR: কর্মী, হাজিরা, বেতন</a></li>
+  <li><a href="#c21">স্টাফ আর রোল (কে কী দেখবে)</a></li>
+  <li><a href="#c22">একাধিক শাখা আর শাখার কম্পিউটার</a></li>
+  <li><a href="#c23">সেটিংসের পুরো তালিকা</a></li>
+  <li><a href="#c24">মডিউলের তালিকা</a></li>
+  <li><a href="#c25">কাস্টমার যা দেখে: ওয়েবসাইট আর অ্যাপ</a></li>
+  <li><a href="#c26">সমস্যা আর সমাধান</a></li>
+</ol>
+
+<!-- ============================================================ -->
+<h1 id="c1"><span class="no">১</span>এই ম্যানুয়াল কীভাবে পড়বেন</h1>
+<p>এই সফটওয়্যার দিয়ে একসাথে অনলাইন দোকান (ওয়েবসাইট আর ল্যান্ডিং পেজ), দোকানের কাউন্টারে বিক্রি (POS), স্টক, কেনাকাটা, হিসাব আর কর্মীদের কাজ চালানো যায়। সব কাজ হয় একটা অ্যাডমিন প্যানেল থেকে।</p>
+<ul>
+  <li><b>বোতাম আর মেনুর নাম</b> স্ক্রিনে যেমন ইংরেজিতে আছে, এখানেও তেমনই লেখা, এভাবে: <span class="ui">Create Shipment</span>।</li>
+  <li><b>কোথায় যাবেন</b> সেটা তীর দিয়ে দেখানো: <span class="path">Settings → General → Sales invoices</span> মানে বাঁ পাশের মেনুতে Settings, তারপর General, তারপর Sales invoices অংশ।</li>
+  <li>নীল বক্সে বাড়তি তথ্য, সবুজ বক্সে কাজ সহজ করার পরামর্শ, হলুদ বক্সে সাবধানতা।</li>
+</ul>
+<div class="note"><b>মেনুতে কোনো অংশ দেখছেন না?</b> দুটো কারণে হতে পারে। (১) আপনার দোকানে ওই <b>মডিউল</b> চালু নেই। মডিউল চালু বা বন্ধ করতে পারেন শুধু সফটওয়্যার সরবরাহকারী (Platform owner)। (২) আপনার <b>রোলে</b> ওই মেনুর অনুমতি নেই। অনুমতি দেন দোকানের Super Admin (<a href="#c21">অধ্যায় ২১</a>)।</div>
+<p>প্রতিটা দোকানের দরকার আলাদা, তাই সবার মেনু এক রকম হবে না। যে মডিউল আপনার চালু নেই, তার অধ্যায় বাদ দিয়ে পড়তে পারেন। কোন অধ্যায় কোন মডিউলের, সেটা অধ্যায়ের শুরুতে লেখা আছে।</p>
+
+<!-- ============================================================ -->
+<h1 id="c2"><span class="no">২</span>শুরু করা: লগইন, ড্যাশবোর্ড, মেনু</h1>
+
+<h2>২.১ লগইন</h2>
+<ol class="steps">
+  <li>ব্রাউজারে আপনার ওয়েবসাইটের ঠিকানার শেষে <code>/admin</code> লিখুন, যেমন <code>https://আপনার-ডোমেইন/admin</code>।</li>
+  <li>ইমেইল আর পাসওয়ার্ড দিয়ে <span class="ui">Sign in</span> চাপুন।</li>
+  <li>পাসওয়ার্ড ভুলে গেলে দোকানের Super Admin <span class="path">Staff &amp; Roles → Staff</span> থেকে নতুন পাসওয়ার্ড দিতে পারবেন।</li>
+</ol>
+<div class="tip"><b>মোবাইলেও চলে।</b> পুরো অ্যাডমিন প্যানেল মোবাইলের ব্রাউজারে খোলা যায়। POS আর New sale বড় স্ক্রিনে (কম্পিউটার বা ট্যাবলেট) চালালে সুবিধা হয়।</div>
+
+<h2>২.২ ড্যাশবোর্ড</h2>
+<p>লগইন করলে প্রথমে <span class="ui">Dashboard</span> খোলে। এখানে এক নজরে দেখা যায়:</p>
+<ul>
+  <li>আজকের আর এই মাসের বিক্রি, অর্ডারের সংখ্যা, লাভ।</li>
+  <li>কোন উৎস থেকে কত অর্ডার এসেছে (ওয়েবসাইট, ল্যান্ডিং পেজ, Facebook, ফোন, POS…)।</li>
+  <li>স্ট্যাটাস অনুযায়ী অর্ডার: কতগুলো Pending, কতগুলো কুরিয়ারে।</li>
+  <li><b>Low stock:</b> যে পণ্যের স্টক কমে গেছে। নামে ক্লিক করলে পণ্যের ডিটেইলস পেজ খোলে।</li>
+  <li>সবচেয়ে বেশি বিক্রি হওয়া পণ্য আর ল্যান্ডিং পেজ।</li>
+</ul>
+<p><span class="ui">My sales report</span> মেনুতে নিজের বিক্রির হিসাব দেখা যায় (যেমন ক্যাশিয়ার বা SR নিজের বিক্রি দেখবেন)।</p>
+
+<h2>২.৩ মেনু কীভাবে সাজানো</h2>
+<p>বাঁ পাশের মেনু কাজ ধরে ভাগ করা। মোবাইলে ওপরের ☰ চাপলে মেনু খোলে।</p>
+<table>
+  <tr><th style="width:28%">মেনুর ভাগ</th><th>ভেতরে যা আছে</th></tr>
+  <tr><td><b>Online orders</b></td><td>Orders, Ready to ship, Cancellations, Abandoned Carts, Subscriptions</td></tr>
+  <tr><td><b>Shop sales</b></td><td>New sale, Sales, Sell (POS), Shifts, POS report, Counters, POS settings</td></tr>
+  <tr><td><b>Customers</b></td><td>Customers, Due book, Customer ledger, Customer wallets, Dealers, Helpdesk</td></tr>
+  <tr><td><b>Field sales</b></td><td>My route, SR routes, Field sales report</td></tr>
+  <tr><td><b>Products</b></td><td>Products, Categories, Brands</td></tr>
+  <tr><td><b>Inventory</b></td><td>Stock levels, Low stock, Stock movements, Transfers, Stock counts, Batches &amp; expiry, Production, Warehouses, Branches</td></tr>
+  <tr><td><b>Serial &amp; warranty</b></td><td>Serial numbers, Warranty check, Warranty claims, Serial report</td></tr>
+  <tr><td><b>Returns</b></td><td>Returns, Damaged stock, Returns report</td></tr>
+  <tr><td><b>Delivery</b></td><td>Shipments, Riders, My deliveries, COD collection</td></tr>
+  <tr><td><b>Purchases</b></td><td>Purchases, Suppliers, Supplier ledger</td></tr>
+  <tr><td><b>Accounts</b></td><td>Online payments, Expenses, Expense categories, Vouchers, Chart of accounts, Accounting reports, VAT Mushak, Opening balances, Accounting settings</td></tr>
+  <tr><td><b>Reports / MIS Reports</b></td><td>Sales &amp; profit, Visitors, আর বিষয় ধরে বিস্তারিত রিপোর্ট</td></tr>
+  <tr><td><b>Marketing</b></td><td>Landing Pages, Coupons, Gift cards, Banners, Reviews, Newsletter, App &amp; push, Message templates, Message log</td></tr>
+  <tr><td><b>Marketplace</b></td><td>Vendors, Vendor products, Commission, Payouts, Marketplace settings</td></tr>
+  <tr><td><b>HR</b></td><td>My HR, Employees, Attendance, Leave, Payroll, Salary advances, Holidays, Leave types, Departments</td></tr>
+  <tr><td><b>Staff &amp; Roles</b></td><td>Staff, Roles &amp; permissions</td></tr>
+  <tr><td><b>Settings</b></td><td>দোকানের সব সেটিং এক জায়গায় (<a href="#c23">অধ্যায় ২৩</a>)</td></tr>
+</table>
+
+<h2>২.৪ সব তালিকায় একই রকম কাজ</h2>
+<ul>
+  <li><b>খোঁজা:</b> তালিকার ওপরের সার্চ বক্সে নাম, ফোন, অর্ডার নম্বর বা SKU লিখুন।</li>
+  <li><b>ফিল্টার:</b> ফানেল (⏷) আইকন চেপে তারিখ, স্ট্যাটাস, গুদাম ইত্যাদি বাছাই করুন। ফিল্টার মুছতে <span class="ui">Reset</span>।</li>
+  <li><b>কলাম লুকানো/দেখানো:</b> কলাম আইকন থেকে দরকারি কলাম চালু বা বন্ধ করুন।</li>
+  <li><b>একসাথে অনেকগুলো:</b> বাঁ পাশের টিক দিয়ে কয়েকটা বাছাই করলে ওপরে <span class="ui">Bulk actions</span> আসে (যেমন একসাথে প্রিন্ট, কুরিয়ারে পাঠানো)।</li>
+  <li><b>এক্সপোর্ট:</b> অনেক তালিকায় <span class="ui">Export</span> বা <span class="ui">Export CSV</span> আছে, Excel-এ খোলা যায়।</li>
+</ul>
+<div class="tip"><b>নতুন ভার্শনের পরে।</b> সফটওয়্যার আপডেট হলে কোনো পেজ পুরোনো দেখালে কিবোর্ডে একবার <kbd>Ctrl</kbd> + <kbd>F5</kbd> চাপুন।</div>
+
+<!-- ============================================================ -->
+<h1 id="c3"><span class="no">৩</span>প্রথমবারের সেটআপ (চেকলিস্ট)</h1>
+<p>দোকান চালু করার আগে এই কাজগুলো একবার করে নিন। বেশিরভাগই <span class="path">Settings</span> পেজ থেকে হয়।</p>
+<table>
+  <tr><th style="width:5%">#</th><th style="width:33%">কাজ</th><th>কোথায়</th></tr>
+  <tr><td>১</td><td>দোকানের নাম, ফোন, WhatsApp, ঠিকানা, ইমেইল</td><td><span class="path">Settings → General → Business / Contact</span></td></tr>
+  <tr><td>২</td><td>লোগো আর ছোট আইকন (favicon)</td><td><span class="path">Settings → General → Logo &amp; icon</span></td></tr>
+  <tr><td>৩</td><td>Facebook, Instagram, YouTube লিংক</td><td><span class="path">Settings → General → Social links</span></td></tr>
+  <tr><td>৪</td><td>ওয়েবসাইটের রং</td><td><span class="path">Settings → Theme colors</span></td></tr>
+  <tr><td>৫</td><td>ডেলিভারি চার্জ (ঢাকার ভেতরে/বাইরে, ফ্রি ডেলিভারির সীমা)</td><td><span class="path">Settings → Delivery charges</span></td></tr>
+  <tr><td>৬</td><td>বিকাশ, SMS, WhatsApp, কুরিয়ারের API key, ফ্রড চেক, Facebook Pixel</td><td><span class="path">Settings → Payment &amp; messaging</span> (শুধু Super Admin)</td></tr>
+  <tr><td>৭</td><td>কোন কোন অবস্থায় কাস্টমারকে মেসেজ যাবে</td><td><span class="path">Settings → Payment &amp; messaging → Send customer messages when…</span></td></tr>
+  <tr><td>৮</td><td>About, Return policy, Privacy, Terms, FAQ পেজ</td><td><span class="path">Settings → Pages</span></td></tr>
+  <tr><td>৯</td><td>হোমপেজে কোন ক্যাটাগরি আর প্রোডাক্ট দেখাবে</td><td><span class="path">Settings → Homepage</span>, <span class="path">Marketing → Banners</span></td></tr>
+  <tr><td>১০</td><td>গুদাম/শাখা</td><td><span class="path">Inventory → Warehouses</span>, <span class="path">Inventory → Branches</span></td></tr>
+  <tr><td>১১</td><td>ক্যাটাগরি, ব্র্যান্ড, তারপর প্রোডাক্ট</td><td><span class="path">Products</span> (<a href="#c4">অধ্যায় ৪</a>)</td></tr>
+  <tr><td>১২</td><td>রসিদের কাগজ, ক্যাশিয়ারের ছাড়ের সীমা, বাকিতে বিক্রি</td><td><span class="path">Settings → POS</span></td></tr>
+  <tr><td>১৩</td><td>সেলস ইনভয়েসের শর্তাবলি, সার্ভিস সেন্টার, ওয়ারেন্টির সময়</td><td><span class="path">Settings → General → Sales invoices</span></td></tr>
+  <tr><td>১৪</td><td>শুরুর হিসাব: ক্যাশ, ব্যাংক, সাপ্লায়ারের পাওনা, কাস্টমারের বাকি</td><td><span class="path">Accounts → Opening balances</span></td></tr>
+  <tr><td>১৫</td><td>স্টাফ যোগ আর তাদের রোল</td><td><span class="path">Staff &amp; Roles</span> (<a href="#c21">অধ্যায় ২১</a>)</td></tr>
+</table>
+<div class="warn"><b>API key সাবধানে।</b> বিকাশ, কুরিয়ার বা SMS-এর key আগে <b>Sandbox / test</b> মোডে দিয়ে একটা পরীক্ষামূলক অর্ডার করে দেখুন, তারপর <b>Live</b> করুন। আসল কাস্টমারের নম্বরে পরীক্ষা করবেন না। key কাউকে মেসেজে পাঠাবেন না। সফটওয়্যারে এগুলো এনক্রিপ্ট করে রাখা হয়।</div>
+
+<!-- ============================================================ -->
+<h1 id="c4"><span class="no">৪</span>প্রোডাক্ট, ক্যাটাগরি, ব্র্যান্ড</h1>
+
+<h2>৪.১ আগে ক্যাটাগরি আর ব্র্যান্ড</h2>
+<p><span class="path">Products → Categories</span>-এ ক্যাটাগরি বানান (ভেতরে সাব-ক্যাটাগরিও রাখা যায়)। <span class="path">Products → Brands</span>-এ ব্র্যান্ড। ক্যাটাগরির ছবি দিলে ওয়েবসাইটে সুন্দর দেখায়।</p>
+
+<h2>৪.২ নতুন প্রোডাক্ট যোগ করা</h2>
+<ol class="steps">
+  <li><span class="path">Products → Products</span> খুলে ওপরে <span class="ui">Add Product</span> চাপুন।</li>
+  <li><b>নাম</b> ইংরেজিতে দিন, চাইলে বাংলাতেও (ওয়েবসাইটে ভাষা বদলালে বাংলা নাম দেখাবে)।</li>
+  <li><b>ক্যাটাগরি আর ব্র্যান্ড</b> বাছাই করুন।</li>
+  <li><b>দাম:</b> Price (আসল দাম), Sale price (ছাড়ের দাম, থাকলে), Cost price (কেনা দাম, লাভের হিসাবের জন্য)।</li>
+  <li><b>SKU আর Barcode:</b> বারকোড থাকলে স্ক্যানারে স্ক্যান করে বসিয়ে দিন। না থাকলে নিজের লেবেল প্রিন্ট করা যায় (৪.৫)।</li>
+  <li><b>স্টক:</b> শুরুর স্টক আর <b>Reorder at (units)</b> (স্টক কত নিচে নামলে Low stock-এ দেখাবে)।</li>
+  <li><b>ছবি:</b> একাধিক ছবি দিন। প্রথমটা মূল ছবি।</li>
+  <li><b>বিবরণ</b> আর SEO-র ঘর (Google-এ কী দেখাবে) পূরণ করুন।</li>
+  <li>স্ট্যাটাস <b>Active</b> রাখলে ওয়েবসাইটে দেখাবে, <b>Draft</b> রাখলে লুকানো থাকবে। <span class="ui">Create</span> চাপুন।</li>
+</ol>
+
+<h2>৪.৩ ভ্যারিয়েন্ট (সাইজ, রং, মডেল)</h2>
+<p>একই পণ্যের সাইজ বা রং আলাদা হলে <b>Has variants (size/color)</b> চালু করুন। প্রতিটা ভ্যারিয়েন্টের (যেমন "Size: XL / Color: Red") আলাদা দাম, SKU, বারকোড আর স্টক থাকে। কাস্টমার ওয়েবসাইটে ভ্যারিয়েন্ট বেছে অর্ডার করে, POS-এ ভ্যারিয়েন্টের বারকোড স্ক্যান করলেই ঠিক ভ্যারিয়েন্ট যোগ হয়।</p>
+
+<h2>৪.৪ বিশেষ ধরনের পণ্য</h2>
+<table>
+  <tr><th style="width:28%">সেটিং</th><th>কখন ব্যবহার করবেন</th></tr>
+  <tr><td><b>Track serial numbers</b></td><td>ক্যামেরা, ফোন, ইলেকট্রনিক্স। প্রতিটা পিসের আলাদা নম্বর থাকে (<a href="#c11">অধ্যায় ১১</a>)। সাথে Warranty (months) আর Supplier warranty to us (months) দিন।</td></tr>
+  <tr><td><b>Track batches &amp; expiry</b></td><td>খাবার, ওষুধ, কসমেটিক্স। কেনার সময় ব্যাচ নম্বর আর মেয়াদ লেখা হয়, মেয়াদ শেষের আগে সতর্ক করে।</td></tr>
+  <tr><td><b>Sold by weight</b> (ওজনে বিক্রি)</td><td>চাল, ডাল, মশলা। ১.২৫০ কেজির মতো দশমিকে বিক্রি; ওজন-মেশিনের বারকোডও পড়ে।</td></tr>
+  <tr><td><b>Pre-order when out of stock</b></td><td>স্টক না থাকলেও অর্ডার নেয়া, সাথে আনুমানিক পাঠানোর তারিখ।</td></tr>
+  <tr><td><b>Dealer price</b></td><td>হোলসেল ক্রেতার জন্য আলাদা দাম আর ন্যূনতম পরিমাণ (<a href="#c18">অধ্যায় ১৮</a>)।</td></tr>
+</table>
+
+<h2>৪.৫ বারকোড লেবেল প্রিন্ট</h2>
+<p>প্রোডাক্ট তালিকায় যেগুলোর লেবেল লাগবে সেগুলোতে টিক দিন, তারপর <span class="ui">Print barcode labels</span>। প্রতিটা পণ্য বা ভ্যারিয়েন্টের কয়টা লেবেল লাগবে (<b>Labels per product / variant</b>) লিখে প্রিন্ট করুন। লেবেল প্রিন্টার বা সাধারণ A4 স্টিকার কাগজ দুটোতেই চলে।</p>
+
+<h2>৪.৬ প্রোডাক্টের ডিটেইলস পেজ: একটা পণ্যের পুরো ইতিহাস</h2>
+<p>Products তালিকায় যেকোনো সারিতে ক্লিক করলে (বা 👁 আইকন) পণ্যের ডিটেইলস পেজ খোলে। Edit পেজের <span class="ui">Details &amp; history</span>, Stock levels আর ড্যাশবোর্ডের Low stock থেকেও আসা যায়।</p>
+<ul>
+  <li><b>ওপরে:</b> ছবি, নাম, দাম, SKU, বারকোড। চারটা কার্ড: <b>In stock</b> (এখন কত আছে, কেনা দামে মূল্য), <b>Sold</b> (মোট বিক্রি, অনলাইন বনাম দোকান), <b>Last 30 days</b>, <b>Bought</b> (মোট কেনা, গড় কেনা দাম, লাভ)।</li>
+  <li><b>গুদাম ধরে স্টক:</b> ভ্যারিয়েন্ট থাকলে প্রতিটার আলাদা লাইন। সিরিয়ালওয়ালা পণ্যে "Serials in stock" কলাম।</li>
+  <li><b>ট্যাবগুলো:</b>
+    <ul>
+      <li><span class="ui">Serial numbers</span>: কোন কোন সিরিয়াল এখন স্টকে, কোন ভ্যারিয়েন্ট, কোন গুদামে। ফিল্টার বদলালে বিক্রি হওয়া বা নষ্টগুলোও দেখা যায়।</li>
+      <li><span class="ui">Sales history</span>: কবে, কোন অর্ডার/সেলে, কার কাছে, কত দামে বিক্রি।</li>
+      <li><span class="ui">Purchase history</span>: কোন সাপ্লায়ার থেকে কবে কত দামে কেনা।</li>
+      <li><span class="ui">Stock movement</span>: স্টক কবে কেন বাড়ল-কমল, তারপর কত থাকল।</li>
+    </ul>
+  </li>
+</ul>
+<div class="note"><b>কেনা দাম কে দেখবে?</b> Cost, লাভ আর Purchase history শুধু Purchases অনুমতি থাকা স্টাফ দেখে। ক্যাশিয়ার বা অর্ডার স্টাফ এগুলো দেখে না।</div>
+
+<h2>৪.৭ প্রোডাক্ট লুকানো বা মুছে ফেলা</h2>
+<p>বিক্রি বন্ধ রাখতে <span class="ui">Mark draft</span> করুন, আবার চালু করতে <span class="ui">Mark active</span>। পুরোনো অর্ডারে যে পণ্য আছে সেটা মুছলেও হিসাব ঠিক থাকে, তবে মোছার বদলে Draft করাই ভালো।</p>

@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>ইউজার ম্যানুয়াল — অনলাইন শপ, POS ও হিসাব সফটওয়্যার</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Noto Sans Bengali", "Nirmala UI", "Segoe UI", sans-serif; font-size: 11pt; line-height: 1.65; color: #23202a; margin: 0; }
+  h1, h2, h3, h4 { font-family: "Noto Sans Bengali", "Nirmala UI", sans-serif; line-height: 1.3; color: #1f1b2e; }
+  h1 { font-size: 21pt; margin: 0 0 6pt; padding-bottom: 6pt; border-bottom: 3px solid #8f2252; page-break-before: always; break-before: page; }
+  h1 .no { color: #8f2252; margin-right: 6pt; }
+  h2 { font-size: 14.5pt; margin: 18pt 0 6pt; color: #8f2252; page-break-after: avoid; break-after: avoid; }
+  h3 { font-size: 12pt; margin: 12pt 0 4pt; page-break-after: avoid; break-after: avoid; }
+  p { margin: 0 0 7pt; }
+  ul, ol { margin: 0 0 8pt; padding-left: 20pt; }
+  li { margin-bottom: 3pt; }
+  b.ui, .ui { font-family: "Segoe UI", Arial, sans-serif; font-weight: 600; color: #3b2a63; background: #f2eefa; padding: 0 4px; border-radius: 3px; font-size: 10pt; white-space: nowrap; }
+  .path { font-family: "Segoe UI", Arial, sans-serif; font-weight: 600; color: #8f2252; font-size: 10pt; }
+  code, kbd { font-family: Consolas, "Courier New", monospace; font-size: 9.5pt; background: #f4f1f3; padding: 0 4px; border-radius: 3px; }
+  kbd { border: 1px solid #cfc6cc; border-bottom-width: 2px; background: #fff; }
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 10pt; font-size: 10pt; page-break-inside: avoid; break-inside: avoid; }
+  th { background: #f6eef2; text-align: left; padding: 5pt 7pt; border: 1px solid #e2d3da; }
+  td { padding: 5pt 7pt; border: 1px solid #e8dde2; vertical-align: top; }
+  .note, .tip, .warn { border-left: 4px solid; padding: 6pt 10pt; margin: 8pt 0 10pt; border-radius: 0 4px 4px 0; page-break-inside: avoid; break-inside: avoid; }
+  .note { border-color: #3b82f6; background: #eff5ff; }
+  .tip { border-color: #16a34a; background: #effaf2; }
+  .warn { border-color: #d97706; background: #fff7e8; }
+  .note b:first-child, .tip b:first-child, .warn b:first-child { margin-right: 4pt; }
+  .steps { counter-reset: s; list-style: none; padding-left: 0; }
+  .steps > li { counter-increment: s; position: relative; padding-left: 26pt; margin-bottom: 5pt; }
+  .steps > li::before { content: counter(s); position: absolute; left: 0; top: 1pt; width: 18pt; height: 18pt; border-radius: 50%; background: #8f2252; color: #fff; font-size: 9pt; text-align: center; line-height: 18pt; font-family: "Segoe UI", Arial, sans-serif; }
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+  .cover .t1 { font-size: 30pt; font-weight: 700; color: #8f2252; margin-bottom: 8pt; }
+  .cover .t2 { font-size: 15pt; color: #3b2a63; margin-bottom: 28pt; }
+  .cover .t3 { font-size: 11pt; color: #6b6470; }
+  .cover .band { height: 8px; width: 60%; margin: 22pt auto; background: linear-gradient(90deg, #8f2252, #3b2a63); border-radius: 4px; }
+  .toc { columns: 2; column-gap: 18pt; font-size: 10.5pt; }
+  .toc a { color: #23202a; text-decoration: none; }
+  .toc li { break-inside: avoid; }
+  .toc .part { font-weight: 700; color: #8f2252; }
+  .muted { color: #6b6470; }
+  .two { display: flex; gap: 12pt; }
+  .two > div { flex: 1; }
+  a { color: #8f2252; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="t1">ইউজার ম্যানুয়াল</div>
+  <div class="t2">অনলাইন শপ · দোকানের বিক্রি (POS) · স্টক · হিসাব<br>পুরো সফটওয়্যার ব্যবহারের নির্দেশিকা</div>
+  <div class="band"></div>
+  <div class="t3">সফটওয়্যার ভার্শন 1.35 · ডিসেম্বর ২০২৬<br>দোকানের মালিক, ম্যানেজার আর স্টাফদের জন্য</div>
+</div>
+
+<h1 id="toc">সূচিপত্র</h1>
+<ol class="toc">
+  <li><a href="#c1">এই ম্যানুয়াল কীভাবে পড়বেন</a></li>
+  <li><a href="#c2">শুরু করা: লগইন, ড্যাশবোর্ড, মেনু</a></li>
+  <li><a href="#c3">প্রথমবারের সেটআপ (চেকলিস্ট)</a></li>
+  <li><a href="#c4">প্রোডাক্ট, ক্যাটাগরি, ব্র্যান্ড</a></li>
+  <li><a href="#c5">অনলাইন অর্ডার</a></li>
+  <li><a href="#c6">কুরিয়ার আর ডেলিভারি</a></li>
+  <li><a href="#c7">দোকানের বিক্রি: New sale আর Sales</a></li>
+  <li><a href="#c8">POS (কাউন্টারে বিক্রি)</a></li>
+  <li><a href="#c9">কাস্টমার, বাকির খাতা, ওয়ালেট</a></li>
+  <li><a href="#c10">স্টক আর গুদাম</a></li>
+  <li><a href="#c11">সিরিয়াল নম্বর আর ওয়ারেন্টি</a></li>
+  <li><a href="#c12">কেনাকাটা আর সাপ্লায়ার</a></li>
+  <li><a href="#c13">রিটার্ন আর নষ্ট পণ্য</a></li>
+  <li><a href="#c14">হিসাব (Accounts)</a></li>
+  <li><a href="#c15">রিপোর্ট</a></li>
+  <li><a href="#c16">মার্কেটিং আর ল্যান্ডিং পেজ</a></li>
+  <li><a href="#c17">ফিল্ড সেলস (SR)</a></li>
+  <li><a href="#c18">হোলসেল, ডিলার, হেল্পডেস্ক, সাবস্ক্রিপশন</a></li>
+  <li><a href="#c19">মার্কেটপ্লেস (ভেন্ডর)</a></li>
+  <li><a href="#c20">HR: কর্মী, হাজিরা, বেতন</a></li>
+  <li><a href="#c21">স্টাফ আর রোল (কে কী দেখবে)</a></li>
+  <li><a href="#c22">একাধিক শাখা আর শাখার কম্পিউটার</a></li>
+  <li><a href="#c23">সেটিংসের পুরো তালিকা</a></li>
+  <li><a href="#c24">মডিউলের তালিকা</a></li>
+  <li><a href="#c25">কাস্টমার যা দেখে: ওয়েবসাইট আর অ্যাপ</a></li>
+  <li><a href="#c26">সমস্যা আর সমাধান</a></li>
+</ol>
+
+<!-- ============================================================ -->
+<h1 id="c1"><span class="no">১</span>এই ম্যানুয়াল কীভাবে পড়বেন</h1>
+<p>এই সফটওয়্যার দিয়ে একসাথে অনলাইন দোকান (ওয়েবসাইট আর ল্যান্ডিং পেজ), দোকানের কাউন্টারে বিক্রি (POS), স্টক, কেনাকাটা, হিসাব আর কর্মীদের কাজ চালানো যায়। সব কাজ হয় একটা অ্যাডমিন প্যানেল থেকে।</p>
+<ul>
+  <li><b>বোতাম আর মেনুর নাম</b> স্ক্রিনে যেমন ইংরেজিতে আছে, এখানেও তেমনই লেখা, এভাবে: <span class="ui">Create Shipment</span>।</li>
+  <li><b>কোথায় যাবেন</b> সেটা তীর দিয়ে দেখানো: <span class="path">Settings → General → Sales invoices</span> মানে বাঁ পাশের মেনুতে Settings, তারপর General, তারপর Sales invoices অংশ।</li>
+  <li>নীল বক্সে বাড়তি তথ্য, সবুজ বক্সে কাজ সহজ করার পরামর্শ, হলুদ বক্সে সাবধানতা।</li>
+</ul>
+<div class="note"><b>মেনুতে কোনো অংশ দেখছেন না?</b> দুটো কারণে হতে পারে। (১) আপনার দোকানে ওই <b>মডিউল</b> চালু নেই। মডিউল চালু বা বন্ধ করতে পারেন শুধু সফটওয়্যার সরবরাহকারী (Platform owner)। (২) আপনার <b>রোলে</b> ওই মেনুর অনুমতি নেই। অনুমতি দেন দোকানের Super Admin (<a href="#c21">অধ্যায় ২১</a>)।</div>
+<p>প্রতিটা দোকানের দরকার আলাদা, তাই সবার মেনু এক রকম হবে না। যে মডিউল আপনার চালু নেই, তার অধ্যায় বাদ দিয়ে পড়তে পারেন। কোন অধ্যায় কোন মডিউলের, সেটা অধ্যায়ের শুরুতে লেখা আছে।</p>
+
+<!-- ============================================================ -->
+<h1 id="c2"><span class="no">২</span>শুরু করা: লগইন, ড্যাশবোর্ড, মেনু</h1>
+
+<h2>২.১ লগইন</h2>
+<ol class="steps">
+  <li>ব্রাউজারে আপনার ওয়েবসাইটের ঠিকানার শেষে <code>/admin</code> লিখুন, যেমন <code>https://আপনার-ডোমেইন/admin</code>।</li>
+  <li>ইমেইল আর পাসওয়ার্ড দিয়ে <span class="ui">Sign in</span> চাপুন।</li>
+  <li>পাসওয়ার্ড ভুলে গেলে দোকানের Super Admin <span class="path">Staff &amp; Roles → Staff</span> থেকে নতুন পাসওয়ার্ড দিতে পারবেন।</li>
+</ol>
+<div class="tip"><b>মোবাইলেও চলে।</b> পুরো অ্যাডমিন প্যানেল মোবাইলের ব্রাউজারে খোলা যায়। POS আর New sale বড় স্ক্রিনে (কম্পিউটার বা ট্যাবলেট) চালালে সুবিধা হয়।</div>
+
+<h2>২.২ ড্যাশবোর্ড</h2>
+<p>লগইন করলে প্রথমে <span class="ui">Dashboard</span> খোলে। এখানে এক নজরে দেখা যায়:</p>
+<ul>
+  <li>আজকের আর এই মাসের বিক্রি, অর্ডারের সংখ্যা, লাভ।</li>
+  <li>কোন উৎস থেকে কত অর্ডার এসেছে (ওয়েবসাইট, ল্যান্ডিং পেজ, Facebook, ফোন, POS…)।</li>
+  <li>স্ট্যাটাস অনুযায়ী অর্ডার: কতগুলো Pending, কতগুলো কুরিয়ারে।</li>
+  <li><b>Low stock:</b> যে পণ্যের স্টক কমে গেছে। নামে ক্লিক করলে পণ্যের ডিটেইলস পেজ খোলে।</li>
+  <li>সবচেয়ে বেশি বিক্রি হওয়া পণ্য আর ল্যান্ডিং পেজ।</li>
+</ul>
+<p><span class="ui">My sales report</span> মেনুতে নিজের বিক্রির হিসাব দেখা যায় (যেমন ক্যাশিয়ার বা SR নিজের বিক্রি দেখবেন)।</p>
+
+<h2>২.৩ মেনু কীভাবে সাজানো</h2>
+<p>বাঁ পাশের মেনু কাজ ধরে ভাগ করা। মোবাইলে ওপরের ☰ চাপলে মেনু খোলে।</p>
+<table>
+  <tr><th style="width:28%">মেনুর ভাগ</th><th>ভেতরে যা আছে</th></tr>
+  <tr><td><b>Online orders</b></td><td>Orders, Ready to ship, Cancellations, Abandoned Carts, Subscriptions</td></tr>
+  <tr><td><b>Shop sales</b></td><td>New sale, Sales, Sell (POS), Shifts, POS report, Counters, POS settings</td></tr>
+  <tr><td><b>Customers</b></td><td>Customers, Due book, Customer ledger, Customer wallets, Dealers, Helpdesk</td></tr>
+  <tr><td><b>Field sales</b></td><td>My route, SR routes, Field sales report</td></tr>
+  <tr><td><b>Products</b></td><td>Products, Categories, Brands</td></tr>
+  <tr><td><b>Inventory</b></td><td>Stock levels, Low stock, Stock movements, Transfers, Stock counts, Batches &amp; expiry, Production, Warehouses, Branches</td></tr>
+  <tr><td><b>Serial &amp; warranty</b></td><td>Serial numbers, Warranty check, Warranty claims, Serial report</td></tr>
+  <tr><td><b>Returns</b></td><td>Returns, Damaged stock, Returns report</td></tr>
+  <tr><td><b>Delivery</b></td><td>Shipments, Riders, My deliveries, COD collection</td></tr>
+  <tr><td><b>Purchases</b></td><td>Purchases, Suppliers, Supplier ledger</td></tr>
+  <tr><td><b>Accounts</b></td><td>Online payments, Expenses, Expense categories, Vouchers, Chart of accounts, Accounting reports, VAT Mushak, Opening balances, Accounting settings</td></tr>
+  <tr><td><b>Reports / MIS Reports</b></td><td>Sales &amp; profit, Visitors, আর বিষয় ধরে বিস্তারিত রিপোর্ট</td></tr>
+  <tr><td><b>Marketing</b></td><td>Landing Pages, Coupons, Gift cards, Banners, Reviews, Newsletter, App &amp; push, Message templates, Message log</td></tr>
+  <tr><td><b>Marketplace</b></td><td>Vendors, Vendor products, Commission, Payouts, Marketplace settings</td></tr>
+  <tr><td><b>HR</b></td><td>My HR, Employees, Attendance, Leave, Payroll, Salary advances, Holidays, Leave types, Departments</td></tr>
+  <tr><td><b>Staff &amp; Roles</b></td><td>Staff, Roles &amp; permissions</td></tr>
+  <tr><td><b>Settings</b></td><td>দোকানের সব সেটিং এক জায়গায় (<a href="#c23">অধ্যায় ২৩</a>)</td></tr>
+</table>
+
+<h2>২.৪ সব তালিকায় একই রকম কাজ</h2>
+<ul>
+  <li><b>খোঁজা:</b> তালিকার ওপরের সার্চ বক্সে নাম, ফোন, অর্ডার নম্বর বা SKU লিখুন।</li>
+  <li><b>ফিল্টার:</b> ফানেল (⏷) আইকন চেপে তারিখ, স্ট্যাটাস, গুদাম ইত্যাদি বাছাই করুন। ফিল্টার মুছতে <span class="ui">Reset</span>।</li>
+  <li><b>কলাম লুকানো/দেখানো:</b> কলাম আইকন থেকে দরকারি কলাম চালু বা বন্ধ করুন।</li>
+  <li><b>একসাথে অনেকগুলো:</b> বাঁ পাশের টিক দিয়ে কয়েকটা বাছাই করলে ওপরে <span class="ui">Bulk actions</span> আসে (যেমন একসাথে প্রিন্ট, কুরিয়ারে পাঠানো)।</li>
+  <li><b>এক্সপোর্ট:</b> অনেক তালিকায় <span class="ui">Export</span> বা <span class="ui">Export CSV</span> আছে, Excel-এ খোলা যায়।</li>
+</ul>
+<div class="tip"><b>নতুন ভার্শনের পরে।</b> সফটওয়্যার আপডেট হলে কোনো পেজ পুরোনো দেখালে কিবোর্ডে একবার <kbd>Ctrl</kbd> + <kbd>F5</kbd> চাপুন।</div>
+
+<!-- ============================================================ -->
+<h1 id="c3"><span class="no">৩</span>প্রথমবারের সেটআপ (চেকলিস্ট)</h1>
+<p>দোকান চালু করার আগে এই কাজগুলো একবার করে নিন। বেশিরভাগই <span class="path">Settings</span> পেজ থেকে হয়।</p>
+<table>
+  <tr><th style="width:5%">#</th><th style="width:33%">কাজ</th><th>কোথায়</th></tr>
+  <tr><td>১</td><td>দোকানের নাম, ফোন, WhatsApp, ঠিকানা, ইমেইল</td><td><span class="path">Settings → General → Business / Contact</span></td></tr>
+  <tr><td>২</td><td>লোগো আর ছোট আইকন (favicon)</td><td><span class="path">Settings → General → Logo &amp; icon</span></td></tr>
+  <tr><td>৩</td><td>Facebook, Instagram, YouTube লিংক</td><td><span class="path">Settings → General → Social links</span></td></tr>
+  <tr><td>৪</td><td>ওয়েবসাইটের রং</td><td><span class="path">Settings → Theme colors</span></td></tr>
+  <tr><td>৫</td><td>ডেলিভারি চার্জ (ঢাকার ভেতরে/বাইরে, ফ্রি ডেলিভারির সীমা)</td><td><span class="path">Settings → Delivery charges</span></td></tr>
+  <tr><td>৬</td><td>বিকাশ, SMS, WhatsApp, কুরিয়ারের API key, ফ্রড চেক, Facebook Pixel</td><td><span class="path">Settings → Payment &amp; messaging</span> (শুধু Super Admin)</td></tr>
+  <tr><td>৭</td><td>কোন কোন অবস্থায় কাস্টমারকে মেসেজ যাবে</td><td><span class="path">Settings → Payment &amp; messaging → Send customer messages when…</span></td></tr>
+  <tr><td>৮</td><td>About, Return policy, Privacy, Terms, FAQ পেজ</td><td><span class="path">Settings → Pages</span></td></tr>
+  <tr><td>৯</td><td>হোমপেজে কোন ক্যাটাগরি আর প্রোডাক্ট দেখাবে</td><td><span class="path">Settings → Homepage</span>, <span class="path">Marketing → Banners</span></td></tr>
+  <tr><td>১০</td><td>গুদাম/শাখা</td><td><span class="path">Inventory → Warehouses</span>, <span class="path">Inventory → Branches</span></td></tr>
+  <tr><td>১১</td><td>ক্যাটাগরি, ব্র্যান্ড, তারপর প্রোডাক্ট</td><td><span class="path">Products</span> (<a href="#c4">অধ্যায় ৪</a>)</td></tr>
+  <tr><td>১২</td><td>রসিদের কাগজ, ক্যাশিয়ারের ছাড়ের সীমা, বাকিতে বিক্রি</td><td><span class="path">Settings → POS</span></td></tr>
+  <tr><td>১৩</td><td>সেলস ইনভয়েসের শর্তাবলি, সার্ভিস সেন্টার, ওয়ারেন্টির সময়</td><td><span class="path">Settings → General → Sales invoices</span></td></tr>
+  <tr><td>১৪</td><td>শুরুর হিসাব: ক্যাশ, ব্যাংক, সাপ্লায়ারের পাওনা, কাস্টমারের বাকি</td><td><span class="path">Accounts → Opening balances</span></td></tr>
+  <tr><td>১৫</td><td>স্টাফ যোগ আর তাদের রোল</td><td><span class="path">Staff &amp; Roles</span> (<a href="#c21">অধ্যায় ২১</a>)</td></tr>
+</table>
+<div class="warn"><b>API key সাবধানে।</b> বিকাশ, কুরিয়ার বা SMS-এর key আগে <b>Sandbox / test</b> মোডে দিয়ে একটা পরীক্ষামূলক অর্ডার করে দেখুন, তারপর <b>Live</b> করুন। আসল কাস্টমারের নম্বরে পরীক্ষা করবেন না। key কাউকে মেসেজে পাঠাবেন না। সফটওয়্যারে এগুলো এনক্রিপ্ট করে রাখা হয়।</div>
+
+<!-- ============================================================ -->
+<h1 id="c4"><span class="no">৪</span>প্রোডাক্ট, ক্যাটাগরি, ব্র্যান্ড</h1>
+
+<h2>৪.১ আগে ক্যাটাগরি আর ব্র্যান্ড</h2>
+<p><span class="path">Products → Categories</span>-এ ক্যাটাগরি বানান (ভেতরে সাব-ক্যাটাগরিও রাখা যায়)। <span class="path">Products → Brands</span>-এ ব্র্যান্ড। ক্যাটাগরির ছবি দিলে ওয়েবসাইটে সুন্দর দেখায়।</p>
+
+<h2>৪.২ নতুন প্রোডাক্ট যোগ করা</h2>
+<ol class="steps">
+  <li><span class="path">Products → Products</span> খুলে ওপরে <span class="ui">Add Product</span> চাপুন।</li>
+  <li><b>নাম</b> ইংরেজিতে দিন, চাইলে বাংলাতেও (ওয়েবসাইটে ভাষা বদলালে বাংলা নাম দেখাবে)।</li>
+  <li><b>ক্যাটাগরি আর ব্র্যান্ড</b> বাছাই করুন।</li>
+  <li><b>দাম:</b> Price (আসল দাম), Sale price (ছাড়ের দাম, থাকলে), Cost price (কেনা দাম, লাভের হিসাবের জন্য)।</li>
+  <li><b>SKU আর Barcode:</b> বারকোড থাকলে স্ক্যানারে স্ক্যান করে বসিয়ে দিন। না থাকলে নিজের লেবেল প্রিন্ট করা যায় (৪.৫)।</li>
+  <li><b>স্টক:</b> শুরুর স্টক আর <b>Reorder at (units)</b> (স্টক কত নিচে নামলে Low stock-এ দেখাবে)।</li>
+  <li><b>ছবি:</b> একাধিক ছবি দিন। প্রথমটা মূল ছবি।</li>
+  <li><b>বিবরণ</b> আর SEO-র ঘর (Google-এ কী দেখাবে) পূরণ করুন।</li>
+  <li>স্ট্যাটাস <b>Active</b> রাখলে ওয়েবসাইটে দেখাবে, <b>Draft</b> রাখলে লুকানো থাকবে। <span class="ui">Create</span> চাপুন।</li>
+</ol>
+
+<h2>৪.৩ ভ্যারিয়েন্ট (সাইজ, রং, মডেল)</h2>
+<p>একই পণ্যের সাইজ বা রং আলাদা হলে <b>Has variants (size/color)</b> চালু করুন। প্রতিটা ভ্যারিয়েন্টের (যেমন "Size: XL / Color: Red") আলাদা দাম, SKU, বারকোড আর স্টক থাকে। কাস্টমার ওয়েবসাইটে ভ্যারিয়েন্ট বেছে অর্ডার করে, POS-এ ভ্যারিয়েন্টের বারকোড স্ক্যান করলেই ঠিক ভ্যারিয়েন্ট যোগ হয়।</p>
+
+<h2>৪.৪ বিশেষ ধরনের পণ্য</h2>
+<table>
+  <tr><th style="width:28%">সেটিং</th><th>কখন ব্যবহার করবেন</th></tr>
+  <tr><td><b>Track serial numbers</b></td><td>ক্যামেরা, ফোন, ইলেকট্রনিক্স। প্রতিটা পিসের আলাদা নম্বর থাকে (<a href="#c11">অধ্যায় ১১</a>)। সাথে Warranty (months) আর Supplier warranty to us (months) দিন।</td></tr>
+  <tr><td><b>Track batches &amp; expiry</b></td><td>খাবার, ওষুধ, কসমেটিক্স। কেনার সময় ব্যাচ নম্বর আর মেয়াদ লেখা হয়, মেয়াদ শেষের আগে সতর্ক করে।</td></tr>
+  <tr><td><b>Sold by weight</b> (ওজনে বিক্রি)</td><td>চাল, ডাল, মশলা। ১.২৫০ কেজির মতো দশমিকে বিক্রি; ওজন-মেশিনের বারকোডও পড়ে।</td></tr>
+  <tr><td><b>Pre-order when out of stock</b></td><td>স্টক না থাকলেও অর্ডার নেয়া, সাথে আনুমানিক পাঠানোর তারিখ।</td></tr>
+  <tr><td><b>Dealer price</b></td><td>হোলসেল ক্রেতার জন্য আলাদা দাম আর ন্যূনতম পরিমাণ (<a href="#c18">অধ্যায় ১৮</a>)।</td></tr>
+</table>
+
+<h2>৪.৫ বারকোড লেবেল প্রিন্ট</h2>
+<p>প্রোডাক্ট তালিকায় যেগুলোর লেবেল লাগবে সেগুলোতে টিক দিন, তারপর <span class="ui">Print barcode labels</span>। প্রতিটা পণ্য বা ভ্যারিয়েন্টের কয়টা লেবেল লাগবে (<b>Labels per product / variant</b>) লিখে প্রিন্ট করুন। লেবেল প্রিন্টার বা সাধারণ A4 স্টিকার কাগজ দুটোতেই চলে।</p>
+
+<h2>৪.৬ প্রোডাক্টের ডিটেইলস পেজ: একটা পণ্যের পুরো ইতিহাস</h2>
+<p>Products তালিকায় যেকোনো সারিতে ক্লিক করলে (বা 👁 আইকন) পণ্যের ডিটেইলস পেজ খোলে। Edit পেজের <span class="ui">Details &amp; history</span>, Stock levels আর ড্যাশবোর্ডের Low stock থেকেও আসা যায়।</p>
+<ul>
+  <li><b>ওপরে:</b> ছবি, নাম, দাম, SKU, বারকোড। চারটা কার্ড: <b>In stock</b> (এখন কত আছে, কেনা দামে মূল্য), <b>Sold</b> (মোট বিক্রি, অনলাইন বনাম দোকান), <b>Last 30 days</b>, <b>Bought</b> (মোট কেনা, গড় কেনা দাম, লাভ)।</li>
+  <li><b>গুদাম ধরে স্টক:</b> ভ্যারিয়েন্ট থাকলে প্রতিটার আলাদা লাইন। সিরিয়ালওয়ালা পণ্যে "Serials in stock" কলাম।</li>
+  <li><b>ট্যাবগুলো:</b>
+    <ul>
+      <li><span class="ui">Serial numbers</span>: কোন কোন সিরিয়াল এখন স্টকে, কোন ভ্যারিয়েন্ট, কোন গুদামে। ফিল্টার বদলালে বিক্রি হওয়া বা নষ্টগুলোও দেখা যায়।</li>
+      <li><span class="ui">Sales history</span>: কবে, কোন অর্ডার/সেলে, কার কাছে, কত দামে বিক্রি।</li>
+      <li><span class="ui">Purchase history</span>: কোন সাপ্লায়ার থেকে কবে কত দামে কেনা।</li>
+      <li><span class="ui">Stock movement</span>: স্টক কবে কেন বাড়ল-কমল, তারপর কত থাকল।</li>
+    </ul>
+  </li>
+</ul>
+<div class="note"><b>কেনা দাম কে দেখবে?</b> Cost, লাভ আর Purchase history শুধু Purchases অনুমতি থাকা স্টাফ দেখে। ক্যাশিয়ার বা অর্ডার স্টাফ এগুলো দেখে না।</div>
+
+<h2>৪.৭ প্রোডাক্ট লুকানো বা মুছে ফেলা</h2>
+<p>বিক্রি বন্ধ রাখতে <span class="ui">Mark draft</span> করুন, আবার চালু করতে <span class="ui">Mark active</span>। পুরোনো অর্ডারে যে পণ্য আছে সেটা মুছলেও হিসাব ঠিক থাকে, তবে মোছার বদলে Draft করাই ভালো।</p>
+
+<!-- ============================================================ -->
+<h1 id="c5"><span class="no">৫</span>অনলাইন অর্ডার</h1>
+<p class="muted">মেনু: Online orders। মডিউল: Online store, Landing pages।</p>
+
+<h2>৫.১ অর্ডার কোথা থেকে আসে</h2>
+<p>সব অনলাইন অর্ডার এক তালিকায় (<span class="path">Online orders → Orders</span>) আসে। প্রতিটার পাশে রঙিন <b>উৎসের ব্যাজ</b> থাকে:</p>
+<table>
+  <tr><th style="width:30%">উৎস</th><th>কীভাবে আসে</th></tr>
+  <tr><td>Website</td><td>কাস্টমার ওয়েবসাইটের চেকআউট থেকে অর্ডার করেছে।</td></tr>
+  <tr><td>Landing page</td><td>বিজ্ঞাপনের ল্যান্ডিং পেজের ফর্ম থেকে। কোন পেজ থেকে, সেটাও দেখায়।</td></tr>
+  <tr><td>WhatsApp / Facebook / Phone call</td><td>কাস্টমার মেসেজ বা ফোন করেছে, স্টাফ হাতে অর্ডার বসিয়েছে (৫.৪)।</td></tr>
+  <tr><td>Field sales (SR)</td><td>মাঠের বিক্রয়কর্মী দোকান থেকে অর্ডার নিয়েছে।</td></tr>
+  <tr><td>Subscription</td><td>নিয়মিত অর্ডার নিজে থেকে তৈরি হয়েছে।</td></tr>
+</table>
+<div class="note"><b>দোকানের বিক্রি আলাদা।</b> Sales মডিউল চালু থাকলে কাউন্টারের বিক্রি (POS আর New sale) Orders-এ আসে না, আসে <span class="path">Shop sales → Sales</span>-এ (<a href="#c7">অধ্যায় ৭</a>)।</div>
+
+<h2>৫.২ অর্ডারের স্ট্যাটাস</h2>
+<table>
+  <tr><th style="width:22%">স্ট্যাটাস</th><th>মানে</th></tr>
+  <tr><td><b>Pending</b></td><td>নতুন অর্ডার, এখনো কনফার্ম হয়নি। কাস্টমারকে ফোন করে কনফার্ম করুন।</td></tr>
+  <tr><td><b>On hold</b></td><td>আটকে রাখা, সাধারণত ফ্রড চেকে ঝুঁকি দেখালে নিজে থেকে এখানে যায়।</td></tr>
+  <tr><td><b>Confirmed</b></td><td>কাস্টমার কনফার্ম করেছে, প্যাক করে কুরিয়ারে দেয়ার অপেক্ষায়।</td></tr>
+  <tr><td><b>Shipped</b></td><td>কুরিয়ারে বুকিং হয়েছে।</td></tr>
+  <tr><td><b>Processing</b></td><td>কুরিয়ার পার্সেল তুলেছে, ডেলিভারির পথে। কুরিয়ার থেকে নিজে আপডেট হয়।</td></tr>
+  <tr><td><b>Delivered</b></td><td>কাস্টমার পেয়েছে।</td></tr>
+  <tr><td><b>Partially delivered</b></td><td>কিছু পণ্য নিয়েছে, কিছু ফেরত।</td></tr>
+  <tr><td><b>Returned</b></td><td>কাস্টমার নেয়নি, পার্সেল ফেরত এসেছে। স্টক আবার যোগ হয়।</td></tr>
+  <tr><td><b>Cancelled</b></td><td>বাতিল। স্টক আবার যোগ হয়।</td></tr>
+</table>
+<p>অর্ডার নেয়ার সাথে সাথেই স্টক কমে যায়, যাতে একই পণ্য স্টকের বেশি বিক্রি না হয়। বাতিল বা ফেরত হলে স্টক একবারই ফেরত আসে।</p>
+
+<h2>৫.৩ একটা অর্ডার সামলানো: শুরু থেকে শেষ</h2>
+<ol class="steps">
+  <li><b>অর্ডার খুলুন।</b> তালিকায় অর্ডারে ক্লিক করুন। দ্রুত দেখতে চোখের আইকন (<span class="ui">Quick view</span>)।</li>
+  <li><b>ফ্রড চেক দেখুন।</b> <span class="ui">Customer Information</span> অংশে কুরিয়ারের হিসাবে এই নম্বরের আগের ডেলিভারির সাফল্যের হার দেখায়। সবুজ (৮০%+) ভালো, হলুদ (৫০–৭৯%) সাবধান, লাল (৫০%-এর কম) ঝুঁকি, ধূসর মানে নতুন কাস্টমার। <span class="ui">Re-check</span> দিয়ে আবার চেক করা যায়।</li>
+  <li><b>কাস্টমারকে ফোন করুন।</b> ফোনের ফল <span class="ui">Log call</span>-এ লিখে রাখুন। চাইলে পেজ থেকেই <span class="ui">Send SMS</span> বা <span class="ui">Send WhatsApp</span>।</li>
+  <li><b>কনফার্ম করুন।</b> <span class="ui">Update Status</span> → <b>Confirmed</b>। দরকারে নোট লিখুন। কাস্টমারকে নিজে থেকে মেসেজ যায় (সেটিং চালু থাকলে)।</li>
+  <li><b>প্রিন্ট:</b> <span class="ui">Print Invoice</span> বা <span class="ui">Print Packing Slip</span>। তালিকা থেকে একসাথে অনেকগুলোও প্রিন্ট করা যায়।</li>
+  <li><b>কুরিয়ারে দিন:</b> <span class="ui">Create Shipment</span> (<a href="#c6">অধ্যায় ৬</a>)। অর্ডার Shipped হয়ে যায়, কাস্টমার ট্র্যাকিং নম্বরসহ মেসেজ পায়।</li>
+  <li><b>বাকিটা নিজে হয়:</b> কুরিয়ার পার্সেল তুললে Processing, পৌঁছালে Delivered বা ফেরত এলে Returned।</li>
+</ol>
+<div class="tip"><b>Order Timeline</b> অংশে অর্ডারের পুরো ইতিহাস থাকে: কে কখন স্ট্যাটাস বদলাল, কল, মেসেজ, কুরিয়ারের আপডেট। <span class="ui">Add Note</span> দিয়ে শুধু স্টাফদের জন্য নোট রাখা যায়, কাস্টমার এটা দেখে না।</div>
+
+<h2>৫.৪ হাতে অর্ডার বসানো (ফোন, WhatsApp, Facebook)</h2>
+<ol class="steps">
+  <li><span class="path">Orders</span> → <span class="ui">Create Order</span>।</li>
+  <li><b>Mobile number</b> লিখুন। আগের কাস্টমার হলে নাম আর ঠিকানা নিজে বসে যায়, ফ্রড চেকের ফলও সাথে সাথে দেখায়।</li>
+  <li><b>Order came from</b>-এ উৎস বাছাই করুন (WhatsApp, Facebook, Phone call)।</li>
+  <li>পণ্য সার্চ করে যোগ করুন, পরিমাণ দিন। ভ্যারিয়েন্ট থাকলে সাইজ/রং বাছাই করুন।</li>
+  <li><b>Delivery area</b> বাছাই করলে ডেলিভারি চার্জ নিজে বসে। দাম সবসময় সার্ভার হিসাব করে।</li>
+  <li>সেভ করুন। কোন স্টাফ অর্ডারটা বসাল, সেটাও রেকর্ড থাকে।</li>
+</ol>
+
+<h2>৫.৫ অর্ডার বদলানো, বাতিল, ফেরত টাকা</h2>
+<ul>
+  <li><span class="ui">Edit Order</span>: পণ্য, পরিমাণ, দাম, ডেলিভারি চার্জ, ছাড়, কাস্টমারের তথ্য বদলানো যায়। মোট টাকা আবার হিসাব হয়।</li>
+  <li><span class="ui">Cancel Order</span>: কারণ লিখে বাতিল করুন।</li>
+  <li><span class="ui">Undo delivery</span>: ভুল করে Delivered করা হলে আগের অবস্থায় ফেরানো।</li>
+  <li><span class="ui">Refund</span>: অনলাইনে (বিকাশ ইত্যাদি) টাকা দিয়ে থাকলে টাকা ফেরত। শুধু Super Admin পারেন।</li>
+  <li><span class="ui">Reorder</span>: একই অর্ডার আবার তৈরি।</li>
+</ul>
+
+<h2>৫.৬ অর্ডার তালিকার দরকারি অংশ</h2>
+<ul>
+  <li><span class="ui">Ready to ship</span>: কনফার্ম হয়েছে কিন্তু কুরিয়ারে যায়নি এমন অর্ডার। প্যাকিং টেবিলে এই তালিকা খোলা রাখুন।</li>
+  <li><span class="ui">Cancellations</span>: বাতিলের অনুরোধ (কাস্টমারের অ্যাকাউন্ট বা অটো কল থেকে)। দেখে এক চাপে বাতিল করুন।</li>
+  <li><span class="ui">Abandoned Carts</span>: কেউ চেকআউটে নম্বর লিখে অর্ডার শেষ করেনি। ফোন করে অর্ডার নিতে পারেন।</li>
+  <li><b>Duplicate suspect:</b> একই নম্বর থেকে অল্প সময়ে একাধিক অর্ডার এলে চিহ্ন দেখায়।</li>
+  <li><span class="ui">Assign to me</span>: অর্ডারটা নিজের নামে নিন, যাতে দুজন একই কাস্টমারকে ফোন না করে।</li>
+  <li>সোর্স, স্ট্যাটাস, পেমেন্ট, কুরিয়ার, তারিখ, ল্যান্ডিং পেজ আর ফ্রড ঝুঁকি দিয়ে ফিল্টার করা যায়।</li>
+</ul>
+
+<h2>৫.৭ ফ্রড চেক আর ব্লকলিস্ট</h2>
+<p>নতুন অর্ডার এলে সফটওয়্যার নিজে Pathao/Steadfast-এর অফিসিয়াল তথ্য আর আপনার নিজের অর্ডারের ইতিহাস দেখে। সাফল্যের হার সেটিংয়ের সীমার (ডিফল্ট ৫০%) নিচে হলে অর্ডার <b>On hold</b>-এ যায়, আর ডেলিভারি চার্জ আগে নেয়ার নিয়ম চালু হয়। সীমা আর কাজ বদলানো যায়: <span class="path">Settings → Payment &amp; messaging → Fraud check</span>।</p>
+<p>বারবার ভুয়া অর্ডার করা নম্বর বা IP ব্লক করতে: <span class="path">Settings → Blocklist</span>।</p>
+
+<h2>৫.৮ অটো কনফার্মেশন কল</h2>
+<p class="muted">মডিউল: Auto confirmation call।</p>
+<p>নতুন ক্যাশ-অন-ডেলিভারি অর্ডারে নির্দিষ্ট সময় পরে কাস্টমারের কাছে নিজে কল যায়। কাস্টমার ১ চাপলে Confirmed, ২ চাপলে বাতিলের অনুরোধ, ৩ চাপলে "Call back" চিহ্ন। রাতের নির্দিষ্ট সময়ে কল যায় না। সেটিং: <span class="path">Settings → Payment &amp; messaging → Auto confirmation call</span>। কল সার্ভিসের অ্যাকাউন্ট না দেয়া পর্যন্ত টেস্ট মোডে থাকে।</p>
+
+<!-- ============================================================ -->
+<h1 id="c6"><span class="no">৬</span>কুরিয়ার আর ডেলিভারি</h1>
+<p class="muted">মেনু: Delivery। মডিউল: Online store, More couriers, Own delivery riders।</p>
+
+<h2>৬.১ কুরিয়ারে একটা অর্ডার পাঠানো</h2>
+<ol class="steps">
+  <li>কনফার্ম করা অর্ডার খুলে <span class="ui">Create Shipment</span> চাপুন।</li>
+  <li>কুরিয়ার বাছাই করুন (ডিফল্ট Pathao)। আপনার চালু থাকা কুরিয়ার: Pathao, Steadfast, আর মডিউল থাকলে RedX, Paperfly, eCourier।</li>
+  <li><b>District → Upazila / Thana → Area</b> বাছাই করুন। আগের অর্ডার বা ঠিকানা থেকে অনেক সময় নিজে বসে যায়, শুধু মিলিয়ে নিন।</li>
+  <li>COD amount (কাস্টমার কত টাকা দেবে) দেখে নিন। আগে টাকা দেয়া থাকলে সেটা বাদ যায়।</li>
+  <li>পাঠান। Tracking Number বসে যায়, অর্ডার Shipped হয়।</li>
+</ol>
+<div class="warn"><b>ফ্রড ঝুঁকি থাকলে</b> পাঠানোর আগে সতর্কবার্তা দেখায়। নিশ্চিত হয়ে তবেই পাঠান।</div>
+
+<h2>৬.২ একসাথে অনেক অর্ডার পাঠানো</h2>
+<p>Orders বা Ready to ship তালিকায় অর্ডারগুলোতে টিক দিয়ে <span class="ui">Send to Pathao</span> (বা Send to Steadfast / RedX / Paperfly / eCourier) চাপুন। যেগুলোর ঠিকানা মেলানো যায়নি, সেগুলো কারণসহ আলাদা দেখায়। ওগুলো একটা একটা করে পাঠান।</p>
+
+<h2>৬.৩ অন্য কুরিয়ার (হাতে)</h2>
+<p>যে কুরিয়ারের API নেই (যেমন সুন্দরবন), সেখানে <b>Other (manual)</b> বেছে কুরিয়ারের নাম আর ট্র্যাকিং নম্বর হাতে লিখুন।</p>
+
+<h2>৬.৪ Shipments আর লেবেল</h2>
+<p><span class="path">Delivery → Shipments</span>-এ সব পার্সেলের তালিকা, কুরিয়ারের সর্বশেষ অবস্থাসহ। পার্সেলে লাগানোর স্টিকার: টিক দিয়ে <span class="ui">Print labels</span>।</p>
+
+<h2>৬.৫ COD টাকা মেলানো</h2>
+<p><span class="path">Delivery → COD collection</span>-এ দেখায় কোন ডেলিভারড পার্সেলের টাকা কুরিয়ার এখনো দেয়নি। কুরিয়ার টাকা পাঠালে সেগুলোতে টিক দিয়ে <span class="ui">Mark COD received</span>। ভুল হলে <span class="ui">Undo COD received</span>।</p>
+
+<h2>৬.৬ নিজের ডেলিভারিম্যান (Riders)</h2>
+<p class="muted">মডিউল: Own delivery riders।</p>
+<ul>
+  <li><span class="path">Delivery → Riders</span>-এ ডেলিভারিম্যান যোগ করুন (তাদের লগইনও হয়)।</li>
+  <li>কনফার্ম করা অর্ডার রাইডারকে দিন। রাইডার নিজের ফোনে <span class="ui">My deliveries</span> খুলে Delivered / Could not deliver / Returned চাপে।</li>
+  <li>কোন রাইডারের কাছে কত ক্যাশ আছে দেখা যায়। টাকা জমা নিলে রাইডারের হিসাব থেকে কমে। চাইলে প্রতি ডেলিভারির ফি-ও হিসাব হয়।</li>
+</ul>
+
+<h2>৬.৭ ডেলিভারি চার্জ</h2>
+<p><span class="path">Settings → Delivery charges</span>-এ ঢাকার ভেতরে, বাইরে আর অন্য এলাকার চার্জ দিন। কত টাকার অর্ডারে ফ্রি ডেলিভারি, সেটাও এখানে। কোনো চার্জ সফটওয়্যারে আগে থেকে বসানো নেই, আপনি যা দেবেন তা-ই।</p>
+
+<!-- ============================================================ -->
+<h1 id="c7"><span class="no">৭</span>দোকানের বিক্রি: New sale আর Sales</h1>
+<p class="muted">মেনু: Shop sales। মডিউল: Sales (shop invoices)।</p>
+<p>কাউন্টারে বা শোরুমে বিক্রির দুটো উপায়: <b>New sale</b> (A4 ইনভয়েসসহ পুরো বিক্রি, কাস্টমারের তথ্যসহ) আর <b>POS</b> (দ্রুত বিক্রি, থার্মাল রসিদ; <a href="#c8">অধ্যায় ৮</a>)। দুটোর বিক্রিই <span class="ui">Sales</span> তালিকায় আসে।</p>
+
+<h2>৭.১ নতুন বিক্রি (New sale)</h2>
+<ol class="steps">
+  <li><span class="path">Shop sales → New sale</span> খুলুন।</li>
+  <li><b>কাস্টমারের ফোন নম্বর</b> আগে লিখুন। পুরোনো কাস্টমার হলে নাম, ঠিকানা, ইমেইল নিজে বসে যায়, সাথে কাস্টমারের অবস্থার ব্যাজ। নতুন হলে নাম লিখুন, ইনভয়েস সেভের সাথে কাস্টমারও সেভ হবে।</li>
+  <li><b>পণ্য যোগ:</b> বড় স্ক্যান/সার্চ বক্সে বারকোড, SKU বা সিরিয়াল নম্বর স্ক্যান করুন। অথবা নামের কিছু অংশ লিখুন, নিচে দাম আর স্টকসহ তালিকা আসবে। ↑ ↓ দিয়ে বেছে <kbd>Enter</kbd>, বা মাউসে ক্লিক।</li>
+  <li><b>কার্ট:</b> − / + দিয়ে পরিমাণ বদলান, 🗑 দিয়ে মুছুন। স্টকের বেশি দিলে লাল সতর্কবার্তা দেখায়। সিরিয়ালওয়ালা পণ্যে প্রতিটা পিসের সিরিয়াল চিপ হিসেবে দেখায়।</li>
+  <li><b>ছাড়, VAT, পেমেন্ট:</b> Cash, Card, bKash, Nagad, Bank, কয়েকভাবে ভাগ করে (split), বা বাকি (due)।</li>
+  <li>সেভ: <span class="ui">Save invoice</span>, <span class="ui">Save &amp; print A4</span> বা <span class="ui">Save &amp; print receipt</span> (থার্মাল)।</li>
+</ol>
+<table>
+  <tr><th style="width:30%">কিবোর্ড শর্টকাট</th><th>কাজ</th></tr>
+  <tr><td><kbd>F2</kbd></td><td>স্ক্যান/সার্চ বক্সে চলে যায়</td></tr>
+  <tr><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd></td><td>সার্চের তালিকা থেকে পণ্য বাছাই</td></tr>
+  <tr><td><kbd>Ctrl</kbd> + <kbd>Enter</kbd></td><td>সেভ করে প্রিন্ট</td></tr>
+</table>
+
+<h2>৭.২ ইনভয়েস</h2>
+<p>দোকানের বিক্রির ইনভয়েস নম্বর আলাদা (<code>INV-00001</code>)। A4 ইনভয়েসে থাকে লোগো, দোকানের ঠিকানা আর হটলাইন, কাস্টমারের তথ্য, পণ্যের তালিকা (সিরিয়াল আর ওয়ারেন্টির দিনসহ), মোট, কথায় টাকার পরিমাণ, পরিশোধ আর বাকি, শর্তাবলি, ওয়ারেন্টির সময়।</p>
+<div class="tip"><b>ইনভয়েস নিজের মতো করুন:</b> <span class="path">Settings → General → Sales invoices</span>-এ শর্তাবলি (প্রতি লাইনে একটা), সার্ভিস সেন্টারের ঠিকানা আর ওয়ারেন্টি সার্ভিসের সময় লিখুন।</div>
+
+<h2>৭.৩ Sales তালিকা</h2>
+<ul>
+  <li>ট্যাব: <b>All</b>, <b>Sales</b> (New sale থেকে), <b>POS</b>।</li>
+  <li>প্রতি সারিতে দুটো প্রিন্ট আইকন: A4 ইনভয়েস আর থার্মাল রসিদ। POS-এর বিক্রিও চাইলে A4 ইনভয়েসে প্রিন্ট করা যায়।</li>
+  <li>বিক্রি খুললে <span class="ui">Print invoice (A4)</span> আর <span class="ui">Print receipt (thermal)</span> বোতাম।</li>
+  <li>বাকি থাকলে সেটা কাস্টমারের বাকির খাতায় (Due book) যায়।</li>
+</ul>
+
+<!-- ============================================================ -->
+<h1 id="c8"><span class="no">৮</span>POS (কাউন্টারে বিক্রি)</h1>
+<p class="muted">মেনু: Shop sales → Sell (POS)। মডিউল: POS।</p>
+
+<h2>৮.১ শিফট খোলা</h2>
+<ol class="steps">
+  <li><span class="ui">Sell (POS)</span> খুলুন।</li>
+  <li><b>Counter</b> বাছাই করুন (একাধিক ক্যাশ কাউন্টার থাকলে)।</li>
+  <li>ড্রয়ারে শুরুতে কত ক্যাশ আছে লিখে <span class="ui">Open shift</span>।</li>
+</ol>
+
+<h2>৮.২ বিক্রি করা</h2>
+<ol class="steps">
+  <li>পণ্যের বারকোড স্ক্যান করুন, অথবা সার্চ করে বা পণ্যের ছবিতে চেপে যোগ করুন। ক্যাটাগরি দিয়ে ছেঁকে নেয়া যায়।</li>
+  <li>পরিমাণ বদলান। ওজনের পণ্যে ওজন লিখুন, বা ওজন-মেশিনের লেবেল স্ক্যান করুন।</li>
+  <li>দরকারে <b>Discount / Coupon</b>। ক্যাশিয়ার কত শতাংশ ছাড় দিতে পারবে, সেটার সীমা POS settings-এ।</li>
+  <li>হোলসেল ক্রেতা হলে <b>Dealer</b> বাছাই করুন, ডিলারের দাম বসে যাবে।</li>
+  <li><span class="ui">Pay</span> চাপুন। Cash দিলে কত ফেরত দিতে হবে (<b>Change to give</b>) দেখায়। Card, bKash, ভাগ করে বা <b>Due (credit)</b>, মানে বাকিতে।</li>
+  <li>রসিদ প্রিন্ট হয় (থার্মাল ৫৮/৮০ মিমি বা A4, সেটিং অনুযায়ী)।</li>
+</ol>
+<div class="tip"><b>কাস্টমার অপেক্ষা করছে?</b> একটা কার্ট <span class="ui">⏸ Hold</span> করে পরের কাস্টমারের বিক্রি করুন। পরে <span class="ui">Held carts</span> থেকে আগেরটা ফিরিয়ে আনুন।</div>
+
+<h2>৮.৩ ক্যাশ ইন/আউট আর শিফট বন্ধ</h2>
+<ul>
+  <li><span class="ui">Cash in / out</span>: ড্রয়ার থেকে টাকা বের করলে বা রাখলে কারণসহ লিখুন (যেমন চা-নাস্তা, ব্যাংকে জমা)। খরচ হলে Expenses-এও যায়।</li>
+  <li><span class="ui">Close shift</span>: দিনের শেষে ড্রয়ারের ক্যাশ গুনে লিখুন। সফটওয়্যার কত থাকার কথা আর কত পাওয়া গেল মিলিয়ে কম-বেশি দেখায়, আর Z-report প্রিন্ট করে।</li>
+  <li><span class="path">Shop sales → Shifts</span>-এ সব শিফটের ইতিহাস, <span class="ui">POS report</span>-এ দিন/ক্যাশিয়ার/পেমেন্ট ধরে বিক্রি।</li>
+</ul>
+
+<h2>৮.৪ POS settings আর Counters</h2>
+<p><span class="path">Shop sales → POS settings</span>: রসিদের কাগজের মাপ আর নিচের লেখা, ক্যাশিয়ারের ছাড়ের সীমা, বাকিতে বিক্রি চালু/বন্ধ। <span class="path">Shop sales → Counters</span>: ক্যাশ কাউন্টার যোগ করা।</p>
+<div class="note"><b>সিরিয়ালওয়ালা পণ্য</b> POS-এ বিক্রি করতে প্রতিটা পিসের সিরিয়াল স্ক্যান করতে হয়। শুধু স্টকে থাকা সিরিয়ালই নেয়।</div>
+
+<!-- ============================================================ -->
+<h1 id="c9"><span class="no">৯</span>কাস্টমার, বাকির খাতা, ওয়ালেট</h1>
+<p class="muted">মেনু: Customers। মডিউল: Due book, Wallet, Gift cards।</p>
+
+<h2>৯.১ কাস্টমারের তালিকা</h2>
+<p><span class="path">Customers → Customers</span>-এ সব কাস্টমার, অনলাইন আর দোকানের দুই ধরনের। কাস্টমার খুললে দেখা যায় তার সব অর্ডার, মোট কেনা, ফ্রড চেকের ইতিহাস, বাকি আর ওয়ালেটের টাকা। ঝামেলা করা কাস্টমারকে Block করা যায়। তালিকা <span class="ui">Export CSV</span> করে নেয়া যায়।</p>
+
+<h2>৯.২ বাকির খাতা (Due book)</h2>
+<p>দোকানে যারা বাকিতে কিনেছে, তাদের সবার হিসাব এক তালিকায়: মোট বাকি আর কতদিন ধরে বাকি।</p>
+<ul>
+  <li><span class="ui">Collect</span>: কাস্টমার টাকা দিলে তালিকা থেকেই জমা নিন। জমার রসিদ প্রিন্ট করা যায়।</li>
+  <li><span class="ui">Instalments</span>: একটা বিলের বাকি কয়েক কিস্তিতে ভাগ করুন, প্রতিটার তারিখসহ।</li>
+  <li><span class="ui">SMS reminder</span>: হাতে রিমাইন্ডার পাঠান। <span class="ui">Reminder settings</span>-এ নিজে থেকে রিমাইন্ডার পাঠানোর নিয়ম ঠিক করুন।</li>
+  <li><span class="ui">Ledger</span>: কাস্টমারের পুরো লেনদেনের খাতা।</li>
+</ul>
+<div class="note"><b>বাকির সীমা।</b> ডিলারের জন্য ক্রেডিট লিমিট দেয়া যায়। সীমা পার হলে POS-এ বাকিতে বিক্রি আটকায়।</div>
+
+<h2>৯.৩ কাস্টমারের লেজার</h2>
+<p><span class="path">Customers → Customer ledger</span>: কাস্টমার বাছাই করলে তারিখ ধরে প্রতিটা বিক্রি, জমা আর ফেরতের হিসাব, সাথে চলমান ব্যালেন্স। প্রিন্ট করে কাস্টমারকে দেয়া যায়।</p>
+
+<h2>৯.৪ ওয়ালেট আর গিফট কার্ড</h2>
+<ul>
+  <li><b>Customer wallets:</b> কাস্টমারের জমা টাকা (ফেরতের টাকা, ক্যাশব্যাক, দোকানের ক্রেডিট)। কাস্টমার ওয়েবসাইটের চেকআউটে বা POS-এ এই টাকা খরচ করতে পারে।</li>
+  <li><b>Gift cards</b> (<span class="path">Marketing → Gift cards</span>): কোডসহ গিফট কার্ড বিক্রি করুন বা ফ্রি ভাউচার দিন। কাস্টমার কোড দিলে টাকা তার ওয়ালেটে যায়। মেয়াদ, প্রিন্ট করার মতো কার্ড, আর কোনটা বিক্রি বা ব্যবহার হয়েছে তার রিপোর্ট আছে।</li>
+</ul>
+
+<!-- ============================================================ -->
+<h1 id="c10"><span class="no">১০</span>স্টক আর গুদাম</h1>
+<p class="muted">মেনু: Inventory। মডিউল: Inventory (multi-warehouse), Production।</p>
+
+<h2>১০.১ স্টক দেখা</h2>
+<ul>
+  <li><span class="ui">Stock levels</span>: প্রতিটা পণ্য আর ভ্যারিয়েন্টের স্টক, গুদাম ধরে, সাথে স্টকের মূল্য। ইতিহাসের আইকন চাপলে পণ্যের ডিটেইলস পেজ খোলে।</li>
+  <li><span class="ui">Low stock</span>: যেগুলো Reorder সীমার নিচে নেমেছে। এখান থেকেই কেনার তালিকা বানাতে পারেন।</li>
+  <li><span class="ui">Stock movements</span>: সব পণ্যের স্টক কবে, কেন, কত বাড়ল বা কমল (বিক্রি, কেনা, ফেরত, ট্রান্সফার, নষ্ট, গণনা)। কে করেছে আর কোন অর্ডার বা কেনার জন্য, সেটাও দেখায়।</li>
+</ul>
+
+<h2>১০.২ গুদাম (Warehouses)</h2>
+<p>একাধিক জায়গায় মাল থাকলে প্রতিটা জায়গা আলাদা গুদাম হিসেবে যোগ করুন (যেমন দোকান, গোডাউন)। অনলাইন অর্ডার ডিফল্ট (অনলাইন) গুদাম থেকে যায়।</p>
+
+<h2>১০.৩ এক গুদাম থেকে আরেক গুদামে মাল পাঠানো (Transfers)</h2>
+<ol class="steps">
+  <li><span class="path">Inventory → Transfers</span> → নতুন ট্রান্সফার।</li>
+  <li>কোন গুদাম থেকে, কোন গুদামে, আর কোন পণ্য কতগুলো, লিখুন। সিরিয়ালওয়ালা পণ্যে সিরিয়াল স্ক্যান করুন।</li>
+  <li>একই শাখার ভেতরে হলে সাথে সাথে Completed হয়। দুই শাখার মধ্যে হলে দুই ধাপ: পাঠানো শাখা Send করে (<b>In transit</b>), পাওয়া শাখা মাল বুঝে Receive করে (<b>Completed</b>)।</li>
+  <li>ভুল হলে Completed হওয়ার আগে <span class="ui">Cancel transfer</span>।</li>
+</ol>
+
+<h2>১০.৪ স্টক গণনা (Stock counts)</h2>
+<ol class="steps">
+  <li><span class="path">Inventory → Stock counts</span> → <span class="ui">Start count</span>। গুদাম বাছাই করুন।</li>
+  <li>তাক ধরে আসল সংখ্যা লিখুন বা স্ক্যান করুন। সফটওয়্যারের সংখ্যার সাথে তফাত পাশে দেখায়।</li>
+  <li>সব গোনা হলে <span class="ui">Complete count</span>। তফাতগুলো স্টকে ঠিক হয়ে যায়, Stock movements-এ "count" হিসেবে লেখা থাকে।</li>
+</ol>
+<div class="warn"><b>গণনার সময়</b> ওই গুদাম থেকে বিক্রি কম রাখুন, নাহলে মাঝে বিক্রি হওয়া মাল তফাত হিসেবে দেখাবে।</div>
+
+<h2>১০.৫ ব্যাচ আর মেয়াদ (Batches &amp; expiry)</h2>
+<p>যে পণ্যে <b>Track batches &amp; expiry</b> চালু, কেনার সময় ব্যাচ নম্বর আর মেয়াদের তারিখ দিতে হয়। <span class="path">Inventory → Batches &amp; expiry</span>-এ দেখায় কোন ব্যাচ কত বাকি আর কোনটার মেয়াদ শেষ হতে চলেছে। বিক্রির সময় আগে শেষ হবে এমন ব্যাচ থেকে মাল যায়।</p>
+
+<h2>১০.৬ নিজে পণ্য বানানো (Production)</h2>
+<p class="muted">মডিউল: Production (BOM)।</p>
+<ol class="steps">
+  <li>পণ্যের Edit পেজে <b>Materials (recipe)</b> অংশে দিন, ১টা বানাতে কোন কাঁচামাল কতটা লাগে।</li>
+  <li><span class="path">Inventory → Production</span> → কতগুলো বানাবেন লিখুন। কারিগরের মজুরি আর অন্য খরচও দিন।</li>
+  <li>সেভ করলে কাঁচামাল স্টক থেকে কমে, তৈরি পণ্য স্টকে যোগ হয়, আর আসল খরচ হিসাব হয়। মজুরি হিসাবের খাতায় যায়।</li>
+</ol>
+
+<!-- ============================================================ -->
+<h1 id="c11"><span class="no">১১</span>সিরিয়াল নম্বর আর ওয়ারেন্টি</h1>
+<p class="muted">মেনু: Serial &amp; warranty। মডিউল: Serial numbers &amp; warranty।</p>
+<p>ক্যামেরা, ফোন, ল্যাপটপের মতো পণ্যে প্রতিটা পিসের নিজস্ব নম্বর থাকে। সফটওয়্যার জানে কোন পিস কোথায়, কার কাছে বিক্রি হয়েছে, আর ওয়ারেন্টি কতদিন বাকি।</p>
+
+<h2>১১.১ পণ্য তৈরি</h2>
+<p>পণ্যে <b>Track serial numbers</b> চালু করুন, সাথে <b>Warranty (months)</b> (কাস্টমারের ওয়ারেন্টি) আর <b>Supplier warranty to us (months)</b> (সাপ্লায়ার আপনাকে যে ওয়ারেন্টি দেয়)।</p>
+
+<h2>১১.২ কেনার সময় সিরিয়াল ঢোকানো</h2>
+<ul>
+  <li>Purchase-এ পণ্যের লাইনে <b>Serial numbers (one per line)</b> ঘরে বাক্সের সিরিয়াল স্ক্যান করুন বা পেস্ট করুন। যতগুলো পিস, ততগুলো সিরিয়াল লাগে। একই নম্বর দুবার দিলে সফটওয়্যার আটকায়।</li>
+  <li>বাক্সে সিরিয়াল নেই? <b>No serial on the box — make numbers for me</b> টিক দিন। দোকানের নিজের নম্বর (যেমন SN-00001) তৈরি হবে, তারপর <span class="ui">Print serial stickers</span> দিয়ে স্টিকার প্রিন্ট করে পণ্যে লাগান।</li>
+  <li>আগে থেকে স্টকে থাকা পণ্যের সিরিয়ালও যোগ করা যায় (Serial numbers পেজ থেকে)।</li>
+</ul>
+
+<h2>১১.৩ বিক্রির সময়</h2>
+<ul>
+  <li><b>POS আর New sale:</b> পিসের সিরিয়াল স্ক্যান করুন। সিরিয়াল স্ক্যান করলেই ঠিক পণ্যটা কার্টে যোগ হয়।</li>
+  <li><b>অনলাইন অর্ডার:</b> কুরিয়ারে পাঠানোর আগে অর্ডারে সিরিয়াল বসাতে হয় (অর্ডারের পেজে <b>Serial numbers</b>)। না বসালে "Serial number not assigned yet" দেখায়।</li>
+  <li>ইনভয়েসে প্রতিটা পণ্যের নিচে সিরিয়াল আর ওয়ারেন্টি কবে পর্যন্ত, তা ছাপা হয়। অনলাইন অর্ডারে ওয়ারেন্টি শুরু হয় ডেলিভারির দিন থেকে।</li>
+</ul>
+
+<h2>১১.৪ সিরিয়ালের অবস্থা</h2>
+<table>
+  <tr><th style="width:30%">অবস্থা</th><th>মানে</th></tr>
+  <tr><td>In stock</td><td>দোকানে আছে, বিক্রি করা যায়</td></tr>
+  <tr><td>On the way (transfer)</td><td>এক গুদাম থেকে আরেক গুদামে যাচ্ছে</td></tr>
+  <tr><td>Sold</td><td>বিক্রি হয়েছে</td></tr>
+  <tr><td>In warranty claim</td><td>কাস্টমার ওয়ারেন্টিতে জমা দিয়েছে</td></tr>
+  <tr><td>Sent to supplier</td><td>সাপ্লায়ার বা সার্ভিস সেন্টারে পাঠানো</td></tr>
+  <tr><td>Damaged / Lost</td><td>নষ্ট বা হারানো (স্টক থেকে বাদ)</td></tr>
+  <tr><td>Replaced (old unit)</td><td>এর বদলে কাস্টমারকে নতুন পিস দেয়া হয়েছে</td></tr>
+</table>
+<p><span class="path">Serial &amp; warranty → Serial numbers</span>-এ সব সিরিয়াল খোঁজা যায়। প্রতিটার পুরো ইতিহাস দেখা, স্টিকার প্রিন্ট, Mark damaged / Mark lost / Back in stock করা যায়। একটা পণ্যের সিরিয়াল দেখতে পণ্যের ডিটেইলস পেজের <b>Serial numbers</b> ট্যাবও আছে (<a href="#c4">৪.৬</a>)।</p>
+
+<h2>১১.৫ ওয়ারেন্টি চেক আর ক্লেইম</h2>
+<ol class="steps">
+  <li>কাস্টমার পণ্য নিয়ে এলে <span class="path">Serial &amp; warranty → Warranty check</span>-এ সিরিয়াল, ফোন নম্বর বা ইনভয়েস নম্বর দিয়ে খুঁজুন। ওয়ারেন্টি আছে কি না, কবে পর্যন্ত, দেখায়।</li>
+  <li>ক্লেইম খুলুন: সমস্যার বিবরণ লিখুন। অবস্থা <b>Received</b>।</li>
+  <li><span class="ui">Start checking</span> → পরীক্ষা করুন।</li>
+  <li>তারপর যেটা প্রযোজ্য:
+    <ul>
+      <li><span class="ui">Send to supplier / service centre</span> → ফেরত এলে <span class="ui">Back from supplier</span>।</li>
+      <li><span class="ui">Repaired / not covered → ready</span>: সারানো হয়েছে, বা ওয়ারেন্টিতে পড়ে না (দরকারে মেরামতের চার্জ)।</li>
+      <li><span class="ui">Replace with a new piece</span>: নতুন পিস দিন। পুরোনোটা Replaced হয়ে যায়।</li>
+    </ul>
+  </li>
+  <li><span class="ui">Give back to customer</span>। প্রতিটা ধাপে কাস্টমারকে SMS যেতে পারে।</li>
+</ol>
+<p>কাস্টমার নিজেও ওয়েবসাইটের ওয়ারেন্টি চেক পেজে সিরিয়াল দিয়ে মেয়াদ দেখতে পারে। সেখানে শুধু তারিখ দেখায়, কাস্টমারের তথ্য দেখায় না। <span class="ui">Serial report</span>-এ স্টকে, বিক্রি আর ক্লেইমের হিসাব।</p>
+
+<!-- ============================================================ -->
+<h1 id="c12"><span class="no">১২</span>কেনাকাটা আর সাপ্লায়ার</h1>
+<p class="muted">মেনু: Purchases। মডিউল: Purchase &amp; suppliers।</p>
+
+<h2>১২.১ সাপ্লায়ার যোগ</h2>
+<p><span class="path">Purchases → Suppliers</span>-এ সাপ্লায়ারের নাম, ফোন, ঠিকানা, BIN। শুরুতে তার কাছে কত পাওনা ছিল, সেটা Opening balances-এ দিন।</p>
+
+<h2>১২.২ মাল কেনা আর স্টকে তোলা</h2>
+<ol class="steps">
+  <li><span class="path">Purchases → Purchases</span> → নতুন পারচেজ। সাপ্লায়ার আর তারিখ দিন।</li>
+  <li><b>Items</b>-এ পণ্য, ভ্যারিয়েন্ট, পরিমাণ আর <b>Unit cost</b> (কেনা দাম)। দরকারে ব্যাচ নম্বর, মেয়াদ, সিরিয়াল।</li>
+  <li><b>Other cost (transport, labour)</b>: পরিবহন বা লেবারের খরচ। এটা পণ্যের আসল কেনা দামের সাথে ভাগ হয়ে যোগ হয়।</li>
+  <li><b>Supplier invoice / Mushak 6.3 no.</b> আর বিলের VAT (<b>VAT in this bill (input VAT)</b>), থাকলে।</li>
+  <li>এখনই কিছু টাকা দিলে <b>Paid to supplier now</b> আর কোথা থেকে (<b>Paid from</b>: ক্যাশ/ব্যাংক/বিকাশ)।</li>
+  <li>মাল হাতে পেলে <span class="ui">Receive (add stock)</span> চাপুন, কোন গুদামে (<b>Receive into</b>) বাছাই করুন। তখনই স্টকে যোগ হয়, পণ্যের গড় কেনা দামও আপডেট হয়।</li>
+</ol>
+<table>
+  <tr><th style="width:25%">অবস্থা</th><th>মানে</th></tr>
+  <tr><td>Draft</td><td>খসড়া, এখনো অর্ডার দেয়া হয়নি</td></tr>
+  <tr><td>Ordered</td><td>সাপ্লায়ারকে অর্ডার দেয়া হয়েছে, মাল আসেনি</td></tr>
+  <tr><td>Received</td><td>মাল এসেছে, স্টকে যোগ হয়েছে</td></tr>
+  <tr><td>Cancelled</td><td>বাতিল (<span class="ui">Cancel purchase</span>)</td></tr>
+</table>
+
+<h2>১২.৩ সাপ্লায়ারকে টাকা দেয়া</h2>
+<p>পারচেজ খুলে <span class="ui">Add payment</span>: কত টাকা, কোথা থেকে, রেফারেন্স বা TrxID। বাকি কত, তা পারচেজের তালিকায় <b>Due</b> কলামে দেখায়। <span class="path">Purchases → Supplier ledger</span>-এ সাপ্লায়ার ধরে পুরো হিসাব।</p>
+
+<!-- ============================================================ -->
+<h1 id="c13"><span class="no">১৩</span>রিটার্ন আর নষ্ট পণ্য</h1>
+<p class="muted">মেনু: Returns। মডিউল: Returns &amp; damage।</p>
+
+<h2>১৩.১ রিটার্নের ধাপ</h2>
+<p>কাস্টমার নিজের অ্যাকাউন্ট থেকে রিটার্নের অনুরোধ করতে পারে, অথবা স্টাফ হাতে বসায়। কুরিয়ারের ফেরত পার্সেলও এখানে আসে।</p>
+<ol class="steps">
+  <li><b>Requested:</b> অনুরোধ এসেছে, কারণসহ (যেমন Arrived damaged, Wrong item / size / colour, Quality problem, Changed mind)।</li>
+  <li><span class="ui">Approve</span> (পার্সেলের অপেক্ষা) বা <span class="ui">Reject</span>।</li>
+  <li>পার্সেল এলে <span class="ui">Receive &amp; check items</span>: প্রতিটা পণ্য দেখে ঠিক করুন ভালো আছে (স্টকে ফেরত) নাকি নষ্ট (Damaged stock-এ যায়)।</li>
+  <li><span class="ui">Refund &amp; complete</span>: টাকা ফেরত দিন (ক্যাশ, বিকাশ বা ওয়ালেটে)। রিটার্ন Completed।</li>
+</ol>
+
+<h2>১৩.২ নষ্ট পণ্য</h2>
+<p><span class="path">Returns → Damaged stock</span>-এ নষ্ট বা ভাঙা পণ্য লিখে রাখুন। স্টক থেকে বাদ যায়, ক্ষতির হিসাবও রাখা হয়। <span class="ui">Returns report</span>-এ কোন পণ্য বেশি ফেরত আসে আর কেন, দেখা যায়।</p>
+
+<!-- ============================================================ -->
+<h1 id="c14"><span class="no">১৪</span>হিসাব (Accounts)</h1>
+<p class="muted">মেনু: Accounts। মডিউল: Expenses, Accounting, VAT Mushak।</p>
+<p>বেশিরভাগ হিসাব নিজে থেকে খাতায় ওঠে: বিক্রি, কেনা, খরচ, POS-এর ক্যাশ আর শিফট, সাপ্লায়ারকে দেয়া টাকা, কাস্টমারের জমা। আলাদা করে খাতা লিখতে হয় শুধু অন্য লেনদেনে (যেমন মালিকের টাকা তোলা, ব্যাংক লোন)।</p>
+
+<h2>১৪.১ খরচ (Expenses)</h2>
+<ol class="steps">
+  <li><span class="path">Accounts → Expense categories</span>-এ খরচের খাত বানান (ভাড়া, বিদ্যুৎ, বেতন, পরিবহন…)।</li>
+  <li><span class="path">Accounts → Expenses</span> → নতুন খরচ: খাত, টাকা, তারিখ, কোথা থেকে দিলেন (ক্যাশ/ব্যাংক/বিকাশ), নোট।</li>
+  <li>POS-এর Cash out-এ খরচ লিখলে সেটাও এখানে আসে।</li>
+</ol>
+
+<h2>১৪.২ অনলাইন পেমেন্ট</h2>
+<p><span class="path">Accounts → Online payments</span>: বিকাশ, SSLCommerz, Nagad দিয়ে আসা সব পেমেন্ট, TrxID আর অবস্থাসহ। কোন অর্ডারের টাকা এসেছে আর কোনটা ব্যর্থ, এখানে মেলান।</p>
+
+<h2>১৪.৩ খাতা: Chart of accounts আর Vouchers</h2>
+<ul>
+  <li><b>Chart of accounts:</b> সব হিসাবের খাত (ক্যাশ, ব্যাংক, বিক্রি, কেনা, খরচ, পাওনা, দেনা, মূলধন)। শুরুতেই তৈরি থাকে, দরকারে নতুন খাত (যেমন নতুন ব্যাংক অ্যাকাউন্ট) যোগ করুন।</li>
+  <li><b>Vouchers:</b> হাতে লেনদেন লেখার জায়গা। সহজ ভাষায় "টাকা কোথা থেকে গেল" আর "কোথায় গেল" লিখলেই Debit/Credit নিজে ঠিক হয়।</li>
+</ul>
+
+<h2>১৪.৪ হিসাবের রিপোর্ট</h2>
+<table>
+  <tr><th style="width:32%">রিপোর্ট</th><th>যা দেখায়</th></tr>
+  <tr><td>Profit &amp; Loss</td><td>নির্দিষ্ট সময়ে আয়, খরচ আর নিট লাভ</td></tr>
+  <tr><td>Balance sheet</td><td>এই মুহূর্তে সম্পদ, দেনা আর মূলধন</td></tr>
+  <tr><td>Trial balance</td><td>সব খাতের ব্যালেন্স (হিসাব মিলছে কিনা দেখতে)</td></tr>
+  <tr><td>Ledger</td><td>একটা খাতের সব লেনদেন</td></tr>
+  <tr><td>Cash / bank book</td><td>ক্যাশ আর প্রতিটা ব্যাংকের দিনের হিসাব</td></tr>
+  <tr><td>Receivable &amp; payable</td><td>কে কত টাকা দেবে আর কাকে কত দিতে হবে, কতদিন ধরে</td></tr>
+</table>
+
+<h2>১৪.৫ শুরুর ব্যালেন্স আর সেটিং</h2>
+<ul>
+  <li><span class="ui">Opening balances</span>: সফটওয়্যার চালুর দিনে ক্যাশ, ব্যাংক, স্টকের মূল্য, সাপ্লায়ারের পাওনা আর কাস্টমারের বাকি কত ছিল। একবারই দিতে হয়। শুধু Super Admin।</li>
+  <li><span class="ui">Accounting settings</span>: VAT-এর হার, কোন ব্যাংক বা মোবাইল ব্যাংকিং খাত কোন পেমেন্টের জন্য। শুধু Super Admin।</li>
+</ul>
+
+<h2>১৪.৬ VAT Mushak</h2>
+<p class="muted">মডিউল: VAT Mushak (NBR)।</p>
+<p>প্রতিটা অর্ডারের মূসক ৬.৩ (ট্যাক্স ইনভয়েস) প্রিন্ট করা যায় (অর্ডারের পেজে <span class="ui">Mushak 6.3 (tax invoice)</span>)। <span class="path">Accounts → VAT Mushak</span>-এ বিক্রির রেজিস্টার (৬.২), কেনার রেজিস্টার (৬.১) CSV আকারে, আর মাসিক রিটার্নের (৯.১) হিসাব: বিক্রির VAT বাদ কেনার VAT। আপনার BIN দিন <span class="path">Settings → General → VAT Mushak</span>-এ।</p>
+
+<!-- ============================================================ -->
+<h1 id="c15"><span class="no">১৫</span>রিপোর্ট</h1>
+<p class="muted">মেনু: Reports, MIS Reports।</p>
+
+<h2>১৫.১ Sales &amp; profit আর Visitors</h2>
+<p><span class="ui">Sales &amp; profit</span>: তারিখ ধরে বিক্রি আর লাভ, পণ্য, উৎস, ল্যান্ডিং পেজ, স্টাফ আর কুরিয়ার অনুযায়ী (কতগুলো ডেলিভারড, কতগুলো ফেরত)। <span class="ui">Visitors</span>: ওয়েবসাইটে কত মানুষ এসেছে, কোথা থেকে (Facebook, Google…)।</p>
+
+<h2>১৫.২ MIS Reports: বিষয় ধরে সব রিপোর্ট</h2>
+<table>
+  <tr><th style="width:18%">বিষয়</th><th>রিপোর্টগুলো</th></tr>
+  <tr><td>Summary</td><td>One-page summary: এক পাতায় ব্যবসার পুরো অবস্থা</td></tr>
+  <tr><td>Sales</td><td>Daily sales, Monthly sales (POS বনাম অনলাইন), Sales by hour, by category, by product, by cashier, by payment method, Discounts &amp; coupons, Cancelled &amp; returned, Sales by area</td></tr>
+  <tr><td>Stock</td><td>Stock valuation, Low stock, Fast movers, Slow movers, Expiring batches, Damage &amp; weight loss, Stock movement</td></tr>
+  <tr><td>Purchase</td><td>Purchases by supplier, Margin by product, Purchase price changes</td></tr>
+  <tr><td>Customers</td><td>Top customers, New vs repeat, Customer dues (aging), Due collections, Inactive customers</td></tr>
+  <tr><td>Delivery</td><td>Delivery time, Delivery charge vs courier cost, Minimum order &amp; free delivery</td></tr>
+  <tr><td>Money</td><td>Daily cash, Expenses by category, Daily profit, Monthly profit</td></tr>
+  <tr><td>Staff</td><td>Sales by staff, Attendance</td></tr>
+</table>
+<p>প্রতিটা রিপোর্টে তারিখ বাছাই করা যায়, প্রিন্ট আর CSV এক্সপোর্ট করা যায়। ক্যাশিয়ার শুধু নিজের বিক্রির রিপোর্ট দেখে।</p>
+
+<!-- ============================================================ -->
+<h1 id="c16"><span class="no">১৬</span>মার্কেটিং আর ল্যান্ডিং পেজ</h1>
+<p class="muted">মেনু: Marketing।</p>
+
+<h2>১৬.১ ল্যান্ডিং পেজ (বিজ্ঞাপনের পেজ)</h2>
+<p>Facebook বিজ্ঞাপনের জন্য একটা পণ্যের আলাদা পেজ, যেখানে দোকানের মেনু বা কার্ট থাকে না, শুধু পণ্যের কথা আর অর্ডার ফর্ম। ঠিকানা হয় <code>/lp/পেজের-নাম</code>।</p>
+<ol class="steps">
+  <li><span class="path">Marketing → Landing Pages</span> → নতুন পেজ। পণ্য বাছাই করুন।</li>
+  <li>সেকশন যোগ করে টেনে ক্রম সাজান: Hero (শিরোনাম, ছবি/ভিডিও), গ্যালারি, ভিডিও, বৈশিষ্ট্য, রিভিউয়ের স্ক্রিনশট, অফারের কাউন্টডাউন, FAQ, লেখা, আর <b>অর্ডার ফর্ম</b>।</li>
+  <li>এই পেজের নিজস্ব অফার দাম, ফ্রি ডেলিভারি বা কম্বো ("১টা / ২টা") দিন।</li>
+  <li>Facebook Pixel ID আর রঙের থিম দিন (পেজ ধরে আলাদা হতে পারে)।</li>
+  <li><b>Draft</b> রেখে প্রিভিউ দেখুন, ঠিক থাকলে <b>Published</b>।</li>
+</ol>
+<p>একই পণ্যের কয়েকটা ল্যান্ডিং পেজ বানিয়ে কোনটা বেশি অর্ডার আনে দেখা যায়। প্রতিটা পেজের ভিজিট, অর্ডার আর কনভার্শন রেট পেজের তালিকায় থাকে। এই পেজের অর্ডার Orders-এ "Landing page" ব্যাজসহ আসে।</p>
+
+<h2>১৬.২ কুপন, ব্যানার, রিভিউ, নিউজলেটার</h2>
+<ul>
+  <li><span class="ui">Coupons</span>: শতাংশ বা নির্দিষ্ট টাকা ছাড়, মেয়াদ, সর্বনিম্ন অর্ডার, কতবার ব্যবহার করা যাবে।</li>
+  <li><span class="ui">Banners</span>: হোমপেজের স্লাইডারের ছবি আর লিংক।</li>
+  <li><span class="ui">Reviews</span>: কাস্টমারের রিভিউ দেখে অনুমোদন দিন বা লুকান।</li>
+  <li><span class="ui">Newsletter</span>: যারা ইমেইল দিয়ে সাবস্ক্রাইব করেছে।</li>
+</ul>
+
+<h2>১৬.৩ কাস্টমারকে মেসেজ</h2>
+<ul>
+  <li><span class="ui">Message templates</span>: অর্ডার নেয়া, কনফার্ম, কুরিয়ারে দেয়া, ডেলিভারি, OTP ইত্যাদির SMS/WhatsApp লেখা। লেখার মধ্যে <code>{name}</code>, <code>{order_no}</code>, <code>{total}</code>, <code>{track_url}</code>, <code>{courier}</code>, <code>{tracking_code}</code> বসালে আসল তথ্য দিয়ে বদলে যায়।</li>
+  <li><span class="ui">Message log</span>: কাকে কী মেসেজ গেছে, পৌঁছেছে কিনা।</li>
+  <li>প্রথমে WhatsApp-এ পাঠানোর চেষ্টা হয়, না গেলে SMS। SMS-এর প্রধান আর ব্যাকআপ গেটওয়ে সেটিং থেকে বাছাই করা যায়।</li>
+</ul>
+<div class="tip"><b>বাংলা SMS ছোট রাখুন।</b> বাংলা SMS-এ এক মেসেজে কম অক্ষর ধরে, বড় লেখা হলে একাধিক SMS-এর টাকা কাটে।</div>
+
+<h2>১৬.৪ অ্যাপ আর পুশ নোটিফিকেশন</h2>
+<p class="muted">মডিউল: Customer mobile app (PWA)।</p>
+<p>কাস্টমার আপনার ওয়েবসাইট মোবাইলে অ্যাপের মতো ইনস্টল করতে পারে (হোম স্ক্রিনে আপনার লোগো)। অর্ডারের অবস্থা বদলালে কাস্টমার পুশ নোটিফিকেশন পায়। <span class="path">Marketing → App &amp; push</span> থেকে অফারের নোটিফিকেশন সবাইকে পাঠানো যায়।</p>
+
+<h2>১৬.৫ Facebook Pixel আর Google</h2>
+<p><span class="path">Settings → Payment &amp; messaging → Marketing &amp; tracking</span>-এ Facebook Pixel, Conversions API, Google Tag Manager আর GA4 দিন। ক্রয়ের তথ্য (Purchase) Facebook-এ কখন যাবে, অর্ডার হলেই নাকি স্টাফ কনফার্ম করলে, সেটাও বাছাই করা যায়। দ্বিতীয়টায় শুধু আসল অর্ডার যায়, বিজ্ঞাপন ভালো কাজ করে।</p>
+
+<!-- ============================================================ -->
+<h1 id="c17"><span class="no">১৭</span>ফিল্ড সেলস (SR)</h1>
+<p class="muted">মেনু: Field sales। মডিউল: Field sales (SR)।</p>
+<p>মাঠের বিক্রয়কর্মী (SR) রুট ধরে দোকানে দোকানে যায় আর ফোন থেকে অর্ডার নেয়।</p>
+<ul>
+  <li><b>ম্যানেজার:</b> <span class="ui">SR routes</span>-এ রুট আর কোন দিন কোন রুট বানান, রুটে দোকানগুলো যোগ করুন, SR-কে রুট দিন, মাসের টার্গেট দিন।</li>
+  <li><b>SR:</b> ফোনে <span class="ui">My route</span> খুলে আজকের দোকানের তালিকা দেখে। প্রতিটা দোকানে অর্ডার নেয় (ডিলার দাম বসে), বা "অর্ডার নেই" কারণসহ, বা "দোকান বন্ধ" চিহ্ন দেয়। নতুন দোকানও যোগ করতে পারে।</li>
+  <li>SR-এর অর্ডার Orders-এ "Field sales (SR)" উৎসে আসে, বাকিটা সাধারণ অর্ডারের মতো।</li>
+  <li><span class="ui">Field sales report</span>: SR ধরে টার্গেট বনাম অর্জন, কতগুলো দোকানে গিয়ে কতগুলোতে অর্ডার পেল (strike rate)।</li>
+</ul>
+
+<!-- ============================================================ -->
+<h1 id="c18"><span class="no">১৮</span>হোলসেল, ডিলার, হেল্পডেস্ক, সাবস্ক্রিপশন</h1>
+
+<h2>১৮.১ হোলসেল আর ডিলার</h2>
+<p class="muted">মডিউল: Wholesale &amp; dealer (B2B)।</p>
+<ul>
+  <li>প্রতিটা পণ্যে ডিলারের দাম (বা শতাংশ ছাড়) আর ন্যূনতম পরিমাণ দিন। সব ডিলারের জন্য সর্বনিম্ন অর্ডারও দেয়া যায় (<span class="path">Settings → General → Wholesale (dealers)</span>)।</li>
+  <li>কাস্টমার নিজের অ্যাকাউন্ট থেকে ডিলার হওয়ার আবেদন করে। <span class="path">Customers → Dealers</span>-এ অনুমোদন দিন, ক্রেডিট লিমিট দিন।</li>
+  <li>ডিলার লগইন করলে ওয়েবসাইটে ডিলারের দাম দেখে। POS আর হাতে বসানো অর্ডারেও ডিলার বাছাই করলে সেই দাম বসে।</li>
+</ul>
+
+<h2>১৮.২ হেল্পডেস্ক</h2>
+<p class="muted">মডিউল: Helpdesk।</p>
+<p>কাস্টমারের প্রশ্ন বা অভিযোগ টিকিট আকারে আসে (কাস্টমারের অ্যাকাউন্ট থেকে, অথবা ফোনের পরে স্টাফ খোলে)। <span class="path">Customers → Helpdesk</span>-এ উত্তর দিন, শুধু স্টাফদের জন্য নোট রাখুন, কোনো স্টাফকে দায়িত্ব দিন। উত্তর দিলে কাস্টমার SMS পায়। কত দ্রুত প্রথম উত্তর আর সমাধান হলো, তার হিসাব থাকে।</p>
+
+<h2>১৮.৩ প্রি-অর্ডার আর সাবস্ক্রিপশন</h2>
+<p class="muted">মডিউল: Pre-order &amp; subscription।</p>
+<ul>
+  <li><b>Pre-order:</b> পণ্যে "Pre-order when out of stock" চালু করলে স্টক শেষ হলেও অর্ডার নেয়া যায়, সাথে আনুমানিক পাঠানোর তারিখ। এমন অর্ডারে "Pre-order" চিহ্ন দেখায়।</li>
+  <li><b>Subscription:</b> কাস্টমার প্রতি সপ্তাহ, ২ সপ্তাহ বা মাসে একই অর্ডার চালু করতে পারে, অর্ডার নিজে তৈরি হয়। <span class="path">Online orders → Subscriptions</span>-এ সব সাবস্ক্রিপশন, থামানো বা বাতিল করা যায়।</li>
+</ul>
+
+<!-- ============================================================ -->
+<h1 id="c19"><span class="no">১৯</span>মার্কেটপ্লেস (ভেন্ডর)</h1>
+<p class="muted">মেনু: Marketplace। মডিউল: Multi-vendor &amp; commission।</p>
+<p>অন্য বিক্রেতারা (ভেন্ডর) আপনার ওয়েবসাইটে নিজেদের পণ্য বিক্রি করে, আপনি কমিশন পান।</p>
+<ul>
+  <li>ভেন্ডর <code>/vendor</code> ঠিকানায় নিজের প্যানেলে লগইন করে পণ্য যোগ করে।</li>
+  <li><span class="ui">Vendor products</span>: ভেন্ডরের নতুন পণ্য অনুমোদন দিন, তারপর ওয়েবসাইটে দেখাবে।</li>
+  <li><span class="ui">Commission</span>: প্রতিটা বিক্রিতে আপনার কমিশন আর ভেন্ডরের পাওনা।</li>
+  <li><span class="ui">Payouts</span>: ভেন্ডর টাকা তোলার আবেদন করে, আপনি টাকা দিয়ে চিহ্ন দেন।</li>
+  <li><span class="ui">Marketplace settings</span>: ডিফল্ট কমিশন, ডেলিভারির পরে কতদিন টাকা আটকে থাকবে, সর্বনিম্ন তোলার পরিমাণ, ভেন্ডর সাইন-আপ চালু/বন্ধ। শুধু Super Admin।</li>
+</ul>
+
+<!-- ============================================================ -->
+<h1 id="c20"><span class="no">২০</span>HR: কর্মী, হাজিরা, বেতন</h1>
+<p class="muted">মেনু: HR। মডিউল: HRM।</p>
+<ol class="steps">
+  <li><span class="ui">Departments</span>, <span class="ui">Leave types</span> আর <span class="ui">Holidays</span> একবার সেট করুন।</li>
+  <li><span class="ui">Employees</span>: কর্মীর তথ্য, বিভাগ, বেতন। সফটওয়্যারে লগইন থাকা স্টাফকে কর্মীর সাথে যুক্ত করা যায়।</li>
+  <li><span class="ui">Attendance</span>: দিনের হাজিরা (উপস্থিত, অনুপস্থিত, দেরি, ছুটি) এক পাতায়।</li>
+  <li><span class="ui">Leave</span>: ছুটির আবেদন অনুমোদন বা বাতিল। কর্মী নিজে <span class="ui">My HR</span> থেকে আবেদন করে, নিজের হাজিরা আর বেতনের স্লিপ দেখে।</li>
+  <li><span class="ui">Salary advances</span>: অগ্রিম বেতন। পরের বেতন থেকে নিজে কাটা যায়।</li>
+  <li><span class="ui">Payroll</span>: মাস বাছাই করে বেতন তৈরি করুন। হাজিরা, ছুটি আর অগ্রিম হিসাব করে প্রত্যেকের বেতন বের হয়। পে-স্লিপ প্রিন্ট করা যায়, বেতন হিসাবের খাতায় ওঠে।</li>
+</ol>
+
+<!-- ============================================================ -->
+<h1 id="c21"><span class="no">২১</span>স্টাফ আর রোল (কে কী দেখবে)</h1>
+<p class="muted">মেনু: Staff &amp; Roles। শুধু Super Admin।</p>
+
+<h2>২১.১ স্টাফ যোগ</h2>
+<ol class="steps">
+  <li><span class="path">Staff &amp; Roles → Staff</span> → নতুন স্টাফ: নাম, ইমেইল, পাসওয়ার্ড।</li>
+  <li><b>রোল</b> বাছাই করুন। একাধিক শাখা থাকলে কোন শাখার স্টাফ, সেটাও দিন।</li>
+  <li>স্টাফ চলে গেলে তার অ্যাকাউন্ট বন্ধ করুন। মুছে ফেললেও তার আগের কাজের রেকর্ড থাকে।</li>
+</ol>
+
+<h2>২১.২ তৈরি থাকা রোল</h2>
+<table>
+  <tr><th style="width:22%">রোল</th><th>সাধারণত যা পারে</th></tr>
+  <tr><td>Super Admin</td><td>সবকিছু: সেটিং, API key, স্টাফ, রোল, হিসাবের সেটিং, শুরুর ব্যালেন্স, টাকা ফেরত</td></tr>
+  <tr><td>Manager</td><td>প্রোডাক্ট, ল্যান্ডিং পেজ, অর্ডার, স্টক, কেনা, রিপোর্ট</td></tr>
+  <tr><td>Order Staff</td><td>অর্ডার দেখা, কনফার্ম, হাতে অর্ডার বসানো, কুরিয়ারে পাঠানো, ফ্রড চেক</td></tr>
+  <tr><td>Cashier</td><td>POS আর দোকানের বিক্রি, নিজের বিক্রির রিপোর্ট</td></tr>
+  <tr><td>Shareholder</td><td>শুধু দেখা (কিছু বদলাতে পারে না)</td></tr>
+</table>
+
+<h2>২১.৩ অনুমতি বদলানো</h2>
+<p><span class="path">Staff &amp; Roles → Roles &amp; permissions</span>-এ প্রতিটা মেনুর জন্য টিক দিন: <b>View</b> (দেখা), <b>Add</b> (নতুন যোগ), <b>Edit</b> (বদলানো), <b>Delete</b> (মোছা), <b>Export</b> (ডাউনলোড)। POS-এ ক্যাশিয়ার যেকোনো পরিমাণ ছাড় দিতে পারবে কিনা, সেটাও আলাদা টিক। নতুন রোল বানানো যায়। তৈরি থাকা ৫টা রোল মোছা যায় না, আর Super Admin-এর অনুমতি বদলানো যায় না।</p>
+<div class="warn"><b>কাস্টমারের ফোন নম্বর</b> সংবেদনশীল তথ্য। অর্ডার বা কাস্টমারের Export অনুমতি শুধু বিশ্বস্ত স্টাফকে দিন।</div>
+
+<!-- ============================================================ -->
+<h1 id="c22"><span class="no">২২</span>একাধিক শাখা আর শাখার কম্পিউটার</h1>
+
+<h2>২২.১ একাধিক শাখা</h2>
+<p class="muted">মডিউল: Multi-branch।</p>
+<ul>
+  <li><span class="path">Inventory → Branches</span>-এ শাখা যোগ করুন, প্রতিটার নিজস্ব গুদাম থাকে।</li>
+  <li>স্টাফ শুধু নিজের শাখার অর্ডার, POS, ক্যাশ, খরচ, হিসাব আর রিপোর্ট দেখে। মালিক বা Super Admin ওপরের বাছাই থেকে যেকোনো শাখা বা সব শাখা একসাথে দেখেন।</li>
+  <li>অর্ডার নম্বরে শাখার কোড থাকে। অন্য শাখায় কোনো পণ্যের স্টক আছে কিনা দেখা যায়, দরকারে Transfer করে আনা যায়।</li>
+  <li>অনলাইন অর্ডার ডিফল্ট (অনলাইন) গুদাম থেকে যায়।</li>
+</ul>
+
+<h2>২২.২ শাখার কম্পিউটার (ইন্টারনেট ছাড়াও চলে)</h2>
+<p class="muted">মডিউল: Offline sync (branch computers)।</p>
+<p>প্রতিটা শাখায় একটা কম্পিউটারে সফটওয়্যারের একটা কপি চলে। ইন্টারনেট চলে গেলেও ওই কম্পিউটারে POS আর বিক্রি চলতে থাকে। ইন্টারনেট ফিরলে নিজে থেকে মূল ওয়েবসাইটের সাথে মিলে যায় (সিংক)।</p>
+<table>
+  <tr><th style="width:40%">কোথায় বদলাবেন</th><th>কী</th></tr>
+  <tr><td><b>মূল ওয়েবসাইটে</b></td><td>প্রোডাক্ট, দাম, সেটিং, স্টাফ</td></tr>
+  <tr><td><b>শাখার কম্পিউটারে</b></td><td>ওই শাখার বিক্রি, খরচ, স্টকের কাজ</td></tr>
+</table>
+<ul>
+  <li>প্রতিটা রেকর্ডের একজনই "মালিক" থাকে, তাই দুই জায়গার তথ্যে ঝগড়া হয় না।</li>
+  <li><span class="path">Settings → Offline sync</span>-এ কোন শাখার কম্পিউটার শেষ কখন সিংক করেছে, দেখা যায়।</li>
+  <li>শাখার কম্পিউটার বসানো আর আপডেট সফটওয়্যার সরবরাহকারী করেন।</li>
+</ul>
+<div class="warn"><b>শাখার কম্পিউটার বন্ধ করার আগে</b> ইন্টারনেট থাকলে কয়েক মিনিট চালু রাখুন, যাতে দিনের বিক্রি সিংক হয়ে যায়। কম্পিউটারের তারিখ আর সময় ঠিক রাখুন।</div>
+
+<!-- ============================================================ -->
+<h1 id="c23"><span class="no">২৩</span>সেটিংসের পুরো তালিকা</h1>
+<p>বাঁ পাশের মেনুর একেবারে নিচে <span class="ui">Settings</span>। সেখানে কার্ড আকারে সব সেটিং:</p>
+<table>
+  <tr><th style="width:24%">কার্ড</th><th>ভেতরে যা আছে</th></tr>
+  <tr><td><b>General</b></td><td>Business (দোকানের নাম, ধরন), Contact, Logo &amp; icon, Social links, Footer text, Order numbers (অর্ডার নম্বরের শুরু), Orders list, Home delivery, Returns, Wallet, Pre-orders, Wholesale (dealers), Own delivery riders, HR, VAT, VAT Mushak (BIN), Sales invoices (শর্ত, সার্ভিস সেন্টার, ওয়ারেন্টির সময়)</td></tr>
+  <tr><td><b>Payment &amp; messaging</b><br><span class="muted">শুধু Super Admin</span></td><td>bKash payment gateway, SSLCommerz, Nagad, SMS gateway (প্রধান আর ব্যাকআপ), WhatsApp (Meta Cloud API), Send customer messages when… (কোন অবস্থায় মেসেজ যাবে), Couriers (Pathao, Steadfast, RedX, Paperfly, eCourier-এর key, ডিফল্ট কুরিয়ার), Fraud check (সীমা আর কাজ), Auto confirmation call, Marketing &amp; tracking (Pixel, GTM, GA4), Homepage in Google search (Google-এ হোমপেজের শিরোনাম), Domain verification</td></tr>
+  <tr><td><b>Delivery charges</b></td><td>এলাকা ধরে ডেলিভারি চার্জ, ফ্রি ডেলিভারির সীমা</td></tr>
+  <tr><td><b>Homepage</b></td><td>হোমপেজে জনপ্রিয় ক্যাটাগরি, পণ্য আর ক্যাটাগরির সেকশন</td></tr>
+  <tr><td><b>Theme colors</b></td><td>ওয়েবসাইটের রং: বোতাম, ওপরের বার, ফুটার, ব্যাজ; ওয়েবসাইটের লেআউট; অ্যাডমিন প্যানেলের রং</td></tr>
+  <tr><td><b>POS</b></td><td>রসিদের কাগজ (80 mm, 58 mm বা A4) আর নিচের লেখা, ক্যাশিয়ারের ছাড়ের সীমা, বাকিতে বিক্রি, কাউন্টার</td></tr>
+  <tr><td><b>Pages</b></td><td>About, Return policy, Privacy, Terms, FAQ</td></tr>
+  <tr><td><b>Blocklist</b></td><td>ব্লক করা ফোন নম্বর আর IP</td></tr>
+  <tr><td><b>Marketplace</b></td><td>ভেন্ডরের কমিশন, টাকা আটকে রাখার দিন, সর্বনিম্ন তোলা, ভেন্ডর সাইন-আপ</td></tr>
+  <tr><td><b>Offline sync</b></td><td>শাখার কম্পিউটারের অবস্থা</td></tr>
+  <tr><td><b>Modules</b><br><span class="muted">শুধু Platform owner</span></td><td>কোন মডিউল চালু বা বন্ধ</td></tr>
+</table>
+<p>হিসাবের সেটিং আলাদা মেনুতে: <span class="path">Accounts → Accounting settings</span>।</p>
+
+<!-- ============================================================ -->
+<h1 id="c24"><span class="no">২৪</span>মডিউলের তালিকা</h1>
+<p>প্রতিটা দোকানে শুধু দরকারি মডিউল চালু রাখা হয়, তাতে মেনু ছোট আর সহজ থাকে। নতুন মডিউল চালু করতে সফটওয়্যার সরবরাহকারীকে বলুন।</p>
+<table>
+  <tr><th style="width:30%">মডিউল</th><th>কী করে</th></tr>
+  <tr><td>Online store</td><td>ওয়েবসাইটের দোকান: ক্যাটালগ, কার্ট, চেকআউট, কাস্টমারের অ্যাকাউন্ট, কুরিয়ার, বিকাশ, ডেলিভারি চার্জ, ব্যানার, রিভিউ</td></tr>
+  <tr><td>Landing pages</td><td>বিজ্ঞাপনের জন্য পণ্যের আলাদা পেজ আর অর্ডার ফর্ম</td></tr>
+  <tr><td>Purchase &amp; suppliers</td><td>কেনা, মাল তোলা, সাপ্লায়ারকে টাকা, সাপ্লায়ারের খাতা</td></tr>
+  <tr><td>Expenses</td><td>খরচ আর খরচের খাত</td></tr>
+  <tr><td>Visitor analytics</td><td>ওয়েবসাইটে কত মানুষ, কোথা থেকে</td></tr>
+  <tr><td>Accounting</td><td>পুরো হিসাবের খাতা, লাভ-ক্ষতি, ব্যালেন্স শিট</td></tr>
+  <tr><td>Inventory (multi-warehouse)</td><td>গুদাম, স্টকের চলাচল, ট্রান্সফার, গণনা, ব্যাচ আর মেয়াদ</td></tr>
+  <tr><td>Returns &amp; damage</td><td>রিটার্ন, কুরিয়ারের ফেরত, টাকা ফেরত, নষ্ট পণ্য</td></tr>
+  <tr><td>Wallet</td><td>কাস্টমারের জমা টাকা</td></tr>
+  <tr><td>HRM</td><td>কর্মী, হাজিরা, ছুটি, অগ্রিম, বেতন</td></tr>
+  <tr><td>POS</td><td>কাউন্টারে বিক্রি, শিফট, রসিদ</td></tr>
+  <tr><td>Sales (shop invoices)</td><td>দোকানের বিক্রি আলাদা পেজে, নিজস্ব A4 ইনভয়েস</td></tr>
+  <tr><td>Due book</td><td>বাকির খাতা, কিস্তি, SMS রিমাইন্ডার</td></tr>
+  <tr><td>Sell by weight</td><td>কেজি/লিটারে দশমিকে বিক্রি, ওজন-মেশিনের বারকোড</td></tr>
+  <tr><td>Serial numbers &amp; warranty</td><td>প্রতিটা পিসের সিরিয়াল, ওয়ারেন্টি চেক আর ক্লেইম</td></tr>
+  <tr><td>Gift cards &amp; vouchers</td><td>কোডসহ গিফট কার্ড আর ভাউচার</td></tr>
+  <tr><td>Wholesale &amp; dealer (B2B)</td><td>ডিলারের দাম, ন্যূনতম পরিমাণ, ক্রেডিট লিমিট</td></tr>
+  <tr><td>Field sales (SR)</td><td>মাঠের বিক্রয়কর্মীর রুট, অর্ডার, টার্গেট</td></tr>
+  <tr><td>Helpdesk</td><td>কাস্টমারের প্রশ্ন আর অভিযোগের টিকিট</td></tr>
+  <tr><td>Pre-order &amp; subscription</td><td>স্টক ছাড়া অর্ডার, নিয়মিত অর্ডার</td></tr>
+  <tr><td>Production (BOM)</td><td>কাঁচামাল থেকে নিজে পণ্য বানানো, আসল খরচসহ</td></tr>
+  <tr><td>Own delivery riders</td><td>নিজের ডেলিভারিম্যান, তাদের কাছের ক্যাশ</td></tr>
+  <tr><td>More couriers</td><td>RedX, Paperfly, eCourier</td></tr>
+  <tr><td>More payment gateways</td><td>SSLCommerz (কার্ড, রকেট, নগদ, উপায়…), Nagad</td></tr>
+  <tr><td>Auto confirmation call</td><td>নতুন অর্ডারে নিজে কনফার্মেশন কল</td></tr>
+  <tr><td>VAT Mushak (NBR)</td><td>মূসক ৬.৩, ৬.২, ৬.১, মাসিক রিটার্নের হিসাব</td></tr>
+  <tr><td>Customer mobile app (PWA)</td><td>ওয়েবসাইট অ্যাপের মতো ইনস্টল, পুশ নোটিফিকেশন</td></tr>
+  <tr><td>Multi-vendor &amp; commission</td><td>অন্য বিক্রেতার পণ্য, কমিশন, পেআউট</td></tr>
+  <tr><td>Multi-branch</td><td>একাধিক শাখা, শাখা ধরে হিসাব</td></tr>
+  <tr><td>Offline sync</td><td>শাখার কম্পিউটার, ইন্টারনেট ছাড়াও চলে</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h1 id="c25"><span class="no">২৫</span>কাস্টমার যা দেখে: ওয়েবসাইট আর অ্যাপ</h1>
+<p>কাস্টমারের প্রশ্নের উত্তর দিতে স্টাফদের এটা জানা দরকার।</p>
+<ul>
+  <li><b>ভাষা:</b> ওয়েবসাইট ডিফল্ট ইংরেজিতে, ওপর থেকে বাংলায় বদলানো যায়।</li>
+  <li><b>পণ্য খোঁজা:</b> ক্যাটাগরি, দাম, সাইজ, রং, স্টক দিয়ে ফিল্টার; নাম বা SKU দিয়ে সার্চ।</li>
+  <li><b>অর্ডার:</b> অ্যাকাউন্ট ছাড়াও (গেস্ট) অর্ডার করা যায়। চেকআউটে নাম, মোবাইল, ঠিকানা, এলাকা (ডেলিভারি চার্জ নিজে বসে), কুপন, পেমেন্ট (ক্যাশ অন ডেলিভারি, বিকাশ, চালু থাকলে কার্ড/নগদ)। পণ্যের পেজ থেকে WhatsApp, Messenger বা কল দিয়েও অর্ডার করা যায়।</li>
+  <li><b>অ্যাকাউন্ট:</b> ইমেইল বা মোবাইল দিয়ে খোলা যায় (মোবাইলে OTP)। আগে একই নম্বরে গেস্ট অর্ডার থাকলে সেগুলো অ্যাকাউন্টে চলে আসে। অ্যাকাউন্টে অর্ডারের ইতিহাস, ঠিকানা, উইশলিস্ট, আবার অর্ডার, রিটার্নের অনুরোধ, ওয়ালেট, হেল্পডেস্ক।</li>
+  <li><b>অর্ডার ট্র্যাক:</b> <code>/track-order</code> পেজে অর্ডার নম্বর আর মোবাইল দিয়ে, অথবা মেসেজের লিংকে। স্ট্যাটাসের টাইমলাইন, কুরিয়ার আর ট্র্যাকিং নম্বর দেখায়।</li>
+  <li><b>ওয়ারেন্টি চেক:</b> সিরিয়াল মডিউল চালু থাকলে ওয়েবসাইটে সিরিয়াল দিয়ে ওয়ারেন্টির মেয়াদ দেখা যায়।</li>
+  <li><b>অ্যাপ:</b> মোবাইলে "Install" বা "Add to Home screen" দিলে অ্যাপের মতো খোলে, অর্ডারের খবর নোটিফিকেশনে আসে।</li>
+</ul>
+<div class="note"><b>ফ্রড চেকের তথ্য</b> কাস্টমার কখনো দেখে না, শুধু স্টাফ দেখে।</div>
+
+<!-- ============================================================ -->
+<h1 id="c26"><span class="no">২৬</span>সমস্যা আর সমাধান</h1>
+<table>
+  <tr><th style="width:36%">সমস্যা</th><th>কী করবেন</th></tr>
+  <tr><td>আপডেটের পরে পেজ পুরোনো বা ভাঙা দেখাচ্ছে</td><td><kbd>Ctrl</kbd> + <kbd>F5</kbd> চাপুন। মোবাইলে ব্রাউজার বন্ধ করে আবার খুলুন।</td></tr>
+  <tr><td>মেনুতে কোনো অংশ নেই</td><td>মডিউল চালু নেই, বা আপনার রোলে অনুমতি নেই (<a href="#c1">অধ্যায় ১</a>)। Super Admin-কে বলুন।</td></tr>
+  <tr><td>পাসওয়ার্ড ভুলে গেছি</td><td>Super Admin <span class="path">Staff &amp; Roles → Staff</span> থেকে নতুন পাসওয়ার্ড দেবেন।</td></tr>
+  <tr><td>পণ্য ওয়েবসাইটে দেখাচ্ছে না</td><td>পণ্যের Status Active কিনা, ক্যাটাগরি চালু কিনা, দেখুন। স্টক শূন্য হলে "Out of stock" দেখায়।</td></tr>
+  <tr><td>কুরিয়ারে পাঠানো যাচ্ছে না</td><td>লাল বার্তায় কারণ লেখা থাকে। সাধারণত District/Thana/Area ঠিক নেই, বা কুরিয়ারের key ভুল/মেয়াদোত্তীর্ণ। ঠিক করে আবার চেষ্টা করুন।</td></tr>
+  <tr><td>কাস্টমার SMS পাচ্ছে না</td><td><span class="path">Marketing → Message log</span>-এ কারণ দেখুন। SMS গেটওয়ের ব্যালেন্স শেষ হতে পারে, বা ওই অবস্থায় মেসেজ পাঠানো বন্ধ রাখা আছে।</td></tr>
+  <tr><td>স্টকের সংখ্যা আসলের সাথে মিলছে না</td><td>পণ্যের ডিটেইলস পেজে Stock movement দেখুন কবে কেন বদলেছে। তারপর Stock count করে ঠিক করুন।</td></tr>
+  <tr><td>রসিদ বা ইনভয়েস কাগজে ঠিকমতো আসছে না</td><td>প্রিন্টের সময় ব্রাউজারে কাগজের মাপ ঠিক করুন, Margins "None", "Headers and footers" বন্ধ। থার্মাল প্রিন্টারে কাগজের মাপ POS settings-এর সাথে মেলান।</td></tr>
+  <tr><td>বারকোড স্ক্যান করলে কিছু হচ্ছে না</td><td>কার্সার স্ক্যান বক্সে আছে কিনা দেখুন (New sale-এ <kbd>F2</kbd>)। পণ্যে ওই বারকোড বসানো আছে কিনা দেখুন।</td></tr>
+  <tr><td>সিরিয়াল স্ক্যান নিচ্ছে না</td><td>সিরিয়ালটা স্টকে নেই (আগেই বিক্রি, বা অন্য গুদামে)। Serial numbers-এ খুঁজে অবস্থা দেখুন।</td></tr>
+  <tr><td>শাখার কম্পিউটারের বিক্রি মূল সাইটে আসছে না</td><td>ইন্টারনেট দেখুন। সংযোগ ফিরলে নিজে সিংক হয়। অনেকক্ষণ না হলে সফটওয়্যার সরবরাহকারীকে জানান।</td></tr>
+  <tr><td>ভুল করে অর্ডার Delivered করেছি</td><td>অর্ডারের পেজে <span class="ui">Undo delivery</span>।</td></tr>
+</table>
+
+<h2>ডেটার নিরাপত্তা</h2>
+<ul>
+  <li>প্রতিটা আপডেটের আগে ডেটাবেসের ব্যাকআপ নেয়া হয়।</li>
+  <li>নিজের পাসওয়ার্ড কাউকে দেবেন না। প্রত্যেক স্টাফের আলাদা লগইন রাখুন, তাহলে কে কী করেছে তার রেকর্ড থাকে।</li>
+  <li>পাবলিক কম্পিউটারে কাজ শেষে লগআউট করুন।</li>
+</ul>
+
+<p class="muted" style="margin-top:24pt;text-align:center">— শেষ —</p>
+
+</body>
+</html>

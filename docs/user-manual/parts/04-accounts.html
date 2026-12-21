@@ -1,0 +1,183 @@
+
+<!-- ============================================================ -->
+<h1 id="c14"><span class="no">১৪</span>হিসাব (Accounts)</h1>
+<p class="muted">মেনু: Accounts। মডিউল: Expenses, Accounting, VAT Mushak।</p>
+<p>বেশিরভাগ হিসাব নিজে থেকে খাতায় ওঠে: বিক্রি, কেনা, খরচ, POS-এর ক্যাশ আর শিফট, সাপ্লায়ারকে দেয়া টাকা, কাস্টমারের জমা। আলাদা করে খাতা লিখতে হয় শুধু অন্য লেনদেনে (যেমন মালিকের টাকা তোলা, ব্যাংক লোন)।</p>
+
+<h2>১৪.১ খরচ (Expenses)</h2>
+<ol class="steps">
+  <li><span class="path">Accounts → Expense categories</span>-এ খরচের খাত বানান (ভাড়া, বিদ্যুৎ, বেতন, পরিবহন…)।</li>
+  <li><span class="path">Accounts → Expenses</span> → নতুন খরচ: খাত, টাকা, তারিখ, কোথা থেকে দিলেন (ক্যাশ/ব্যাংক/বিকাশ), নোট।</li>
+  <li>POS-এর Cash out-এ খরচ লিখলে সেটাও এখানে আসে।</li>
+</ol>
+
+<h2>১৪.২ অনলাইন পেমেন্ট</h2>
+<p><span class="path">Accounts → Online payments</span>: বিকাশ, SSLCommerz, Nagad দিয়ে আসা সব পেমেন্ট, TrxID আর অবস্থাসহ। কোন অর্ডারের টাকা এসেছে আর কোনটা ব্যর্থ, এখানে মেলান।</p>
+
+<h2>১৪.৩ খাতা: Chart of accounts আর Vouchers</h2>
+<ul>
+  <li><b>Chart of accounts:</b> সব হিসাবের খাত (ক্যাশ, ব্যাংক, বিক্রি, কেনা, খরচ, পাওনা, দেনা, মূলধন)। শুরুতেই তৈরি থাকে, দরকারে নতুন খাত (যেমন নতুন ব্যাংক অ্যাকাউন্ট) যোগ করুন।</li>
+  <li><b>Vouchers:</b> হাতে লেনদেন লেখার জায়গা। সহজ ভাষায় "টাকা কোথা থেকে গেল" আর "কোথায় গেল" লিখলেই Debit/Credit নিজে ঠিক হয়।</li>
+</ul>
+
+<h2>১৪.৪ হিসাবের রিপোর্ট</h2>
+<table>
+  <tr><th style="width:32%">রিপোর্ট</th><th>যা দেখায়</th></tr>
+  <tr><td>Profit &amp; Loss</td><td>নির্দিষ্ট সময়ে আয়, খরচ আর নিট লাভ</td></tr>
+  <tr><td>Balance sheet</td><td>এই মুহূর্তে সম্পদ, দেনা আর মূলধন</td></tr>
+  <tr><td>Trial balance</td><td>সব খাতের ব্যালেন্স (হিসাব মিলছে কিনা দেখতে)</td></tr>
+  <tr><td>Ledger</td><td>একটা খাতের সব লেনদেন</td></tr>
+  <tr><td>Cash / bank book</td><td>ক্যাশ আর প্রতিটা ব্যাংকের দিনের হিসাব</td></tr>
+  <tr><td>Receivable &amp; payable</td><td>কে কত টাকা দেবে আর কাকে কত দিতে হবে, কতদিন ধরে</td></tr>
+</table>
+
+<h2>১৪.৫ শুরুর ব্যালেন্স আর সেটিং</h2>
+<ul>
+  <li><span class="ui">Opening balances</span>: সফটওয়্যার চালুর দিনে ক্যাশ, ব্যাংক, স্টকের মূল্য, সাপ্লায়ারের পাওনা আর কাস্টমারের বাকি কত ছিল। একবারই দিতে হয়। শুধু Super Admin।</li>
+  <li><span class="ui">Accounting settings</span>: VAT-এর হার, কোন ব্যাংক বা মোবাইল ব্যাংকিং খাত কোন পেমেন্টের জন্য। শুধু Super Admin।</li>
+</ul>
+
+<h2>১৪.৬ VAT Mushak</h2>
+<p class="muted">মডিউল: VAT Mushak (NBR)।</p>
+<p>প্রতিটা অর্ডারের মূসক ৬.৩ (ট্যাক্স ইনভয়েস) প্রিন্ট করা যায় (অর্ডারের পেজে <span class="ui">Mushak 6.3 (tax invoice)</span>)। <span class="path">Accounts → VAT Mushak</span>-এ বিক্রির রেজিস্টার (৬.২), কেনার রেজিস্টার (৬.১) CSV আকারে, আর মাসিক রিটার্নের (৯.১) হিসাব: বিক্রির VAT বাদ কেনার VAT। আপনার BIN দিন <span class="path">Settings → General → VAT Mushak</span>-এ।</p>
+
+<!-- ============================================================ -->
+<h1 id="c15"><span class="no">১৫</span>রিপোর্ট</h1>
+<p class="muted">মেনু: Reports, MIS Reports।</p>
+
+<h2>১৫.১ Sales &amp; profit আর Visitors</h2>
+<p><span class="ui">Sales &amp; profit</span>: তারিখ ধরে বিক্রি আর লাভ, পণ্য, উৎস, ল্যান্ডিং পেজ, স্টাফ আর কুরিয়ার অনুযায়ী (কতগুলো ডেলিভারড, কতগুলো ফেরত)। <span class="ui">Visitors</span>: ওয়েবসাইটে কত মানুষ এসেছে, কোথা থেকে (Facebook, Google…)।</p>
+
+<h2>১৫.২ MIS Reports: বিষয় ধরে সব রিপোর্ট</h2>
+<table>
+  <tr><th style="width:18%">বিষয়</th><th>রিপোর্টগুলো</th></tr>
+  <tr><td>Summary</td><td>One-page summary: এক পাতায় ব্যবসার পুরো অবস্থা</td></tr>
+  <tr><td>Sales</td><td>Daily sales, Monthly sales (POS বনাম অনলাইন), Sales by hour, by category, by product, by cashier, by payment method, Discounts &amp; coupons, Cancelled &amp; returned, Sales by area</td></tr>
+  <tr><td>Stock</td><td>Stock valuation, Low stock, Fast movers, Slow movers, Expiring batches, Damage &amp; weight loss, Stock movement</td></tr>
+  <tr><td>Purchase</td><td>Purchases by supplier, Margin by product, Purchase price changes</td></tr>
+  <tr><td>Customers</td><td>Top customers, New vs repeat, Customer dues (aging), Due collections, Inactive customers</td></tr>
+  <tr><td>Delivery</td><td>Delivery time, Delivery charge vs courier cost, Minimum order &amp; free delivery</td></tr>
+  <tr><td>Money</td><td>Daily cash, Expenses by category, Daily profit, Monthly profit</td></tr>
+  <tr><td>Staff</td><td>Sales by staff, Attendance</td></tr>
+</table>
+<p>প্রতিটা রিপোর্টে তারিখ বাছাই করা যায়, প্রিন্ট আর CSV এক্সপোর্ট করা যায়। ক্যাশিয়ার শুধু নিজের বিক্রির রিপোর্ট দেখে।</p>
+
+<!-- ============================================================ -->
+<h1 id="c16"><span class="no">১৬</span>মার্কেটিং আর ল্যান্ডিং পেজ</h1>
+<p class="muted">মেনু: Marketing।</p>
+
+<h2>১৬.১ ল্যান্ডিং পেজ (বিজ্ঞাপনের পেজ)</h2>
+<p>Facebook বিজ্ঞাপনের জন্য একটা পণ্যের আলাদা পেজ, যেখানে দোকানের মেনু বা কার্ট থাকে না, শুধু পণ্যের কথা আর অর্ডার ফর্ম। ঠিকানা হয় <code>/lp/পেজের-নাম</code>।</p>
+<ol class="steps">
+  <li><span class="path">Marketing → Landing Pages</span> → নতুন পেজ। পণ্য বাছাই করুন।</li>
+  <li>সেকশন যোগ করে টেনে ক্রম সাজান: Hero (শিরোনাম, ছবি/ভিডিও), গ্যালারি, ভিডিও, বৈশিষ্ট্য, রিভিউয়ের স্ক্রিনশট, অফারের কাউন্টডাউন, FAQ, লেখা, আর <b>অর্ডার ফর্ম</b>।</li>
+  <li>এই পেজের নিজস্ব অফার দাম, ফ্রি ডেলিভারি বা কম্বো ("১টা / ২টা") দিন।</li>
+  <li>Facebook Pixel ID আর রঙের থিম দিন (পেজ ধরে আলাদা হতে পারে)।</li>
+  <li><b>Draft</b> রেখে প্রিভিউ দেখুন, ঠিক থাকলে <b>Published</b>।</li>
+</ol>
+<p>একই পণ্যের কয়েকটা ল্যান্ডিং পেজ বানিয়ে কোনটা বেশি অর্ডার আনে দেখা যায়। প্রতিটা পেজের ভিজিট, অর্ডার আর কনভার্শন রেট পেজের তালিকায় থাকে। এই পেজের অর্ডার Orders-এ "Landing page" ব্যাজসহ আসে।</p>
+
+<h2>১৬.২ কুপন, ব্যানার, রিভিউ, নিউজলেটার</h2>
+<ul>
+  <li><span class="ui">Coupons</span>: শতাংশ বা নির্দিষ্ট টাকা ছাড়, মেয়াদ, সর্বনিম্ন অর্ডার, কতবার ব্যবহার করা যাবে।</li>
+  <li><span class="ui">Banners</span>: হোমপেজের স্লাইডারের ছবি আর লিংক।</li>
+  <li><span class="ui">Reviews</span>: কাস্টমারের রিভিউ দেখে অনুমোদন দিন বা লুকান।</li>
+  <li><span class="ui">Newsletter</span>: যারা ইমেইল দিয়ে সাবস্ক্রাইব করেছে।</li>
+</ul>
+
+<h2>১৬.৩ কাস্টমারকে মেসেজ</h2>
+<ul>
+  <li><span class="ui">Message templates</span>: অর্ডার নেয়া, কনফার্ম, কুরিয়ারে দেয়া, ডেলিভারি, OTP ইত্যাদির SMS/WhatsApp লেখা। লেখার মধ্যে <code>{name}</code>, <code>{order_no}</code>, <code>{total}</code>, <code>{track_url}</code>, <code>{courier}</code>, <code>{tracking_code}</code> বসালে আসল তথ্য দিয়ে বদলে যায়।</li>
+  <li><span class="ui">Message log</span>: কাকে কী মেসেজ গেছে, পৌঁছেছে কিনা।</li>
+  <li>প্রথমে WhatsApp-এ পাঠানোর চেষ্টা হয়, না গেলে SMS। SMS-এর প্রধান আর ব্যাকআপ গেটওয়ে সেটিং থেকে বাছাই করা যায়।</li>
+</ul>
+<div class="tip"><b>বাংলা SMS ছোট রাখুন।</b> বাংলা SMS-এ এক মেসেজে কম অক্ষর ধরে, বড় লেখা হলে একাধিক SMS-এর টাকা কাটে।</div>
+
+<h2>১৬.৪ অ্যাপ আর পুশ নোটিফিকেশন</h2>
+<p class="muted">মডিউল: Customer mobile app (PWA)।</p>
+<p>কাস্টমার আপনার ওয়েবসাইট মোবাইলে অ্যাপের মতো ইনস্টল করতে পারে (হোম স্ক্রিনে আপনার লোগো)। অর্ডারের অবস্থা বদলালে কাস্টমার পুশ নোটিফিকেশন পায়। <span class="path">Marketing → App &amp; push</span> থেকে অফারের নোটিফিকেশন সবাইকে পাঠানো যায়।</p>
+
+<h2>১৬.৫ Facebook Pixel আর Google</h2>
+<p><span class="path">Settings → Payment &amp; messaging → Marketing &amp; tracking</span>-এ Facebook Pixel, Conversions API, Google Tag Manager আর GA4 দিন। ক্রয়ের তথ্য (Purchase) Facebook-এ কখন যাবে, অর্ডার হলেই নাকি স্টাফ কনফার্ম করলে, সেটাও বাছাই করা যায়। দ্বিতীয়টায় শুধু আসল অর্ডার যায়, বিজ্ঞাপন ভালো কাজ করে।</p>
+
+<!-- ============================================================ -->
+<h1 id="c17"><span class="no">১৭</span>ফিল্ড সেলস (SR)</h1>
+<p class="muted">মেনু: Field sales। মডিউল: Field sales (SR)।</p>
+<p>মাঠের বিক্রয়কর্মী (SR) রুট ধরে দোকানে দোকানে যায় আর ফোন থেকে অর্ডার নেয়।</p>
+<ul>
+  <li><b>ম্যানেজার:</b> <span class="ui">SR routes</span>-এ রুট আর কোন দিন কোন রুট বানান, রুটে দোকানগুলো যোগ করুন, SR-কে রুট দিন, মাসের টার্গেট দিন।</li>
+  <li><b>SR:</b> ফোনে <span class="ui">My route</span> খুলে আজকের দোকানের তালিকা দেখে। প্রতিটা দোকানে অর্ডার নেয় (ডিলার দাম বসে), বা "অর্ডার নেই" কারণসহ, বা "দোকান বন্ধ" চিহ্ন দেয়। নতুন দোকানও যোগ করতে পারে।</li>
+  <li>SR-এর অর্ডার Orders-এ "Field sales (SR)" উৎসে আসে, বাকিটা সাধারণ অর্ডারের মতো।</li>
+  <li><span class="ui">Field sales report</span>: SR ধরে টার্গেট বনাম অর্জন, কতগুলো দোকানে গিয়ে কতগুলোতে অর্ডার পেল (strike rate)।</li>
+</ul>
+
+<!-- ============================================================ -->
+<h1 id="c18"><span class="no">১৮</span>হোলসেল, ডিলার, হেল্পডেস্ক, সাবস্ক্রিপশন</h1>
+
+<h2>১৮.১ হোলসেল আর ডিলার</h2>
+<p class="muted">মডিউল: Wholesale &amp; dealer (B2B)।</p>
+<ul>
+  <li>প্রতিটা পণ্যে ডিলারের দাম (বা শতাংশ ছাড়) আর ন্যূনতম পরিমাণ দিন। সব ডিলারের জন্য সর্বনিম্ন অর্ডারও দেয়া যায় (<span class="path">Settings → General → Wholesale (dealers)</span>)।</li>
+  <li>কাস্টমার নিজের অ্যাকাউন্ট থেকে ডিলার হওয়ার আবেদন করে। <span class="path">Customers → Dealers</span>-এ অনুমোদন দিন, ক্রেডিট লিমিট দিন।</li>
+  <li>ডিলার লগইন করলে ওয়েবসাইটে ডিলারের দাম দেখে। POS আর হাতে বসানো অর্ডারেও ডিলার বাছাই করলে সেই দাম বসে।</li>
+</ul>
+
+<h2>১৮.২ হেল্পডেস্ক</h2>
+<p class="muted">মডিউল: Helpdesk।</p>
+<p>কাস্টমারের প্রশ্ন বা অভিযোগ টিকিট আকারে আসে (কাস্টমারের অ্যাকাউন্ট থেকে, অথবা ফোনের পরে স্টাফ খোলে)। <span class="path">Customers → Helpdesk</span>-এ উত্তর দিন, শুধু স্টাফদের জন্য নোট রাখুন, কোনো স্টাফকে দায়িত্ব দিন। উত্তর দিলে কাস্টমার SMS পায়। কত দ্রুত প্রথম উত্তর আর সমাধান হলো, তার হিসাব থাকে।</p>
+
+<h2>১৮.৩ প্রি-অর্ডার আর সাবস্ক্রিপশন</h2>
+<p class="muted">মডিউল: Pre-order &amp; subscription।</p>
+<ul>
+  <li><b>Pre-order:</b> পণ্যে "Pre-order when out of stock" চালু করলে স্টক শেষ হলেও অর্ডার নেয়া যায়, সাথে আনুমানিক পাঠানোর তারিখ। এমন অর্ডারে "Pre-order" চিহ্ন দেখায়।</li>
+  <li><b>Subscription:</b> কাস্টমার প্রতি সপ্তাহ, ২ সপ্তাহ বা মাসে একই অর্ডার চালু করতে পারে, অর্ডার নিজে তৈরি হয়। <span class="path">Online orders → Subscriptions</span>-এ সব সাবস্ক্রিপশন, থামানো বা বাতিল করা যায়।</li>
+</ul>
+
+<!-- ============================================================ -->
+<h1 id="c19"><span class="no">১৯</span>মার্কেটপ্লেস (ভেন্ডর)</h1>
+<p class="muted">মেনু: Marketplace। মডিউল: Multi-vendor &amp; commission।</p>
+<p>অন্য বিক্রেতারা (ভেন্ডর) আপনার ওয়েবসাইটে নিজেদের পণ্য বিক্রি করে, আপনি কমিশন পান।</p>
+<ul>
+  <li>ভেন্ডর <code>/vendor</code> ঠিকানায় নিজের প্যানেলে লগইন করে পণ্য যোগ করে।</li>
+  <li><span class="ui">Vendor products</span>: ভেন্ডরের নতুন পণ্য অনুমোদন দিন, তারপর ওয়েবসাইটে দেখাবে।</li>
+  <li><span class="ui">Commission</span>: প্রতিটা বিক্রিতে আপনার কমিশন আর ভেন্ডরের পাওনা।</li>
+  <li><span class="ui">Payouts</span>: ভেন্ডর টাকা তোলার আবেদন করে, আপনি টাকা দিয়ে চিহ্ন দেন।</li>
+  <li><span class="ui">Marketplace settings</span>: ডিফল্ট কমিশন, ডেলিভারির পরে কতদিন টাকা আটকে থাকবে, সর্বনিম্ন তোলার পরিমাণ, ভেন্ডর সাইন-আপ চালু/বন্ধ। শুধু Super Admin।</li>
+</ul>
+
+<!-- ============================================================ -->
+<h1 id="c20"><span class="no">২০</span>HR: কর্মী, হাজিরা, বেতন</h1>
+<p class="muted">মেনু: HR। মডিউল: HRM।</p>
+<ol class="steps">
+  <li><span class="ui">Departments</span>, <span class="ui">Leave types</span> আর <span class="ui">Holidays</span> একবার সেট করুন।</li>
+  <li><span class="ui">Employees</span>: কর্মীর তথ্য, বিভাগ, বেতন। সফটওয়্যারে লগইন থাকা স্টাফকে কর্মীর সাথে যুক্ত করা যায়।</li>
+  <li><span class="ui">Attendance</span>: দিনের হাজিরা (উপস্থিত, অনুপস্থিত, দেরি, ছুটি) এক পাতায়।</li>
+  <li><span class="ui">Leave</span>: ছুটির আবেদন অনুমোদন বা বাতিল। কর্মী নিজে <span class="ui">My HR</span> থেকে আবেদন করে, নিজের হাজিরা আর বেতনের স্লিপ দেখে।</li>
+  <li><span class="ui">Salary advances</span>: অগ্রিম বেতন। পরের বেতন থেকে নিজে কাটা যায়।</li>
+  <li><span class="ui">Payroll</span>: মাস বাছাই করে বেতন তৈরি করুন। হাজিরা, ছুটি আর অগ্রিম হিসাব করে প্রত্যেকের বেতন বের হয়। পে-স্লিপ প্রিন্ট করা যায়, বেতন হিসাবের খাতায় ওঠে।</li>
+</ol>
+
+<!-- ============================================================ -->
+<h1 id="c21"><span class="no">২১</span>স্টাফ আর রোল (কে কী দেখবে)</h1>
+<p class="muted">মেনু: Staff &amp; Roles। শুধু Super Admin।</p>
+
+<h2>২১.১ স্টাফ যোগ</h2>
+<ol class="steps">
+  <li><span class="path">Staff &amp; Roles → Staff</span> → নতুন স্টাফ: নাম, ইমেইল, পাসওয়ার্ড।</li>
+  <li><b>রোল</b> বাছাই করুন। একাধিক শাখা থাকলে কোন শাখার স্টাফ, সেটাও দিন।</li>
+  <li>স্টাফ চলে গেলে তার অ্যাকাউন্ট বন্ধ করুন। মুছে ফেললেও তার আগের কাজের রেকর্ড থাকে।</li>
+</ol>
+
+<h2>২১.২ তৈরি থাকা রোল</h2>
+<table>
+  <tr><th style="width:22%">রোল</th><th>সাধারণত যা পারে</th></tr>
+  <tr><td>Super Admin</td><td>সবকিছু: সেটিং, API key, স্টাফ, রোল, হিসাবের সেটিং, শুরুর ব্যালেন্স, টাকা ফেরত</td></tr>
+  <tr><td>Manager</td><td>প্রোডাক্ট, ল্যান্ডিং পেজ, অর্ডার, স্টক, কেনা, রিপোর্ট</td></tr>
+  <tr><td>Order Staff</td><td>অর্ডার দেখা, কনফার্ম, হাতে অর্ডার বসানো, কুরিয়ারে পাঠানো, ফ্রড চেক</td></tr>
+  <tr><td>Cashier</td><td>POS আর দোকানের বিক্রি, নিজের বিক্রির রিপোর্ট</td></tr>
+  <tr><td>Shareholder</td><td>শুধু দেখা (কিছু বদলাতে পারে না)</td></tr>
+</table>
+
+<h2>২১.৩ অনুমতি বদলানো</h2>
+<p><span class="path">Staff &amp; Roles → Roles &amp; permissions</span>-এ প্রতিটা মেনুর জন্য টিক দিন: <b>View</b> (দেখা), <b>Add</b> (নতুন যোগ), <b>Edit</b> (বদলানো), <b>Delete</b> (মোছা), <b>Export</b> (ডাউনলোড)। POS-এ ক্যাশিয়ার যেকোনো পরিমাণ ছাড় দিতে পারবে কিনা, সেটাও আলাদা টিক। নতুন রোল বানানো যায়। তৈরি থাকা ৫টা রোল মোছা যায় না, আর Super Admin-এর অনুমতি বদলানো যায় না।</p>
+<div class="warn"><b>কাস্টমারের ফোন নম্বর</b> সংবেদনশীল তথ্য। অর্ডার বা কাস্টমারের Export অনুমতি শুধু বিশ্বস্ত স্টাফকে দিন।</div>

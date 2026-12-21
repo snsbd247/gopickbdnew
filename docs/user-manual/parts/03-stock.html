@@ -1,0 +1,161 @@
+
+<!-- ============================================================ -->
+<h1 id="c9"><span class="no">৯</span>কাস্টমার, বাকির খাতা, ওয়ালেট</h1>
+<p class="muted">মেনু: Customers। মডিউল: Due book, Wallet, Gift cards।</p>
+
+<h2>৯.১ কাস্টমারের তালিকা</h2>
+<p><span class="path">Customers → Customers</span>-এ সব কাস্টমার, অনলাইন আর দোকানের দুই ধরনের। কাস্টমার খুললে দেখা যায় তার সব অর্ডার, মোট কেনা, ফ্রড চেকের ইতিহাস, বাকি আর ওয়ালেটের টাকা। ঝামেলা করা কাস্টমারকে Block করা যায়। তালিকা <span class="ui">Export CSV</span> করে নেয়া যায়।</p>
+
+<h2>৯.২ বাকির খাতা (Due book)</h2>
+<p>দোকানে যারা বাকিতে কিনেছে, তাদের সবার হিসাব এক তালিকায়: মোট বাকি আর কতদিন ধরে বাকি।</p>
+<ul>
+  <li><span class="ui">Collect</span>: কাস্টমার টাকা দিলে তালিকা থেকেই জমা নিন। জমার রসিদ প্রিন্ট করা যায়।</li>
+  <li><span class="ui">Instalments</span>: একটা বিলের বাকি কয়েক কিস্তিতে ভাগ করুন, প্রতিটার তারিখসহ।</li>
+  <li><span class="ui">SMS reminder</span>: হাতে রিমাইন্ডার পাঠান। <span class="ui">Reminder settings</span>-এ নিজে থেকে রিমাইন্ডার পাঠানোর নিয়ম ঠিক করুন।</li>
+  <li><span class="ui">Ledger</span>: কাস্টমারের পুরো লেনদেনের খাতা।</li>
+</ul>
+<div class="note"><b>বাকির সীমা।</b> ডিলারের জন্য ক্রেডিট লিমিট দেয়া যায়। সীমা পার হলে POS-এ বাকিতে বিক্রি আটকায়।</div>
+
+<h2>৯.৩ কাস্টমারের লেজার</h2>
+<p><span class="path">Customers → Customer ledger</span>: কাস্টমার বাছাই করলে তারিখ ধরে প্রতিটা বিক্রি, জমা আর ফেরতের হিসাব, সাথে চলমান ব্যালেন্স। প্রিন্ট করে কাস্টমারকে দেয়া যায়।</p>
+
+<h2>৯.৪ ওয়ালেট আর গিফট কার্ড</h2>
+<ul>
+  <li><b>Customer wallets:</b> কাস্টমারের জমা টাকা (ফেরতের টাকা, ক্যাশব্যাক, দোকানের ক্রেডিট)। কাস্টমার ওয়েবসাইটের চেকআউটে বা POS-এ এই টাকা খরচ করতে পারে।</li>
+  <li><b>Gift cards</b> (<span class="path">Marketing → Gift cards</span>): কোডসহ গিফট কার্ড বিক্রি করুন বা ফ্রি ভাউচার দিন। কাস্টমার কোড দিলে টাকা তার ওয়ালেটে যায়। মেয়াদ, প্রিন্ট করার মতো কার্ড, আর কোনটা বিক্রি বা ব্যবহার হয়েছে তার রিপোর্ট আছে।</li>
+</ul>
+
+<!-- ============================================================ -->
+<h1 id="c10"><span class="no">১০</span>স্টক আর গুদাম</h1>
+<p class="muted">মেনু: Inventory। মডিউল: Inventory (multi-warehouse), Production।</p>
+
+<h2>১০.১ স্টক দেখা</h2>
+<ul>
+  <li><span class="ui">Stock levels</span>: প্রতিটা পণ্য আর ভ্যারিয়েন্টের স্টক, গুদাম ধরে, সাথে স্টকের মূল্য। ইতিহাসের আইকন চাপলে পণ্যের ডিটেইলস পেজ খোলে।</li>
+  <li><span class="ui">Low stock</span>: যেগুলো Reorder সীমার নিচে নেমেছে। এখান থেকেই কেনার তালিকা বানাতে পারেন।</li>
+  <li><span class="ui">Stock movements</span>: সব পণ্যের স্টক কবে, কেন, কত বাড়ল বা কমল (বিক্রি, কেনা, ফেরত, ট্রান্সফার, নষ্ট, গণনা)। কে করেছে আর কোন অর্ডার বা কেনার জন্য, সেটাও দেখায়।</li>
+</ul>
+
+<h2>১০.২ গুদাম (Warehouses)</h2>
+<p>একাধিক জায়গায় মাল থাকলে প্রতিটা জায়গা আলাদা গুদাম হিসেবে যোগ করুন (যেমন দোকান, গোডাউন)। অনলাইন অর্ডার ডিফল্ট (অনলাইন) গুদাম থেকে যায়।</p>
+
+<h2>১০.৩ এক গুদাম থেকে আরেক গুদামে মাল পাঠানো (Transfers)</h2>
+<ol class="steps">
+  <li><span class="path">Inventory → Transfers</span> → নতুন ট্রান্সফার।</li>
+  <li>কোন গুদাম থেকে, কোন গুদামে, আর কোন পণ্য কতগুলো, লিখুন। সিরিয়ালওয়ালা পণ্যে সিরিয়াল স্ক্যান করুন।</li>
+  <li>একই শাখার ভেতরে হলে সাথে সাথে Completed হয়। দুই শাখার মধ্যে হলে দুই ধাপ: পাঠানো শাখা Send করে (<b>In transit</b>), পাওয়া শাখা মাল বুঝে Receive করে (<b>Completed</b>)।</li>
+  <li>ভুল হলে Completed হওয়ার আগে <span class="ui">Cancel transfer</span>।</li>
+</ol>
+
+<h2>১০.৪ স্টক গণনা (Stock counts)</h2>
+<ol class="steps">
+  <li><span class="path">Inventory → Stock counts</span> → <span class="ui">Start count</span>। গুদাম বাছাই করুন।</li>
+  <li>তাক ধরে আসল সংখ্যা লিখুন বা স্ক্যান করুন। সফটওয়্যারের সংখ্যার সাথে তফাত পাশে দেখায়।</li>
+  <li>সব গোনা হলে <span class="ui">Complete count</span>। তফাতগুলো স্টকে ঠিক হয়ে যায়, Stock movements-এ "count" হিসেবে লেখা থাকে।</li>
+</ol>
+<div class="warn"><b>গণনার সময়</b> ওই গুদাম থেকে বিক্রি কম রাখুন, নাহলে মাঝে বিক্রি হওয়া মাল তফাত হিসেবে দেখাবে।</div>
+
+<h2>১০.৫ ব্যাচ আর মেয়াদ (Batches &amp; expiry)</h2>
+<p>যে পণ্যে <b>Track batches &amp; expiry</b> চালু, কেনার সময় ব্যাচ নম্বর আর মেয়াদের তারিখ দিতে হয়। <span class="path">Inventory → Batches &amp; expiry</span>-এ দেখায় কোন ব্যাচ কত বাকি আর কোনটার মেয়াদ শেষ হতে চলেছে। বিক্রির সময় আগে শেষ হবে এমন ব্যাচ থেকে মাল যায়।</p>
+
+<h2>১০.৬ নিজে পণ্য বানানো (Production)</h2>
+<p class="muted">মডিউল: Production (BOM)।</p>
+<ol class="steps">
+  <li>পণ্যের Edit পেজে <b>Materials (recipe)</b> অংশে দিন, ১টা বানাতে কোন কাঁচামাল কতটা লাগে।</li>
+  <li><span class="path">Inventory → Production</span> → কতগুলো বানাবেন লিখুন। কারিগরের মজুরি আর অন্য খরচও দিন।</li>
+  <li>সেভ করলে কাঁচামাল স্টক থেকে কমে, তৈরি পণ্য স্টকে যোগ হয়, আর আসল খরচ হিসাব হয়। মজুরি হিসাবের খাতায় যায়।</li>
+</ol>
+
+<!-- ============================================================ -->
+<h1 id="c11"><span class="no">১১</span>সিরিয়াল নম্বর আর ওয়ারেন্টি</h1>
+<p class="muted">মেনু: Serial &amp; warranty। মডিউল: Serial numbers &amp; warranty।</p>
+<p>ক্যামেরা, ফোন, ল্যাপটপের মতো পণ্যে প্রতিটা পিসের নিজস্ব নম্বর থাকে। সফটওয়্যার জানে কোন পিস কোথায়, কার কাছে বিক্রি হয়েছে, আর ওয়ারেন্টি কতদিন বাকি।</p>
+
+<h2>১১.১ পণ্য তৈরি</h2>
+<p>পণ্যে <b>Track serial numbers</b> চালু করুন, সাথে <b>Warranty (months)</b> (কাস্টমারের ওয়ারেন্টি) আর <b>Supplier warranty to us (months)</b> (সাপ্লায়ার আপনাকে যে ওয়ারেন্টি দেয়)।</p>
+
+<h2>১১.২ কেনার সময় সিরিয়াল ঢোকানো</h2>
+<ul>
+  <li>Purchase-এ পণ্যের লাইনে <b>Serial numbers (one per line)</b> ঘরে বাক্সের সিরিয়াল স্ক্যান করুন বা পেস্ট করুন। যতগুলো পিস, ততগুলো সিরিয়াল লাগে। একই নম্বর দুবার দিলে সফটওয়্যার আটকায়।</li>
+  <li>বাক্সে সিরিয়াল নেই? <b>No serial on the box — make numbers for me</b> টিক দিন। দোকানের নিজের নম্বর (যেমন SN-00001) তৈরি হবে, তারপর <span class="ui">Print serial stickers</span> দিয়ে স্টিকার প্রিন্ট করে পণ্যে লাগান।</li>
+  <li>আগে থেকে স্টকে থাকা পণ্যের সিরিয়ালও যোগ করা যায় (Serial numbers পেজ থেকে)।</li>
+</ul>
+
+<h2>১১.৩ বিক্রির সময়</h2>
+<ul>
+  <li><b>POS আর New sale:</b> পিসের সিরিয়াল স্ক্যান করুন। সিরিয়াল স্ক্যান করলেই ঠিক পণ্যটা কার্টে যোগ হয়।</li>
+  <li><b>অনলাইন অর্ডার:</b> কুরিয়ারে পাঠানোর আগে অর্ডারে সিরিয়াল বসাতে হয় (অর্ডারের পেজে <b>Serial numbers</b>)। না বসালে "Serial number not assigned yet" দেখায়।</li>
+  <li>ইনভয়েসে প্রতিটা পণ্যের নিচে সিরিয়াল আর ওয়ারেন্টি কবে পর্যন্ত, তা ছাপা হয়। অনলাইন অর্ডারে ওয়ারেন্টি শুরু হয় ডেলিভারির দিন থেকে।</li>
+</ul>
+
+<h2>১১.৪ সিরিয়ালের অবস্থা</h2>
+<table>
+  <tr><th style="width:30%">অবস্থা</th><th>মানে</th></tr>
+  <tr><td>In stock</td><td>দোকানে আছে, বিক্রি করা যায়</td></tr>
+  <tr><td>On the way (transfer)</td><td>এক গুদাম থেকে আরেক গুদামে যাচ্ছে</td></tr>
+  <tr><td>Sold</td><td>বিক্রি হয়েছে</td></tr>
+  <tr><td>In warranty claim</td><td>কাস্টমার ওয়ারেন্টিতে জমা দিয়েছে</td></tr>
+  <tr><td>Sent to supplier</td><td>সাপ্লায়ার বা সার্ভিস সেন্টারে পাঠানো</td></tr>
+  <tr><td>Damaged / Lost</td><td>নষ্ট বা হারানো (স্টক থেকে বাদ)</td></tr>
+  <tr><td>Replaced (old unit)</td><td>এর বদলে কাস্টমারকে নতুন পিস দেয়া হয়েছে</td></tr>
+</table>
+<p><span class="path">Serial &amp; warranty → Serial numbers</span>-এ সব সিরিয়াল খোঁজা যায়। প্রতিটার পুরো ইতিহাস দেখা, স্টিকার প্রিন্ট, Mark damaged / Mark lost / Back in stock করা যায়। একটা পণ্যের সিরিয়াল দেখতে পণ্যের ডিটেইলস পেজের <b>Serial numbers</b> ট্যাবও আছে (<a href="#c4">৪.৬</a>)।</p>
+
+<h2>১১.৫ ওয়ারেন্টি চেক আর ক্লেইম</h2>
+<ol class="steps">
+  <li>কাস্টমার পণ্য নিয়ে এলে <span class="path">Serial &amp; warranty → Warranty check</span>-এ সিরিয়াল, ফোন নম্বর বা ইনভয়েস নম্বর দিয়ে খুঁজুন। ওয়ারেন্টি আছে কি না, কবে পর্যন্ত, দেখায়।</li>
+  <li>ক্লেইম খুলুন: সমস্যার বিবরণ লিখুন। অবস্থা <b>Received</b>।</li>
+  <li><span class="ui">Start checking</span> → পরীক্ষা করুন।</li>
+  <li>তারপর যেটা প্রযোজ্য:
+    <ul>
+      <li><span class="ui">Send to supplier / service centre</span> → ফেরত এলে <span class="ui">Back from supplier</span>।</li>
+      <li><span class="ui">Repaired / not covered → ready</span>: সারানো হয়েছে, বা ওয়ারেন্টিতে পড়ে না (দরকারে মেরামতের চার্জ)।</li>
+      <li><span class="ui">Replace with a new piece</span>: নতুন পিস দিন। পুরোনোটা Replaced হয়ে যায়।</li>
+    </ul>
+  </li>
+  <li><span class="ui">Give back to customer</span>। প্রতিটা ধাপে কাস্টমারকে SMS যেতে পারে।</li>
+</ol>
+<p>কাস্টমার নিজেও ওয়েবসাইটের ওয়ারেন্টি চেক পেজে সিরিয়াল দিয়ে মেয়াদ দেখতে পারে। সেখানে শুধু তারিখ দেখায়, কাস্টমারের তথ্য দেখায় না। <span class="ui">Serial report</span>-এ স্টকে, বিক্রি আর ক্লেইমের হিসাব।</p>
+
+<!-- ============================================================ -->
+<h1 id="c12"><span class="no">১২</span>কেনাকাটা আর সাপ্লায়ার</h1>
+<p class="muted">মেনু: Purchases। মডিউল: Purchase &amp; suppliers।</p>
+
+<h2>১২.১ সাপ্লায়ার যোগ</h2>
+<p><span class="path">Purchases → Suppliers</span>-এ সাপ্লায়ারের নাম, ফোন, ঠিকানা, BIN। শুরুতে তার কাছে কত পাওনা ছিল, সেটা Opening balances-এ দিন।</p>
+
+<h2>১২.২ মাল কেনা আর স্টকে তোলা</h2>
+<ol class="steps">
+  <li><span class="path">Purchases → Purchases</span> → নতুন পারচেজ। সাপ্লায়ার আর তারিখ দিন।</li>
+  <li><b>Items</b>-এ পণ্য, ভ্যারিয়েন্ট, পরিমাণ আর <b>Unit cost</b> (কেনা দাম)। দরকারে ব্যাচ নম্বর, মেয়াদ, সিরিয়াল।</li>
+  <li><b>Other cost (transport, labour)</b>: পরিবহন বা লেবারের খরচ। এটা পণ্যের আসল কেনা দামের সাথে ভাগ হয়ে যোগ হয়।</li>
+  <li><b>Supplier invoice / Mushak 6.3 no.</b> আর বিলের VAT (<b>VAT in this bill (input VAT)</b>), থাকলে।</li>
+  <li>এখনই কিছু টাকা দিলে <b>Paid to supplier now</b> আর কোথা থেকে (<b>Paid from</b>: ক্যাশ/ব্যাংক/বিকাশ)।</li>
+  <li>মাল হাতে পেলে <span class="ui">Receive (add stock)</span> চাপুন, কোন গুদামে (<b>Receive into</b>) বাছাই করুন। তখনই স্টকে যোগ হয়, পণ্যের গড় কেনা দামও আপডেট হয়।</li>
+</ol>
+<table>
+  <tr><th style="width:25%">অবস্থা</th><th>মানে</th></tr>
+  <tr><td>Draft</td><td>খসড়া, এখনো অর্ডার দেয়া হয়নি</td></tr>
+  <tr><td>Ordered</td><td>সাপ্লায়ারকে অর্ডার দেয়া হয়েছে, মাল আসেনি</td></tr>
+  <tr><td>Received</td><td>মাল এসেছে, স্টকে যোগ হয়েছে</td></tr>
+  <tr><td>Cancelled</td><td>বাতিল (<span class="ui">Cancel purchase</span>)</td></tr>
+</table>
+
+<h2>১২.৩ সাপ্লায়ারকে টাকা দেয়া</h2>
+<p>পারচেজ খুলে <span class="ui">Add payment</span>: কত টাকা, কোথা থেকে, রেফারেন্স বা TrxID। বাকি কত, তা পারচেজের তালিকায় <b>Due</b> কলামে দেখায়। <span class="path">Purchases → Supplier ledger</span>-এ সাপ্লায়ার ধরে পুরো হিসাব।</p>
+
+<!-- ============================================================ -->
+<h1 id="c13"><span class="no">১৩</span>রিটার্ন আর নষ্ট পণ্য</h1>
+<p class="muted">মেনু: Returns। মডিউল: Returns &amp; damage।</p>
+
+<h2>১৩.১ রিটার্নের ধাপ</h2>
+<p>কাস্টমার নিজের অ্যাকাউন্ট থেকে রিটার্নের অনুরোধ করতে পারে, অথবা স্টাফ হাতে বসায়। কুরিয়ারের ফেরত পার্সেলও এখানে আসে।</p>
+<ol class="steps">
+  <li><b>Requested:</b> অনুরোধ এসেছে, কারণসহ (যেমন Arrived damaged, Wrong item / size / colour, Quality problem, Changed mind)।</li>
+  <li><span class="ui">Approve</span> (পার্সেলের অপেক্ষা) বা <span class="ui">Reject</span>।</li>
+  <li>পার্সেল এলে <span class="ui">Receive &amp; check items</span>: প্রতিটা পণ্য দেখে ঠিক করুন ভালো আছে (স্টকে ফেরত) নাকি নষ্ট (Damaged stock-এ যায়)।</li>
+  <li><span class="ui">Refund &amp; complete</span>: টাকা ফেরত দিন (ক্যাশ, বিকাশ বা ওয়ালেটে)। রিটার্ন Completed।</li>
+</ol>
+
+<h2>১৩.২ নষ্ট পণ্য</h2>
+<p><span class="path">Returns → Damaged stock</span>-এ নষ্ট বা ভাঙা পণ্য লিখে রাখুন। স্টক থেকে বাদ যায়, ক্ষতির হিসাবও রাখা হয়। <span class="ui">Returns report</span>-এ কোন পণ্য বেশি ফেরত আসে আর কেন, দেখা যায়।</p>
