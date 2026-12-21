@@ -77,27 +77,32 @@ class AdminNavigation
             Resources\BlockedEntryResource::getRouteBaseName().'.*',
         ];
 
+        // মেনু কাজ ধরে গোছানো (মালিক 2026-12-21, "menu gulo guchiye den" → প্রস্তাব মতো):
+        // অনলাইন অর্ডার আর দোকানের বিক্রি আলাদা; ছোট গ্রুপ মিলিয়ে কম। মডিউল/পার্মিশন না থাকলে লাইন (আর খালি গ্রুপ) লুকানো।
         return $b->groups([
             NavigationGroup::make()->items([
                 self::page(Pages\Dashboard::class, 'Dashboard', 'heroicon-o-home', 1),
-                self::res(Resources\OrderResource::class, 'Orders', 'heroicon-o-shopping-cart', 2)
-                    ->badge(fn () => Order::where('status', Order::PENDING)->count() ?: null), // Orders পাতার Pending কার্ডের সমান (মালিকের নির্দেশ 2026-12-15)
-                // দোকানের বিক্রি (মডিউল store_sales): তালিকা + সরাসরি New sale — মডিউল বন্ধ থাকলে লুকানো (SaleResource::canAccess)
-                self::res(Resources\SaleResource::class, 'Sales', 'heroicon-o-receipt-percent', 2)
-                    ->isActiveWhen(fn () => request()->routeIs(Resources\SaleResource::getRouteBaseName().'.index', Resources\SaleResource::getRouteBaseName().'.view')),
-                self::res(Resources\SaleResource::class, 'New sale', 'heroicon-o-plus-circle', 2, Resources\SaleResource::getUrl('create'))
-                    ->visible(fn () => ! SalesChannels::blocked(Resources\SaleResource::class) && Resources\SaleResource::canCreate()),
-                self::res(Resources\OrderCancellationResource::class, 'Cancellations', 'heroicon-o-x-circle', 2)
-                    ->badge(fn () => \App\Models\OrderCancellation::whereNull('seen_at')->count() ?: null), // দেখা হয়নি এমন নতুন বাতিল
-                self::res(Resources\SubscriptionResource::class, 'Subscriptions', 'heroicon-o-arrow-path', 2),
-                self::res(Resources\ProductResource::class, 'Products', 'heroicon-o-cube', 3),
-                self::res(Resources\CategoryResource::class, 'Categories', 'heroicon-o-squares-2x2', 4),
-                self::res(Resources\LandingPageResource::class, 'Landing Pages', 'heroicon-o-document-text', 5),
                 // শুধু নিজের বিক্রি দেখার পার্মিশন (যেমন Cashier) — MIS-এর পুরো তালিকার বদলে এক লাইন
-                self::page(Pages\MisReports::class, 'My sales report', 'heroicon-o-chart-bar', 6, Pages\MisReports::getUrl(['cat' => 'sales']))
+                self::page(Pages\MisReports::class, 'My sales report', 'heroicon-o-chart-bar', 2, Pages\MisReports::getUrl(['cat' => 'sales']))
                     ->visible(fn () => Pages\MisReports::canAccess() && Pages\MisReports::ownOnly()),
             ]),
-            NavigationGroup::make('POS')->icon('heroicon-o-calculator')->collapsed()->items([
+            // খোলা থাকে (collapsed নয়) — Orders-এর Pending সংখ্যা সবসময় চোখে পড়ে (মালিকের নির্দেশ 2026-12-15)
+            NavigationGroup::make('Online orders')->icon('heroicon-o-shopping-cart')->items([
+                self::res(Resources\OrderResource::class, 'Orders')
+                    ->badge(fn () => Order::where('status', Order::PENDING)->count() ?: null), // Orders পাতার Pending কার্ডের সমান
+                self::res(Resources\OrderResource::class, 'Ready to ship', url: Resources\OrderResource::getUrl().'?status=ready')
+                    ->visible(fn () => SalesChannels::online() && Resources\OrderResource::canAccess()),
+                self::res(Resources\OrderCancellationResource::class, 'Cancellations')
+                    ->badge(fn () => \App\Models\OrderCancellation::whereNull('seen_at')->count() ?: null), // দেখা হয়নি এমন নতুন বাতিল
+                self::res(Resources\IncompleteOrderResource::class, 'Abandoned Carts'),
+                self::res(Resources\SubscriptionResource::class, 'Subscriptions'),
+            ]),
+            // দোকানের বিক্রি: Sales (মডিউল store_sales) + POS
+            NavigationGroup::make('Shop sales')->icon('heroicon-o-calculator')->items([
+                self::res(Resources\SaleResource::class, 'New sale', url: Resources\SaleResource::getUrl('create'))
+                    ->visible(fn () => ! SalesChannels::blocked(Resources\SaleResource::class) && Resources\SaleResource::canCreate()),
+                self::res(Resources\SaleResource::class, 'Sales')
+                    ->isActiveWhen(fn () => request()->routeIs(Resources\SaleResource::getRouteBaseName().'.index', Resources\SaleResource::getRouteBaseName().'.view')),
                 self::page(Pages\Pos\PointOfSale::class, 'Sell (POS)'),
                 self::res(Resources\PosSessionResource::class, 'Shifts'),
                 self::page(Pages\Pos\PosReport::class, 'POS report'),
@@ -106,32 +111,41 @@ class AdminNavigation
             ]),
             NavigationGroup::make('Customers')->icon('heroicon-o-user-group')->collapsed()->items([
                 self::res(Resources\CustomerResource::class, 'Customers'),
-                self::page(Pages\Ledgers\CustomerLedger::class, 'Customer ledger'),
                 self::page(Pages\DueBook::class, 'Due book'),
+                self::page(Pages\Ledgers\CustomerLedger::class, 'Customer ledger'),
+                self::res(Resources\WalletResource::class, 'Customer wallets'),
                 self::res(Resources\DealerResource::class, 'Dealers')
                     ->badge(fn () => \App\Services\Wholesale\Wholesale::on() ? (\App\Models\Customer::where('dealer_status', 'pending')->count() ?: null) : null),
-                self::page(Pages\Field\MyRoute::class, 'My route'),
-                self::page(Pages\FieldSalesReport::class, 'Field sales'),
-                self::res(Resources\SrRouteResource::class, 'SR routes'),
                 self::res(Resources\TicketResource::class, 'Helpdesk')
                     ->badge(fn () => \App\Services\Helpdesk\Helpdesk::on() ? (\App\Models\Ticket::where('status', \App\Models\Ticket::OPEN)->count() ?: null) : null),
+            ]),
+            NavigationGroup::make('Field sales')->icon('heroicon-o-map')->collapsed()->items([
+                self::page(Pages\Field\MyRoute::class, 'My route'),
+                self::res(Resources\SrRouteResource::class, 'SR routes'),
+                self::page(Pages\FieldSalesReport::class, 'Field sales report'),
+            ]),
+            NavigationGroup::make('Products')->icon('heroicon-o-cube')->collapsed()->items([
+                self::res(Resources\ProductResource::class, 'Products'),
+                self::res(Resources\CategoryResource::class, 'Categories'),
+                self::res(Resources\BrandResource::class, 'Brands'),
             ]),
             NavigationGroup::make('Inventory')->icon('heroicon-o-archive-box')->collapsed()->items([
                 self::page(Pages\StockLevels::class, 'Stock levels'),
                 self::page(Pages\StockLevels::class, 'Low stock', url: Pages\StockLevels::getUrl().'?card=low'),
                 self::res(Resources\StockMovementResource::class, 'Stock movements'),
-                self::res(Resources\BranchResource::class, 'Branches'),
-                self::res(Resources\WarehouseResource::class, 'Warehouses'),
                 self::res(Resources\StockTransferResource::class, 'Transfers'),
                 self::res(Resources\StockCountResource::class, 'Stock counts'),
                 self::res(Resources\ProductBatchResource::class, 'Batches & expiry'),
+                self::res(Resources\ProductionRunResource::class, 'Production'),
+                self::res(Resources\WarehouseResource::class, 'Warehouses'),
+                self::res(Resources\BranchResource::class, 'Branches'),
+            ]),
+            NavigationGroup::make('Serial & warranty')->icon('heroicon-o-shield-check')->collapsed()->items([
                 self::res(Resources\ProductSerialResource::class, 'Serial numbers'),
                 self::page(Pages\WarrantyCheck::class, 'Warranty check'),
                 self::res(Resources\WarrantyClaimResource::class, 'Warranty claims')
                     ->badge(fn () => \App\Services\Serial\Serials::on() ? (\App\Models\WarrantyClaim::whereIn('status', \App\Models\WarrantyClaim::OPEN)->count() ?: null) : null),
                 self::page(Pages\SerialReport::class, 'Serial report'),
-                self::res(Resources\ProductionRunResource::class, 'Production'),
-                self::res(Resources\BrandResource::class, 'Brands'),
             ]),
             NavigationGroup::make('Returns')->icon('heroicon-o-arrow-uturn-left')->collapsed()->items([
                 self::res(Resources\ReturnRequestResource::class, 'Returns')
@@ -139,19 +153,46 @@ class AdminNavigation
                 self::res(Resources\DamageRecordResource::class, 'Damaged stock'),
                 self::page(Pages\ReturnsReport::class, 'Returns report'),
             ]),
-            NavigationGroup::make('Couriers')->icon('heroicon-o-truck')->collapsed()->items([
+            NavigationGroup::make('Delivery')->icon('heroicon-o-truck')->collapsed()->items([
                 self::res(Resources\ShipmentResource::class, 'Shipments'),
                 self::res(Resources\RiderResource::class, 'Riders'),
                 self::page(Pages\Rider\MyDeliveries::class, 'My deliveries')
                     ->badge(fn () => \App\Services\Rider\Riders::on() && auth()->id() ? (\App\Services\Rider\Riders::active((int) auth()->id())->count() ?: null) : null),
-                self::res(Resources\OrderResource::class, 'Ready to ship', url: Resources\OrderResource::getUrl().'?status=ready')
-                    ->visible(fn () => SalesChannels::online() && Resources\OrderResource::canAccess()),
-            ]),
-            NavigationGroup::make('Payments')->icon('heroicon-o-credit-card')->collapsed()->items([
-                self::res(Resources\PaymentResource::class, 'bKash payments'),
-                self::res(Resources\WalletResource::class, 'Customer wallets'),
                 self::res(Resources\ShipmentResource::class, 'COD collection',
                     url: Resources\ShipmentResource::getUrl().'?tableFilters[delivered_unsettled][isActive]=true'),
+            ]),
+            NavigationGroup::make('Purchases')->icon('heroicon-o-shopping-bag')->collapsed()->items([
+                self::res(Resources\PurchaseResource::class, 'Purchases'),
+                self::res(Resources\SupplierResource::class, 'Suppliers'),
+                self::page(Pages\Ledgers\SupplierLedger::class, 'Supplier ledger'),
+            ]),
+            // টাকার হিসাব এক জায়গায়: অনলাইন পেমেন্ট + খরচ + হিসাব
+            NavigationGroup::make('Accounts')->icon('heroicon-o-book-open')->collapsed()->items([
+                self::res(Resources\PaymentResource::class, 'Online payments'),
+                self::res(Resources\ExpenseResource::class, 'Expenses'),
+                self::res(Resources\ExpenseCategoryResource::class, 'Expense categories'),
+                self::res(Resources\JournalEntryResource::class, 'Vouchers'),
+                self::res(Resources\AccountResource::class, 'Chart of accounts'),
+                self::page(Pages\AccountingReports::class, 'Accounting reports'),
+                self::page(Pages\VatMushak::class, 'VAT Mushak'),
+                self::page(Pages\OpeningBalances::class, 'Opening balances'),
+                self::page(Pages\AccountingSettings::class, 'Accounting settings'),
+            ]),
+            NavigationGroup::make('Reports')->icon('heroicon-o-presentation-chart-line')->collapsed()->items([
+                self::page(Pages\Reports::class, 'Sales & profit'),
+                self::page(Pages\Visitors::class, 'Visitors'),
+            ]),
+            NavigationGroup::make('MIS Reports')->icon('heroicon-o-document-chart-bar')->collapsed()->items(self::misItems()),
+            NavigationGroup::make('Marketing')->icon('heroicon-o-megaphone')->collapsed()->items([
+                self::res(Resources\LandingPageResource::class, 'Landing Pages'),
+                self::res(Resources\CouponResource::class, 'Coupons'),
+                self::res(Resources\GiftCardResource::class, 'Gift cards'),
+                self::res(Resources\BannerResource::class, 'Banners'),
+                self::res(Resources\ReviewResource::class, 'Reviews'),
+                self::res(Resources\NewsletterSubscriberResource::class, 'Newsletter'),
+                self::page(Pages\AppPush::class, 'App & push'),
+                self::res(Resources\MessageTemplateResource::class, 'Message templates'),
+                self::res(Resources\NotificationLogResource::class, 'Message log'),
             ]),
             // মাল্টি-ভেন্ডর (ফেজ ১৫) — মডিউল বন্ধ থাকলে পুরো গ্রুপ লুকানো (আইটেম canAccess)
             NavigationGroup::make('Marketplace')->icon('heroicon-o-building-storefront')->collapsed()->items([
@@ -163,41 +204,6 @@ class AdminNavigation
                 self::res(Resources\VendorPayoutResource::class, 'Payouts')
                     ->badge(fn () => \App\Support\Modules::enabled('multivendor') ? (\App\Models\VendorPayout::where('status', 'requested')->count() ?: null) : null),
                 self::page(Pages\MarketplaceSettings::class, 'Marketplace settings'),
-            ]),
-            NavigationGroup::make('Marketing')->icon('heroicon-o-megaphone')->collapsed()->items([
-                self::res(Resources\CouponResource::class, 'Coupons'),
-                self::res(Resources\GiftCardResource::class, 'Gift cards'),
-                self::res(Resources\IncompleteOrderResource::class, 'Abandoned Carts'),
-                self::res(Resources\BannerResource::class, 'Banners'),
-                self::res(Resources\ReviewResource::class, 'Reviews'),
-                self::res(Resources\NewsletterSubscriberResource::class, 'Newsletter'),
-                self::page(Pages\AppPush::class, 'App & push'),
-            ]),
-            NavigationGroup::make('Notifications')->icon('heroicon-o-bell')->collapsed()->items([
-                self::res(Resources\MessageTemplateResource::class, 'Message templates'),
-                self::res(Resources\NotificationLogResource::class, 'Message log'),
-            ]),
-            NavigationGroup::make('Reports')->icon('heroicon-o-presentation-chart-line')->collapsed()->items([
-                self::page(Pages\Reports::class, 'Sales & profit'),
-                self::page(Pages\Visitors::class, 'Visitors'),
-            ]),
-            NavigationGroup::make('MIS Reports')->icon('heroicon-o-document-chart-bar')->collapsed()->items(self::misItems()),
-            NavigationGroup::make('Purchases')->icon('heroicon-o-shopping-bag')->collapsed()->items([
-                self::res(Resources\PurchaseResource::class, 'Purchases'),
-                self::res(Resources\SupplierResource::class, 'Suppliers'),
-                self::page(Pages\Ledgers\SupplierLedger::class, 'Supplier ledger'),
-            ]),
-            NavigationGroup::make('Accounting')->icon('heroicon-o-book-open')->collapsed()->items([
-                self::res(Resources\JournalEntryResource::class, 'Vouchers'),
-                self::res(Resources\AccountResource::class, 'Chart of accounts'),
-                self::page(Pages\AccountingReports::class, 'Reports'),
-                self::page(Pages\VatMushak::class, 'VAT Mushak'),
-                self::page(Pages\OpeningBalances::class, 'Opening balances'),
-                self::page(Pages\AccountingSettings::class, 'Accounting settings'),
-            ]),
-            NavigationGroup::make('Expenses')->icon('heroicon-o-receipt-percent')->collapsed()->items([
-                self::res(Resources\ExpenseResource::class, 'Expenses'),
-                self::res(Resources\ExpenseCategoryResource::class, 'Expense categories'),
             ]),
             NavigationGroup::make('HR')->icon('heroicon-o-briefcase')->collapsed()->items([
                 self::page(Pages\MyHr::class, 'My HR'),

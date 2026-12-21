@@ -2,6 +2,9 @@
 
 ভার্শন নম্বর থাকে `backend/VERSION` ফাইলে (অ্যাপে `config('app.version')`)। নতুন রিলিজে এখানে **উপরে** যোগ করতে হয়, আর প্রতিটা ক্লায়েন্ট-ইনস্টলে `php artisan app:update` চালাতে হয়।
 
+## 1.34.3 — 2026-12-21 (অ্যাডমিন মেনু গোছানো)
+- বাঁ পাশের মেনু কাজ ধরে: **Online orders** (Orders, Ready to ship, Cancellations, Abandoned Carts, Subscriptions) আর **Shop sales** (New sale, Sales, Sell (POS), Shifts, POS report, Counters, POS settings) সবসময় খোলা; Customers, **Field sales**, **Products** (Products, Categories, Brands), Inventory, **Serial & warranty**, Returns, **Delivery** (Shipments, Riders, My deliveries, COD collection), Purchases, **Accounts** (Online payments + Expenses + হিসাব), Reports, MIS Reports, Marketing (+ Landing Pages, Message templates/log), Marketplace, HR, Staff & Roles, Settings। "bKash payments" → "Online payments"। মডিউল/পার্মিশন না থাকলে লাইন লুকানো (আগের মতো)।
+
 ## 1.34.2 — 2026-12-21 (Sales মেনুতে, A4 আর থার্মাল দুই রকম প্রিন্ট)
 - **মেনু:** বাঁ পাশে Orders-এর নিচে **Sales** (তালিকা) আর **New sale** — আগে মেনুতে ছিল না (শুধু লিংকে খুলত)। মডিউল বন্ধ বা পার্মিশন না থাকলে লুকানো।
 - **প্রিন্ট:** প্রতিটা বিক্রি দুইভাবে — **A4 ইনভয়েস** (নমুনার ডিজাইন; দোকানের সেল আর এখন POS-এর বিক্রিও) আর **থার্মাল রসিদ** (POS রসিদের ডিজাইন; দোকানের সেলেও, কাউন্টারের বদলে "Sold by")। Sales তালিকায় দুটো আইকন, বিক্রির পাতায় দুটো বাটন, New sale-এ "Save & print A4" আর "Save & print receipt"। কাগজ (58/80mm), লোগো আর নিচের লেখা POS settings থেকে।

@@ -17,7 +17,7 @@ class PaymentResource extends Resource
 
     protected static ?string $model = Payment::class;
     protected static ?string $navigationIcon = 'heroicon-o-credit-card';
-    protected static ?string $navigationLabel = 'bKash payments';
+    protected static ?string $navigationLabel = 'Online payments';
     protected static ?string $modelLabel = 'payment';
 
     public static function canCreate(): bool
