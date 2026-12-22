@@ -42,6 +42,19 @@
 
 ## লগ
 
+### 2026-12-22 — ইউজার ম্যানুয়াল v1.38-এর জন্য আপডেট ✅
+- `docs/user-manual/parts`:
+  - ২.২ ড্যাশবোর্ডে To Do List আর খোলা Return Requests।
+  - ২.৪-এ Per page (৫০/১০০/২০০/৫০০)।
+  - নতুন ২.৫ সাবস্ক্রিপশন: হলুদ সতর্কবার্তা, ছাড়ের দিন, মেয়াদ-শেষের পেজ, ডেটা মোছে না।
+  - ২১.২-এ Super Admin মডিউল আর মেয়াদ বদলাতে পারে না।
+  - ২৩-এ Modules/Subscription শুধু সফটওয়্যার সরবরাহকারী।
+  - ২৬-এ দুটো নতুন সমস্যা-সমাধান।
+  - কভারে ভার্শন 1.38।
+- Developer রোলের নাম বা `app:developer` ম্যানুয়ালে রাখা হয়নি, কারণ ম্যানুয়াল ক্লায়েন্টকে দেয়া হয়; সেখানে শুধু "সফটওয়্যার সরবরাহকারী" লেখা।
+- নতুন ছবি লোকাল ডেমো থেকে: `list-per-page`, `subscription-banner`, `subscription-expired` (উদাহরণ নম্বর)। `dashboard` আর `menu` আবার তোলা হয়েছে (Smart POS 365 নাম)। `tools/shots.js` আর README-তে নিয়ম যোগ। ডেমো আবার Lifetime আর developer-এ ফেরানো।
+- PDF আর Word আবার বানানো (Word ১০৮ পাতা)।
+
 ### 2026-12-22 — Developer রোল + সাবস্ক্রিপশন (v1.38.0) ✅
 - **মালিক:** ডেভেলপার রোল — মাসিক সাবস্ক্রিপশনে ডেট বাড়ানো/কমানো, মেয়াদ শেষে শুধু Developer লগইন, বাকিরা পেমেন্টের পেজে; মডিউল চালু/বন্ধ শুধু Developer। পরে: "রোল ২টা… ডেভেলপার সব কিছু করতে পারবে কিন্তু প্লাটফরম অনার বা সুপার এডমিন… ডেট বাড়ানো, মডিউল… পারবে না"; "ডেভেলপার… কেউ দেখতে পাবে না… ডিলিট… ইডিট… করতে পারবে না"।
 - **কোড:** মাইগ্রেশন users.`is_developer` (Platform owner → Developer-ও); `User::isDeveloper/roleLabel/scopeVisibleToStaff`; `Support/Subscription` (plan, expiresOn, graceDays, lockAt, expired, locked, blocks, warning, shift, log); `Http/Middleware/EnsureSubscription` (অ্যাডমিন+ভেন্ডর প্যানেলে persistent, `/admin/*` প্রিন্ট রাউট গ্রুপে; Livewire → 402, ব্রাউজারের হুক রিডাইরেক্ট করে); `SubscriptionController` + `resources/views/subscription-expired.blade.php`; `Filament/Pages/SubscriptionSettings`; ব্যানার `filament/hooks/subscription-banner`; `ModuleSettings`/SettingsHub → Developer; `UserResource`, Employee/Branch/Ticket ড্রপডাউন, Roles গোনায় Developer লুকানো; কমান্ড `app:developer`, `app:install --developer-email`।

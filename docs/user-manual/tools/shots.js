@@ -126,5 +126,10 @@ async function scrub(page, brand) {
   await shot('settings', '/admin/settings');
   await shot('general-settings', '/admin/general-settings');
   await shot('pos-settings', '/admin/pos/settings');
+  // তালিকার নিচে Per page (৫০/১০০/২০০/৫০০)
+  await shot('list-per-page', '/admin/products', { before: async () => { await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await page.waitForTimeout(500); } });
+  // নিচের দুটো শুধু আলাদা অবস্থায় (README দেখুন): মেয়াদ শেষের ৭ দিনের মধ্যে, আর মেয়াদ শেষ হওয়ার পরে
+  if (only.includes('subscription-banner')) await shot('subscription-banner', '/admin', { clip: { x: 0, y: 0, width: 1366, height: 300 } });
+  if (only.includes('subscription-expired')) await shot('subscription-expired', '/subscription-expired');
   await browser.close();
 })();

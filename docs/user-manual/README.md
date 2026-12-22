@@ -20,4 +20,5 @@
 1. আলাদা ডেটাবেস (`gopickbd_manual`) বানিয়ে `DB_DATABASE=gopickbd_manual php artisan app:install --shop="Your Shop" --mode=all --admin-email=admin@example.com --admin-password=<যেকোনো> ...`, তারপর `db:seed --class='Database\Seeders\ComputerDemoSeeder'`।
 2. সার্ভার (`public` ফোল্ডার থেকে): `DB_DATABASE=gopickbd_manual php -S 127.0.0.1:8014 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php`
 3. `MANUAL_PW=<পাসওয়ার্ড> PRODUCT_ID=<সিরিয়ালওয়ালা পণ্যের id> node tools/shots.js [ছবির নাম…]` (Playwright লাগবে; `PLAYWRIGHT` env-এ তার পথ দেয়া যায়)।
+   - `subscription-banner` আর `subscription-expired` ছবি শুধু নাম ধরে চাইলে তোলা হয়, আর তার আগে ডেমোকে ওই অবস্থায় নিতে হয়: admin-এর `is_developer` বন্ধ, প্ল্যান Monthly, মেয়াদ ৫ দিন পরে (সতর্কবার্তা) বা ১০ দিন আগে (মেয়াদ শেষ), পেমেন্টের তথ্যে উদাহরণ নম্বর `01XXXXXXXXX`। ছবি তোলার পরে প্ল্যান Lifetime আর `is_developer` আবার চালু করুন। ড্যাশবোর্ডের ছবি নিন Developer বন্ধ রেখে, যাতে ওপরে "Developer" লেখা না আসে।
 4. তারপর ওপরের মতো PDF আর Word আবার বানান। Word-এর জন্য `<img>`-এ `width="620"` দিতে হয়, আর খোলার পরে ছবির লিংক ভেঙে ফাইলের ভেতরে রাখতে হয় (`InlineShapes[*].LinkFormat.BreakLink()`)।
