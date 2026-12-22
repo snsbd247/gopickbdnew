@@ -22,9 +22,23 @@ class MessageTemplate extends Model
     /** শুধু SMS, সবসময় যায় (notify টগল নেই, WhatsApp নেই) */
     public const SYSTEM = ['otp' => 'OTP code (login / password reset)'];
 
+    /** শুধু SMS, স্টাফ নিজে পাঠায় (Abandoned carts → Send SMS) — v1.39.1 */
+    public const STAFF = ['abandoned_cart' => 'Abandoned cart reminder (sent by staff)'];
+
+    public const CART_VARIABLES = ['name', 'product', 'link', 'site'];
+
+    /** টেমপ্লেট না থাকলে এটা (ইংরেজি, সাধারণত ১টা SMS) */
+    public const ABANDONED_CART_DEFAULT = 'Dear {name}, you did not finish your order for {product}. Order now: {link} -{site}';
+
     public static function label(?string $key): ?string
     {
-        return self::EVENTS[$key] ?? self::SYSTEM[$key] ?? $key;
+        return self::EVENTS[$key] ?? self::SYSTEM[$key] ?? self::STAFF[$key] ?? $key;
+    }
+
+    /** অ্যাডমিনে সেভ করা লেখা, না থাকলে ডিফল্ট */
+    public static function abandonedCartText(): string
+    {
+        return (string) (static::where(['key' => 'abandoned_cart', 'channel' => 'sms', 'locale' => 'en'])->value('body') ?: self::ABANDONED_CART_DEFAULT);
     }
 
     /** ইভেন্ট অনুযায়ী ভেরিয়েবল — OTP-তে অর্ডারের তথ্য নেই */

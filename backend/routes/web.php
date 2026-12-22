@@ -71,6 +71,9 @@ Route::middleware(\App\Http\Middleware\EnsureSubscription::class)->group(functio
 | /api   → routes/api.php
 | বাকি সব পাথ → React স্টোরফ্রন্ট (SPA) + সার্ভার-সাইড meta tag
 */
+// ছোট লিংক (Abandoned carts-এর SMS): /p/{id} → /product/{slug}
+Route::get('/p/{product}', [SpaController::class, 'shortProduct'])->whereNumber('product')->name('short.product');
+
 Route::get('/{path?}', SpaController::class)
     ->where('path', '^(?!api|admin|vendor|marketplace/|livewire|filament|storage|payments/|sanctum|app/|build/|css/|js/|fonts/|images/|up$).*$')
     ->name('spa');

@@ -484,6 +484,8 @@
 .nr-ol-menu button:hover { background: var(--nr-tint-2); }
 .nr-ol-menu button svg { width: 1.15rem; height: 1.15rem; color: var(--nr-brand-1); }
 .nr-ol-menu-hint { margin: .2rem .7rem .35rem; font-size: .8rem; color: #8A7480; }
+/* সাধারণ তালিকা (nr-list) — মোবাইলে Bulk Action বাটন বাঁয়ে, তাই মেনু বাঁ কিনারা থেকে খোলে (v1.39.1) */
+@media (max-width: 767px) { .nr-gl .nr-ol-menu { right: auto; left: 0; } }
 
 /* ৬টা কার্ড */
 .nr-ol-stats { display: grid; grid-template-columns: repeat(var(--nr-cols, 6), minmax(0, 1fr)); gap: 1.25rem; }

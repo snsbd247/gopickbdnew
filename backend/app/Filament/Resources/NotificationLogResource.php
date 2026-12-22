@@ -32,7 +32,7 @@ class NotificationLogResource extends Resource
                 Tables\Columns\TextColumn::make('phone')->searchable(),
                 Tables\Columns\TextColumn::make('channel')->badge()->color(fn ($state) => $state === 'whatsapp' ? 'success' : 'info')
                     ->description(fn (NotificationLog $r) => $r->provider),
-                Tables\Columns\TextColumn::make('template_key')->label('Event'),
+                Tables\Columns\TextColumn::make('template_key')->label('Event')->formatStateUsing(fn ($state) => \App\Models\MessageTemplate::label($state)),
                 Tables\Columns\TextColumn::make('status')->badge()->color(fn ($state) => match ($state) {
                     'delivered', 'read' => 'success', 'sent' => 'info', 'failed' => 'danger', default => 'gray',
                 }),

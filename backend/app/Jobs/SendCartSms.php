@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Jobs;
+
+use App\Models\Customer;
+use App\Models\DemoRecord;
+use App\Models\IncompleteOrder;
+use App\Models\NotificationLog;
+use App\Services\Sms\SmsManager;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+
+/**
+ * Abandoned carts থেকে স্টাফের পাঠানো SMS (একজন বা বাছাই করা অনেকজন) — queue-তে, কারণ বাইরের API কল (v1.39.1)।
+ * পাঠানো গেলে কার্ট New → Contacted আর নোটে লেখা থাকে; "Last seen" (updated_at) বদলায় না।
+ */
+class SendCartSms implements ShouldQueue
+{
+    use Queueable;
+
+    public int $tries = 1;
+
+    public function __construct(public int $cartId, public string $message, public ?int $userId = null) {}
+
+    public function handle(SmsManager $sms): void
+    {
+        $cart = IncompleteOrder::find($this->cartId);
+        if (! $cart || $cart->status === IncompleteOrder::CONVERTED || DemoRecord::has($cart)) {
+            return; // এর মধ্যে অর্ডার করে ফেলেছে, বা ডেমো ডেটা — SMS নয়
+        }
+
+        $r = $sms->deliver($cart->phone, $this->message);
+        NotificationLog::create([
+            'order_id' => null, 'customer_id' => Customer::where('phone', $cart->phone)->value('id'), 'phone' => $cart->phone,
+            'channel' => 'sms', 'provider' => $r['provider'], 'template_key' => 'abandoned_cart', 'message' => $this->message,
+            'status' => $r['ok'] ? 'sent' : 'failed', 'provider_message_id' => $r['id'], 'error' => $r['error'],
+        ]);
+
+        if ($r['ok']) {
+            $cart->timestamps = false;
+            $cart->forceFill([
+                'status' => $cart->status === IncompleteOrder::NEW ? IncompleteOrder::CONTACTED : $cart->status,
+                'contacted_by' => $cart->contacted_by ?? $this->userId,
+                'note' => trim(($cart->note ? $cart->note."\n" : '').now()->format('d M, h:i A').' · SMS sent'),
+            ])->save();
+        }
+    }
+}

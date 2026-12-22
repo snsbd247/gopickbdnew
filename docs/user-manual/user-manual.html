@@ -328,7 +328,13 @@
 <ul>
   <li><span class="ui">Ready to ship</span>: কনফার্ম হয়েছে কিন্তু কুরিয়ারে যায়নি এমন অর্ডার। প্যাকিং টেবিলে এই তালিকা খোলা রাখুন।</li>
   <li><span class="ui">Cancellations</span>: বাতিলের অনুরোধ (কাস্টমারের অ্যাকাউন্ট বা অটো কল থেকে)। দেখে এক চাপে বাতিল করুন।</li>
-  <li><span class="ui">Abandoned Carts</span>: কেউ চেকআউটে নম্বর লিখে অর্ডার শেষ করেনি। ফোন করে অর্ডার নিতে পারেন।</li>
+  <li><span class="ui">Abandoned Carts</span>: কেউ চেকআউটে নম্বর লিখে অর্ডার শেষ করেনি। ফোন, WhatsApp বা SMS করে অর্ডার নিতে পারেন।
+    <ul>
+      <li><b>একজনকে SMS:</b> সারির খামের আইকন <span class="ui">Send SMS</span> (যারা অর্ডার করে ফেলেছে — Converted — তাদের সারিতে থাকে না)। লেখা বদলানো যায়; নিচে প্রিভিউ দেখায় কাস্টমার ঠিক কী পাবে, কত অক্ষর আর কয়টা SMS লাগবে।</li>
+      <li><b>অনেকজনকে একসাথে:</b> বাঁ পাশের ঘরে টিক দিয়ে বাছাই করুন → উপরে ডানে <span class="ui">Bulk Action</span> → <span class="ui">Send SMS</span> (একই মেনুতে Ignore আর Delete)। যারা অর্ডার করে ফেলেছে, একই নম্বর দ্বিতীয়বার, আর ডেমো ডেটা নিজে থেকে বাদ যায় — কতজন পাবে আর কতজন বাদ গেল, ফর্মেই লেখা থাকে।</li>
+      <li>লেখায় <code>{name}</code>, <code>{product}</code>, <code>{link}</code> (প্রোডাক্ট বা ল্যান্ডিং পেজের ছোট লিংক), <code>{site}</code> প্রতিজনের জন্য বসে যায়। ডিফল্ট লেখা <span class="ui">Message templates</span> → "Abandoned cart reminder"-এ বদলানো যায়। নাম বাংলায় থাকলে "Customer" বসে, যাতে SMS ইংরেজি থাকে (বাংলা SMS-এ খরচ দ্বিগুণ)।</li>
+      <li>SMS পাঠানো গেলে কার্টটা <b>Contacted</b> হয়ে যায়; কী গেছে <span class="ui">Message log</span>-এ দেখা যায়। SMS গেটওয়ে সেট না থাকলে কিছুই পাঠায় না, সতর্কবার্তা দেখায়।</li>
+    </ul></li>
   <li><b>Duplicate suspect:</b> একই নম্বর থেকে অল্প সময়ে একাধিক অর্ডার এলে চিহ্ন দেখায়।</li>
   <li><span class="ui">Assign to me</span>: অর্ডারটা নিজের নামে নিন, যাতে দুজন একই কাস্টমারকে ফোন না করে।</li>
   <li>সোর্স, স্ট্যাটাস, পেমেন্ট, কুরিয়ার, তারিখ, ল্যান্ডিং পেজ আর ফ্রড ঝুঁকি দিয়ে ফিল্টার করা যায়।</li>
@@ -807,7 +813,7 @@
 
 <h2>১৬.৩ কাস্টমারকে মেসেজ</h2>
 <ul>
-  <li><span class="ui">Message templates</span>: অর্ডার নেয়া, কনফার্ম, কুরিয়ারে দেয়া, ডেলিভারি, OTP ইত্যাদির SMS/WhatsApp লেখা। লেখার মধ্যে <code>{name}</code>, <code>{order_no}</code>, <code>{total}</code>, <code>{track_url}</code>, <code>{courier}</code>, <code>{tracking_code}</code> বসালে আসল তথ্য দিয়ে বদলে যায়।</li>
+  <li><span class="ui">Message templates</span>: অর্ডার নেয়া, কনফার্ম, কুরিয়ারে দেয়া, ডেলিভারি, OTP আর Abandoned cart reminder-এর SMS/WhatsApp লেখা। লেখার মধ্যে <code>{name}</code>, <code>{order_no}</code>, <code>{total}</code>, <code>{track_url}</code>, <code>{courier}</code>, <code>{tracking_code}</code> বসালে আসল তথ্য দিয়ে বদলে যায়।</li>
   <li><span class="ui">Message log</span>: কাকে কী মেসেজ গেছে, পৌঁছেছে কিনা।</li>
   <li>প্রথমে WhatsApp-এ পাঠানোর চেষ্টা হয়, না গেলে SMS। SMS-এর প্রধান আর ব্যাকআপ গেটওয়ে সেটিং থেকে বাছাই করা যায়।</li>
 </ul>

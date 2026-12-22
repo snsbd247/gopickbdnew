@@ -36,6 +36,9 @@ class MessageTemplateSeeder extends Seeder
             MessageTemplate::firstOrCreate(['key' => 'otp', 'channel' => 'sms', 'locale' => $locale], ['body' => $body, 'is_active' => true]);
         }
 
+        // Abandoned carts → Send SMS (স্টাফ নিজে পাঠায়, শুধু SMS) — v1.39.1
+        MessageTemplate::firstOrCreate(['key' => 'abandoned_cart', 'channel' => 'sms', 'locale' => 'en'], ['body' => MessageTemplate::ABANDONED_CART_DEFAULT, 'is_active' => true]);
+
         foreach ($sms as $key => $byLocale) {
             foreach ($byLocale as $locale => $body) {
                 MessageTemplate::firstOrCreate(['key' => $key, 'channel' => 'sms', 'locale' => $locale], ['body' => $body, 'is_active' => true]);

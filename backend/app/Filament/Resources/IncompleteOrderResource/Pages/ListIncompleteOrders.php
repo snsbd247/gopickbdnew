@@ -25,6 +25,16 @@ class ListIncompleteOrders extends ListRecords
         return [];
     }
 
+    /** টিক দেয়া কার্টে একসাথে (nr-list-এর Bulk Action মেনু) — v1.39.1 */
+    public function nrBulk(): array
+    {
+        return [
+            ['sendSms', 'Send SMS', 'heroicon-o-envelope'],
+            ['ignore', 'Ignore', 'heroicon-o-x-mark'],
+            ['delete', 'Delete', 'heroicon-o-trash'],
+        ];
+    }
+
     public function nrCards(): array
     {
         $c = IncompleteOrder::selectRaw('status, count(*) c')->groupBy('status')->pluck('c', 'status');

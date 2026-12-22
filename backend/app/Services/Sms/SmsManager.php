@@ -57,6 +57,48 @@ class SmsManager implements SmsSender
         return ['ok' => false, 'provider' => end($chain), 'id' => null, 'error' => implode(' | ', $errors)];
     }
 
+    /** পাঠানো যাবে কি না — প্রোডাকশনে অন্তত একটা গেটওয়ে লাগে (লোকাল/টেস্টে লগে লেখে) */
+    public function ready(): bool
+    {
+        if (! app()->isProduction()) {
+            return true;
+        }
+        foreach ([$this->settings->get('sms.primary'), $this->settings->get('sms.backup')] as $p) {
+            if ($p && $this->configured($p)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** বাঁকা কমা, লম্বা ড্যাশ, ×, ৳ ইত্যাদি সাধারণ অক্ষরে — যাতে ইংরেজি SMS ইউনিকোড না হয় */
+    public static function plain(string $text): string
+    {
+        $map = ['–' => '-', '—' => '-', '‘' => "'", '’' => "'", '“' => '"', '”' => '"', '…' => '...', '×' => 'x', '৳' => 'Tk ', "\u{00A0}" => ' '];
+
+        return trim(preg_replace('/\s+/u', ' ', strtr($text, $map)));
+    }
+
+    /** শুধু সাধারণ ইংরেজি অক্ষর (GSM) — তাহলে ১৬০ অক্ষরে ১টা SMS */
+    public static function isPlain(string $text): bool
+    {
+        return ! preg_match('/[^\x20-\x7E\n]/', $text);
+    }
+
+    /** কয়টা SMS লাগবে: ইংরেজি ১৬০ অক্ষর (লম্বা হলে প্রতি অংশ ১৫৩), বাংলা/ইউনিকোড ৭০ (অংশ ৬৭) */
+    public static function parts(string $message): int
+    {
+        $len = mb_strlen($message);
+        if ($len === 0) {
+            return 0;
+        }
+        $unicode = (bool) preg_match('/[^\x00-\x7F]/', $message);
+        [$single, $multi] = $unicode ? [70, 67] : [160, 153];
+
+        return $len <= $single ? 1 : (int) ceil($len / $multi);
+    }
+
     public function configured(string $provider): bool
     {
         return match ($provider) {

@@ -36,13 +36,18 @@ class MessageTemplateResource extends Resource
 
     public static function form(Form $form): Form
     {
-        $varsFor = fn (?MessageTemplate $r) => implode(' ', array_map(fn ($v) => '{'.$v.'}', $r?->key === 'otp' ? MessageTemplate::OTP_VARIABLES : MessageTemplate::VARIABLES));
+        $varsFor = fn (?MessageTemplate $r) => implode(' ', array_map(fn ($v) => '{'.$v.'}', match ($r?->key) {
+            'otp' => MessageTemplate::OTP_VARIABLES,
+            'abandoned_cart' => MessageTemplate::CART_VARIABLES,
+            default => MessageTemplate::VARIABLES,
+        }));
 
         return $form->schema([
             Forms\Components\Section::make()->columns(3)->schema([
                 Forms\Components\Placeholder::make('event')->content(fn (?MessageTemplate $record) => MessageTemplate::label($record?->key)),
                 Forms\Components\Placeholder::make('ch')->label('Channel')->content(fn (?MessageTemplate $record) => strtoupper((string) $record?->channel)),
-                Forms\Components\Toggle::make('is_active')->inline(false),
+                Forms\Components\Toggle::make('is_active')->inline(false)
+                    ->visible(fn (?MessageTemplate $record) => $record?->key !== 'abandoned_cart'), // স্টাফ নিজে পাঠায় — চালু/বন্ধের কিছু নেই
                 Forms\Components\TextInput::make('whatsapp_template_name')->label('Meta template name')->columnSpanFull()
                     ->visible(fn (Get $get, ?MessageTemplate $record) => $record?->channel === 'whatsapp')
                     ->helperText('An approved template with this name must exist in Meta Business Manager'),
@@ -51,7 +56,8 @@ class MessageTemplateResource extends Resource
                     ->helperText(fn (?MessageTemplate $record) => $record?->channel === 'whatsapp'
                         ? 'E.g. name,order_no,total,track_url — filled into the template\'s {{1}}, {{2}}... in this order'
                         : 'Variables: '.$varsFor($record).'. One SMS is 160 characters — keep it short.'
-                            .($record?->key === 'otp' ? ' {code} is required. Some SMS companies add the shop name at the start themselves — then remove {site}.' : ''))
+                            .($record?->key === 'otp' ? ' {code} is required. Some SMS companies add the shop name at the start themselves — then remove {site}.' : '')
+                            .($record?->key === 'abandoned_cart' ? ' Sent only when staff press Send SMS on Abandoned carts (the text can be changed there too). {link} is a short link to the product or landing page; a name in Bangla becomes "Customer" so the SMS stays English.' : ''))
                     ->rule(fn (?MessageTemplate $record) => function (string $attribute, $value, \Closure $fail) use ($record) {
                         if ($record?->key === 'otp' && ! str_contains((string) $value, '{code}')) {
                             $fail('OTP text must contain {code}.');
@@ -69,7 +75,7 @@ class MessageTemplateResource extends Resource
                 Tables\Columns\TextColumn::make('key')->label('Event')->formatStateUsing(fn ($state) => MessageTemplate::label($state)),
                 Tables\Columns\TextColumn::make('channel')->badge()->color(fn ($state) => $state === 'whatsapp' ? 'success' : 'info'),
                 Tables\Columns\TextColumn::make('body')->limit(70)->wrap(),
-                Tables\Columns\ToggleColumn::make('is_active'),
+                Tables\Columns\ToggleColumn::make('is_active')->disabled(fn (MessageTemplate $record) => $record->key === 'abandoned_cart'),
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('channel')->options(['sms' => 'SMS', 'whatsapp' => 'WhatsApp']),
