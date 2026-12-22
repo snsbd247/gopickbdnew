@@ -53,7 +53,7 @@ class IndexNow
     {
         $base = self::base();
 
-        return $path === '/' ? [$base.'/', $base.'/bn'] : [$base.$path, $base.'/bn'.$path];
+        return [$base.($path === '/' ? '/' : $path)]; // English only (v1.39.0)
     }
 
     /** পাথগুলোর জন্য job পাঠানো (চালু না থাকলে কিছুই নয়) */

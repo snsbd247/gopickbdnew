@@ -130,7 +130,7 @@ class DeveloperSubscriptionTest extends TestCase
         foreach ([$owner, $cashier] as $u) {
             $this->actingAs($u)->get(Dashboard::getUrl())->assertRedirect(route('subscription.expired'));
             $this->get(route('subscription.expired'))->assertStatus(402)
-                ->assertSee('Your subscription has expired')->assertSee('সাবস্ক্রিপশনের মেয়াদ শেষ হয়ে গেছে')
+                ->assertSee('Your subscription has expired')->assertDontSee('সাবস্ক্রিপশনের মেয়াদ শেষ হয়ে গেছে')
                 ->assertSee('bKash 01700000000')->assertSee('৳ 1,500');
             $this->get(route('admin.invoices'))->assertRedirect(route('subscription.expired')); // প্রিন্টও বন্ধ
             // Livewire অনুরোধ → 402

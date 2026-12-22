@@ -86,10 +86,7 @@ class AppInstall extends Command
         $whatsapp = $this->ask_('whatsapp', fn () => text('WhatsApp number with country code (optional)', placeholder: '8801XXXXXXXXX'));
         $email = $this->ask_('email', fn () => text('Shop email (optional)'));
         $address = $this->ask_('address', fn () => text('Shop address (optional)'));
-        $locale = $this->ask_('locale', fn () => select('Default website language', ['en' => 'English', 'bn' => 'বাংলা'], 'en'));
-        if (! in_array($locale, ['en', 'bn'], true)) {
-            $locale = 'en';
-        }
+        $locale = 'en'; // English only (v1.39.0)
         $settings->setMany(array_filter([
             'general.site_name' => $shop, 'general.phone' => $phone, 'general.whatsapp_number' => $whatsapp,
             'general.email' => $email, 'general.address_en' => $address, 'general.default_locale' => $locale,

@@ -92,7 +92,7 @@ class AdminOrderTest extends TestCase
         $order = $this->order();
         $order->update(['status' => Order::SHIPPED]);
 
-        $this->actingAs($this->staff)->get("/admin/orders/{$order->id}/edit")->assertOk()->assertSee('টাকার অংশ বদলানো যায় না');
+        $this->actingAs($this->staff)->get("/admin/orders/{$order->id}/edit")->assertOk()->assertSee('amounts cannot be changed');
     }
 
     public function test_invoice_requires_admin_and_renders_orders(): void

@@ -35,6 +35,15 @@ class StockMovementsRelationManager extends RelationManager
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['warehouse', 'variant', 'creator']))
             ->defaultSort('id', 'desc')
             ->emptyStateHeading('No stock movement yet')
+            // v1.39.0: টেবিলে যা ফিল্টার করা, সেটাই প্রিন্ট/ডাউনলোড
+            ->headerActions([
+                Tables\Actions\Action::make('printMovements')->label('Print')->icon('heroicon-o-printer')->color('gray')
+                    ->url(fn () => route('admin.stock-movement.print', $this->reportQuery()))->openUrlInNewTab(),
+                Tables\Actions\Action::make('csvMovements')->label('CSV')->icon('heroicon-o-arrow-down-tray')->color('gray')
+                    ->url(fn () => route('admin.stock-movement.print', $this->reportQuery(['format' => 'csv']))),
+                Tables\Actions\Action::make('xlsxMovements')->label('Excel')->icon('heroicon-o-table-cells')->color('gray')
+                    ->url(fn () => route('admin.stock-movement.print', $this->reportQuery(['format' => 'xlsx']))),
+            ])
             ->columns([
                 Tables\Columns\TextColumn::make('created_at')->label('Date')->dateTime('d M Y, h:i A')->sortable(),
                 Tables\Columns\TextColumn::make('type')->label('What happened')->badge()
@@ -78,8 +87,23 @@ class StockMovementsRelationManager extends RelationManager
             ]);
     }
 
+    /** প্রিন্ট/ডাউনলোডের লিংকে টেবিলের চলতি ফিল্টার */
+    public function reportQuery(array $extra = []): array
+    {
+        $f = $this->tableFilters ?? [];
+
+        return array_filter([
+            'product' => $this->getOwnerRecord()->getKey(),
+            'type' => array_values(array_filter((array) ($f['type']['values'] ?? []))),
+            'warehouse' => $f['warehouse_id']['value'] ?? null,
+            'direction' => $f['direction']['value'] ?? null,
+            'from' => $f['date']['from'] ?? null,
+            'until' => $f['date']['until'] ?? null,
+        ] + $extra, fn ($v) => $v !== null && $v !== '' && $v !== []);
+    }
+
     /** "Order GP-…", "Purchase PO-…" ইত্যাদি — রেফারেন্সের নম্বর, না পেলে খালি */
-    private static function refLabel(StockMovement $r): ?string
+    public static function refLabel(StockMovement $r): ?string
     {
         if (! $r->reference_type || ! $r->reference_id) {
             return null;
@@ -87,6 +111,12 @@ class StockMovementsRelationManager extends RelationManager
         $ref = rescue(fn () => $r->reference, null, false);
         if (! $ref) {
             return class_basename($r->reference_type).' #'.$r->reference_id;
+        }
+        // বিক্রির লাইন (OrderItem) → সেই অর্ডারের নম্বর
+        if ($ref instanceof \App\Models\OrderItem) {
+            $o = rescue(fn () => $ref->order()->withoutGlobalScopes()->first(), null, false);
+
+            return $o ? 'Order '.$o->order_no : 'Order item #'.$ref->getKey();
         }
         $no = $ref->order_no ?? $ref->purchase_no ?? $ref->transfer_no ?? $ref->count_no ?? $ref->code ?? ('#'.$ref->getKey());
 

@@ -48,7 +48,7 @@ class PurchaseResource extends Resource
                 Forms\Components\Select::make('status')->options([Purchase::DRAFT => 'Draft', Purchase::ORDERED => 'Ordered'])
                     ->default(Purchase::ORDERED)->required()
                     ->disabled(fn (?Purchase $record) => in_array($record?->status, [Purchase::RECEIVED, Purchase::CANCELLED], true))
-                    ->helperText('স্টক বাড়াতে তালিকা থেকে "Receive" বাটন চাপুন'),
+                    ->helperText('Press "Receive" in the list to add the stock'),
             ]),
             Forms\Components\Section::make('Products')->columnSpanFull()->schema([
                 Forms\Components\Repeater::make('items')->relationship()->hiddenLabel()->columns(12)->minItems(1)
@@ -142,7 +142,7 @@ class PurchaseResource extends Resource
                 Tables\Actions\ActionGroup::make([
                     Tables\Actions\Action::make('receive')->label('Receive (add stock)')->icon('heroicon-o-inbox-arrow-down')->color('success')
                         ->visible(fn (Purchase $record) => in_array($record->status, [Purchase::DRAFT, Purchase::ORDERED], true))
-                        ->requiresConfirmation()->modalDescription('প্রোডাক্টের স্টক বাড়বে আর কেনা দাম (cost) আপডেট হবে। এরপর আর এডিট করা যাবে না।')
+                        ->requiresConfirmation()->modalDescription('Product stock goes up and the cost price is updated. It cannot be edited after this.')
                         ->action(function (Purchase $record) {
                             try {
                                 app(PurchaseService::class)->receive($record, auth()->user());

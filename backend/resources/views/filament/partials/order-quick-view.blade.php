@@ -61,7 +61,7 @@
                 <li>
                     <img src="{{ $img ? Storage::disk('public')->url($img) : asset('images/logo-round.png') }}" alt="" loading="lazy">
                     <div>
-                        <strong class="nr-bn">{{ $it->product?->getTranslation('name', 'bn', false) ?: $it->product_name }}</strong>
+                        <strong class="nr-bn">{{ $it->product?->name ?: $it->product_name }}</strong>
                         @if ($it->variant_label)<span class="nr-bn">{{ $it->variant_label }}</span>@endif
                         <span>{{ $money($it->unit_price) }} × {{ $it->qtyLabel() }}</span>
                     </div>

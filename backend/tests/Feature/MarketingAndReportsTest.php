@@ -161,7 +161,7 @@ class MarketingAndReportsTest extends TestCase
 
         $xml = $this->get('/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml; charset=UTF-8')->getContent();
         $this->assertStringContainsString('/product/'.$live->slug.'</loc>', $xml);
-        $this->assertStringContainsString('/bn/product/'.$live->slug.'</loc>', $xml);
+        $this->assertStringNotContainsString('/bn/', $xml); // English only (v1.39.0)
         $this->assertStringNotContainsString($draft->slug, $xml);
 
         $robots = $this->get('/robots.txt')->assertOk()->getContent();

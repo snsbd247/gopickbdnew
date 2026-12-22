@@ -263,7 +263,7 @@ class ShowroomDemoSeeder extends ComputerDemoSeeder
         $out = [];
         foreach ([
             ['gaming-laptop-offer', 'Lenovo LOQ', 'laptop', 'en', 'Lenovo LOQ Gaming Laptop — RTX 4050', 'Play every new game at high settings. Free setup, 2 years warranty, pay on delivery.', 'Order now'],
-            ['mesh-wifi-offer', 'Deco M4', 'router', 'bn', 'পুরো বাসায় ফুল স্পিড WiFi', 'মেশ WiFi — কোনো কোণায় আর নেটওয়ার্ক কাটবে না। পণ্য হাতে পেয়ে টাকা দিন।', 'এখনই অর্ডার করুন'],
+            ['mesh-wifi-offer', 'Deco M4', 'router', 'en', 'Full-speed WiFi in every room', 'Mesh WiFi — no more dead corners. Pay when you get the product.', 'Order now'],
         ] as [$slug, $like, $group, $locale, $heading, $sub, $btn]) {
             $p = $find($like);
             if (! $p) {

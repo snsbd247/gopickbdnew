@@ -55,7 +55,7 @@ class BrandResource extends Resource
                 Tables\Actions\EditAction::make()->iconButton()->icon('heroicon-o-pencil')->color('gray')->tooltip('Edit'),
                 Tables\Actions\DeleteAction::make()->iconButton()->icon('heroicon-o-trash')->color('danger')->tooltip('Delete')
                     ->disabled(fn (Brand $r) => $r->products()->withTrashed()->exists())
-                    ->modalDescription('এই ব্র্যান্ডের প্রোডাক্ট থাকলে মোছা যায় না।'),
+                    ->modalDescription('A brand that has products cannot be deleted.'),
             ], position: Tables\Enums\ActionsPosition::AfterColumns);
     }
 

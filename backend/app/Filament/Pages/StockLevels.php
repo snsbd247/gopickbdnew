@@ -137,7 +137,7 @@ class StockLevels extends Page implements HasTable
             ->defaultSort('total_stock')
             ->columns([
                 Tables\Columns\TextColumn::make('name')->label('Product')->html()
-                    ->formatStateUsing(fn ($state, Product $r) => Ui::thumb($r->mainImage?->path, $r->getTranslation('name', 'bn', false) ?: $r->name, $r->sku)),
+                    ->formatStateUsing(fn ($state, Product $r) => Ui::thumb($r->mainImage?->path, $r->name, $r->sku)),
                 Tables\Columns\TextColumn::make('category.name')->label('Category')->placeholder('—'),
                 Tables\Columns\TextColumn::make('total_stock')->label('Stock')->sortable()->html()->alignCenter()
                     ->formatStateUsing(fn ($state, $record) => ProductResource::stockPill((float) $state, $record?->unitLabel())),
@@ -168,7 +168,7 @@ class StockLevels extends Page implements HasTable
                             ->visible(fn () => count(\App\Models\Warehouse::options()) > 1),
                         Forms\Components\TextInput::make('change')->label('Add (+) or remove (−) '.($r->unitLabel() ?? 'units'))->numeric()->required()
                             ->rule($r->isWeighed() ? 'numeric' : 'integer')
-                            ->helperText('যেমন 10 = ১০টা যোগ, -3 = ৩টা বাদ। নতুন মাল কিনলে Purchase থেকে Receive করা ভালো — কেনা দামও আপডেট হয়।')
+                            ->helperText('E.g. 10 = add 10, -3 = remove 3. For new stock, receive it through Purchases instead — the cost price is updated too.')
                             ->rule('not_in:0'),
                         Forms\Components\TextInput::make('note')->label('Reason')->maxLength(200)->placeholder('e.g. found in store, gift, lost'),
                     ])

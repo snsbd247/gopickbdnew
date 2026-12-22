@@ -56,7 +56,7 @@ class OrderDetailsPageTest extends TestCase
             ->assertSee(['Order Placed', 'Confirmed', 'Shipped', 'Processing', 'Delivered'])
             ->assertSee(['Customer Information', 'Order History (1)', 'মেহজাবিন আক্তার', '01712345678', 'New Customer'])
             ->assertSee(['Delivery Address', 'District:', 'ঢাকা', 'Upazila:', 'মিরপুর-১১'])
-            ->assertSee(['Order Items (1)', 'প্রিমিয়াম কটন বিছানার চাদর', 'SKU: BS-1045', '৳ 2,200', 'Grand Total', '৳ 2,320'])
+            ->assertSee(['Order Items (1)', 'Cotton bed sheet', 'SKU: BS-1045', '৳ 2,200', 'Grand Total', '৳ 2,320'])
             ->assertSee(['Remarks / Notes', 'ডেলিভারির আগে ফোন করে জানাতে।'])
             ->assertSee(['Order Summary', 'Cash on Delivery (COD)', 'Unpaid', 'Tracking Number'])
             ->assertSee(['Actions', 'Mark as Confirmed', 'Create Shipment', 'Add Note', 'Send WhatsApp', 'Send SMS', 'Cancel Order'])

@@ -87,8 +87,8 @@ class OrderResource extends Resource
             // v1.30.2 (মালিক: "ইডিট অর্ডার করলেই সব কিছু ইডিট করা যাবে"): পণ্য, পরিমাণ, দাম — কুরিয়ারে যাওয়ার আগে পর্যন্ত
             Forms\Components\Section::make('Products')
                 ->description(fn (?Order $record) => $record && ! \App\Services\Order\OrderItemsEditor::canEdit($record)
-                    ? 'অর্ডার এখন "'.(Order::STATUSES[$record->status] ?? $record->status).'" — কুরিয়ারে যাওয়ার পর পণ্য বদলানো যায় না।'
-                    : 'পরিমাণ/দাম বদলান, পণ্য যোগ বা বাদ দিন। সেভ করলে স্টক, মোট টাকা আর COD নিজে থেকে ঠিক হবে।')
+                    ? 'The order is now "'.(Order::STATUSES[$record->status] ?? $record->status).'" — items cannot be changed after it goes to the courier.'
+                    : 'Change quantity or price, add or remove items. Saving updates stock, total and COD automatically.')
                 ->disabled(fn (?Order $record) => $record && (! \App\Services\Order\OrderItemsEditor::canEdit($record) || ! \App\Services\Order\OrderItemsEditor::linesEditable($record)))
                 ->schema([
                     Forms\Components\Repeater::make('lines')->hiddenLabel()->minItems(1)->required()->columns(6)->addActionLabel('Add product')
@@ -103,8 +103,8 @@ class OrderResource extends Resource
                 ]),
             Forms\Components\Section::make('Charges')->columns(3)
                 ->description(fn (?Order $record) => $record && ! in_array($record->status, self::EDITABLE_STATUSES, true)
-                    ? 'অর্ডার এখন "'.(Order::STATUSES[$record->status] ?? $record->status).'" — কুরিয়ারের COD-এর সাথে মিল রাখতে টাকার অংশ বদলানো যায় না।'
-                    : 'মোট টাকা নিজে থেকে আবার হিসাব হবে: subtotal (পণ্য থেকে) − discount + delivery')
+                    ? 'The order is now "'.(Order::STATUSES[$record->status] ?? $record->status).'" — amounts cannot be changed, to keep them matching the courier COD.'
+                    : 'The total is recalculated automatically: subtotal (from items) − discount + delivery')
                 ->disabled(fn (?Order $record) => $record && ! in_array($record->status, self::EDITABLE_STATUSES, true))
                 ->schema([
                     Forms\Components\TextInput::make('delivery_charge')->numeric()->minValue(0)->prefix('৳')->required(),
@@ -114,7 +114,7 @@ class OrderResource extends Resource
                 ]),
             Forms\Components\Section::make('Notes')->columns(2)->schema([
                 Forms\Components\Textarea::make('customer_note')->rows(2),
-                Forms\Components\Textarea::make('admin_note')->rows(2)->helperText('শুধু স্টাফ দেখবে'),
+                Forms\Components\Textarea::make('admin_note')->rows(2)->helperText('Only staff can see this'),
             ]),
         ]);
     }

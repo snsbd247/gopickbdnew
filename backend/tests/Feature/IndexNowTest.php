@@ -32,7 +32,7 @@ class IndexNowTest extends TestCase
         $this->app['env'] = 'production';
         $p->update(['price' => 450]);
         Queue::assertPushed(SubmitIndexNow::class, fn ($j) => in_array(IndexNow::base().'/product/torch', $j->urls, true)
-            && in_array(IndexNow::base().'/bn/product/torch', $j->urls, true));
+            && ! in_array(IndexNow::base().'/bn/product/torch', $j->urls, true));
 
         // স্টকের মতো অন্য ঘর বদলালে নয়
         Queue::fake();

@@ -1,14 +1,11 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
-import bn from './bn.json'
 import en from './en.json'
 
-// ভাষা URL থেকে ঠিক হয়: /bn/... = বাংলা, বাকি সব = English (ডিফল্ট)
-const initial = window.location.pathname === '/bn' || window.location.pathname.startsWith('/bn/') ? 'bn' : 'en'
-
+// v1.39.0: the whole store is English only (owner's decision, 2026-12-22)
 void i18n.use(initReactI18next).init({
-  resources: { en: { translation: en }, bn: { translation: bn } },
-  lng: initial,
+  resources: { en: { translation: en } },
+  lng: 'en',
   fallbackLng: 'en',
   interpolation: { escapeValue: false },
 })

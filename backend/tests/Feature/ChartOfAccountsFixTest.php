@@ -40,18 +40,18 @@ class ChartOfAccountsFixTest extends TestCase
     {
         $w = fn (string $k) => $this->coa->get($k)->sideWords();
         // আয় → ক্রেডিট, খরচ/পেমেন্ট → ডেবিট (মালিকের নিয়ম); ক্যাশে In/Out
-        $this->assertSame('Earned (আয়)', $w('sales')['credit']);
-        $this->assertSame('Spent (খরচ)', $w('courier_fees')['debit']);
-        $this->assertSame('Paid (পরিশোধ)', $w('supplier_payable')['debit']);
-        $this->assertSame(['debit' => 'In (জমা)', 'credit' => 'Out (খরচ)'], $w('cash'));
+        $this->assertSame('Earned', $w('sales')['credit']);
+        $this->assertSame('Spent', $w('courier_fees')['debit']);
+        $this->assertSame('Paid', $w('supplier_payable')['debit']);
+        $this->assertSame(['debit' => 'In', 'credit' => 'Out'], $w('cash'));
 
         $admin = User::factory()->create(['type' => User::TYPE_ADMIN]);
         $admin->assignRole(User::ROLE_SUPER_ADMIN);
         $this->actingAs($admin)->get(AccountingReports::getUrl(['r' => 'cash', 'account' => $this->coa->get('cash')->id]))
-            ->assertOk()->assertSee('In (জমা)')->assertSee('Out (খরচ)');
-        $this->get(AccountingReports::getUrl(['r' => 'ledger', 'account' => $this->coa->get('sales')->id]))->assertOk()->assertSee('Earned (আয়)');
+            ->assertOk()->assertSee('In')->assertSee('Out');
+        $this->get(AccountingReports::getUrl(['r' => 'ledger', 'account' => $this->coa->get('sales')->id]))->assertOk()->assertSee('Earned');
         $this->get(AccountingReports::getUrl(['r' => 'tb']))->assertOk()->assertSee('In plain words');
-        $this->get(\App\Filament\Resources\AccountResource::getUrl())->assertOk()->assertSee('Dr: In (জমা) · Cr: Out (খরচ)');
+        $this->get(\App\Filament\Resources\AccountResource::getUrl())->assertOk()->assertSee('Dr: In · Cr: Out');
     }
 
     public function test_expense_category_uses_existing_system_account_and_old_duplicates_merge(): void

@@ -59,7 +59,7 @@ class ProductResource extends Resource
                     Bilingual::rich('description', 'Description'),
                 ]),
 
-                Forms\Components\Section::make('Images')->description('প্রথম ছবিটা মূল ছবি। টেনে ক্রম বদলানো যাবে।')->schema([
+                Forms\Components\Section::make('Images')->description('The first image is the main image. Drag to change the order.')->schema([
                     Forms\Components\Repeater::make('images')->relationship()->orderColumn('sort')
                         ->hiddenLabel()->grid(3)->defaultItems(0)->reorderableWithDragAndDrop()
                         ->addActionLabel('Add image')
@@ -71,7 +71,7 @@ class ProductResource extends Resource
                 ]),
 
                 Forms\Components\Section::make('Variants')
-                    ->description('সাইজ/কালার অনুযায়ী আলাদা দাম ও স্টক। দাম খালি রাখলে প্রোডাক্টের দাম।')
+                    ->description('Separate price and stock per size/colour. Empty price = the product price.')
                     ->visible(fn (Get $get) => (bool) $get('has_variants'))
                     ->schema([
                         Forms\Components\Repeater::make('variants')->relationship()->orderColumn('sort')
@@ -137,7 +137,7 @@ class ProductResource extends Resource
                         ->searchable()->preload()->nullable(),
                     Forms\Components\Toggle::make('is_featured')->label('Popular (homepage)'),
                     Forms\Components\Toggle::make('require_advance')->label('Delivery charge advance required')
-                        ->helperText('অর্ডারে ডেলিভারি চার্জ বিকাশে অগ্রিম নিতে হবে'),
+                        ->helperText('Delivery charge must be paid in advance by bKash'),
                     // Pre-order (মডিউল preorder): স্টক শেষ হলেও ওয়েবসাইটে অর্ডার
                     Forms\Components\Toggle::make('preorder')->label('Pre-order when out of stock')->live()
                         ->visible(fn () => \App\Services\Order\PreOrders::on())
@@ -161,9 +161,9 @@ class ProductResource extends Resource
                 Forms\Components\Section::make('Pricing & stock')->schema([
                     Forms\Components\TextInput::make('price')->required()->numeric()->minValue(0)->prefix('৳'),
                     Forms\Components\TextInput::make('sale_price')->numeric()->minValue(0)->prefix('৳')
-                        ->lt('price')->helperText('ছাড়ের দাম (ঐচ্ছিক)'),
+                        ->lt('price')->helperText('Sale price (optional)'),
                     Forms\Components\TextInput::make('cost_price')->numeric()->minValue(0)->prefix('৳')
-                        ->helperText('শুধু অ্যাডমিন দেখবে (লাভ হিসাব)'),
+                        ->helperText('Only admins see this (for profit)'),
                     // Wholesale & dealer (মডিউল wholesale): শুধু অনুমোদিত ডিলার এই দাম পান
                     Forms\Components\Grid::make(2)->visible(fn () => \App\Services\Wholesale\Wholesale::on() || \App\Models\CustomerGroup::where('price_basis', 'wholesale')->exists())->schema([
                         Forms\Components\TextInput::make('wholesale_price')->label('Dealer price')->numeric()->minValue(0)->prefix('৳')
@@ -231,23 +231,22 @@ class ProductResource extends Resource
             ->select('products.*')->selectRaw(static::stockSql().' as total_stock');
     }
 
-    public static function bnDigits(int|string $n): string
-    {
-        return strtr((string) $n, ['0' => '০', '1' => '১', '2' => '২', '3' => '৩', '4' => '৪', '5' => '৫', '6' => '৬', '7' => '৭', '8' => '৮', '9' => '৯']);
-    }
-
-    /** "Variants: ৩ সাইজ, ২ কালার" */
+    /** "Variants: 3 sizes, 2 colours" */
     public static function variantSummary(Product $p): string
     {
         if (! $p->has_variants || $p->variants->isEmpty()) {
-            return 'Variants: নেই';
+            return 'Variants: none';
         }
-        $names = ['size' => 'সাইজ', 'color' => 'কালার', 'colour' => 'কালার', 'design' => 'ডিজাইন', 'pack' => 'প্যাকেজ', 'weight' => 'ওজন'];
+        $names = ['size' => 'size', 'color' => 'colour', 'colour' => 'colour', 'design' => 'design', 'pack' => 'pack', 'weight' => 'weight'];
         $parts = collect($p->variants->pluck('options')->all())
             ->flatMap(fn ($o) => collect((array) $o)->filter()->map(fn ($v, $k) => [$k, $v])->values())
-            ->groupBy(0)->map(fn ($rows, $k) => static::bnDigits($rows->pluck(1)->unique()->count()).' '.($names[strtolower($k)] ?? $k));
+            ->groupBy(0)->map(function ($rows, $k) use ($names) {
+                $n = $rows->pluck(1)->unique()->count();
 
-        return 'Variants: '.($parts->isEmpty() ? static::bnDigits($p->variants->count()).'টি' : $parts->implode(', '));
+                return $n.' '.($names[strtolower($k)] ?? $k).($n > 1 ? 's' : '');
+            });
+
+        return 'Variants: '.($parts->isEmpty() ? $p->variants->count() : $parts->implode(', '));
     }
 
     /** ক্যাটাগরির পিল — মূল ক্যাটাগরির টাইল রঙে, লেখা গাঢ় করে */
@@ -261,7 +260,7 @@ class ProductResource extends Resource
         $bg = preg_match('/^#[0-9A-Fa-f]{6}$/', $bg) ? $bg : '#F1ECEF';
         [$r, $g, $b] = sscanf($bg, '#%02x%02x%02x');
         $fg = sprintf('#%02X%02X%02X', (int) ($r * .33), (int) ($g * .33), (int) ($b * .33));
-        $name = $cat->getTranslation('name', 'bn', false) ?: $cat->name;
+        $name = $cat->name;
 
         return new HtmlString('<span class="nr-pill nr-bn" style="background:'.$bg.';color:'.$fg.'">'.e($name).'</span>');
     }
@@ -347,7 +346,7 @@ class ProductResource extends Resource
             Tables\Columns\TextColumn::make('name')->label('Product')->html()
                 ->formatStateUsing(fn ($state, Product $r) => new HtmlString(
                     '<span class="nr-prod-cell"><img src="'.e($r->mainImage ? \Illuminate\Support\Facades\Storage::disk('public')->url($r->mainImage->path) : asset('images/logo-round.png')).'" alt="" loading="lazy">'
-                    .'<span><b class="nr-bn">'.e($r->getTranslation('name', 'bn', false) ?: $r->name).'</b><small class="nr-bn">'.e(static::variantSummary($r)).'</small></span></span>'))
+                    .'<span><b class="nr-bn">'.e($r->name).'</b><small class="nr-bn">'.e(static::variantSummary($r)).'</small></span></span>'))
                 ->searchable(query: fn (Builder $query, string $search) => \App\Support\ProductSearch::apply($query, $search)),
             Tables\Columns\TextColumn::make('sku')->label('SKU')->placeholder('—')->sortable(),
             Tables\Columns\TextColumn::make('category_id')->label('Category')->html()->alignCenter()
@@ -372,7 +371,7 @@ class ProductResource extends Resource
                 ->url(fn (Product $r) => url('/product/'.$r->slug))->openUrlInNewTab(),
             Tables\Actions\EditAction::make()->iconButton()->icon('heroicon-o-pencil')->color('gray')->tooltip('Edit'),
             Tables\Actions\Action::make('duplicate')->iconButton()->icon('heroicon-o-document-duplicate')->color('gray')->tooltip('Duplicate')
-                ->requiresConfirmation()->modalHeading('Duplicate this product?')->modalDescription('একটা ড্রাফট কপি তৈরি হবে (স্টক ০)। পরে এডিট করে চালু করুন।')
+                ->requiresConfirmation()->modalHeading('Duplicate this product?')->modalDescription('A draft copy is made (stock 0). Edit it and turn it on later.')
                 ->action(function (Product $record) {
                     $copy = static::duplicate($record);
                     \Filament\Notifications\Notification::make()->title('Draft copy created')->success()

@@ -75,7 +75,7 @@ class Subscriptions
             'customer_id' => $order->customer_id, 'user_id' => $order->user_id,
             'name' => $order->name, 'phone' => $order->phone, 'address' => $order->address, 'delivery_zone_id' => $order->delivery_zone_id,
             'items' => $items, 'every' => $every, 'next_on' => $next->toDateString(), 'status' => Subscription::ACTIVE,
-            'from_order_id' => $order->id, 'locale' => $order->locale ?: 'en', 'created_by' => $by?->id,
+            'from_order_id' => $order->id, 'locale' => 'en', 'created_by' => $by?->id,
         ]);
     }
 
@@ -131,7 +131,7 @@ class Subscriptions
             $order = $this->orders->place([
                 'name' => $s->name, 'phone' => $s->phone, 'address' => $s->address, 'delivery_zone_id' => $s->delivery_zone_id,
                 'items' => $s->items, 'payment_method' => 'cod', 'note' => $s->note,
-            ], Order::SOURCE_SUBSCRIPTION, ['user_id' => $s->user_id, 'locale' => $s->locale, 'subscription_id' => $s->id]);
+            ], Order::SOURCE_SUBSCRIPTION, ['user_id' => $s->user_id, 'locale' => 'en', 'subscription_id' => $s->id]);
         } catch (\App\Services\Order\CheckoutException $e) {
             $s->update(['last_error' => mb_substr($e->getMessage(), 0, 255), 'last_run_at' => now()]);
             Log::info('Subscription order not placed', ['subscription' => $s->id, 'reason' => $e->getMessage()]);

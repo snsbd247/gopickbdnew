@@ -44,13 +44,8 @@ Disallow: /
             'Disallow: /checkout',
             'Disallow: /account',
             'Disallow: /order/',
-            'Disallow: /bn/cart',
-            'Disallow: /bn/checkout',
-            'Disallow: /bn/account',
-            'Disallow: /bn/order/',
             // ল্যান্ডিং পেজ বিজ্ঞাপনের জন্য — সার্চে এলে প্রোডাক্ট পেজের সাথে ডুপ্লিকেট কনটেন্ট হয়
             'Disallow: /lp/',
-            'Disallow: /bn/lp/',
             '',
             'Sitemap: '.$this->base().'/sitemap.xml',
         ];
@@ -71,7 +66,7 @@ Disallow: /
             $one = fn (?string $v) => trim(preg_replace('/\s+/u', ' ', strip_tags((string) $v)));
             $about = $one($s->get('general.about_en')) ?: 'Online shop in Bangladesh with cash on delivery.';
             $lines = ['# '.$site, '', '> '.$about, ''];
-            $lines[] = 'Website languages: English ('.$base.'/) and Bangla ('.$base.'/bn). Prices are in Bangladeshi Taka (BDT).';
+            $lines[] = 'Website language: English. Prices are in Bangladeshi Taka (BDT).';
             $lines[] = '';
             $cats = Category::active()->whereNull('parent_id')->orderBy('sort')->get();
             if ($cats->isNotEmpty()) {
@@ -140,14 +135,12 @@ Disallow: /
                 .'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'."\n";
             foreach ($urls as [$path, $mod, $imgs]) {
                 $en = $base.$path;
-                $bn = $base.'/bn'.($path === '/' ? '' : $path);
                 // প্রোডাক্ট/ক্যাটাগরির ছবি — Google Images-এ খুঁজে পেতে
                 $images = collect($imgs)->map(fn ($x) => '<image:image><image:loc>'.$e(Storage::disk('public')->url($x)).'</image:loc></image:image>')->implode('');
-                foreach ([$en, $bn] as $loc) {
+                foreach ([$en] as $loc) {
                     $out .= '  <url><loc>'.$e($loc).'</loc>'
                         .($mod ? '<lastmod>'.$mod->toAtomString().'</lastmod>' : '')
                         .'<xhtml:link rel="alternate" hreflang="en" href="'.$e($en).'"/>'
-                        .'<xhtml:link rel="alternate" hreflang="bn" href="'.$e($bn).'"/>'
                         .'<xhtml:link rel="alternate" hreflang="x-default" href="'.$e($en).'"/>'
                         .$images
                         ."</url>\n";

@@ -54,7 +54,7 @@ class AdminListPagesPhase1Test extends TestCase
         $empty = Category::factory()->create(['slug' => 'empty-one', 'is_active' => false]);
 
         Livewire::test(ListCategories::class)
-            ->assertSee(['Categories', 'Organise products into main and sub-categories', 'Add Category', 'Total Categories', 'Sub-categories', 'Empty', 'Hidden', 'বিছানার চাদর'])
+            ->assertSee(['Categories', 'Organise products into main and sub-categories', 'Add Category', 'Total Categories', 'Sub-categories', 'Empty', 'Hidden', 'Bed Sheets'])
             ->call('nrSetCard', 'sub')->assertCanSeeTableRecords([$sub])->assertCanNotSeeTableRecords([$main, $empty]);
         Livewire::test(ListCategories::class)->set('f.status', 'hidden')->assertCanSeeTableRecords([$empty])->assertCanNotSeeTableRecords([$main]);
         Livewire::test(ListCategories::class)->set('f.parent', (string) $main->id)->assertCanSeeTableRecords([$main, $sub])->assertCanNotSeeTableRecords([$empty]);
@@ -73,9 +73,8 @@ class AdminListPagesPhase1Test extends TestCase
         $draft = LandingPage::create(['product_id' => $p->id, 'title' => 'Draft one', 'slug' => 'draft-one', 'locale' => 'en', 'status' => LandingPage::DRAFT, 'sections' => []]);
 
         Livewire::test(ListLandingPages::class)
-            ->assertSee(['Landing Pages', 'Create Landing Page', 'Published', 'Visits Today', 'Conversion (30d)', '/lp/winter', 'বাংলা'])
+            ->assertSee(['Landing Pages', 'Create Landing Page', 'Published', 'Visits Today', 'Conversion (30d)', '/lp/winter'])
             ->call('nrSetCard', 'draft')->assertCanSeeTableRecords([$draft])->assertCanNotSeeTableRecords([$pub]);
-        Livewire::test(ListLandingPages::class)->set('f.locale', 'bn')->assertCanSeeTableRecords([$pub])->assertCanNotSeeTableRecords([$draft]);
 
         Livewire::test(ListLandingPages::class)->callTableAction('duplicate', $pub);
         $this->assertSame(LandingPage::DRAFT, LandingPage::where('title', 'Winter kantha (copy)')->value('status'));

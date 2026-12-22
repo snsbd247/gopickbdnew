@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Loading } from './components/States'
+import { stripLang } from './hooks/useLang'
 import StoreLayout from './components/StoreLayout'
 import HomePage from './pages/HomePage'
 import NotFoundPage from './pages/NotFoundPage'
@@ -38,7 +39,7 @@ const LandingThankYou = lazy(() => import('./pages/LandingThankYou'))
 
 const wrap = (el: React.ReactNode) => <Suspense fallback={<Loading className="py-40" />}>{el}</Suspense>
 
-/** একই রাউট দুইবার: '/' (English, ডিফল্ট) আর '/bn' (বাংলা) */
+/** Store routes (English only since v1.39.0) */
 function storeRoutes(prefix: string) {
   return (
     <Route key={prefix || 'en'} path={prefix || '/'} element={<StoreLayout />}>
@@ -76,12 +77,18 @@ function storeRoutes(prefix: string) {
   )
 }
 
+/** Old /bn/... links (before v1.39.0) → same page in English */
+function OldBanglaLink() {
+  const { pathname, search } = useLocation()
+  return <Navigate to={stripLang(pathname) + search} replace />
+}
+
 export default function App() {
   return (
     <Routes>
       <Route path="/lp/:slug" element={wrap(<LandingPage />)} />
       <Route path="/lp/:slug/thank-you" element={wrap(<LandingThankYou />)} />
-      {storeRoutes('/bn')}
+      <Route path="/bn/*" element={<OldBanglaLink />} />
       {storeRoutes('')}
     </Routes>
   )

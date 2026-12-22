@@ -20,12 +20,12 @@ class Push
 {
     public const MODULE = 'customer_app';
 
-    /** অর্ডারের কোন স্ট্যাটাসে push — en/bn লেখা */
+    /** অর্ডারের কোন স্ট্যাটাসে push — শিরোনাম আর লেখা (English only, v1.39.0) */
     public const ORDER_TEXT = [
-        Order::CONFIRMED => ['Order confirmed', 'অর্ডার কনফার্ম হয়েছে', 'Your order %s is confirmed.', 'আপনার অর্ডার %s কনফার্ম হয়েছে।'],
-        Order::SHIPPED => ['Order on the way', 'অর্ডার পাঠানো হয়েছে', 'Your order %s has been shipped.', 'আপনার অর্ডার %s পাঠানো হয়েছে।'],
-        Order::DELIVERED => ['Order delivered', 'অর্ডার ডেলিভারি হয়েছে', 'Your order %s was delivered. Thank you!', 'আপনার অর্ডার %s ডেলিভারি হয়েছে। ধন্যবাদ!'],
-        Order::CANCELLED => ['Order cancelled', 'অর্ডার বাতিল হয়েছে', 'Your order %s was cancelled.', 'আপনার অর্ডার %s বাতিল হয়েছে।'],
+        Order::CONFIRMED => ['Order confirmed', 'Your order %s is confirmed.'],
+        Order::SHIPPED => ['Order on the way', 'Your order %s has been shipped.'],
+        Order::DELIVERED => ['Order delivered', 'Your order %s was delivered. Thank you!'],
+        Order::CANCELLED => ['Order cancelled', 'Your order %s was cancelled.'],
     ];
 
     public static function on(): bool
@@ -84,11 +84,10 @@ class Push
         if (! self::on() || ! isset(self::ORDER_TEXT[$to]) || $order->isDemo()) {
             return 0;
         }
-        [$tEn, $tBn, $bEn, $bBn] = self::ORDER_TEXT[$to];
+        [$title, $body] = self::ORDER_TEXT[$to];
         $n = 0;
         foreach ($this->forOrder($order) as $s) {
-            $bn = ($s->locale ?? $order->customer?->preferred_locale) === 'bn';
-            $this->queue($s, $bn ? $tBn : $tEn, sprintf($bn ? $bBn : $bEn, $order->order_no), '/account/orders/'.$order->order_no);
+            $this->queue($s, $title, sprintf($body, $order->order_no), '/account/orders/'.$order->order_no);
             $n++;
         }
 

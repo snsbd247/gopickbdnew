@@ -57,9 +57,9 @@ class HomepageSettings extends Page implements HasForms
             ]),
             Forms\Components\Section::make('How the homepage is built')
                 ->description(new HtmlString(
-                    '১. <b>Popular Categories</b> — এক লাইনে ৭টা, মোট ১৪টা: <a class="text-primary-600 underline" href="'.e(CategoryResource::getUrl()).'">Categories</a> পেজে "Home" টগল চালু করুন, "Order" দিয়ে ক্রম।<br>'
-                    .'২. <b>Popular Products</b> — এক লাইনে ৫টা, মোট ১০টা: <a class="text-primary-600 underline" href="'.e(ProductResource::getUrl()).'">Products</a> পেজে "Featured" টগল।<br>'
-                    .'৩. <b>ক্যাটাগরি সেকশন</b> — নিচে বাছাই করুন; প্রতিটায় ১০টা প্রোডাক্ট (আগে Featured, তারপর নতুন), মোবাইলে ৬টা। সাব-ক্যাটাগরির প্রোডাক্টও আসে।'
+                    '1. <b>Popular Categories</b> — 7 per row, 14 in total: <a class="text-primary-600 underline" href="'.e(CategoryResource::getUrl()).'">Categories</a> page: turn on the "Home" toggle; "Order" sets the order.<br>'
+                    .'2. <b>Popular Products</b> — 5 per row, 10 in total: <a class="text-primary-600 underline" href="'.e(ProductResource::getUrl()).'">Products</a> page: the "Featured" toggle.<br>'
+                    .'3. <b>Category sections</b> — choose below; 10 products in each (Featured first, then newest), 6 on mobile. Products of sub-categories are included.'
                 ))
                 ->schema([
                     Forms\Components\Repeater::make('sections')->label('Category sections (drag to reorder)')
@@ -68,8 +68,7 @@ class HomepageSettings extends Page implements HasForms
                         ->schema([
                             Forms\Components\Select::make('category_id')->label('Category')->options($options)->searchable()->required()
                                 ->distinct()->columnSpan(2),
-                            Forms\Components\TextInput::make('title_en')->label('Title (English)')->placeholder('Category name')->maxLength(80),
-                            Forms\Components\TextInput::make('title_bn')->label('শিরোনাম (বাংলা)')->placeholder('ক্যাটাগরির নাম')->maxLength(80),
+                            Forms\Components\TextInput::make('title_en')->label('Title')->placeholder('Category name')->maxLength(80),
                             Forms\Components\Toggle::make('enabled')->label('Show on homepage')->default(true),
                         ]),
                 ]),

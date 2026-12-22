@@ -44,26 +44,24 @@
     <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
   </div>
   <h1>Your subscription has expired</h1>
-  <p class="bn">সাবস্ক্রিপশনের মেয়াদ শেষ হয়ে গেছে</p>
   @if ($expired)
     <span class="date">Expired on {{ $expired->format('d M Y') }}</span>
   @endif
   <p style="margin-top:12px">Please pay the subscription fee to keep using the software. Everything starts working again as soon as it is renewed — no data is lost.</p>
-  <p>সফটওয়্যার চালু রাখতে পেমেন্ট করুন। পেমেন্টের পর মেয়াদ বাড়ানো হলেই আবার সব চালু হবে, কোনো ডেটা মুছবে না।</p>
 
   @if (array_filter($pay))
     <section class="pay">
-      <h2>How to pay / পেমেন্ট করবেন যেভাবে</h2>
-      @if ($pay['amount'])<div class="row"><span>Amount / পরিমাণ</span><b>{{ $pay['amount'] }}</b></div>@endif
-      @if ($pay['pay_to'])<div class="row"><span>Pay to / পাঠাবেন</span><b>{{ $pay['pay_to'] }}</b></div>@endif
-      @if ($pay['phone'])<div class="row"><span>Contact / যোগাযোগ</span><b><a href="tel:{{ preg_replace('/[^0-9+]/', '', $pay['phone']) }}">{{ $pay['phone'] }}</a></b></div>@endif
+      <h2>How to pay</h2>
+      @if ($pay['amount'])<div class="row"><span>Amount</span><b>{{ $pay['amount'] }}</b></div>@endif
+      @if ($pay['pay_to'])<div class="row"><span>Pay to</span><b>{{ $pay['pay_to'] }}</b></div>@endif
+      @if ($pay['phone'])<div class="row"><span>Contact</span><b><a href="tel:{{ preg_replace('/[^0-9+]/', '', $pay['phone']) }}">{{ $pay['phone'] }}</a></b></div>@endif
       @if ($pay['note'])<div class="note">{{ $pay['note'] }}</div>@endif
     </section>
   @endif
 
   <form method="POST" action="{{ route('subscription.logout') }}">
     @csrf
-    <button type="submit">Sign out / লগআউট</button>
+    <button type="submit">Sign out</button>
   </form>
   <p class="foot">Smart POS 365</p>
 </main>

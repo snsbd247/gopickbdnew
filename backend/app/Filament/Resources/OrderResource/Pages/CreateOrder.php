@@ -210,7 +210,7 @@ class CreateOrder extends CreateRecord
                     'variant_id' => ! empty($i['variant_id']) ? (int) $i['variant_id'] : null,
                     'qty' => \App\Support\Qty::of($i['qty']),
                 ])->all(),
-            ], $data['source'], ['created_by' => auth()->id(), 'locale' => 'bn']);
+            ], $data['source'], ['created_by' => auth()->id(), 'locale' => 'en']);
         } catch (CheckoutException $e) {
             Notification::make()->title($e->getMessage())->danger()->persistent()->send();
             throw new Halt;

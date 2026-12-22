@@ -113,7 +113,7 @@ class PwaTest extends TestCase
         $this->postJson('/api/push/subscribe', ['endpoint' => $guestEp])->assertOk()->assertJsonPath('orders', false);
         $mine = PushSubscription::where('endpoint_hash', Push::hash(self::FCM))->first();
         $this->assertSame($u->id, $mine->user_id);
-        $this->assertSame('bn', $mine->locale);
+        $this->assertSame('en', $mine->locale); // English only (v1.39.0)
 
         app(OrderStatusService::class)->change($o->fresh(), Order::CONFIRMED);
         Queue::assertPushed(SendPush::class, 1);

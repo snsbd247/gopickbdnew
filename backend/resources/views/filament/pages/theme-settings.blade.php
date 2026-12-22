@@ -21,7 +21,7 @@
         <div class="nr-card" style="padding: 0; overflow: hidden">
             <div class="nr-card-head" style="padding: 12px 16px; margin: 0"><h3>Preview</h3></div>
             <div style="background: {{ $c['brand'] }}; color: #fff; padding: 8px 16px; font-size: 13px; display: flex; justify-content: space-between">
-                <span>Home delivery all over Bangladesh</span><span>English | বাংলা</span>
+                <span>Home delivery all over Bangladesh</span>
             </div>
             <div style="display: flex; flex-wrap: wrap; gap: 20px; padding: 20px; background: {{ $c['tint'] }}">
                 <div style="width: 220px; background: #fff; border: 1px solid {{ $line }}; border-radius: 12px; overflow: hidden">

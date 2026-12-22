@@ -31,7 +31,7 @@ class LandingPage extends Model
         'seo_title', 'seo_description', 'og_image', 'status', 'published_at',
     ];
 
-    protected $attributes = ['locale' => 'bn', 'status' => self::DRAFT, 'free_delivery' => false, 'require_advance' => false];
+    protected $attributes = ['locale' => 'en', 'status' => self::DRAFT, 'free_delivery' => false, 'require_advance' => false];
 
     protected $casts = [
         'sections' => 'array',
@@ -108,5 +108,11 @@ class LandingPage extends Model
                 'price' => (float) $p['price'],
                 'free_delivery' => (bool) ($p['free_delivery'] ?? false),
             ])->values()->all();
+    }
+
+    /** v1.39.0: English only — older pages saved as 'bn' also open in English */
+    public function getLocaleAttribute(): string
+    {
+        return 'en';
     }
 }

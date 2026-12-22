@@ -20,7 +20,8 @@ class SpaController extends Controller
         }
         // /en আর /en/... = ডিফল্ট ভাষা — ডুপ্লিকেট URL না রেখে মূল ঠিকানায় (SEO অডিট 2026-12-09)
         $p = trim($request->path(), '/');
-        if ($p === 'en' || str_starts_with($p, 'en/')) {
+        // v1.39.0: English only — old /bn links go to the same page without /bn
+        if (in_array($p, ['en', 'bn'], true) || str_starts_with($p, 'en/') || str_starts_with($p, 'bn/')) {
             $qs = $request->getQueryString();
 
             return redirect('/'.ltrim(substr($p, 2), '/').($qs ? '?'.$qs : ''), 301);
@@ -87,8 +88,8 @@ class SpaController extends Controller
     {
         $set = app(\App\Services\Settings\SettingsRepository::class);
         $g = fn (string $k) => trim((string) $set->get('general.'.$k));
-        $bn = $request->is('bn', 'bn/*') || (! $request->is('en', 'en/*') && $g('default_locale') === 'bn');
-        $pick = fn (string $k) => ($bn ? $g($k.'_bn') : $g($k.'_en')) ?: $g($k.'_en') ?: $g($k.'_bn');
+        $bn = false; // English only (v1.39.0)
+        $pick = fn (string $k) => $g($k.'_en') ?: $g($k.'_bn');
         $link = fn (string $v) => preg_match('#^https?://#i', $v) ? $v : null;
         $colors = app(\App\Services\Theme\ThemeColors::class)->all();
         $social = array_filter([

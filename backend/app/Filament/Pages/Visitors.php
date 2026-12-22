@@ -76,7 +76,6 @@ class Visitors extends Page implements HasTable
                         ? '<span class="nr-sub-line muted">'.e(collect([$r->referrer_host, $r->utm_campaign ? 'campaign: '.$r->utm_campaign : null])->filter()->implode(' · ')).'</span>' : ''))),
                 Tables\Columns\TextColumn::make('device')->label('Device')->html()
                     ->formatStateUsing(fn ($state, PageView $r) => new HtmlString(e(ucfirst((string) $r->device)).'<span class="nr-sub-line muted">'.e(collect([$r->browser, $r->os])->filter()->implode(' · ') ?: '—').'</span>')),
-                Tables\Columns\TextColumn::make('locale')->label('Lang')->formatStateUsing(fn ($state) => $state === 'bn' ? 'বাংলা' : ($state ? 'English' : '—'))->visibleFrom('2xl'),
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('source')->options(self::SOURCES),

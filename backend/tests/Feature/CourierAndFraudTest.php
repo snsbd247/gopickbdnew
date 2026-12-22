@@ -450,7 +450,7 @@ class CourierAndFraudTest extends TestCase
         $this->assertSame(['district' => 'Gazipur', 'upazila' => 'Tongi'], BdLocations::guess('Station road, Tongi, Gazipur'));
         $this->assertSame(['district' => null, 'upazila' => null], BdLocations::guess('House 1, Road 2'));
         $this->assertSame('House 4, Banani, Dhaka, Road 8', BdLocations::compose('House 4, Banani, Dhaka', 'Road 8', 'Banani', 'Dhaka'));
-        $this->assertSame('Mirpur · মিরপুর', BdLocations::label('মিরপুর', 'ঢাকা'));
+        $this->assertSame('Mirpur', BdLocations::label('মিরপুর', 'ঢাকা')); // English only (v1.39.0)
 
         // বানান একটু আলাদা হলেও মেলে; Pathao-র ভেতরের জোন ("lost") বাদ
         $zones = [1 => 'Manik Nagar', 2 => 'Khilkhet', 3 => 'ChawkBazar (Dhaka)', 4 => 'Bashabo', 5 => 'lost', 6 => 'Mirpur 10'];

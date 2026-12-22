@@ -20,7 +20,7 @@ export default function LandingThankYou() {
   const site = useSite()
 
   const page = useQuery({ queryKey: ['landing', slug, null], queryFn: () => api.landing(slug) })
-  const lang = page.data?.data.locale ?? 'bn'
+  const lang = page.data?.data.locale ?? 'en'
   const order = useQuery({
     queryKey: ['order-summary', orderNo, token, lang],
     queryFn: () => api.orderSummary(lang, orderNo, token),

@@ -18,7 +18,7 @@ use ZipArchive;
  */
 class BackupRun extends Command
 {
-    protected $signature = 'backup:run {--with-uploads : আপলোড করা ছবিও zip করবে} {--no-mail : ইমেইল পাঠাবে না}';
+    protected $signature = 'backup:run {--with-uploads : Also zip uploaded images} {--no-mail : Do not send email}';
     protected $description = 'Back up the database (and optionally uploads), prune old backups';
 
     public const MAIL_LIMIT = 15 * 1024 * 1024;

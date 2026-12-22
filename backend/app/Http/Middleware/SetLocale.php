@@ -12,13 +12,12 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class SetLocale
 {
-    public const SUPPORTED = ['en', 'bn'];
+    /** v1.39.0: English only (owner's decision, 2026-12-22) */
+    public const SUPPORTED = ['en'];
 
     public function handle(Request $request, Closure $next): Response
     {
-        $locale = $request->query('lang') ?? $request->header('X-Locale') ?? 'en';
-
-        app()->setLocale(in_array($locale, self::SUPPORTED, true) ? $locale : 'en');
+        app()->setLocale('en');
 
         return $next($request);
     }

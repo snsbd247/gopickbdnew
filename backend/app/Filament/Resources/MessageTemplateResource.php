@@ -23,6 +23,12 @@ class MessageTemplateResource extends Resource
     protected static ?string $navigationLabel = 'Message templates';
     protected static ?int $navigationSort = 4;
 
+    /** English only (v1.39.0): old Bangla templates are not used or shown */
+    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        return parent::getEloquentQuery()->where('locale', 'en');
+    }
+
     public static function canCreate(): bool
     {
         return false;
@@ -35,17 +41,17 @@ class MessageTemplateResource extends Resource
         return $form->schema([
             Forms\Components\Section::make()->columns(3)->schema([
                 Forms\Components\Placeholder::make('event')->content(fn (?MessageTemplate $record) => MessageTemplate::label($record?->key)),
-                Forms\Components\Placeholder::make('ch')->label('Channel / language')->content(fn (?MessageTemplate $record) => strtoupper((string) $record?->channel).' · '.$record?->locale),
+                Forms\Components\Placeholder::make('ch')->label('Channel')->content(fn (?MessageTemplate $record) => strtoupper((string) $record?->channel)),
                 Forms\Components\Toggle::make('is_active')->inline(false),
                 Forms\Components\TextInput::make('whatsapp_template_name')->label('Meta template name')->columnSpanFull()
                     ->visible(fn (Get $get, ?MessageTemplate $record) => $record?->channel === 'whatsapp')
-                    ->helperText('Meta Business Manager-এ এই নামে অনুমোদিত টেমপ্লেট থাকতে হবে'),
+                    ->helperText('An approved template with this name must exist in Meta Business Manager'),
                 Forms\Components\Textarea::make('body')->required()->rows(3)->columnSpanFull()
                     ->label(fn (?MessageTemplate $record) => $record?->channel === 'whatsapp' ? 'Parameters in order (comma separated)' : 'SMS text')
                     ->helperText(fn (?MessageTemplate $record) => $record?->channel === 'whatsapp'
-                        ? 'যেমন: name,order_no,total,track_url — টেমপ্লেটের {{1}}, {{2}}... এই ক্রমে বসবে'
-                        : 'ভেরিয়েবল: '.$varsFor($record).'। বাংলা SMS ৭০ অক্ষরে এক SMS — ছোট রাখুন।'
-                            .($record?->key === 'otp' ? ' {code} অবশ্যই থাকতে হবে। কিছু SMS কোম্পানি নিজেই শুরুতে দোকানের নাম বসায় — তাহলে {site} বাদ দিন।' : ''))
+                        ? 'E.g. name,order_no,total,track_url — filled into the template\'s {{1}}, {{2}}... in this order'
+                        : 'Variables: '.$varsFor($record).'. One SMS is 160 characters — keep it short.'
+                            .($record?->key === 'otp' ? ' {code} is required. Some SMS companies add the shop name at the start themselves — then remove {site}.' : ''))
                     ->rule(fn (?MessageTemplate $record) => function (string $attribute, $value, \Closure $fail) use ($record) {
                         if ($record?->key === 'otp' && ! str_contains((string) $value, '{code}')) {
                             $fail('OTP text must contain {code}.');
@@ -62,13 +68,11 @@ class MessageTemplateResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('key')->label('Event')->formatStateUsing(fn ($state) => MessageTemplate::label($state)),
                 Tables\Columns\TextColumn::make('channel')->badge()->color(fn ($state) => $state === 'whatsapp' ? 'success' : 'info'),
-                Tables\Columns\TextColumn::make('locale')->badge()->color('gray'),
                 Tables\Columns\TextColumn::make('body')->limit(70)->wrap(),
                 Tables\Columns\ToggleColumn::make('is_active'),
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('channel')->options(['sms' => 'SMS', 'whatsapp' => 'WhatsApp']),
-                Tables\Filters\SelectFilter::make('locale')->options(['bn' => 'বাংলা', 'en' => 'English']),
             ])
             ->actions([Tables\Actions\EditAction::make()]);
     }

@@ -68,7 +68,7 @@ class SupplierResource extends Resource
                     ->url(fn (Supplier $r) => PurchaseResource::getUrl().'?f[supplier]='.$r->id),
                 Tables\Actions\DeleteAction::make()->iconButton()->icon('heroicon-o-trash')->color('danger')->tooltip('Delete')
                     ->disabled(fn (Supplier $r) => $r->purchases()->exists())
-                    ->modalDescription('পারচেজ থাকলে সাপ্লায়ার মোছা যায় না — Active বন্ধ করে দিন।'),
+                    ->modalDescription('A supplier with purchases cannot be deleted — turn off Active instead.'),
             ], position: Tables\Enums\ActionsPosition::AfterColumns);
     }
 

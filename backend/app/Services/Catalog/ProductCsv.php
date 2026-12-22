@@ -17,7 +17,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class ProductCsv
 {
-    public const COLUMNS = ['sku', 'name_en', 'name_bn', 'category_slug', 'price', 'sale_price', 'cost_price', 'stock', 'status', 'is_featured', 'short_description_en', 'short_description_bn'];
+    /** English only (v1.39.0): পুরোনো ফাইলের name_bn / short_description_bn কলাম থাকলে বাদ দেয়া হয় */
+    public const COLUMNS = ['sku', 'name_en', 'category_slug', 'price', 'sale_price', 'cost_price', 'stock', 'status', 'is_featured', 'short_description_en'];
     public const MAX_ROWS = 5000;
 
     public function download(Builder $query, string $filename): StreamedResponse
@@ -30,10 +31,10 @@ class ProductCsv
                 ->chunkById(300, function ($products) use ($out) {
                     foreach ($products as $p) {
                         fputcsv($out, array_map([OrderCsvExporter::class, 'safe'], [
-                            $p->sku, $p->getTranslation('name', 'en', false), $p->getTranslation('name', 'bn', false), $p->category?->slug,
+                            $p->sku, $p->name, $p->category?->slug,
                             (float) $p->price, $p->sale_price !== null ? (float) $p->sale_price : '', $p->cost_price !== null ? (float) $p->cost_price : '',
                             \App\Support\Qty::fmt($p->stock), $p->status, $p->is_featured ? 1 : 0,
-                            $p->getTranslation('short_description', 'en', false), $p->getTranslation('short_description', 'bn', false),
+                            $p->getTranslation('short_description', 'en', false),
                         ]));
                     }
                 }, 'products.id', 'id');
@@ -89,7 +90,7 @@ class ProductCsv
                 $status = in_array($r['status'] ?? '', [Product::STATUS_ACTIVE, Product::STATUS_DRAFT, Product::STATUS_ARCHIVED], true) ? $r['status'] : Product::STATUS_DRAFT;
                 $data = [
                     'category_id' => $catId,
-                    'name' => array_filter(['en' => $name, 'bn' => $r['name_bn'] ?? null]),
+                    'name' => ['en' => $name],
                     'price' => (float) $price,
                     'sale_price' => $sale,
                     'cost_price' => is_numeric($r['cost_price'] ?? null) ? (float) $r['cost_price'] : null,
@@ -97,7 +98,7 @@ class ProductCsv
                     'status' => $status,
                     'is_featured' => in_array(strtolower((string) ($r['is_featured'] ?? '')), ['1', 'yes', 'true'], true),
                 ];
-                $short = array_filter(['en' => $r['short_description_en'] ?? null, 'bn' => $r['short_description_bn'] ?? null]);
+                $short = array_filter(['en' => $r['short_description_en'] ?? null]);
                 if ($short) {
                     $data['short_description'] = $short;
                 }

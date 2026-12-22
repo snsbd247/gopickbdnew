@@ -19,9 +19,9 @@ class AdminUserSeeder extends Seeder
 
         if (! $email || ! $password) {
             if (app()->environment('production')) {
-                throw new RuntimeException('ADMIN_EMAIL আর ADMIN_PASSWORD .env-এ দিতে হবে।');
+                throw new RuntimeException('Set ADMIN_EMAIL and ADMIN_PASSWORD in .env.');
             }
-            $this->command?->warn('ADMIN_EMAIL/ADMIN_PASSWORD .env-এ নেই — অ্যাডমিন ইউজার তৈরি হয়নি।');
+            $this->command?->warn('ADMIN_EMAIL/ADMIN_PASSWORD are not in .env — no admin user was created.');
 
             return;
         }

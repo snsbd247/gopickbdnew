@@ -65,7 +65,7 @@
     }
     $fraudRatio = $fc ? ($fc->success_ratio !== null ? (int) floor((float) $fc->success_ratio) : null) : null;
     $fraudTone = ['safe' => 'ok', 'caution' => 'warn', 'risky' => 'bad'][$o->risk_level] ?? 'none';
-    $wa = 'https://wa.me/88'.ltrim($o->phone, '+').'?text='.rawurlencode('প্রিয় '.$o->name.', আপনার অর্ডার '.$o->order_no.' সম্পর্কে '.\App\Support\Brand::name().' থেকে বলছি।');
+    $wa = 'https://wa.me/88'.ltrim($o->phone, '+').'?text='.rawurlencode('Dear '.$o->name.', this is '.\App\Support\Brand::name().' about your order '.$o->order_no.'.');
     $courierName = $ship ? ($ship->courier === 'manual' ? preg_replace('/\s*\(demo\)/i', '', $ship->courier_name ?: 'Courier') : ucfirst($ship->courier)) : null;
     $payLabel = $o->payment_method === 'bkash' ? 'bKash' : 'Cash on Delivery (COD)';
     $payStatus = ['unpaid' => 'Unpaid', 'partial' => 'Partially paid', 'paid' => 'Paid', 'refunded' => 'Refunded'][$o->payment_status] ?? ucfirst($o->payment_status);
@@ -257,7 +257,7 @@
                                     <div class="nr-od-prod">
                                         <img src="{{ $img ? Storage::disk('public')->url($img) : asset('images/logo-round.png') }}" alt="" loading="lazy">
                                         <div>
-                                            <strong class="nr-bn">{{ $it->product?->getTranslation('name', 'bn', false) ?: $it->product_name }}</strong>
+                                            <strong class="nr-bn">{{ $it->product?->name ?: $it->product_name }}</strong>
                                             <span class="sub">@if ($it->sku)SKU: {{ $it->sku }}@endif @if ($it->variant_label)<i>|</i> Variant: <span class="nr-bn">{{ $it->variant_label }}</span>@endif</span>
                                             @if ($snItems->has($loop->index))
                                                 @php($sns = \App\Services\Serial\Serials::assignedTo($it))

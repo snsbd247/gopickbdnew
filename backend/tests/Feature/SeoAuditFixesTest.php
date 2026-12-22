@@ -45,7 +45,7 @@ class SeoAuditFixesTest extends TestCase
 
         $cat = $this->get('/category/rain-gear')->assertOk()->getContent();
         $this->assertStringContainsString('href="/product/rider-rain-suit"', $cat);
-        $this->assertStringContainsString('href="/bn/product/rider-rain-suit"', $this->get('/bn/category/rain-gear')->getContent());
+        $this->get('/bn/category/rain-gear')->assertRedirect('/category/rain-gear')->assertStatus(301); // পুরোনো বাংলা লিংক
 
         // ব্যক্তিগত পেজে কোনো স্ন্যাপশট নয়
         $this->assertStringContainsString('<div id="root"></div>', $this->get('/cart')->getContent());
@@ -98,9 +98,9 @@ class SeoAuditFixesTest extends TestCase
         $this->assertSame(2, $policy['merchantReturnDays']);
         $this->assertSame('https://schema.org/MerchantReturnFiniteReturnWindow', $policy['returnPolicyCategory']);
 
-        app(SettingsRepository::class)->set('seo.home_title_bn', 'বাংলা হোম টাইটেল');
-        $this->assertSame('বাংলা হোম টাইটেল', $inj->resolve('bn')['title']);
-        $this->assertSame('বাংলা হোম টাইটেল', $this->getJson('/api/home?lang=bn')->json('title'));
+        app(SettingsRepository::class)->set('seo.home_title_en', 'English home title');
+        $this->assertSame('English home title', $inj->resolve('bn')['title']); // English only (v1.39.0)
+        $this->assertSame('English home title', $this->getJson('/api/home?lang=bn')->json('title'));
     }
 
     public function test_sitemap_llms_and_robots(): void
@@ -119,7 +119,7 @@ class SeoAuditFixesTest extends TestCase
         $this->assertStringContainsString('1,200 BDT', $llms);
         $this->assertStringContainsString('[About Us](', $llms);
 
-        $this->get('/robots.txt')->assertSee('Disallow: /bn/lp/');
+        $this->get('/robots.txt')->assertSee('Disallow: /lp/')->assertDontSee('/bn/');
     }
 
     public function test_www_and_http_redirect_to_canonical_host_in_production(): void

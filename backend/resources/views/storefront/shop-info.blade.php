@@ -1,6 +1,6 @@
 {{-- অনলাইন স্টোর বন্ধ (শুধু POS — plan.md §১৪.গ): দোকানের পরিচয় পাতা। সব তথ্য সেটিং থেকে (White-label)। --}}
 <!DOCTYPE html>
-<html lang="{{ $bn ? 'bn' : 'en' }}">
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -37,20 +37,20 @@
     @if ($about)<p class="about">{{ $about }}</p>@endif
 
     <ul class="rows">
-        @if ($address)<li><b>{{ $bn ? 'ঠিকানা' : 'Address' }}</b><span>{!! nl2br(e($address)) !!}</span></li>@endif
-        @if ($phone)<li><b>{{ $bn ? 'ফোন' : 'Phone' }}</b><a href="tel:{{ $phone }}">{{ $phone }}</a></li>@endif
-        @if ($email)<li><b>{{ $bn ? 'ইমেইল' : 'Email' }}</b><a href="mailto:{{ $email }}">{{ $email }}</a></li>@endif
-        @if ($hours)<li><b>{{ $bn ? 'খোলার সময়' : 'Open' }}</b><span>{{ $hours }}</span></li>@endif
+        @if ($address)<li><b>{{ 'Address' }}</b><span>{!! nl2br(e($address)) !!}</span></li>@endif
+        @if ($phone)<li><b>{{ 'Phone' }}</b><a href="tel:{{ $phone }}">{{ $phone }}</a></li>@endif
+        @if ($email)<li><b>{{ 'Email' }}</b><a href="mailto:{{ $email }}">{{ $email }}</a></li>@endif
+        @if ($hours)<li><b>{{ 'Open' }}</b><span>{{ $hours }}</span></li>@endif
     </ul>
 
     <div class="btns">
-        @if ($map)<a class="btn" href="{{ $map }}" target="_blank" rel="noopener">{{ $bn ? 'ম্যাপে দেখুন' : 'Find us on the map' }}</a>@endif
+        @if ($map)<a class="btn" href="{{ $map }}" target="_blank" rel="noopener">{{ 'Find us on the map' }}</a>@endif
         @foreach ($social as $label => $url)
             <a class="btn ghost" href="{{ $url }}" target="_blank" rel="noopener">{{ $label }}</a>
         @endforeach
     </div>
 
-    <p class="note">{{ $bn ? 'অনলাইন অর্ডার এখন বন্ধ — দোকানে এসে কিনুন।' : 'Online orders are not available right now — please visit our shop.' }}</p>
+    <p class="note">{{ 'Online orders are not available right now — please visit our shop.' }}</p>
 </main>
 </body>
 </html>

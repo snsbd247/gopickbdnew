@@ -78,7 +78,7 @@ class PosPrintController extends Controller
                 'phone' => $this->shop($s, $order->branch_id)['phone'],
                 'email' => $s->get('general.email'),
                 'address' => $this->shop($s, $order->branch_id)['address'],
-                'tagline' => $s->get('general.tagline_bn'),
+                'tagline' => $s->get('general.tagline_en'),
             ],
         ]);
     }

@@ -91,7 +91,7 @@ class ListProducts extends ListRecords
                 Tables\Columns\Layout\Stack::make([
                     Tables\Columns\TextColumn::make('card')->html()->state(fn (Product $r) => new HtmlString(
                         '<span class="nr-pcard"><img src="'.e($r->mainImage ? Storage::disk('public')->url($r->mainImage->path) : asset('images/logo-round.png')).'" alt="" loading="lazy">'
-                        .'<b class="nr-bn">'.e($r->getTranslation('name', 'bn', false) ?: $r->name).'</b>'
+                        .'<b class="nr-bn">'.e($r->name).'</b>'
                         .'<small>'.e($r->sku ?: '—').' · '.ProductResource::categoryPill($r).'</small>'
                         .'<span class="nr-pcard-row">'.ProductResource::priceHtml($r).'<span>'.ProductResource::stockPill((float) $r->total_stock, $r->unitLabel()).' '.ProductResource::statusPill($r, (float) $r->total_stock).'</span></span></span>')),
                 ]),
@@ -176,7 +176,7 @@ class ListProducts extends ListRecords
     public function importCsvAction(): Actions\Action
     {
         return Actions\Action::make('importCsv')->modalHeading('Import products (CSV)')
-            ->modalDescription(new HtmlString('কলাম: <code>'.e(implode(', ', ProductCsv::COLUMNS)).'</code>। SKU মিললে আপডেট, না মিললে নতুন প্রোডাক্ট। সঠিক ফরম্যাট পেতে আগে একবার Export করে নিন। ছবি আর ভ্যারিয়েন্ট পরে অ্যাডমিন থেকে।'))
+            ->modalDescription(new HtmlString('Columns: <code>'.e(implode(', ', ProductCsv::COLUMNS)).'</code>. A matching SKU is updated, otherwise a new product is added. Export once first to get the right format. Add images and variants in the admin afterwards.'))
             ->modalSubmitActionLabel('Import')
             ->form([
                 Forms\Components\FileUpload::make('file')->label('CSV file')->required()->disk('local')->directory('imports')

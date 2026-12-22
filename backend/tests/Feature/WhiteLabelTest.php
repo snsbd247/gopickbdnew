@@ -141,7 +141,7 @@ class WhiteLabelTest extends TestCase
         $s = app(SettingsRepository::class);
         $s->flush();
         $this->assertSame('Rupkotha Fashion', $s->get('general.site_name'));
-        $this->assertSame('bn', $s->get('general.default_locale'));
+        $this->assertSame('en', $s->get('general.default_locale')); // English only (v1.39.0)
         $this->assertNotNull($s->get('platform.installed_at'));
         $this->assertTrue(User::where('email', 'client@example.com')->first()->isSuperAdmin());
         $this->assertTrue(User::where('email', 'owner@example.com')->first()->isPlatformOwner());

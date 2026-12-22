@@ -123,7 +123,7 @@ class OrderService
                 'is_preorder' => (bool) ($quote['preorder'] ?? false),
                 'is_wholesale' => (bool) ($quote['wholesale'] ?? false),
                 'subscription_id' => $meta['subscription_id'] ?? null,
-                'locale' => $meta['locale'] ?? app()->getLocale(),
+                'locale' => 'en',
                 'ip' => $meta['ip'] ?? null,
                 'user_agent' => isset($meta['user_agent']) ? mb_substr($meta['user_agent'], 0, 255) : null,
                 'utm_source' => $meta['utm_source'] ?? null,

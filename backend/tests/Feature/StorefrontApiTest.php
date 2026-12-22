@@ -95,13 +95,16 @@ class StorefrontApiTest extends TestCase
         $this->getJson('/api/products/'.$p->slug)->assertNotFound();
     }
 
-    public function test_locale_switch_and_english_fallback(): void
+    public function test_store_is_english_only(): void
     {
         $p = Product::factory()->create(['name' => ['en' => 'Only English']]);
         $q = Product::factory()->create(['name' => ['en' => 'Shirt', 'bn' => 'শার্ট']]);
 
-        $this->getJson('/api/products/'.$q->slug.'?lang=bn')->assertJsonPath('data.name', 'শার্ট');
+        $this->getJson('/api/products/'.$q->slug.'?lang=bn')->assertJsonPath('data.name', 'Shirt'); // v1.39.0: ?lang=bn কাজ করে না
         $this->getJson('/api/products/'.$p->slug.'?lang=bn')->assertJsonPath('data.name', 'Only English');
+        // পুরোনো ডেটা: নাম শুধু বাংলায় থাকলে ফাঁকা নয়, সেটাই দেখায়
+        $old = Product::factory()->create(['name' => ['bn' => 'Old name']]);
+        $this->getJson('/api/products/'.$old->slug)->assertJsonPath('data.name', 'Old name');
         $this->getJson('/api/products/'.$q->slug.'?lang=xx')->assertJsonPath('data.name', 'Shirt');
     }
 

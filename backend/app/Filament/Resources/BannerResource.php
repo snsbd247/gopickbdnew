@@ -43,7 +43,7 @@ class BannerResource extends Resource
                 Forms\Components\Grid::make(3)->schema([
                     Forms\Components\FileUpload::make('image')->required()->image()->directory('banners')
                         ->imageEditor()->maxSize(4096)->columnSpan(2)
-                        ->helperText('Hero: চওড়া ছবি (প্রায় 1600×700)। Promo: প্রায় 600×400।'),
+                        ->helperText('Hero: wide image (about 1600×700). Promo: about 600×400.'),
                     Forms\Components\Group::make([
                         Forms\Components\ColorPicker::make('bg_color')->label('Background color'),
                         Forms\Components\Toggle::make('is_active')->default(true),

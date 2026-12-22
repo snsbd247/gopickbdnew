@@ -34,7 +34,7 @@ class DueBook
 
     public const TEMPLATE_KEY = 'due_reminder';
 
-    public const DEFAULT_MESSAGE = 'প্রিয় {name}, {shop}-এ আপনার বাকি {due} টাকা। {next}অনুগ্রহ করে পরিশোধ করুন। ধন্যবাদ।';
+    public const DEFAULT_MESSAGE = 'Dear {name}, you have Tk {due} due at {shop}. {next}Please pay at your earliest. Thank you.';
 
     public const MAX_AUTO_PER_DAY = 300;
 
@@ -230,7 +230,7 @@ class DueBook
     {
         $due = (float) PosService::customerDue($c);
         $next = static::nextInstalment($c);
-        $nextText = $next ? 'কিস্তির তারিখ '.$next['date']->format('d/m/Y').' ('.\App\Services\Report\DashboardData::bdt($next['left']).' টাকা)। ' : '';
+        $nextText = $next ? 'Next instalment on '.$next['date']->format('d/m/Y').' (Tk '.\App\Services\Report\DashboardData::bdt($next['left']).'). ' : '';
         $tpl = (string) ($this->settings->get('due.reminder_message') ?: self::DEFAULT_MESSAGE);
 
         return trim(strtr($tpl, [

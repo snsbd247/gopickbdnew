@@ -19,8 +19,7 @@
   <img src="/pwa-icon-192.png" alt="{{ $name }}">
   <h1>You are offline</h1>
   <p>Please check your internet connection and try again.</p>
-  <p>আপনার ইন্টারনেট সংযোগ নেই। সংযোগ দেখে আবার চেষ্টা করুন।</p>
-  <button type="button" onclick="location.reload()">Try again / আবার চেষ্টা</button>
+  <button type="button" onclick="location.reload()">Try again</button>
 </div>
 </body>
 </html>

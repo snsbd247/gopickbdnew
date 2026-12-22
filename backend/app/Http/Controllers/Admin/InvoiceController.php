@@ -38,7 +38,7 @@ class InvoiceController extends Controller
                 'phone' => $settings->get('general.phone'),
                 'email' => $settings->get('general.email'),
                 'address' => $settings->get('general.address_en'),
-                'tagline' => $settings->get('general.tagline_bn'),
+                'tagline' => $settings->get('general.tagline_en'),
             ],
         ]);
     }

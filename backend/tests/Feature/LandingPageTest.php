@@ -57,7 +57,7 @@ class LandingPageTest extends TestCase
     {
         $this->page();
         $this->getJson('/api/landing/kantha-offer')->assertOk()
-            ->assertJsonPath('data.locale', 'bn')
+            ->assertJsonPath('data.locale', 'en') // v1.39.0: পুরোনো 'bn' পেজও English
             ->assertJsonPath('data.sections.0.type', 'hero')
             ->assertJsonPath('data.sections.1.type', 'order_form') // নিজে থেকে যোগ হয়
             ->assertJsonCount(2, 'data.packages');
@@ -111,7 +111,7 @@ class LandingPageTest extends TestCase
         $this->assertSame(2.0, $order->items->first()->qty);
         $this->assertSame(18.0, $this->product->fresh()->stock);
         $this->assertStringContainsString('২টি কম্বো', (string) $order->customer_note);
-        $this->assertSame('bn', $order->locale);
+        $this->assertSame('en', $order->locale);
     }
 
     public function test_single_package_charges_delivery(): void

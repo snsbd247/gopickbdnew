@@ -190,7 +190,7 @@ class ViewOrder extends ViewRecord
     {
         return Actions\Action::make('cancelOrder')->color('danger')
             ->requiresConfirmation()->modalHeading('Cancel this order?')
-            ->modalDescription('স্টক ফেরত যাবে। কাস্টমারকে বাতিলের মেসেজ যাবে (সেটিংসে চালু থাকলে)।')
+            ->modalDescription('Stock goes back. The customer gets a cancellation message (if turned on in settings).')
             ->form([Forms\Components\Textarea::make('note')->label('Reason')->required()->rows(2)->maxLength(500)])
             ->action(fn (array $data) => $this->applyStatus(Order::CANCELLED, $data['note']));
     }
@@ -244,7 +244,7 @@ class ViewOrder extends ViewRecord
         return Actions\Action::make('sendSms')->modalHeading(fn () => 'Send SMS to '.$this->record->phone)
             ->modalSubmitActionLabel('Send')
             ->form([Forms\Components\Textarea::make('message')->required()->rows(4)->maxLength(480)
-                ->default(fn () => 'প্রিয় '.$this->record->name.', আপনার অর্ডার '.$this->record->order_no.' — ')])
+                ->default(fn () => 'Dear '.$this->record->name.', your order '.$this->record->order_no.' — ')])
             ->action(function (array $data) {
                 if ($this->record->isDemo()) {
                     Notification::make()->title('Demo order — SMS is not sent to demo customers.')->warning()->send();
@@ -252,7 +252,7 @@ class ViewOrder extends ViewRecord
                     return;
                 }
                 SendCustomSms::dispatch($this->record->id, $data['message']);
-                Notification::make()->title('SMS queued')->body('কয়েক সেকেন্ডের মধ্যে যাবে — Message log-এ দেখা যাবে।')->success()->send();
+                Notification::make()->title('SMS queued')->body('Sends within a few seconds — see Message log.')->success()->send();
             });
     }
 

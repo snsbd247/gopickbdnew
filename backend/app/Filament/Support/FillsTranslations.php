@@ -4,7 +4,7 @@ namespace App\Filament\Support;
 
 /**
  * EditRecord পেজে ব্যবহার করতে হবে: translatable কলামগুলোকে
- * ['en' => ..., 'bn' => ...] অ্যারে হিসেবে ফর্মে ভরাট করে।
+ * ['en' => ...] অ্যারে হিসেবে ফর্মে ভরাট করে।
  */
 trait FillsTranslations
 {
@@ -13,7 +13,9 @@ trait FillsTranslations
         $record = $this->getRecord();
 
         foreach ($record->translatable ?? [] as $attribute) {
-            $data[$attribute] = $record->getTranslations($attribute);
+            // English only (v1.39.0): the English box shows the English text, or the old text if only that exists
+            $t = $record->getTranslations($attribute);
+            $data[$attribute] = ['en' => $t['en'] ?? (reset($t) ?: null)];
         }
 
         return $data;

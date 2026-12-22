@@ -69,7 +69,7 @@ class CustomerResource extends Resource
                 Forms\Components\TextInput::make('loyalty_points')->label('Loyalty points')->numeric()->integer()->minValue(0)->maxValue(10000000)
                     ->helperText('Customer can convert these to wallet money from their account.')
                     ->visible(fn () => \App\Support\Modules::enabled('wallet')),
-                Forms\Components\Textarea::make('notes')->rows(3)->columnSpanFull()->helperText('শুধু স্টাফ দেখবে'),
+                Forms\Components\Textarea::make('notes')->rows(3)->columnSpanFull()->helperText('Only staff can see this'),
             ]),
         ]);
     }

@@ -1,10 +1,7 @@
 import { useCallback } from 'react'
-import { useLocation } from 'react-router-dom'
 import type { Lang } from '../lib/types'
 
-export function langFromPath(pathname: string): Lang {
-  return pathname === '/bn' || pathname.startsWith('/bn/') ? 'bn' : 'en'
-}
+// v1.39.0: English only. Old /bn/... links are sent to the same page without /bn.
 
 /** /bn/product/x → /product/x */
 export function stripLang(pathname: string): string {
@@ -13,24 +10,9 @@ export function stripLang(pathname: string): string {
 }
 
 export function useLang(): Lang {
-  return langFromPath(useLocation().pathname)
+  return 'en'
 }
 
-/** বর্তমান ভাষা অনুযায়ী লিংক: lp('/product/x') → '/bn/product/x' (বাংলায়) */
 export function useLp(): (path: string) => string {
-  const lang = useLang()
-  return useCallback(
-    (path: string) => {
-      if (!path.startsWith('/')) return path
-      if (lang === 'en') return path
-      return path === '/' ? '/bn' : `/bn${path}`
-    },
-    [lang],
-  )
-}
-
-export function switchLangPath(pathname: string, search: string, to: Lang): string {
-  const base = stripLang(pathname)
-  const path = to === 'bn' ? (base === '/' ? '/bn' : `/bn${base}`) : base
-  return path + search
+  return useCallback((path: string) => path, [])
 }

@@ -29,6 +29,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // English only (v1.39.0): a name saved only in Bangla (old data) still shows instead of a blank
+        \Spatie\Translatable\Facades\Translatable::fallback(fallbackLocale: 'en', fallbackAny: true);
+
         // শাখার কম্পিউটারে বাইরের সার্ভিস (কুরিয়ার, SMS, বিকাশ, ফ্রড চেক) নয় — শুধু মূল সাইটের সাথে সিংক
         if (\App\Sync\Node::isLocal()) {
             if (! $this->app->runningInConsole()) {

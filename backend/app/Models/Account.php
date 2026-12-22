@@ -45,12 +45,12 @@ class Account extends Model
      * @return array{debit: string, credit: string}
      */
     public const SIDE_WORDS = [
-        'cash' => ['debit' => 'In (জমা)', 'credit' => 'Out (খরচ)'],
-        'asset' => ['debit' => 'Added (বাড়লো)', 'credit' => 'Reduced (কমলো)'],
-        'expense' => ['debit' => 'Spent (খরচ)', 'credit' => 'Reversed (ফেরত)'],
-        'income' => ['debit' => 'Reduced (কমলো)', 'credit' => 'Earned (আয়)'],
-        'liability' => ['debit' => 'Paid (পরিশোধ)', 'credit' => 'Owed (দেনা)'],
-        'equity' => ['debit' => 'Taken out (তোলা)', 'credit' => 'Put in (মূলধন)'],
+        'cash' => ['debit' => 'In', 'credit' => 'Out'],
+        'asset' => ['debit' => 'Added', 'credit' => 'Reduced'],
+        'expense' => ['debit' => 'Spent', 'credit' => 'Reversed'],
+        'income' => ['debit' => 'Reduced', 'credit' => 'Earned'],
+        'liability' => ['debit' => 'Paid', 'credit' => 'Owed'],
+        'equity' => ['debit' => 'Taken out', 'credit' => 'Put in'],
     ];
 
     public function sideWords(): array

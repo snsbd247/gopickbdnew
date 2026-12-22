@@ -45,7 +45,7 @@ class UserResource extends Resource
                     ->minLength(8)
                     ->required(fn (string $operation) => $operation === 'create')
                     ->dehydrated(fn (?string $state) => filled($state))
-                    ->helperText('এডিটের সময় খালি রাখলে পাসওয়ার্ড বদলাবে না'),
+                    ->helperText('Leave empty when editing to keep the current password'),
                 Forms\Components\Select::make('roles')->relationship('roles', 'name')->multiple()->preload()->required()
                     ->getOptionLabelFromRecordUsing(fn ($record) => \App\Filament\Pages\Roles::label($record->name))
                     ->helperText(new \Illuminate\Support\HtmlString(e('Cashier = POS only. Cashier + Order staff = POS and website orders. Shareholder = view only. A user can have more than one role.')

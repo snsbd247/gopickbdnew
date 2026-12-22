@@ -50,7 +50,7 @@ class NotificationService
             return; // ডেমো কাস্টমারের নম্বর আসল কারো হতে পারে — কখনো মেসেজ নয়
         }
         $order->loadMissing('customer');
-        $locale = in_array($order->locale, ['en', 'bn'], true) ? $order->locale : 'bn';
+        $locale = 'en'; // English only (v1.39.0), older 'bn' orders too
         $vars = $this->variables($order);
 
         $wa = MessageTemplate::where(['key' => $event, 'channel' => 'whatsapp', 'locale' => $locale, 'is_active' => true])->first();
@@ -88,7 +88,7 @@ class NotificationService
             return;
         }
         $order = $waLog->order;
-        $locale = in_array($order->locale, ['en', 'bn'], true) ? $order->locale : 'bn';
+        $locale = 'en'; // English only (v1.39.0), older 'bn' orders too
         $this->sendSms($order, (string) $waLog->template_key, $locale, $this->variables($order), $waLog->id);
     }
 

@@ -35,7 +35,7 @@ class PwaController extends Controller
             $icons[] = ['src' => "/pwa-icon-{$s}.png?v={$v}", 'sizes' => "{$s}x{$s}", 'type' => 'image/png', 'purpose' => 'any'];
             $icons[] = ['src' => "/pwa-icon-{$s}.png?v={$v}&m=1", 'sizes' => "{$s}x{$s}", 'type' => 'image/png', 'purpose' => 'maskable'];
         }
-        $tagline = trim((string) ($settings->get('general.tagline_en') ?: $settings->get('general.tagline_bn')));
+        $tagline = trim((string) ($settings->get('general.tagline_en')));
 
         return response()->json([
             'id' => '/',

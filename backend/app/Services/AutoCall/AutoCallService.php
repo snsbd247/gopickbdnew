@@ -28,8 +28,8 @@ class AutoCallService
     /** কল সার্ভিস: নতুন সার্ভিস = VoiceCaller ড্রাইভার + এখানে নাম + driver()-এ */
     public const PROVIDERS = ['test' => 'Test mode (no real calls)', 'epbx' => 'ePBX (epbx.bd)'];
 
-    public const DEFAULT_MESSAGE = 'আসসালামু আলাইকুম। {shop} থেকে বলছি। আপনি {products} অর্ডার করেছেন, মোট {total} টাকা। '
-        .'অর্ডার কনফার্ম করতে ১ চাপুন। বাতিল করতে ২ চাপুন। আমাদের সাথে কথা বলতে ৩ চাপুন।';
+    public const DEFAULT_MESSAGE = 'Hello, this is {shop}. You have ordered {products}, total {total} taka. '
+        .'Press 1 to confirm your order. Press 2 to cancel. Press 3 to talk to us.';
 
     /** কল শুরুর পর এতক্ষণে ফল না এলে "No answer" ধরা হয় */
     public const RESULT_TIMEOUT_MINUTES = 15;
@@ -146,7 +146,7 @@ class AutoCallService
     public function message(Order $o): string
     {
         $o->loadMissing('items');
-        $products = $o->items->map(fn ($i) => $i->product_name.' '.\App\Support\Qty::label($i->qty, $i->unit).($i->unit && $i->unit !== 'pcs' ? '' : 'টা'))->implode(', ');
+        $products = $o->items->map(fn ($i) => $i->product_name.' '.\App\Support\Qty::label($i->qty, $i->unit).($i->unit && $i->unit !== 'pcs' ? '' : ' pcs'))->implode(', ');
         $tpl = (string) ($this->settings->get('autocall.message') ?: self::DEFAULT_MESSAGE);
 
         return strtr($tpl, [

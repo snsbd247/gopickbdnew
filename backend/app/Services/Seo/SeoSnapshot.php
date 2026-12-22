@@ -36,16 +36,16 @@ class SeoSnapshot
             return '';
         }
 
-        $bn = $lang === 'bn';
-        $t = fn (string $en, string $bnText) => $bn ? $bnText : $en;
-        $u = fn (string $p) => ($bn ? '/bn'.($p === '/' ? '' : $p) : $p) ?: '/';
+        // English only (v1.39.0)
+        $t = fn (string $en) => $en;
+        $u = fn (string $p) => $p ?: '/';
 
         $main = match (true) {
             $path === '/' => $this->home($t, $u),
-            $path === '/products' => $this->listing($t('All Products', 'সব প্রোডাক্ট'), null, $t, $u),
-            $path === '/track-order' => '<h1>'.$this->e($t('Track your order', 'অর্ডার ট্র্যাক করুন')).'</h1><p>'
-                .$this->e($t('Enter your order number or mobile number to see the delivery status.', 'ডেলিভারির অবস্থা দেখতে অর্ডার নম্বর বা মোবাইল নম্বর দিন।')).'</p>',
-            $path === '/cancel-order' => '<h1>'.$this->e($t('Cancel your order', 'অর্ডার বাতিল করুন')).'</h1>',
+            $path === '/products' => $this->listing($t('All Products'), null, $t, $u),
+            $path === '/track-order' => '<h1>'.$this->e($t('Track your order')).'</h1><p>'
+                .$this->e($t('Enter your order number or mobile number to see the delivery status.')).'</p>',
+            $path === '/cancel-order' => '<h1>'.$this->e($t('Cancel your order')).'</h1>',
             (bool) preg_match('#^/category/([A-Za-z0-9\-_]+)$#', $path, $m) => $this->category($m[1], $t, $u),
             (bool) preg_match('#^/product/([A-Za-z0-9\-_]+)$#', $path, $m) => $this->product($m[1], $t, $u),
             (bool) preg_match('#^/page/([A-Za-z0-9\-_]+)$#', $path, $m) => $this->page($m[1]),
@@ -60,7 +60,7 @@ class SeoSnapshot
 
     private function header(callable $t, callable $u): string
     {
-        $links = ['<a href="'.$u('/').'">'.$this->e(\App\Support\Brand::name()).'</a>', '<a href="'.$u('/products').'">'.$this->e($t('All Products', 'সব প্রোডাক্ট')).'</a>'];
+        $links = ['<a href="'.$u('/').'">'.$this->e(\App\Support\Brand::name()).'</a>', '<a href="'.$u('/products').'">'.$this->e($t('All Products')).'</a>'];
         foreach ($this->categories() as $c) {
             $links[] = '<a href="'.$u('/category/'.$c->slug).'">'.$this->e($c->name).'</a>';
         }
@@ -87,12 +87,12 @@ class SeoSnapshot
 
         $cats = $this->categories();
         if ($cats->isNotEmpty()) {
-            $html .= '<section><h2>'.$this->e($t('Shop by category', 'ক্যাটাগরি')).'</h2><ul>'
+            $html .= '<section><h2>'.$this->e($t('Shop by category')).'</h2><ul>'
                 .$cats->map(fn (Category $c) => '<li><a href="'.$u('/category/'.$c->slug).'">'.$this->e($c->name).'</a></li>')->implode('')
                 .'</ul></section>';
         }
 
-        return $html.'<section><h2>'.$this->e($t('Popular products', 'জনপ্রিয় প্রোডাক্ট')).'</h2>'.$this->productList(Product::visible(), $u).'</section>';
+        return $html.'<section><h2>'.$this->e($t('Popular products')).'</h2>'.$this->productList(Product::visible(), $u).'</section>';
     }
 
     private function listing(string $title, ?Category $c, callable $t, callable $u): string
@@ -110,7 +110,7 @@ class SeoSnapshot
     {
         $c = Category::active()->where('slug', $slug)->first();
 
-        return $c ? $this->breadcrumb([[$t('Home', 'হোম'), $u('/')], [$c->name, null]]).$this->listing($c->name, $c, $t, $u) : null;
+        return $c ? $this->breadcrumb([[$t('Home'), $u('/')], [$c->name, null]]).$this->listing($c->name, $c, $t, $u) : null;
     }
 
     private function product(string $slug, callable $t, callable $u): ?string
@@ -119,7 +119,7 @@ class SeoSnapshot
         if (! $p) {
             return null;
         }
-        $crumbs = [[$t('Home', 'হোম'), $u('/')]];
+        $crumbs = [[$t('Home'), $u('/')]];
         if ($p->category) {
             $crumbs[] = [$p->category->name, $u('/category/'.$p->category->slug)];
         }
@@ -127,14 +127,14 @@ class SeoSnapshot
 
         $imgs = $p->images->take(6)->values()->map(fn ($img, $i) => '<img src="'.$this->e(Storage::disk('public')->url($img->path)).'" alt="'
             .$this->e($img->alt ?: $p->name.($i ? ' — '.($i + 1) : '')).'" width="600" height="600" loading="'.($i ? 'lazy' : 'eager').'">')->implode('');
-        $price = '<p>'.$this->e($t('Price', 'দাম')).': <strong>'.$this->money($p->effectivePrice()).'</strong>'
+        $price = '<p>'.$this->e($t('Price')).': <strong>'.$this->money($p->effectivePrice()).'</strong>'
             .($p->isOnSale() ? ' <del>'.$this->money((float) $p->price).'</del>' : '')
-            .' — '.$this->e($p->totalStock() > 0 ? $t('In stock', 'স্টকে আছে') : $t('Out of stock', 'স্টকে নেই')).'</p>';
+            .' — '.$this->e($p->totalStock() > 0 ? $t('In stock') : $t('Out of stock')).'</p>';
         $short = trim(strip_tags((string) $p->short_description));
 
         return $this->breadcrumb($crumbs).'<article><h1>'.$this->e($p->name).'</h1>'.$imgs.$price
             .($short ? '<p>'.$this->e($short).'</p>' : '')
-            .'<section><h2>'.$this->e($t('Description', 'বিবরণ')).'</h2>'.$this->richText((string) $p->description).'</section></article>';
+            .'<section><h2>'.$this->e($t('Description')).'</h2>'.$this->richText((string) $p->description).'</section></article>';
     }
 
     private function page(string $slug): ?string

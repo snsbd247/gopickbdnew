@@ -322,14 +322,14 @@ export const api = {
   payRetry: (orderNo: string, token: string) =>
     request<{ payment_url: string }>(`orders/${encodeURIComponent(orderNo)}/pay?t=${encodeURIComponent(token)}`, 'en', post({})),
   landing: (slug: string, preview?: string | null) =>
-    request<{ data: LandingData }>(`landing/${encodeURIComponent(slug)}${preview ? `?preview=${encodeURIComponent(preview)}` : ''}`, 'bn'),
+    request<{ data: LandingData }>(`landing/${encodeURIComponent(slug)}${preview ? `?preview=${encodeURIComponent(preview)}` : ''}`, 'en'),
   visit: (b: { vid: string; sid: string; path: string; referrer?: string; utm_source?: string; utm_campaign?: string; lang?: string }) =>
     request<{ ok: boolean }>('visit', 'en', post(b)),
-  landingVisit: (slug: string) => request<{ ok: boolean }>(`landing/${encodeURIComponent(slug)}/visit`, 'bn', post({})),
+  landingVisit: (slug: string) => request<{ ok: boolean }>(`landing/${encodeURIComponent(slug)}/visit`, 'en', post({})),
   landingQuote: (slug: string, body: { package?: number | null; qty?: number; variant_id?: number | null; delivery_zone_id?: number | null }) =>
-    request<LandingQuote>(`landing/${encodeURIComponent(slug)}/quote`, 'bn', post(body)),
+    request<LandingQuote>(`landing/${encodeURIComponent(slug)}/quote`, 'en', post(body)),
   landingOrder: (slug: string, body: Record<string, unknown>) =>
-    request<PlacedOrder>(`landing/${encodeURIComponent(slug)}/order`, 'bn', post(body)),
+    request<PlacedOrder>(`landing/${encodeURIComponent(slug)}/order`, 'en', post(body)),
   incomplete: (body: { phone: string; name?: string; address?: string; items?: { product_id: number; variant_id: number | null; qty: number; name?: string }[]; landing_slug?: string }) =>
     request<{ ok: boolean }>('incomplete-order', 'en', post({ ...body, website: '' })),
   // Customer app (PWA, v1.31.0) — ফোনে নোটিফিকেশন

@@ -74,7 +74,7 @@ class AdminV3Test extends TestCase
         Livewire::test(Dashboard::class)
             ->assertSee(['Good', "Today's Orders", "Today's Sales", 'To Ship', 'Delivered', 'Total Customers'])
             ->assertSee(['Sales Overview', 'Orders by Source', 'Quick Actions', 'To Do List', 'Recent Orders', 'Low Stock Products'])
-            ->assertSee(['Pending Orders (2)', 'Low Stock Products (1)', 'কম চাদর', 'রাকিবুল ইসলাম', 'Admin'])
+            ->assertSee(['Pending Orders (2)', 'Low Stock Products (1)', 'Low sheet', 'রাকিবুল ইসলাম', 'Admin'])
             ->set('range', '7d')->assertSee('Orders')->assertDontSee("Today's Orders")
             ->set('period', 'year')->assertSee('Total Sales (This Year)')
             ->set('range', 'bogus')->assertSet('range', 'today');

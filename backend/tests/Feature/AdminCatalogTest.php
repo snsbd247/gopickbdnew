@@ -25,13 +25,13 @@ class AdminCatalogTest extends TestCase
         $this->actingAs($admin);
     }
 
-    public function test_manager_creates_bilingual_product(): void
+    public function test_manager_creates_product_in_english(): void
     {
         $cat = Category::factory()->create();
 
         Livewire::test(CreateProduct::class)
             ->fillForm([
-                'name' => ['en' => 'Silk Saree', 'bn' => 'সিল্ক শাড়ি'],
+                'name' => ['en' => 'Silk Saree'],
                 'slug' => 'silk-saree',
                 'category_id' => $cat->id,
                 'status' => Product::STATUS_ACTIVE,
@@ -44,7 +44,7 @@ class AdminCatalogTest extends TestCase
 
         $p = Product::where('slug', 'silk-saree')->firstOrFail();
         $this->assertSame('Silk Saree', $p->getTranslation('name', 'en'));
-        $this->assertSame('সিল্ক শাড়ি', $p->getTranslation('name', 'bn'));
+        $this->assertSame(['en' => 'Silk Saree'], $p->getTranslations('name')); // English only (v1.39.0)
         $this->assertSame(4500.0, $p->effectivePrice());
     }
 
@@ -61,17 +61,19 @@ class AdminCatalogTest extends TestCase
             ->assertHasFormErrors(['sale_price']);
     }
 
-    public function test_edit_form_loads_both_languages(): void
+    public function test_edit_form_is_english_only(): void
     {
-        $p = Product::factory()->create(['name' => ['en' => 'Kantha', 'bn' => 'কাঁথা']]);
+        $p = Product::factory()->create(['name' => ['en' => 'Kantha']]);
 
         Livewire::test(EditProduct::class, ['record' => $p->getRouteKey()])
-            ->assertFormSet(['name' => ['en' => 'Kantha', 'bn' => 'কাঁথা']])
-            ->fillForm(['name' => ['en' => 'Kantha New', 'bn' => 'নতুন কাঁথা']])
+            ->assertFormSet(['name' => ['en' => 'Kantha']])
+            ->fillForm(['name' => ['en' => 'Kantha New']])
             ->call('save')
             ->assertHasNoFormErrors();
+        $this->assertSame('Kantha New', $p->refresh()->getTranslation('name', 'en'));
 
-        $p->refresh();
-        $this->assertSame('নতুন কাঁথা', $p->getTranslation('name', 'bn'));
+        // পুরোনো ডেটা: নাম শুধু বাংলায় থাকলে English ঘরে সেটাই আসে (ফাঁকা হয়ে যায় না)
+        $old = Product::factory()->create(['name' => ['bn' => 'Old only-bn name']]);
+        Livewire::test(EditProduct::class, ['record' => $old->getRouteKey()])->assertFormSet(['name' => ['en' => 'Old only-bn name']]);
     }
 }

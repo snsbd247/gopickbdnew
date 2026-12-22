@@ -171,10 +171,10 @@ class ComputerDemoSeeder extends LiveDemoSeeder
     ];
 
     protected const REVIEWS = [
-        [5, 'Original product with serial and warranty card. Fast delivery!'], [5, 'ল্যাপটপটা একদম নতুন, সিল করা বক্সে পেয়েছি।'],
-        [4, 'Good price, they set up Windows and drivers for me.'], [5, 'ওয়ারেন্টি ক্লেইম খুব সহজে হয়েছে, ধন্যবাদ।'],
+        [5, 'Original product with serial and warranty card. Fast delivery!'], [5, 'The laptop is brand new, came in a sealed box.'],
+        [4, 'Good price, they set up Windows and drivers for me.'], [5, 'Warranty claim was very easy, thank you.'],
         [4, 'Monitor is great, delivery took one extra day.'], [5, 'Helpful staff, they explained everything before I bought.'],
-        [3, 'Product is fine but the box was a little damaged.'], [5, 'দাম বাজারের চেয়ে কম, সার্ভিসও ভালো।'],
+        [3, 'Product is fine but the box was a little damaged.'], [5, 'Cheaper than the market and good service.'],
     ];
 
     private const BODY = [[44, 48, 56], [196, 201, 208], [28, 30, 36], [52, 92, 170], [120, 126, 136], [150, 44, 56]];

@@ -37,12 +37,12 @@
             <div class="nr-ol-bulk" x-data="{ open: false, msg: '' }" x-on:click.outside="open = false">
                 <button type="button" class="nr-ol-btn" x-on:click="open = ! open"><x-filament::icon icon="heroicon-o-clipboard-document-check" />Bulk Action<x-filament::icon icon="heroicon-m-chevron-down" class="chev" /></button>
                 <div class="nr-ol-menu" x-show="open" x-cloak x-transition.opacity>
-                    <p class="nr-ol-menu-hint" x-text="msg || 'প্রথমে টেবিল থেকে অর্ডার বাছাই করুন'"></p>
+                    <p class="nr-ol-menu-hint" x-text="msg || 'Select orders in the table first'"></p>
                     @foreach ($this->bulkMenu() as [$name, $label, $icon])
                         <button type="button" x-on:click="
                             const t = document.querySelector('.nr-ol .fi-ta');
                             const tbl = t ? Alpine.$data(t) : null;
-                            if (! tbl || ! tbl.selectedRecords.length) { msg = 'কোনো অর্ডার বাছাই করা হয়নি'; return; }
+                            if (! tbl || ! tbl.selectedRecords.length) { msg = 'No orders selected'; return; }
                             open = false; msg = '';
                             tbl.mountBulkAction('{{ $name }}')">
                             <x-filament::icon :icon="$icon" />{{ $label }}

@@ -93,8 +93,8 @@ class AutoCallTest extends TestCase
         $this->assertSame(AutoCall::CALLING, $c->status);
         $this->assertSame('test-'.$c->id, $c->provider_ref); // কিউ sync — টেস্ট ড্রাইভার
         $this->assertNotNull($c->message);
-        $this->assertStringContainsString('2টা', $c->message);
-        $this->assertStringContainsString('মোট '.\App\Services\Report\DashboardData::bdt((float) $o->total).' টাকা', $c->message);
+        $this->assertStringContainsString('Fog Light Switch 2 pcs', $c->message);
+        $this->assertStringContainsString('total '.\App\Services\Report\DashboardData::bdt((float) $o->total).' taka', $c->message);
 
         $this->postJson('/api/webhooks/auto-call', ['reference' => $c->provider_ref, 'status' => 'answered', 'digit' => '1'],
             ['X-Webhook-Token' => 'test-hook-token-123456'])->assertOk();
@@ -131,7 +131,7 @@ class AutoCallTest extends TestCase
         Http::assertSent(fn ($r) => $r->url() === \App\Services\AutoCall\EpbxVoiceCaller::DEFAULT_URL
             && $r->hasHeader('Authorization', 'Bearer epbx-fake-token-abc')
             && $r['phone_number'] === '01911000301' && $r['is_ivr'] === true
-            && str_contains($r['custom_text'], '১ চাপুন')
+            && str_contains($r['custom_text'], 'Press 1')
             && str_contains($r['webhook_url'], '/api/webhooks/auto-call?ref='.$c->id.'&token=test-hook-token-123456'));
 
         // ePBX ফল পাঠায় GET দিয়ে: না ধরলে আবার কল

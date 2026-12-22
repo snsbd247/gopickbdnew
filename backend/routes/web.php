@@ -45,6 +45,9 @@ Route::middleware(\App\Http\Middleware\EnsureSubscription::class)->group(functio
 
     // MIS রিপোর্টের A4 প্রিন্ট / PDF (?cat=&r=&from=&to=)
     Route::get('/admin/mis-reports/print', \App\Http\Controllers\Admin\MisPrintController::class)->name('admin.mis.print');
+    // প্রোডাক্টের Stock movement: A4 প্রিন্ট / CSV / Excel (টেবিলের ফিল্টার সহ, v1.39.0)
+    Route::get('/admin/products/{product}/stock-movement/print', \App\Http\Controllers\Admin\StockMovementPrintController::class)
+        ->whereNumber('product')->name('admin.stock-movement.print');
 
     // POS (মালিকের অনুরোধ 2026-12-03): রসিদ আর শিফটের Z-রিপোর্ট
     Route::get('/admin/sales/receipt/{order}', [\App\Http\Controllers\Admin\SalesPrintController::class, 'receipt'])->whereNumber('order')->name('admin.sales.receipt');

@@ -25,9 +25,9 @@ class GeneralSettings extends Page implements HasForms
 
     /** ফর্মের key → settings key */
     private const FIELDS = [
-        'site_name', 'tagline_en', 'tagline_bn', 'phone', 'whatsapp_number', 'email',
-        'address_en', 'address_bn', 'facebook_url', 'messenger_url', 'instagram_url',
-        'youtube_url', 'tiktok_url', 'default_locale', 'about_en', 'about_bn', 'returns_window', 'cashback_percent', 'points_taka_per_point', 'points_min_convert', 'weekly_off', 'office_start',
+        'site_name', 'tagline_en', 'phone', 'whatsapp_number', 'email',
+        'address_en', 'facebook_url', 'messenger_url', 'instagram_url',
+        'youtube_url', 'tiktok_url', 'about_en', 'returns_window', 'cashback_percent', 'points_taka_per_point', 'points_min_convert', 'weekly_off', 'office_start',
         'opening_hours', 'map_url',
     ];
 
@@ -74,12 +74,8 @@ class GeneralSettings extends Page implements HasForms
         return $form->statePath('data')->schema([
             Forms\Components\Section::make('Business')->columns(2)->schema([
                 Forms\Components\TextInput::make('site_name')->required(),
-                Forms\Components\Select::make('default_locale')->label('Default language')
-                    ->options(['en' => 'English', 'bn' => 'বাংলা'])->required(),
-                Forms\Components\TextInput::make('tagline_en')->label('Tagline (English)'),
-                Forms\Components\TextInput::make('tagline_bn')->label('Tagline (বাংলা)'),
-                Forms\Components\Textarea::make('address_en')->label('Address (English)')->rows(2),
-                Forms\Components\Textarea::make('address_bn')->label('Address (বাংলা)')->rows(2),
+                Forms\Components\TextInput::make('tagline_en')->label('Tagline'),
+                Forms\Components\Textarea::make('address_en')->label('Address')->rows(2)->columnSpanFull(),
             ]),
             Forms\Components\Section::make('Logo & icon')->columns(3)
                 ->description('Shown on the website, landing pages, invoices and the admin panel. PNG or SVG with a transparent background works best.')
@@ -157,14 +153,13 @@ class GeneralSettings extends Page implements HasForms
                 Forms\Components\TimePicker::make('office_start')->label('Office starts at')->seconds(false)->placeholder('10:00')
                     ->helperText('Checking in more than 15 minutes later counts as Late.'),
             ]),
-            Forms\Components\Section::make('Footer text')->columns(2)->schema([
-                Forms\Components\Textarea::make('about_en')->label('About the shop (English)')->rows(2)->maxLength(300),
-                Forms\Components\Textarea::make('about_bn')->label('দোকান সম্পর্কে (বাংলা)')->rows(2)->maxLength(300),
+            Forms\Components\Section::make('Footer text')->schema([
+                Forms\Components\Textarea::make('about_en')->label('About the shop')->rows(2)->maxLength(300),
             ]),
             Forms\Components\Section::make('Contact')->columns(3)->schema([
-                Forms\Components\TextInput::make('phone')->tel()->required()->helperText('কল করার নম্বর'),
+                Forms\Components\TextInput::make('phone')->tel()->required()->helperText('Number to call'),
                 Forms\Components\TextInput::make('whatsapp_number')->tel()
-                    ->helperText('দেশের কোডসহ, যেমন 8801XXXXXXXXX'),
+                    ->helperText('With country code, e.g. 8801XXXXXXXXX'),
                 Forms\Components\TextInput::make('email')->email(),
                 Forms\Components\TextInput::make('opening_hours')->label('Opening hours')->maxLength(120)
                     ->placeholder('Sat–Thu, 10am – 9pm')->helperText('Shown on the shop-info page when the online store is off'),

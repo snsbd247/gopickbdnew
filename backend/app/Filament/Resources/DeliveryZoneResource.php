@@ -36,7 +36,7 @@ class DeliveryZoneResource extends Resource
                     ]),
                     Forms\Components\TextInput::make('charge')->label('Delivery charge')->required()->numeric()->minValue(0)->prefix('৳'),
                     Forms\Components\TextInput::make('free_above')->label('Free delivery above')->numeric()->minValue(0)->prefix('৳')
-                        ->helperText('খালি = কখনো ফ্রি নয়'),
+                        ->helperText('Empty = never free'),
                 ]),
                 Forms\Components\Grid::make(2)->schema([
                     Forms\Components\TextInput::make('sort')->numeric()->default(0),
@@ -50,7 +50,7 @@ class DeliveryZoneResource extends Resource
     {
         return $table
             ->reorderable('sort')->defaultSort('sort')
-            ->description('চার্জ বসিয়ে "Active" চালু না করা পর্যন্ত কাস্টমার এই এলাকা বাছাই করতে পারবে না।')
+            ->description('Customers cannot choose this area until you set a charge and turn on "Active".')
             ->columns([
                 Tables\Columns\TextColumn::make('name'),
                 Tables\Columns\TextColumn::make('area_type')->badge(),

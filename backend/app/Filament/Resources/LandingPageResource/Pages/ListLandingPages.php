@@ -52,14 +52,12 @@ class ListLandingPages extends ListRecords
     {
         return [
             'status' => ['All Status', [LandingPage::PUBLISHED => 'Published', LandingPage::DRAFT => 'Draft']],
-            'locale' => ['All Languages', ['bn' => 'বাংলা', 'en' => 'English']],
         ];
     }
 
     public function nrApply(Builder $q): Builder
     {
         $q->when($this->fv('status'), fn ($q, $v) => $q->where('status', $v));
-        $q->when($this->fv('locale'), fn ($q, $v) => $q->where('locale', $v));
 
         return $q;
     }

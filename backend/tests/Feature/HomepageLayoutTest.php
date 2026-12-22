@@ -46,7 +46,8 @@ class HomepageLayoutTest extends TestCase
         $this->assertSame(['Cosmetics', 'cosmetics', 10], [$en->json('sections.0.title'), $en->json('sections.0.slug'), count($en->json('sections.0.products'))]);
         $this->assertSame($featured->id, $en->json('sections.0.products.0.id'));
 
-        $this->assertSame('রূপচর্চা', $this->getJson('/api/home?lang=bn')->json('sections.0.title'));
+        // English only (v1.39.0): বাংলা শিরোনাম আর দেখানো হয় না
+        $this->assertSame('Cosmetics', $this->getJson('/api/home?lang=bn')->json('sections.0.title'));
     }
 
     public function test_admin_homepage_page_saves_ordered_sections(): void

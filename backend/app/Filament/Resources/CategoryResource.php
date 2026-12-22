@@ -30,7 +30,7 @@ class CategoryResource extends Resource
                 Forms\Components\Grid::make(3)->schema([
                     Forms\Components\TextInput::make('slug')->required()->maxLength(191)
                         ->unique(ignoreRecord: true)->alphaDash()
-                        ->helperText('URL-এ ব্যবহার হবে: /category/{slug}'),
+                        ->helperText('Used in the URL: /category/{slug}'),
                     Forms\Components\Select::make('parent_id')->label('Parent category')
                         ->relationship('parent', 'slug', fn ($query, ?Category $record) => $record ? $query->whereKeyNot($record->id) : $query)
                         ->getOptionLabelFromRecordUsing(fn (Category $c) => $c->name)
@@ -41,7 +41,7 @@ class CategoryResource extends Resource
                     Forms\Components\FileUpload::make('image')->image()->directory('categories')
                         ->imageEditor()->maxSize(2048),
                     Forms\Components\ColorPicker::make('tile_color')->label('Home tile color')
-                        ->helperText('হোমপেজ টাইলের ব্যাকগ্রাউন্ড, যেমন #FCE6EE'),
+                        ->helperText('Background of the homepage tile, e.g. #FCE6EE'),
                     Forms\Components\Group::make([
                         Forms\Components\Toggle::make('is_active')->default(true),
                         Forms\Components\Toggle::make('show_on_home')->label('Show on homepage')->default(true),
@@ -71,7 +71,7 @@ class CategoryResource extends Resource
             ->modifyQueryUsing(fn ($query) => $query->with('parent')->withCount(['products', 'children']))
             ->columns([
                 Tables\Columns\TextColumn::make('name')->label('Category')->html()
-                    ->formatStateUsing(fn ($state, Category $r) => Ui::thumb($r->image, $r->getTranslation('name', 'bn', false) ?: $r->name, $r->getTranslation('name', 'en', false).' · /'.$r->slug)),
+                    ->formatStateUsing(fn ($state, Category $r) => Ui::thumb($r->image, $r->name, $r->getTranslation('name', 'en', false).' · /'.$r->slug)),
                 Tables\Columns\TextColumn::make('parent_id')->label('Type')->html()->alignCenter()
                     ->formatStateUsing(fn ($state, Category $r) => $r->parent ? Ui::pill('Sub · '.$r->parent->name, 'violet') : Ui::pill('Main', 'pink'))
                     ->default(0),
@@ -88,7 +88,7 @@ class CategoryResource extends Resource
                 Tables\Actions\EditAction::make()->iconButton()->icon('heroicon-o-pencil')->color('gray')->tooltip('Edit'),
                 Tables\Actions\DeleteAction::make()->iconButton()->icon('heroicon-o-trash')->color('danger')->tooltip('Delete')
                     ->disabled(fn (Category $r) => $r->products()->withTrashed()->exists() || $r->children()->exists())
-                    ->modalDescription('ক্যাটাগরিটা মুছে যাবে। প্রোডাক্ট বা সাব-ক্যাটাগরি থাকলে মোছা যায় না।'),
+                    ->modalDescription('The category will be deleted. A category with products or sub-categories cannot be deleted.'),
             ], position: Tables\Enums\ActionsPosition::AfterColumns)
             ->bulkActions([
                 Tables\Actions\BulkAction::make('hide')->label('Hide')->icon('heroicon-o-eye-slash')

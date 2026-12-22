@@ -87,7 +87,7 @@ class OrderItemsEditor
                 $subtotal += $lineTotal;
                 $o->items()->create([
                     'product_id' => $p->id, 'product_variant_id' => $v?->id, 'vendor_id' => $p->vendor_id,
-                    'product_name' => $p->getTranslation('name', $o->locale === 'bn' ? 'bn' : 'en') ?: $p->getTranslation('name', 'en'),
+                    'product_name' => $p->name,
                     'variant_label' => $v?->label(), 'sku' => $v?->sku ?: $p->sku,
                     'unit_price' => $price, 'unit_cost' => CostResolver::unitCost($p->id, $v?->id),
                     'qty' => $qty, 'unit' => $p->sold_by_weight ? $p->unit : null, 'line_total' => $lineTotal,

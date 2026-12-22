@@ -94,7 +94,8 @@ class HardeningTest extends TestCase
         foreach (['<script', 'onclick', 'javascript:', 'alert(1)'] as $bad) {
             $this->assertStringNotContainsString($bad, $html);
         }
-        $this->assertStringContainsString('নরম <em>কাপড়</em>', $this->getJson('/api/products/'.$p->slug.'?lang=bn')->json('data.description'));
+        // English only (v1.39.0): ?lang=bn আর কাজ করে না
+        $this->assertStringContainsString('<strong>cotton</strong>', $this->getJson('/api/products/'.$p->slug.'?lang=bn')->json('data.description'));
     }
 
     public function test_live_check_reports_failures_in_production_mode(): void

@@ -37,10 +37,7 @@
     <div class="np-top">
         <img src="{{ $img }}" alt="">
         <div>
-            <div class="np-name nr-bn">{{ $p->getTranslation('name', 'en') }}</div>
-            @if ($bn = $p->getTranslation('name', 'bn', false))
-                @if ($bn !== $p->getTranslation('name', 'en'))<div class="np-sub nr-bn">{{ $bn }}</div>@endif
-            @endif
+            <div class="np-name nr-bn">{{ $p->name }}</div>
             <div class="np-tags">
                 {!! \App\Filament\Resources\ProductResource::statusPill($p, $x['on_hand']) !!}
                 {!! \App\Filament\Resources\ProductResource::categoryPill($p) !!}

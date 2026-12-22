@@ -46,12 +46,12 @@ class IntegrationSettings extends Page implements HasForms
     private const PLAIN = [
         'payment.bkash.enabled', 'payment.bkash.mode',
         'sms.primary', 'sms.backup', 'sms.bulksmsbd.sender_id',
-        'whatsapp.enabled', 'whatsapp.phone_number_id', 'whatsapp.language.bn', 'whatsapp.language.en',
+        'whatsapp.enabled', 'whatsapp.phone_number_id', 'whatsapp.language.en',
         'courier.default', 'courier.pathao.mode', 'courier.pathao.store_id', 'courier.pathao.integration_secret',
         'fraud.enabled', 'fraud.threshold', 'fraud.min_parcels', 'fraud.action_hold', 'fraud.action_advance',
         'marketing.pixel_id', 'marketing.capi_test_code', 'marketing.purchase_on', 'marketing.exclude_risky', 'marketing.gtm_id', 'marketing.ga4_id',
         'seo.google_verification', 'seo.facebook_domain_verification', 'seo.bing_verification', 'seo.indexnow',
-        'seo.home_title_en', 'seo.home_title_bn', 'seo.home_description_en', 'seo.home_description_bn',
+        'seo.home_title_en', 'seo.home_description_en',
         'autocall.enabled', 'autocall.provider', 'autocall.delay', 'autocall.quiet_from', 'autocall.quiet_to', 'autocall.retries', 'autocall.retry_gap', 'autocall.daily_limit', 'autocall.message', 'autocall.epbx.url', 'autocall.epbx.caller_id',
         'payment.sslcommerz.enabled', 'payment.sslcommerz.mode', 'payment.sslcommerz.store_id',
         'payment.nagad.enabled', 'payment.nagad.mode', 'payment.nagad.merchant_id', 'payment.nagad.merchant_number',
@@ -120,7 +120,7 @@ class IntegrationSettings extends Page implements HasForms
 
         return $form->statePath('data')->schema([
             Forms\Components\Section::make('bKash payment gateway (Tokenized Checkout)')
-                ->description('বিকাশ মার্চেন্ট অ্যাকাউন্টের PGW credential। আগে Sandbox-এ টেস্ট করে তারপর Live।')
+                ->description('PGW credentials of the bKash merchant account. Test in Sandbox first, then switch to Live.')
                 ->columns(2)->schema([
                     Forms\Components\Toggle::make($f('payment.bkash.enabled'))->label('Enable bKash at checkout'),
                     Forms\Components\Select::make($f('payment.bkash.mode'))->label('Mode')->options(['sandbox' => 'Sandbox (test)', 'live' => 'Live']),
@@ -132,7 +132,7 @@ class IntegrationSettings extends Page implements HasForms
                 ]),
             ...$this->gatewaySections($f),
             Forms\Components\Section::make('SMS gateway')
-                ->description('প্রধান গেটওয়ে ব্যর্থ হলে ব্যাকআপ দিয়ে পাঠানো হয়। কোনোটা সেট না থাকলে SMS শুধু লগে লেখা হয় (আসল SMS যায় না)।')
+                ->description('If the main gateway fails, the backup sends it. If neither is set, SMS is only written to the log (no real SMS is sent).')
                 ->columns(2)->schema([
                     Forms\Components\Select::make($f('sms.primary'))->label('Primary')->options(SmsManager::PROVIDERS)->placeholder('None (log only)'),
                     Forms\Components\Select::make($f('sms.backup'))->label('Backup')->options(SmsManager::PROVIDERS)->placeholder('None'),
@@ -141,18 +141,17 @@ class IntegrationSettings extends Page implements HasForms
                     $this->secret('sms.greenweb.token', 'GreenWeb token'),
                 ]),
             Forms\Components\Section::make('WhatsApp (Meta Cloud API)')
-                ->description(new HtmlString('অনুমোদিত টেমপ্লেট দিয়ে মেসেজ যায়; না গেলে SMS। Webhook URL: <code>'.e($webhook).'</code>'))
+                ->description(new HtmlString('Messages go through approved templates; if that fails, by SMS. Webhook URL: <code>'.e($webhook).'</code>'))
                 ->columns(2)->schema([
                     Forms\Components\Toggle::make($f('whatsapp.enabled'))->label('Send order messages on WhatsApp')->columnSpanFull(),
                     Forms\Components\TextInput::make($f('whatsapp.phone_number_id'))->label('Phone number ID'),
                     $this->secret('whatsapp.access_token', 'Permanent access token'),
                     $this->secret('whatsapp.verify_token', 'Webhook verify token'),
                     $this->secret('whatsapp.app_secret', 'App secret (signature check)'),
-                    Forms\Components\TextInput::make($f('whatsapp.language.bn'))->label('Template language for বাংলা orders')->placeholder('bn'),
-                    Forms\Components\TextInput::make($f('whatsapp.language.en'))->label('Template language for English orders')->placeholder('en'),
+                    Forms\Components\TextInput::make($f('whatsapp.language.en'))->label('Template language')->placeholder('en'),
                 ]),
             Forms\Components\Section::make('Couriers')
-                ->description(new HtmlString('মালিকের সিদ্ধান্ত: ডিফল্ট Pathao, শুধু বাটনে চাপলে পোস্ট। Steadfast webhook URL: <code>'.e(url('/api/webhooks/steadfast')).'</code> (Authorization: Bearer &lt;webhook token&gt;)<br>Pathao webhook URL: <code>'.e(url('/api/webhooks/pathao')).'</code> (Pathao প্যানেলে একই webhook secret দিন)'))
+                ->description(new HtmlString('Default courier is Pathao; an order is sent only when you press the button. Steadfast webhook URL: <code>'.e(url('/api/webhooks/steadfast')).'</code> (Authorization: Bearer &lt;webhook token&gt;)<br>Pathao webhook URL: <code>'.e(url('/api/webhooks/pathao')).'</code> (use the same webhook secret in the Pathao panel)'))
                 ->columns(2)->schema([
                     Forms\Components\Select::make($f('courier.default'))->label('Default courier')->options(array_diff_key(\App\Models\Shipment::couriers(), ['manual' => 1])),
                     Forms\Components\Select::make($f('courier.pathao.mode'))->label('Pathao mode')->options(['sandbox' => 'Sandbox (test)', 'live' => 'Live']),
@@ -163,7 +162,7 @@ class IntegrationSettings extends Page implements HasForms
                     Forms\Components\TextInput::make($f('courier.pathao.store_id'))->label('Pathao store ID'),
                     $this->secret('courier.pathao.webhook_secret', 'Pathao webhook secret'),
                     Forms\Components\TextInput::make($f('courier.pathao.integration_secret'))->label('Pathao integration secret (only if Pathao asks)')
-                        ->helperText('সাধারণত ফাঁকা রাখুন — Pathao নিজেই পাঠায়।'),
+                        ->helperText('Usually leave empty — Pathao sends it.'),
                     $this->secret('courier.steadfast.api_key', 'Steadfast API key'),
                     $this->secret('courier.steadfast.secret_key', 'Steadfast secret key'),
                     $this->secret('courier.steadfast.webhook_token', 'Steadfast webhook token'),
@@ -196,7 +195,7 @@ class IntegrationSettings extends Page implements HasForms
                         ->helperText('You can use {shop}, {name}, {order_no}, {products}, {total}.'),
                 ]),
             Forms\Components\Section::make('Fraud check')
-                ->description('Pathao আর Steadfast দুটোর অফিসিয়াল কাস্টমার রেকর্ড (যেটার key দেয়া আছে) + এই সাইটের আগের অর্ডার। ফলাফল ২৪ ঘণ্টা ক্যাশ থাকে।')
+                ->description('Official customer records from Pathao and Steadfast (whichever has a key) + earlier orders on this site. Results are cached for 24 hours.')
                 ->columns(3)->schema([
                     Forms\Components\Toggle::make($f('fraud.enabled'))->label('Check every new order'),
                     Forms\Components\TextInput::make($f('fraud.threshold'))->label('Risky below (%)')->numeric()->minValue(1)->maxValue(100),
@@ -205,7 +204,7 @@ class IntegrationSettings extends Page implements HasForms
                     Forms\Components\Toggle::make($f('fraud.action_advance'))->label('Risky → delivery charge advance (bKash)'),
                 ]),
             Forms\Components\Section::make('Marketing & tracking')
-                ->description('Facebook Pixel (ব্রাউজার) + Conversions API (সার্ভার), একই event_id দিয়ে ডুপ্লিকেট বাদ। GTM বা GA4 ID দিলে সাইটে লোড হবে। ল্যান্ডিং পেজে নিজের Pixel ID না দিলে এটাই চলবে।')
+                ->description('Facebook Pixel (browser) + Conversions API (server); the same event_id removes duplicates. A GTM or GA4 ID is loaded on the site. Landing pages without their own Pixel ID use this one.')
                 ->columns(2)->schema([
                     Forms\Components\TextInput::make($f('marketing.pixel_id'))->label('Facebook Pixel ID')->regex('/^\d{5,20}$/'),
                     $this->secret('marketing.capi_token', 'Conversions API access token'),
@@ -216,19 +215,17 @@ class IntegrationSettings extends Page implements HasForms
                     Forms\Components\Placeholder::make('feed')->label('Facebook catalog feed URL')->content(url('/feeds/facebook.csv')),
                     Forms\Components\TextInput::make($f('marketing.gtm_id'))->label('Google Tag Manager ID')->placeholder('GTM-XXXXXXX')->regex('/^GTM-[A-Z0-9]{4,12}$/'),
                     Forms\Components\TextInput::make($f('marketing.ga4_id'))->label('Google Analytics 4 ID')->placeholder('G-XXXXXXXXXX')->regex('/^G-[A-Z0-9]{4,14}$/')
-                        ->helperText('GTM থাকলে GA4 সাধারণত GTM-এর ভেতরেই সেট করুন; তখন এটা ফাঁকা রাখুন।'),
+                        ->helperText('If you use GTM, set GA4 inside GTM and leave this empty.'),
                 ]),
             // হোমপেজের Google টাইটেল/বিবরণ (SEO অডিট 2026-12-09) — ফাঁকা থাকলে দোকানের নাম + tagline আর About
             Forms\Components\Section::make('Homepage in Google search')
                 ->description('Title (best under 60 characters) and description (120–155 characters) shown in Google for the homepage. Leave empty to use the shop name, tagline and About text.')
                 ->columns(2)->schema([
-                    Forms\Components\TextInput::make($f('seo.home_title_en'))->label('Title (English)')->maxLength(70),
-                    Forms\Components\TextInput::make($f('seo.home_title_bn'))->label('Title (বাংলা)')->maxLength(70),
-                    Forms\Components\Textarea::make($f('seo.home_description_en'))->label('Description (English)')->rows(2)->maxLength(170),
-                    Forms\Components\Textarea::make($f('seo.home_description_bn'))->label('Description (বাংলা)')->rows(2)->maxLength(170),
+                    Forms\Components\TextInput::make($f('seo.home_title_en'))->label('Title')->maxLength(70),
+                    Forms\Components\Textarea::make($f('seo.home_description_en'))->label('Description')->rows(2)->maxLength(170),
                 ]),
             Forms\Components\Section::make('Domain verification')
-                ->description('Google Search Console / Facebook (Meta Business) / Bing যে meta tag দেয়, সেটা পুরোটা বা শুধু content-এর কোড পেস্ট করুন। সাইটের সব পেজের <head>-এ বসে যাবে।')
+                ->description('Paste the meta tag from Google Search Console / Facebook (Meta Business) / Bing, either whole or just the content code. It is added to the <head> of every page.')
                 ->columns(3)->schema([
                     Forms\Components\TextInput::make($f('seo.google_verification'))->label('Google Search Console')->placeholder('<meta name="google-site-verification" content="...">')
                         ->dehydrateStateUsing(fn ($state) => \App\Services\Seo\MetaInjector::cleanCode($state))
@@ -239,7 +236,7 @@ class IntegrationSettings extends Page implements HasForms
                     Forms\Components\TextInput::make($f('seo.bing_verification'))->label('Bing Webmaster (optional)')->placeholder('<meta name="msvalidate.01" content="...">')
                         ->dehydrateStateUsing(fn ($state) => \App\Services\Seo\MetaInjector::cleanCode($state))
                         ->rule(fn () => fn ($a, $v, $fail) => filled($v) && ! \App\Services\Seo\MetaInjector::cleanCode($v) ? $fail('Paste the meta tag or its code.') : null),
-                    Forms\Components\Placeholder::make('sitemap')->label('Sitemap (Search Console-এ জমা দিন)')->content(url('/sitemap.xml')),
+                    Forms\Components\Placeholder::make('sitemap')->label('Sitemap (submit it in Search Console)')->content(url('/sitemap.xml')),
                     Forms\Components\Toggle::make($f('seo.indexnow'))->label('IndexNow — notify Bing instantly')
                         ->helperText('When a product, category or page is added or changed, Bing (and other IndexNow search engines) is told right away. Live site only.'),
                 ]),
@@ -254,7 +251,7 @@ class IntegrationSettings extends Page implements HasForms
         return [
             \Filament\Actions\Action::make('refreshPathaoLocations')->label('Refresh Pathao locations')->icon('heroicon-o-arrow-path')->color('gray')
                 ->visible(fn () => app(\App\Services\Courier\PathaoDriver::class)->configured())
-                ->requiresConfirmation()->modalDescription('Pathao-র জেলা আর থানার তালিকা নতুন করে আনা হবে (কয়েক মিনিট লাগতে পারে)। Create Shipment-এ তালিকা ভুল বা পুরনো মনে হলে ব্যবহার করুন।')
+                ->requiresConfirmation()->modalDescription('Reloads the Pathao district and area lists (may take a few minutes). Use it if the lists in Create Shipment look wrong or old.')
                 ->action(function () {
                     \App\Jobs\RefreshPathaoLocations::dispatch();
                     Notification::make()->title('Pathao locations will refresh in the background')->success()->send();

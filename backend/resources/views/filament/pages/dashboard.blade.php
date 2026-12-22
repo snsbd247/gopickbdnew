@@ -321,7 +321,7 @@
                     <a href="{{ ProductResource::getUrl('view', ['record' => $p]) }}">
                         <img src="{{ $p->mainImage ? \Illuminate\Support\Facades\Storage::disk('public')->url($p->mainImage->path) : asset('images/logo-round.png') }}" alt="" loading="lazy">
                         <span class="grow">
-                            <span class="name">{{ $p->getTranslation('name', 'bn', false) ?: $p->name }}</span>
+                            <span class="name">{{ $p->name }}</span>
                             <span class="stock">Stock: {{ $p->totalStock() }}</span>
                         </span>
                         <x-filament::icon icon="heroicon-m-chevron-right" class="chev" />

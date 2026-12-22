@@ -18,9 +18,9 @@ class EpbxVoiceCaller implements VoiceCaller
     public const DEFAULT_URL = 'https://epbx.bd/api/v1/calls/verify';
 
     /** ১ বা ২ চাপার পর কাস্টমার যা শোনেন */
-    public const CONFIRM_TEXT = 'ধন্যবাদ। আপনার অর্ডার কনফার্ম হয়েছে।';
+    public const CONFIRM_TEXT = 'Thank you. Your order is confirmed.';
 
-    public const CANCEL_TEXT = 'ঠিক আছে। আমাদের প্রতিনিধি শিগগিরই আপনার সাথে যোগাযোগ করবেন।';
+    public const CANCEL_TEXT = 'All right. Our representative will contact you soon.';
 
     public function __construct(private SettingsRepository $settings) {}
 

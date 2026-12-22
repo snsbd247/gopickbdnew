@@ -81,6 +81,6 @@ class PaymentController extends Controller
             return url('/lp/'.$order->landingPage->slug.'/thank-you?o='.$order->order_no.'&'.$q);
         }
 
-        return url(($order->locale === 'bn' ? '/bn' : '').'/order/'.$order->order_no.'/thank-you?'.$q);
+        return url('/order/'.$order->order_no.'/thank-you?'.$q);
     }
 }

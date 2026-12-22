@@ -1,10 +1,8 @@
 import type { Lang } from './types'
 
-const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯']
-
-/** বাংলায় সংখ্যা: 1280 → ১,২৮০ */
-export function toLocaleDigits(value: string, lang: Lang): string {
-  return lang === 'bn' ? value.replace(/\d/g, (d) => BN_DIGITS[Number(d)]) : value
+/** English only since v1.39.0: digits stay as they are */
+export function toLocaleDigits(value: string, _lang: Lang): string {
+  return value
 }
 
 export function formatNumber(n: number, lang: Lang): string {

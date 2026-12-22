@@ -43,7 +43,7 @@ class ProductListPageTest extends TestCase
             ->assertSee(['Products', 'Manage your products, stock and pricing', 'Import', 'Export', 'Add Product'])
             ->assertSee(['Total Products', 'Active', 'Low Stock', 'Out of Stock', 'Featured', 'Draft'])
             ->assertSee(['All Categories', 'All Status', 'Stock: All', 'Sort By: Latest', 'Search by product name, SKU...', 'Filter'])
-            ->assertSee(['প্রিমিয়াম কটন বিছানার চাদর', 'Variants: ৩ সাইজ', 'BS-1045', 'বিছানার চাদর', '৳ 2,800', '৳ 2,200', '45'])
+            ->assertSee(['Premium cotton bed sheet', 'Variants: 3 sizes', 'BS-1045', 'Bed Sheets', '৳ 2,800', '৳ 2,200', '45'])
             ->assertSee(['Out of Stock', 'Low Stock'])
             ->assertViewHas('display', 'list');
 
@@ -96,22 +96,21 @@ class ProductListPageTest extends TestCase
         $csv = tempnam(sys_get_temp_dir(), 'pcsv');
         file_put_contents($csv, "\xEF\xBB\xBF".implode("\n", [
             implode(',', ProductCsv::COLUMNS),
-            'BS-1,Updated sheet,আপডেট চাদর,bed-sheets,1500,1200,800,7,active,1,,',
-            'BS-9,New sheet,নতুন চাদর,bed-sheets,900,,,4,draft,0,Soft,নরম',
-            'X-1,Bad,,no-such-cat,100,,,1,active,0,,',
-            'X-2,Bad price,,bed-sheets,abc,,,1,active,0,,',
-            'X-3,Sale too high,,bed-sheets,100,150,,1,active,0,,',
+            'BS-1,Updated sheet,bed-sheets,1500,1200,800,7,active,1,',
+            'BS-9,New sheet,bed-sheets,900,,,4,draft,0,Soft',
+            'X-1,Bad,no-such-cat,100,,,1,active,0,',
+            'X-2,Bad price,bed-sheets,abc,,,1,active,0,',
+            'X-3,Sale too high,bed-sheets,100,150,,1,active,0,',
         ]));
 
         $r = app(ProductCsv::class)->import($csv);
         $this->assertSame([1, 1, 3], [$r['created'], $r['updated'], count($r['errors'])]);
         $existing->refresh();
-        $this->assertSame(['Updated sheet', 'আপডেট চাদর', 1500.0, 1200.0, 7.0, true],
-            [$existing->getTranslation('name', 'en'), $existing->getTranslation('name', 'bn'), (float) $existing->price, (float) $existing->sale_price, $existing->stock, $existing->is_featured]);
+        $this->assertSame(['Updated sheet', 1500.0, 1200.0, 7.0, true],
+            [$existing->getTranslation('name', 'en'), (float) $existing->price, (float) $existing->sale_price, $existing->stock, $existing->is_featured]);
         $this->assertSame(Product::STATUS_DRAFT, Product::where('sku', 'BS-9')->value('status'));
         $this->assertStringContainsString('no-such-cat', $r['errors'][4]);
 
         Livewire::test(ListProducts::class)->callAction('exportCsv')->assertFileDownloaded();
-        $this->assertSame(ProductResource::bnDigits('2026'), '২০২৬');
     }
 }

@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Storage;
 /** LiveDemoSeeder-এর সব ডেমো ডাটা মুছে ফেলে (আসল ডাটা ছোঁয় না) */
 class DemoPurge extends Command
 {
-    protected $signature = 'demo:purge {--force : জিজ্ঞেস না করে মুছবে}';
+    protected $signature = 'demo:purge {--force : Delete without asking}';
     protected $description = 'Delete all demo data created by LiveDemoSeeder';
 
     public function handle(): int

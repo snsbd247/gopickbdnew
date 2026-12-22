@@ -27,16 +27,16 @@ class CouponResource extends Resource
         return $form->schema([
             Forms\Components\Section::make()->columns(3)->schema([
                 Forms\Components\TextInput::make('code')->required()->maxLength(40)->unique(ignoreRecord: true)
-                    ->alphaDash()->helperText('বড় হাতের অক্ষরে সেভ হবে'),
+                    ->alphaDash()->helperText('Saved in capital letters'),
                 Forms\Components\Select::make('type')->required()->live()->options(['percent' => 'Percent (%)', 'fixed' => 'Fixed (৳)']),
                 Forms\Components\TextInput::make('value')->required()->numeric()->minValue(0)
                     ->maxValue(fn (Get $get) => $get('type') === 'percent' ? 100 : null),
                 Forms\Components\TextInput::make('min_order')->numeric()->minValue(0)->default(0)->prefix('৳'),
                 Forms\Components\TextInput::make('max_discount')->numeric()->minValue(0)->prefix('৳')
-                    ->helperText('Percent কুপনের সর্বোচ্চ ছাড়'),
+                    ->helperText('Maximum discount for a percent coupon'),
                 Forms\Components\Toggle::make('is_active')->default(true)->inline(false),
-                Forms\Components\TextInput::make('usage_limit')->numeric()->minValue(1)->helperText('মোট কতবার (খালি = সীমাহীন)'),
-                Forms\Components\TextInput::make('per_customer_limit')->numeric()->minValue(1)->helperText('প্রতি ফোন নম্বরে কতবার'),
+                Forms\Components\TextInput::make('usage_limit')->numeric()->minValue(1)->helperText('Total uses (empty = unlimited)'),
+                Forms\Components\TextInput::make('per_customer_limit')->numeric()->minValue(1)->helperText('Uses per phone number'),
                 Forms\Components\Placeholder::make('used_count')->content(fn (?Coupon $record) => $record?->used_count ?? 0),
                 Forms\Components\DateTimePicker::make('starts_at'),
                 Forms\Components\DateTimePicker::make('ends_at')->after('starts_at'),
@@ -89,7 +89,7 @@ class CouponResource extends Resource
                         \Filament\Notifications\Notification::make()->title('Coupon '.$copy->code.' created')->success()->send();
                     }),
                 Tables\Actions\DeleteAction::make()->iconButton()->icon('heroicon-o-trash')->color('danger')->tooltip('Delete')
-                    ->modalDescription('কুপন মুছে যাবে; আগের অর্ডারে কোডটা লেখা থাকবে।'),
+                    ->modalDescription('The coupon will be deleted; earlier orders keep the code.'),
             ], position: Tables\Enums\ActionsPosition::AfterColumns)
             ->bulkActions([
                 Tables\Actions\BulkAction::make('deactivate')->label('Turn off')->icon('heroicon-o-pause')

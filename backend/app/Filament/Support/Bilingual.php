@@ -10,7 +10,7 @@ use Filament\Forms\Set;
 use Illuminate\Support\Str;
 
 /**
- * দুই ভাষার (EN/BN) ইনপুট পাশাপাশি।
+ * অনুবাদযোগ্য ঘরের ইনপুট — v1.39.0 থেকে শুধু English (state পাথ "name.en")।
  * স্টেট পাথ "name.en" / "name.bn" — spatie translatable মডেলে অ্যারে হিসেবে সেভ হয়।
  * এডিট পেজে ফর্ম ভরাট করার জন্য App\Filament\Support\FillsTranslations ট্রেইট লাগবে।
  */
@@ -19,7 +19,7 @@ class Bilingual
     public static function text(string $field, string $label, bool $required = false, ?string $slugTarget = null, int $max = 255): Grid
     {
         $en = TextInput::make("{$field}.en")
-            ->label("{$label} (English)")
+            ->label($label)
             ->required($required)
             ->maxLength($max);
 
@@ -32,17 +32,13 @@ class Bilingual
                 });
         }
 
-        return Grid::make(2)->schema([
-            $en,
-            TextInput::make("{$field}.bn")->label("{$label} (বাংলা)")->maxLength($max),
-        ]);
+        return Grid::make(1)->schema([$en]);
     }
 
     public static function textarea(string $field, string $label, bool $required = false, int $rows = 3): Grid
     {
-        return Grid::make(2)->schema([
-            Textarea::make("{$field}.en")->label("{$label} (English)")->required($required)->rows($rows),
-            Textarea::make("{$field}.bn")->label("{$label} (বাংলা)")->rows($rows),
+        return Grid::make(1)->schema([
+            Textarea::make("{$field}.en")->label($label)->required($required)->rows($rows),
         ]);
     }
 
@@ -51,8 +47,7 @@ class Bilingual
         $toolbar = ['bold', 'italic', 'underline', 'bulletList', 'orderedList', 'h2', 'h3', 'link', 'undo', 'redo'];
 
         return Grid::make(1)->schema([
-            RichEditor::make("{$field}.en")->label("{$label} (English)")->toolbarButtons($toolbar),
-            RichEditor::make("{$field}.bn")->label("{$label} (বাংলা)")->toolbarButtons($toolbar),
+            RichEditor::make("{$field}.en")->label($label)->toolbarButtons($toolbar),
         ]);
     }
 }

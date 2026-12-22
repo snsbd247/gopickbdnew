@@ -47,17 +47,16 @@ class LandingPageResource extends Resource
                             ->live(onBlur: true)
                             ->afterStateUpdated(fn (?string $state, Set $set, string $operation) => $operation === 'create' ? $set('slug', Str::slug((string) $state)) : null),
                         Forms\Components\TextInput::make('slug')->required()->alphaDash()->unique(ignoreRecord: true)
-                            ->prefix('/lp/')->helperText(fn () => 'অ্যাডের লিংক: '.url('/lp').'/{slug}'),
+                            ->prefix('/lp/')->helperText(fn () => 'Link for ads: '.url('/lp').'/{slug}'),
                         Forms\Components\Select::make('product_id')->label('Product')->required()
                             ->relationship('product', 'slug', fn (EloquentBuilder $query) => $query->where('status', Product::STATUS_ACTIVE))
                             ->getOptionLabelFromRecordUsing(fn (Product $record) => $record->name.' — ৳'.number_format($record->effectivePrice()))
                             ->searchable()->preload(),
                     ]),
-                    Forms\Components\Grid::make(4)->schema([
+                    Forms\Components\Grid::make(3)->schema([
                         Forms\Components\Select::make('status')->required()->options([LandingPage::DRAFT => 'Draft', LandingPage::PUBLISHED => 'Published'])->default(LandingPage::DRAFT),
-                        Forms\Components\Select::make('locale')->label('Page language')->required()->options(['bn' => 'বাংলা', 'en' => 'English'])->default('bn'),
-                        Forms\Components\TextInput::make('pixel_id')->label('Facebook Pixel ID')->maxLength(32)->helperText('খালি = সাইটের মূল পিক্সেল'),
-                        Forms\Components\DateTimePicker::make('countdown_ends_at')->label('Offer ends at')->helperText('উপরের কাউন্টডাউন বার'),
+                        Forms\Components\TextInput::make('pixel_id')->label('Facebook Pixel ID')->maxLength(32)->helperText('Empty = the site\'s main pixel'),
+                        Forms\Components\DateTimePicker::make('countdown_ends_at')->label('Offer ends at')->helperText('Countdown bar at the top'),
                     ]),
                     Forms\Components\Fieldset::make('Theme')->schema([
                         Forms\Components\ColorPicker::make('theme.primary')->label('Main color')->default(fn () => \App\Services\Theme\ThemeColors::brand()),
@@ -68,20 +67,20 @@ class LandingPageResource extends Resource
                 Forms\Components\Tabs\Tab::make('Offer & packages')->icon('heroicon-o-tag')->schema([
                     Forms\Components\Grid::make(3)->schema([
                         Forms\Components\TextInput::make('offer_price')->label('Offer price (per piece)')->numeric()->minValue(1)->prefix('৳')
-                            ->helperText('প্যাকেজ না থাকলে এই দাম। খালি = প্রোডাক্টের দাম।'),
+                            ->helperText('Used when there are no packages. Empty = the product price.'),
                         Forms\Components\Toggle::make('free_delivery')->label('Free delivery on this page')->inline(false),
                         Forms\Components\Toggle::make('require_advance')->label('Delivery charge advance (bKash)')->inline(false)
-                            ->helperText('ফেজ ৫-এ বিকাশ চালু হলে কার্যকর'),
+                            ->helperText('Works when bKash is set up'),
                     ]),
                     Forms\Components\Repeater::make('packages')->label('Packages (e.g. "1 piece" / "2 pieces combo")')
-                        ->helperText('প্যাকেজ থাকলে কাস্টমার এর থেকে বাছাই করবে, আর প্যাকেজের দামই চূড়ান্ত।')
+                        ->helperText('With packages, the customer picks one and the package price is final.')
                         ->columns(5)->defaultItems(0)->reorderable()->addActionLabel('Add package')
                         ->schema([
-                            Forms\Components\TextInput::make('label')->required()->maxLength(60)->columnSpan(2)->placeholder('২টি কাঁথা (কম্বো)'),
+                            Forms\Components\TextInput::make('label')->required()->maxLength(60)->columnSpan(2)->placeholder('2 pieces (combo)'),
                             Forms\Components\TextInput::make('qty')->required()->numeric()->minValue(1)->maxValue(10)->default(1),
                             Forms\Components\TextInput::make('price')->label('Total price')->required()->numeric()->minValue(1)->prefix('৳'),
                             Forms\Components\Toggle::make('free_delivery')->inline(false),
-                            Forms\Components\TextInput::make('note')->maxLength(80)->columnSpanFull()->placeholder('ফ্রি ডেলিভারি / সবচেয়ে জনপ্রিয়'),
+                            Forms\Components\TextInput::make('note')->maxLength(80)->columnSpanFull()->placeholder('Free delivery / Most popular'),
                         ]),
                 ]),
 
@@ -90,7 +89,7 @@ class LandingPageResource extends Resource
                 ]),
 
                 Forms\Components\Tabs\Tab::make('SEO & sharing')->icon('heroicon-o-share')->schema([
-                    Forms\Components\TextInput::make('seo_title')->maxLength(255)->helperText('Facebook-এ শেয়ার করলে শিরোনাম'),
+                    Forms\Components\TextInput::make('seo_title')->maxLength(255)->helperText('Title when shared on Facebook'),
                     Forms\Components\Textarea::make('seo_description')->rows(2)->maxLength(500),
                     Forms\Components\FileUpload::make('og_image')->label('Share image (1200×630)')->image()->directory('landing/og')->maxSize(4096),
                 ]),
@@ -104,22 +103,22 @@ class LandingPageResource extends Resource
             ->addActionLabel('Add section')->blockNumbers(false)
             ->blocks([
                 Block::make('hero')->label('Hero (top banner)')->icon('heroicon-o-sparkles')->schema([
-                    Forms\Components\TextInput::make('badge')->placeholder('সীমিত সময়ের অফার'),
-                    Forms\Components\TextInput::make('kicker')->placeholder('হাতের সেলাইয়ে'),
-                    Forms\Components\TextInput::make('heading')->label('Heading (product name)')->required()->helperText('সবচেয়ে বড় লেখা — এখানে প্রোডাক্টের নাম দিন।'),
-                    Forms\Components\TextInput::make('sub_title')->label('Small title (under the heading)')->placeholder('প্রোডাক্টের বিশেষ বৈশিষ্ট্য:')
-                        ->helperText('নামের নিচে মাঝখানে, একটু ছোট করে দেখাবে। খালি রাখা যায়।'),
+                    Forms\Components\TextInput::make('badge')->placeholder('Limited time offer'),
+                    Forms\Components\TextInput::make('kicker')->placeholder('Handmade'),
+                    Forms\Components\TextInput::make('heading')->label('Heading (product name)')->required()->helperText('The biggest text — put the product name here.'),
+                    Forms\Components\TextInput::make('sub_title')->label('Small title (under the heading)')->placeholder('Product highlights:')
+                        ->helperText('Shown centred under the name, a little smaller. Can be left empty.'),
                     Forms\Components\Textarea::make('subheading')->rows(5)->autosize()
-                        ->helperText('এন্টার দিয়ে আলাদা লাইনে লিখলে পেজেও আলাদা লাইনে দেখাবে।'),
+                        ->helperText('Lines you separate with Enter show as separate lines on the page.'),
                     Forms\Components\FileUpload::make('images')->label('Photos (slider)')->image()->multiple()->reorderable()->appendFiles()
                         ->maxFiles(10)->directory('landing')->imageEditor()->maxSize(4096)->panelLayout('grid')
-                        ->helperText('একাধিক ছবি দিলে পেজে একটার পর একটা স্লাইড হবে। টেনে ক্রম বদলানো যায়। খালি রাখলে প্রোডাক্টের নিজের ছবিগুলো দেখাবে।'),
+                        ->helperText('Several images play as a slideshow. Drag to change the order. Empty = the product\'s own images.'),
                     Forms\Components\FileUpload::make('videos')->label('Videos (upload)')->multiple()->reorderable()->appendFiles()
                         ->acceptedFileTypes(['video/mp4', 'video/webm'])->maxFiles(3)->maxSize(LandingPage::MAX_VIDEO_KB)->directory('landing/videos')->previewable(false)->openable()
-                        ->helperText('MP4 বা WebM, প্রতিটা সর্বোচ্চ 50 MB। ভিডিও ছবির পরে স্লাইডে আসবে, শব্দ ছাড়া নিজে চলবে।'),
+                        ->helperText('MP4 or WebM, up to 50 MB each. Videos come after the images in the slideshow and play muted.'),
                     Forms\Components\TextInput::make('video_url')->url()->label('YouTube / Facebook video link (optional)')
-                        ->helperText('লিংক দিলে সেটাও একটা স্লাইড হবে।'),
-                    Forms\Components\TextInput::make('button_text')->default('অর্ডার করতে চাই'),
+                        ->helperText('A link also becomes a slide.'),
+                    Forms\Components\TextInput::make('button_text')->default('I want to order'),
                 ]),
                 Block::make('gallery')->label('Image gallery')->icon('heroicon-o-photo')->schema([
                     Forms\Components\TextInput::make('title'),
@@ -127,22 +126,22 @@ class LandingPageResource extends Resource
                 ]),
                 Block::make('video')->label('Video')->icon('heroicon-o-play-circle')->schema([
                     Forms\Components\TextInput::make('title'),
-                    Forms\Components\TextInput::make('url')->required()->url()->helperText('YouTube বা Facebook ভিডিওর লিংক'),
+                    Forms\Components\TextInput::make('url')->required()->url()->helperText('YouTube or Facebook video link'),
                 ]),
                 Block::make('features')->label('Features / benefits')->icon('heroicon-o-check-badge')->schema([
-                    Forms\Components\TextInput::make('title')->placeholder('কেন আমাদের কাঁথা?'),
+                    Forms\Components\TextInput::make('title')->placeholder('Why choose us?'),
                     Forms\Components\Repeater::make('items')->simple(Forms\Components\TextInput::make('text')->required())->defaultItems(3),
                 ]),
                 Block::make('reviews')->label('Customer reviews (screenshots)')->icon('heroicon-o-chat-bubble-left-right')->schema([
-                    Forms\Components\TextInput::make('title')->placeholder('কাস্টমারদের মতামত'),
+                    Forms\Components\TextInput::make('title')->placeholder('What customers say'),
                     Forms\Components\FileUpload::make('images')->image()->multiple()->reorderable()->maxFiles(12)->directory('landing')->maxSize(4096),
                 ]),
                 Block::make('countdown')->label('Countdown timer')->icon('heroicon-o-clock')->schema([
-                    Forms\Components\TextInput::make('title')->placeholder('অফার শেষ হতে বাকি'),
+                    Forms\Components\TextInput::make('title')->placeholder('Offer ends in'),
                     Forms\Components\DateTimePicker::make('ends_at')->required(),
                 ]),
                 Block::make('faq')->label('FAQ')->icon('heroicon-o-question-mark-circle')->schema([
-                    Forms\Components\TextInput::make('title')->placeholder('সাধারণ প্রশ্ন'),
+                    Forms\Components\TextInput::make('title')->placeholder('Frequently asked questions'),
                     Forms\Components\Repeater::make('items')->columns(2)->schema([
                         Forms\Components\TextInput::make('q')->label('Question')->required(),
                         Forms\Components\Textarea::make('a')->label('Answer')->rows(2)->required(),
@@ -153,12 +152,12 @@ class LandingPageResource extends Resource
                         ->toolbarButtons(['bold', 'italic', 'underline', 'bulletList', 'orderedList', 'h2', 'h3', 'link', 'undo', 'redo']),
                 ]),
                 Block::make('order_form')->label('Order form')->icon('heroicon-o-shopping-cart')->schema([
-                    Forms\Components\TextInput::make('title')->placeholder('অর্ডার করতে নিচের ফর্মটি পূরণ করুন'),
-                    Forms\Components\TextInput::make('button_text')->placeholder('অর্ডার কনফার্ম করুন'),
+                    Forms\Components\TextInput::make('title')->placeholder('Fill in the form below to order'),
+                    Forms\Components\TextInput::make('button_text')->placeholder('Confirm order'),
                 ])->maxItems(1),
                 Block::make('cta')->label('Call to action')->icon('heroicon-o-cursor-arrow-rays')->schema([
                     Forms\Components\TextInput::make('text')->required(),
-                    Forms\Components\TextInput::make('button_text')->default('এখনই অর্ডার করুন'),
+                    Forms\Components\TextInput::make('button_text')->default('Order now'),
                 ]),
             ]);
     }
@@ -175,9 +174,7 @@ class LandingPageResource extends Resource
                 Tables\Columns\TextColumn::make('title')->label('Landing page')->html()
                     ->formatStateUsing(fn ($state, LandingPage $r) => Ui::thumb($r->og_image ?: $r->product?->mainImage?->path, $r->title, '/lp/'.$r->slug)),
                 Tables\Columns\TextColumn::make('product_id')->label('Product')->html()->wrap()
-                    ->formatStateUsing(fn ($state, LandingPage $r) => Ui::two($r->product?->getTranslation('name', 'bn', false) ?: $r->product?->name, $r->product?->sku)),
-                Tables\Columns\TextColumn::make('locale')->label('Language')->html()->alignCenter()
-                    ->formatStateUsing(fn ($state) => Ui::pill($state === 'bn' ? 'বাংলা' : 'English', $state === 'bn' ? 'pink' : 'blue')),
+                    ->formatStateUsing(fn ($state, LandingPage $r) => Ui::two($r->product?->name, $r->product?->sku)),
                 Tables\Columns\TextColumn::make('status')->html()->alignCenter()
                     ->formatStateUsing(fn ($state) => Ui::pill($state === LandingPage::PUBLISHED ? 'Published' : 'Draft', $state === LandingPage::PUBLISHED ? 'green' : 'gray')),
                 Tables\Columns\TextColumn::make('visits_total')->label('Visits')->alignCenter()->sortable()->default(0)
@@ -204,7 +201,7 @@ class LandingPageResource extends Resource
                         Notification::make()->title('Copied as draft: /lp/'.$copy->slug)->success()->send();
                     }),
                 Tables\Actions\DeleteAction::make()->iconButton()->icon('heroicon-o-trash')->color('danger')->tooltip('Delete')
-                    ->modalDescription('পেজটা আর খোলা যাবে না। আগের অর্ডারগুলো থেকে যাবে।'),
+                    ->modalDescription('The page will no longer open. Earlier orders stay.'),
             ], position: Tables\Enums\ActionsPosition::AfterColumns)
             ->bulkActions([
                 Tables\Actions\BulkAction::make('unpublish')->label('Move to draft')->icon('heroicon-o-eye-slash')

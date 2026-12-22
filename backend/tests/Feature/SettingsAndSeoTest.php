@@ -37,10 +37,11 @@ class SettingsAndSeoTest extends TestCase
         $this->assertStringContainsString('og:type" content="product"', $out);
         $this->assertStringNotContainsString('<title>x</title>', $out);
 
+        // English only (v1.39.0): পুরোনো /bn ঠিকানাতেও English, বাংলা বিকল্প লিংক নেই
         $bn = $inj->inject($html, $inj->resolve('bn/product/'.$p->slug));
-        $this->assertStringContainsString('<html lang="bn"', $bn);
-        $this->assertStringContainsString('চাদর', $bn);
-        $this->assertStringContainsString('/bn/product/'.$p->slug.'"', $bn);
+        $this->assertStringNotContainsString('<html lang="bn"', $bn);
+        $this->assertStringNotContainsString('চাদর', $bn);
+        $this->assertStringNotContainsString('hreflang="bn"', $bn);
     }
 
     public function test_unknown_product_falls_back_to_site_meta(): void

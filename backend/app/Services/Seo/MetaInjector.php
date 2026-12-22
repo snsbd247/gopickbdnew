@@ -28,21 +28,20 @@ class MetaInjector
     public function resolve(string $path): array
     {
         $path = '/'.ltrim($path, '/');
+        // English only (v1.39.0)
         $lang = 'en';
         if ($path === '/bn' || str_starts_with($path, '/bn/')) {
-            $lang = 'bn';
             $path = substr($path, 3) ?: '/';
         }
         app()->setLocale($lang);
-        $bn = $lang === 'bn';
 
         $site = \App\Support\Brand::name();
         $base = rtrim(config('app.url'), '/');
         $enPath = $path === '/' ? '' : $path;
-        $url = $base.($bn ? '/bn'.$enPath : ($enPath ?: '/'));
+        $url = $base.($enPath ?: '/');
         $tagline = (string) $this->settings->get('general.tagline_'.$lang, '');
         $about = (string) $this->settings->get('general.about_'.$lang, '');
-        $default = $about ?: ($bn ? 'অনলাইনে অর্ডার করুন — সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।' : 'Shop online — cash on delivery all over Bangladesh.');
+        $default = $about ?: 'Shop online — cash on delivery all over Bangladesh.';
 
         $meta = [
             'lang' => $lang,
@@ -63,14 +62,14 @@ class MetaInjector
             $meta['jsonld'][] = $this->organizationSchema($site, $base);
             $meta['jsonld'][] = $this->websiteSchema($site, $base, $lang);
         } elseif ($path === '/products') {
-            $meta['title'] = $this->title($bn ? 'সব প্রোডাক্ট' : 'All Products', $site);
-            $meta['description'] = self::describe(($bn ? "{$site}-এর সব প্রোডাক্ট দেখুন। " : "Browse all products at {$site}. ").$default);
+            $meta['title'] = $this->title('All Products', $site);
+            $meta['description'] = self::describe("Browse all products at {$site}. ".$default);
             $meta['jsonld'][] = $this->collectionSchema($meta['title'], $url, Product::visible(), $lang, $base);
-            $crumbs = [[$bn ? 'সব প্রোডাক্ট' : 'All Products', $url]];
+            $crumbs = [['All Products', $url]];
         } elseif ($path === '/track-order') {
-            $meta['title'] = $this->title($bn ? 'অর্ডার ট্র্যাক করুন' : 'Track Your Order', $site);
+            $meta['title'] = $this->title('Track Your Order', $site);
         } elseif ($path === '/cancel-order') {
-            $meta['title'] = $this->title($bn ? 'অর্ডার বাতিল করুন' : 'Cancel Your Order', $site);
+            $meta['title'] = $this->title('Cancel Your Order', $site);
         } elseif (preg_match('#^/product/([A-Za-z0-9\-_]+)$#', $path, $m)) {
             $p = Product::visible()->where('slug', $m[1])->with(['mainImage', 'images', 'brand:id,name', 'category:id,name,slug', 'variants:id,product_id,stock'])
                 ->withAvg('approvedReviews', 'rating')->withCount('approvedReviews')->first();
@@ -82,7 +81,7 @@ class MetaInjector
                 $meta['type'] = 'product';
                 $meta['jsonld'][] = $this->productSchema($p, $url, $base);
                 $crumbs = array_values(array_filter([
-                    $p->category ? [(string) $p->category->name, $base.($bn ? '/bn' : '').'/category/'.$p->category->slug] : null,
+                    $p->category ? [(string) $p->category->name, $base.'/category/'.$p->category->slug] : null,
                     [(string) $p->name, $url],
                 ]));
             } else {
@@ -103,8 +102,6 @@ class MetaInjector
             // ল্যান্ডিং পেজ: নিজের ভাষা, নিজের শেয়ার ছবি/শিরোনাম
             $lp = \App\Models\LandingPage::where('slug', $m[1])->with('product.mainImage')->first();
             if ($lp && $lp->status === \App\Models\LandingPage::PUBLISHED) {
-                $meta['lang'] = $lp->locale;
-                app()->setLocale($lp->locale);
                 $meta['title'] = $lp->seo_title ?: ($lp->product?->name ?: $lp->title);
                 $meta['description'] = self::describe((string) ($lp->seo_description ?: '')) ?: $meta['description'];
                 $img = $lp->og_image ?: $lp->product?->mainImage?->path;
@@ -125,17 +122,17 @@ class MetaInjector
         }
 
         if ($meta['status'] === 404) {
-            $meta['title'] = $this->title($bn ? 'পেজ পাওয়া যায়নি' : 'Page not found', $site);
+            $meta['title'] = $this->title('Page not found', $site);
             $meta['robots'] = 'noindex, follow';
             $meta['jsonld'] = [];
             $crumbs = null;
         }
         if ($crumbs) {
-            $meta['jsonld'][] = $this->breadcrumbSchema($crumbs, $base.($bn ? '/bn' : '/'), $bn ? 'হোম' : 'Home');
+            $meta['jsonld'][] = $this->breadcrumbSchema($crumbs, $base.'/', 'Home');
         }
 
         $meta['url'] = $url;
-        $meta['alternates'] = ['en' => $base.($enPath ?: '/'), 'bn' => $base.'/bn'.$enPath];
+        $meta['alternates'] = ['en' => $base.($enPath ?: '/')];
 
         return $meta;
     }
@@ -215,7 +212,7 @@ class MetaInjector
     /** ক্যাটাগরি আর সব-প্রোডাক্ট পেজ: CollectionPage + ItemList */
     private function collectionSchema(string $name, string $url, $query, string $lang, string $base): array
     {
-        $prefix = $base.($lang === 'bn' ? '/bn' : '');
+        $prefix = $base;
         $items = $query->orderByDesc('is_featured')->orderBy('sort')->orderByDesc('id')->limit(48)->get(['id', 'slug', 'name']);
 
         return [
@@ -254,11 +251,11 @@ class MetaInjector
             '@id' => $base.'/#website',
             'url' => $base.'/',
             'name' => $site,
-            'inLanguage' => ['en', 'bn'],
+            'inLanguage' => 'en',
             'publisher' => ['@id' => $base.'/#organization'],
             'potentialAction' => [
                 '@type' => 'SearchAction',
-                'target' => ['@type' => 'EntryPoint', 'urlTemplate' => $base.($lang === 'bn' ? '/bn' : '').'/products?q={search_term_string}'],
+                'target' => ['@type' => 'EntryPoint', 'urlTemplate' => $base.'/products?q={search_term_string}'],
                 'query-input' => 'required name=search_term_string',
             ],
         ];
@@ -284,7 +281,7 @@ class MetaInjector
             'areaServed' => ['@type' => 'Country', 'name' => 'Bangladesh'],
             'contactPoint' => $phone ? [
                 '@type' => 'ContactPoint', 'telephone' => $phone, 'contactType' => 'customer service',
-                'areaServed' => 'BD', 'availableLanguage' => ['en', 'bn'],
+                'areaServed' => 'BD', 'availableLanguage' => ['en'],
             ] : null,
             'sameAs' => array_values(array_filter([
                 $s->get('general.facebook_url'), $s->get('general.instagram_url'), $s->get('general.youtube_url'), $s->get('general.tiktok_url'),
@@ -354,7 +351,6 @@ class MetaInjector
             ! empty($meta['robots']) ? '<meta name="robots" content="'.$e($meta['robots']).'">' : null,
             '<link rel="canonical" href="'.$e($meta['url']).'">',
             '<link rel="alternate" hreflang="en" href="'.$e($meta['alternates']['en']).'">',
-            '<link rel="alternate" hreflang="bn" href="'.$e($meta['alternates']['bn']).'">',
             '<link rel="alternate" hreflang="x-default" href="'.$e($meta['alternates']['en']).'">',
             '<meta property="og:type" content="'.$e($meta['type']).'">',
             '<meta property="og:site_name" content="'.$e(\App\Support\Brand::name()).'">',
@@ -363,7 +359,7 @@ class MetaInjector
             '<meta property="og:url" content="'.$e($meta['url']).'">',
             $meta['image'] ? '<meta property="og:image" content="'.$e($meta['image']).'">' : null,
             $meta['image'] ? '<meta property="og:image:alt" content="'.$e($meta['title']).'">' : null,
-            '<meta property="og:locale" content="'.($meta['lang'] === 'bn' ? 'bn_BD' : 'en_US').'">',
+            '<meta property="og:locale" content="en_US">',
             '<meta name="twitter:card" content="summary_large_image">',
             // ডোমেইন যাচাই (Google Search Console, Facebook/Meta Business, Bing) — Settings → Payment & messaging → Marketing
             ...array_map(

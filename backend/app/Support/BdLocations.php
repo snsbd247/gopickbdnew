@@ -18,24 +18,24 @@ final class BdLocations
         return self::$districts ??= json_decode((string) file_get_contents(resource_path('data/bd-locations.json')), true)['districts'] ?? [];
     }
 
-    /** Select-এর অপশন: ['Dhaka' => 'Dhaka · ঢাকা', ...] */
+    /** Select-এর অপশন: ['Dhaka' => 'Dhaka', ...] */
     public static function districts(): array
     {
         $out = [];
         foreach (self::all() as $d) {
-            $out[$d['en']] = $d['en'].' · '.$d['bn'];
+            $out[$d['en']] = $d['en'];
         }
 
         return $out;
     }
 
-    /** জেলার উপজেলা/থানা: ['Mirpur' => 'Mirpur · মিরপুর', ...] */
+    /** জেলার উপজেলা/থানা: ['Mirpur' => 'Mirpur', ...] */
     public static function upazilas(?string $district): array
     {
         $d = self::district($district);
         $out = [];
         foreach ($d['upazilas'] ?? [] as $u) {
-            $out[$u['en']] = $u['en'].' · '.$u['bn'];
+            $out[$u['en']] = $u['en'];
         }
 
         return $out;
@@ -78,11 +78,11 @@ final class BdLocations
             return '';
         }
         if ($district === null && $d = self::district($name)) {
-            return $d['en'].' · '.$d['bn'];
+            return $d['en'];
         }
         foreach (self::district($district)['upazilas'] ?? [] as $u) {
             if (self::norm($u['en']) === self::norm($name) || self::norm($u['bn']) === self::norm($name)) {
-                return $u['en'].' · '.$u['bn'];
+                return $u['en'];
             }
         }
 

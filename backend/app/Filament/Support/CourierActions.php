@@ -157,7 +157,7 @@ class CourierActions
         return BulkAction::make('bulk_'.$courier)->label($label)->icon('heroicon-o-truck')
             ->visible(fn () => ! isset(Shipment::EXTRA[$courier]) || \App\Support\Modules::enabled('more_couriers'))
             ->requiresConfirmation()
-            ->modalDescription('শুধু কনফার্মড অর্ডার পাঠানো হবে; বাকিগুলো কারণসহ বাদ যাবে।')
+            ->modalDescription('Only confirmed orders are sent; the rest are skipped with the reason.')
             ->deselectRecordsAfterCompletion()
             ->action(function (Collection $records) use ($courier) {
                 $r = app(CourierManager::class)->sendMany($records, $courier, auth()->user());
