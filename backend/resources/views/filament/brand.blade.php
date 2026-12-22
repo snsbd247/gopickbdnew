@@ -1,4 +1,6 @@
-<div class="nr-brand">
+@php($seller = filament()->getCurrentPanel()?->getId() === 'vendor')
+{{-- অ্যাডমিন প্যানেলে সফটওয়্যারের নাম এক লাইনে (মালিকের নির্দেশ 2026-12-22); বিক্রেতার প্যানেলে দোকানের নাম --}}
+<div class="nr-brand{{ $seller ? '' : ' nr-brand-app' }}">
     <div class="nr-brand-row">
         @if ($logo = \App\Support\Brand::logoRound())
             <img src="{{ $logo }}" alt="" style="height: 40px; width: 40px; border-radius: 999px; object-fit: cover; background: #fff">
@@ -13,7 +15,9 @@
             <path d="M40 6 L43 3" stroke-width="1.2"/>
         </svg>
         @endif
-        <span class="nr-brand-name">{{ \App\Support\Brand::name() }}</span>
+        <span class="nr-brand-name">{{ $seller ? \App\Support\Brand::name() : 'Smart POS 365' }}</span>
     </div>
-    <span class="nr-brand-sub">{{ filament()->getCurrentPanel()?->getId() === 'vendor' ? 'Seller Panel' : 'Admin Panel' }}</span>
+    @if ($seller)
+        <span class="nr-brand-sub">Seller Panel</span>
+    @endif
 </div>

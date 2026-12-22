@@ -97,6 +97,7 @@
 .nr-brand-row svg { width: 2.6rem; height: 2.6rem; flex: none; }
 .nr-brand-name { font-family: Georgia, 'Times New Roman', serif; font-size: 1.55rem; font-weight: 500; letter-spacing: .01em; color: #fff; }
 .nr-brand-sub { margin: .35rem 0 0 3.05rem; font-size: .85rem; color: var(--nr-tint-2); font-weight: 500; }
+.nr-brand-app .nr-brand-name { white-space: nowrap; font-size: 1.2rem; }
 
 /* নিচের "Visit Website" বাটন */
 .nr-visit-wrap { padding: .75rem 1.1rem 1.4rem; }

@@ -179,7 +179,7 @@ class ComputerDemoSeeder extends LiveDemoSeeder
 
     private const BODY = [[44, 48, 56], [196, 201, 208], [28, 30, 36], [52, 92, 170], [120, 126, 136], [150, 44, 56]];
 
-    private const SUPPLIERS = [
+    protected const SUPPLIERS = [
         ['Dhaka Computer Distribution', 'Rafiqul Islam', 'IDB Bhaban, Agargaon, Dhaka'],
         ['Global Tech Importers', 'Mahbub Alam', 'Elephant Road, Dhaka'],
         ['Star Components Wholesale', 'Sajid Hasan', 'Multiplan Center, Dhaka'],
@@ -558,7 +558,7 @@ class ComputerDemoSeeder extends LiveDemoSeeder
                 $sale = mt_rand(1, 100) <= 25 ? (int) (round($price * mt_rand(92, 97) / 100 / 50) * 50) : null;
                 $roll = mt_rand(1, 100);
                 $big = $price >= 10000;
-                $stock = $roll <= 5 ? 0 : ($big ? mt_rand(2, 9) : ($roll <= 12 ? mt_rand(1, 4) : mt_rand(12, 60)));
+                $stock = $this->openingStock($roll, $big);
                 $months = (int) $c['months'];
                 $bn = $en; // মডেলের নাম বাংলায়ও একই থাকে
                 $wEn = $months ? ($months >= 12 ? ($months / 12).' year'.($months > 12 ? 's' : '') : $months.' months').' warranty' : 'No warranty';
@@ -604,6 +604,12 @@ class ComputerDemoSeeder extends LiveDemoSeeder
         DemoRecord::tag($all);
 
         return $all;
+    }
+
+    /** শুরুর স্টক (ShowroomDemoSeeder-এ ০: স্টক আসে কেনা থেকে) */
+    protected function openingStock(int $roll, bool $big): int
+    {
+        return $roll <= 5 ? 0 : ($big ? mt_rand(2, 9) : ($roll <= 12 ? mt_rand(1, 4) : mt_rand(12, 60)));
     }
 
     protected function banners(): void
@@ -706,7 +712,7 @@ class ComputerDemoSeeder extends LiveDemoSeeder
     }
 
     /** ব্র্যান্ডের মতো দেখতে সিরিয়াল (যেমন 5CG3241KQ7) — একই পণ্যে কখনো দুবার নয় */
-    private function serialFor(Product $p): string
+    protected function serialFor(Product $p): string
     {
         $prefix = ['5CG', 'PF4', 'R9N', 'S1Z', 'K8M', 'NXA', 'CN0', 'TW2'][$p->id % 8];
         do {
@@ -718,7 +724,7 @@ class ComputerDemoSeeder extends LiveDemoSeeder
     }
 
     /** @return Supplier[] */
-    private function suppliers(): array
+    protected function suppliers(): array
     {
         $out = [];
         foreach (self::SUPPLIERS as $i => [$name, $contact, $address]) {
