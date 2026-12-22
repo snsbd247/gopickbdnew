@@ -186,13 +186,14 @@ class LandingPageTest extends TestCase
         $this->assertSame(1, IncompleteOrder::count());
     }
 
-    public function test_landing_meta_tags_use_page_language_and_title(): void
+    public function test_landing_meta_tags_are_english_and_keep_the_page_title(): void
     {
         $this->page(['seo_title' => 'বিশেষ অফার: নকশী কাঁথা']);
         $inj = app(MetaInjector::class);
         $html = $inj->inject('<html lang="en"><head><!--app-meta--></head></html>', $inj->resolve('lp/kantha-offer'));
 
-        $this->assertStringContainsString('<html lang="bn"', $html);
+        $this->assertStringContainsString('<html lang="en"', $html); // v1.39.0: শুধু ইংরেজি, দোকানের লেখা শিরোনাম যেমন আছে
+        $this->assertStringNotContainsString('lang="bn"', $html);
         $this->assertStringContainsString('বিশেষ অফার: নকশী কাঁথা', $html);
     }
 

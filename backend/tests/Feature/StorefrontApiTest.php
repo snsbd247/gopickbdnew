@@ -46,15 +46,16 @@ class StorefrontApiTest extends TestCase
         $this->getJson('/api/products?category='.$parent->slug)->assertOk()->assertJsonPath('meta.total', 2);
     }
 
-    public function test_search_works_in_english_and_bangla(): void
+    public function test_search_works_and_an_old_bangla_word_still_finds_the_product(): void
     {
         Product::factory()->create(['name' => ['en' => 'Hand-stitched Nakshi Kantha', 'bn' => 'হাতে সেলাই নকশী কাঁথা']]);
         Product::factory()->create(['name' => ['en' => 'Cotton Bed Sheet', 'bn' => 'কটন বিছানার চাদর']]);
 
         $this->getJson('/api/products?q=kantha')->assertJsonPath('meta.total', 1);
+        // v1.39.0: শুধু ইংরেজি — বাংলা শব্দে খুঁজলেও পায়, নাম দেখায় ইংরেজিতে
         $this->getJson('/api/products?q='.urlencode('কাঁথা').'&lang=bn')
             ->assertJsonPath('meta.total', 1)
-            ->assertJsonPath('data.0.name', 'হাতে সেলাই নকশী কাঁথা');
+            ->assertJsonPath('data.0.name', 'Hand-stitched Nakshi Kantha');
     }
 
     public function test_price_filter_and_sort_use_effective_price(): void

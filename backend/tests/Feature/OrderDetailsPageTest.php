@@ -55,7 +55,7 @@ class OrderDetailsPageTest extends TestCase
             ->assertSee(['Order ID', '#'.$this->order->order_no, 'Landing Page Order', 'Order Date', 'Order Status'])
             ->assertSee(['Order Placed', 'Confirmed', 'Shipped', 'Processing', 'Delivered'])
             ->assertSee(['Customer Information', 'Order History (1)', 'মেহজাবিন আক্তার', '01712345678', 'New Customer'])
-            ->assertSee(['Delivery Address', 'District:', 'ঢাকা', 'Upazila:', 'মিরপুর-১১'])
+            ->assertSee(['Delivery Address', 'District:', 'Dhaka', 'Upazila:', 'Mirpur', 'মিরপুর-১১']) // v1.39.0: জেলা/থানা ইংরেজিতে, ঠিকানা কাস্টমারের লেখা
             ->assertSee(['Order Items (1)', 'Cotton bed sheet', 'SKU: BS-1045', '৳ 2,200', 'Grand Total', '৳ 2,320'])
             ->assertSee(['Remarks / Notes', 'ডেলিভারির আগে ফোন করে জানাতে।'])
             ->assertSee(['Order Summary', 'Cash on Delivery (COD)', 'Unpaid', 'Tracking Number'])

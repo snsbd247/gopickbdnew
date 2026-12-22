@@ -51,7 +51,7 @@
 - **Stock movement রিপোর্ট:** `StockMovementPrintController` + রাউট `admin.stock-movement.print`; `StockMovementsRelationManager`-এ Print/CSV/Excel — টেবিলের ফিল্টার ধরে।
 - **ডেটা:** gopickbd.com আসল দোকান — তার ডেটা (১০টা বাংলা ল্যান্ডিং পেজের লেখা, পণ্য) বদলানো হয়নি, শুধু ফর্ম/বাটন ইংরেজি। nokshirong.com-ও আসল দোকান — ডেটা বদলানো হয়নি। শুধু smartpos365 ডেমোতে বাংলা রিভিউ (৩৬টা) আর mesh-wifi ল্যান্ডিং পেজ ইংরেজি করা হয়েছে।
 - **ম্যানুয়াল:** ভাষা, প্রোডাক্টের নাম, Stock movement-এর Print/CSV/Excel, SMS-এর ১৬০ অক্ষর; স্ক্রিনশট আবার তোলা; PDF/Word নতুন করে বানানো।
-- **টেস্ট:** TESTRESULT। ফ্রন্টএন্ড `tsc` + oxlint পরিষ্কার, `npm run build` ঠিক।
+- **টেস্ট:** পুরো সুইট ৪০০টা — প্রথমবার ৩৯৫ পাস, ৫ ফেল: ড্যাশবোর্ডের কম স্টকে পণ্যের বাংলা নাম দেখাচ্ছিল (কোড ঠিক — সাথে ল্যান্ডিং পেজের তালিকা, অর্ডারের পপ-আপ/পাতা, প্রোডাক্টের সারাংশে একই ঠিক), বাকি ৪টা টেস্টে পুরনো বাংলা প্রত্যাশা (জেলা "Dhaka", পুশ "Order confirmed", ল্যান্ডিং `lang="en"`, বাংলা শব্দে সার্চে ইংরেজি নাম) আপডেট; এই ৫টা আবার চালিয়ে পাস। ফ্রন্টএন্ড `tsc` + oxlint পরিষ্কার, `npm run build` ঠিক।
 
 ### 2026-12-22 — লাইভে আলাদা Developer অ্যাকাউন্ট ✅
 - তিন সাইটে (gopickbd, nokshirong, smartpos365) `app:developer ismail@syncsolutionbd.com --create` চালানো হয়েছে, পাসওয়ার্ড মালিকের দেয়া।

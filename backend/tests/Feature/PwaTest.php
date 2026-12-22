@@ -121,7 +121,7 @@ class PwaTest extends TestCase
 
         // service worker: hash দিয়ে বার্তা আনে, একবারই
         $this->getJson('/api/push/inbox?h='.Push::hash(self::FCM))->assertOk()
-            ->assertJsonPath('messages.0.title', 'অর্ডার কনফার্ম হয়েছে')
+            ->assertJsonPath('messages.0.title', 'Order confirmed')
             ->assertJsonPath('messages.0.url', '/account/orders/'.$o->order_no);
         $this->getJson('/api/push/inbox?h='.Push::hash(self::FCM))->assertJsonCount(0, 'messages');
         $this->getJson('/api/push/inbox?h=nothex')->assertJsonCount(0, 'messages');
