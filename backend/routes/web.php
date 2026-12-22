@@ -73,6 +73,7 @@ Route::middleware(\App\Http\Middleware\EnsureSubscription::class)->group(functio
 */
 // ছোট লিংক (Abandoned carts-এর SMS): /p/{id} → /product/{slug}
 Route::get('/p/{product}', [SpaController::class, 'shortProduct'])->whereNumber('product')->name('short.product');
+Route::get('/l/{page}', [SpaController::class, 'shortLanding'])->whereNumber('page')->name('short.landing');
 
 Route::get('/{path?}', SpaController::class)
     ->where('path', '^(?!api|admin|vendor|marketplace/|livewire|filament|storage|payments/|sanctum|app/|build/|css/|js/|fonts/|images/|up$).*$')

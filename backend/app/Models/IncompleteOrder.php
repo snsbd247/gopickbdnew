@@ -37,7 +37,7 @@ class IncompleteOrder extends Model
     /**
      * SMS-এর ভেরিয়েবল {name} {product} {link} {site} (v1.39.1)। সব ইংরেজি অক্ষরে রাখা হয় —
      * বাংলা/বিশেষ অক্ষর থাকলে SMS ইউনিকোড হয়ে যায় (৭০ অক্ষরে ১টা, খরচ দ্বিগুণ): তখন নামের জায়গায় "Customer",
-     * পণ্যের জায়গায় "your items"। লিংক ছোট: /p/{id} বা ল্যান্ডিং পেজ /lp/{slug}।
+     * পণ্যের জায়গায় "your items"। লিংক ছোট: প্রোডাক্ট /p/{id}, ল্যান্ডিং পেজ /l/{id}।
      */
     public function smsVars(): array
     {
@@ -52,8 +52,8 @@ class IncompleteOrder extends Model
         return [
             'name' => $name !== '' && SmsManager::isPlain($name) ? Str::limit($name, 20, '') : 'Customer',
             'product' => $item.($more ? ' +'.$more.' more' : ''),
-            'link' => $this->source === 'landing_page' && $this->landingPage?->slug
-                ? url('/lp/'.$this->landingPage->slug)
+            'link' => $this->source === 'landing_page' && $this->landing_page_id
+                ? url('/l/'.$this->landing_page_id)
                 : (! empty($first['product_id']) ? url('/p/'.$first['product_id']) : url('/')),
             'site' => SmsManager::isPlain($site) ? $site : '',
         ];

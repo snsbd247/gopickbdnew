@@ -20,6 +20,14 @@ class SpaController extends Controller
         return redirect($slug ? '/product/'.$slug : '/', 302);
     }
 
+    /** ছোট লিংক /l/{id} → ল্যান্ডিং পেজ (কিছু slug ১০০+ অক্ষর — SMS ২টা হয়ে যেত) */
+    public function shortLanding(int $page): \Illuminate\Http\RedirectResponse
+    {
+        $slug = \App\Models\LandingPage::whereKey($page)->value('slug');
+
+        return redirect($slug ? '/lp/'.$slug : '/', 302);
+    }
+
     public function __invoke(Request $request, MetaInjector $meta): \Symfony\Component\HttpFoundation\Response
     {
         // শাখার কম্পিউটারে দোকানের ওয়েবসাইট নয়, শুধু অ্যাডমিন/POS

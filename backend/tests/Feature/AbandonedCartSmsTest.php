@@ -140,7 +140,9 @@ class AbandonedCartSmsTest extends TestCase
         $lp = LandingPage::create(['product_id' => $p->id, 'title' => 'Rain coat', 'slug' => 'rain-coat', 'status' => LandingPage::PUBLISHED, 'sections' => []]);
         $landing = IncompleteOrder::create(['phone' => '01409204114', 'name' => 'Joy', 'source' => 'landing_page', 'landing_page_id' => $lp->id,
             'cart' => [['product_id' => $p->id, 'qty' => 1]]]);
-        $this->assertSame(url('/lp/rain-coat'), $landing->smsVars()['link']);
+        $this->assertSame(url('/l/'.$lp->id), $landing->smsVars()['link']);
+        $this->get('/l/'.$lp->id)->assertRedirect('/lp/rain-coat');
+        $this->get('/l/999999')->assertRedirect('/');
 
         $this->get('/p/'.$p->id)->assertRedirect('/product/rain-coat-set');
         $this->get('/p/999999')->assertRedirect('/');
