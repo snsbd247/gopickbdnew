@@ -42,6 +42,11 @@
 
 ## লগ
 
+### 2026-12-22 — লাইভে আলাদা Developer অ্যাকাউন্ট ✅
+- তিন সাইটে (gopickbd, nokshirong, smartpos365) `app:developer ismail@syncsolutionbd.com --create` চালানো হয়েছে, পাসওয়ার্ড মালিকের দেয়া।
+- user 1 (আগের Platform owner) থেকে `is_developer` সরানো হয়েছে; সে এখনো Platform owner, শুধু মডিউল আর মেয়াদ পারে না।
+- এখন প্রতিটা সাইটে Developer একজনই। শাখার PC সিংক করা হয়েছে (received 2), সেখানেও একই অবস্থা।
+
 ### 2026-12-22 — ইউজার ম্যানুয়াল v1.38-এর জন্য আপডেট ✅
 - `docs/user-manual/parts`:
   - ২.২ ড্যাশবোর্ডে To Do List আর খোলা Return Requests।
