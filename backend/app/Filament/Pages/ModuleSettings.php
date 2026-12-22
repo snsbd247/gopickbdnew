@@ -13,7 +13,7 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 
 /**
- * Settings → Modules (ফেজ ৯): কোন মডিউল চালু থাকবে। শুধু Platform owner দেখে —
+ * Settings → Modules (ফেজ ৯): কোন মডিউল চালু থাকবে। শুধু Developer দেখে (v1.38.0; আগে Platform owner) —
  * ক্লায়েন্টের Super Admin-ও না (মডিউল আলাদা দামে বিক্রি করা যায়)।
  */
 class ModuleSettings extends Page implements HasForms
@@ -30,7 +30,7 @@ class ModuleSettings extends Page implements HasForms
 
     public static function canAccess(): bool
     {
-        return (bool) auth()->user()?->isPlatformOwner();
+        return (bool) auth()->user()?->isDeveloper(); // v1.38.0: শুধু Developer
     }
 
     public function mount(): void
@@ -79,7 +79,7 @@ class ModuleSettings extends Page implements HasForms
                         }),
                 ]),
             Forms\Components\Section::make('Modules for this shop')
-                ->description('Only you (platform owner) can see this page. A switched-off module disappears from the admin menu, its pages and its website pages. Data is kept — switching it on again brings everything back.')
+                ->description('Only developers can see this page. A switched-off module disappears from the admin menu, its pages and its website pages. Data is kept — switching it on again brings everything back.')
                 ->columns(2)->schema($built),
             Forms\Components\Section::make('Coming modules')->columns(2)->collapsible()->schema($coming),
         ]);

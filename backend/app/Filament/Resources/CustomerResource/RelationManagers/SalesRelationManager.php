@@ -45,7 +45,6 @@ class SalesRelationManager extends RelationManager
             ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('source', Order::COUNTER_SOURCES)->withCount('items')
                 ->withSum(['orderPayments as paid_sum' => fn ($p) => $p->where('method', '!=', 'wallet')], 'amount'))
             ->defaultSort('created_at', 'desc')
-            ->paginated([10, 25, 50])
             ->columns([
                 Tables\Columns\TextColumn::make('order_no')->label('Invoice')->html()->searchable()
                     ->formatStateUsing(fn ($state, Order $r) => Ui::two((string) $state, $r->created_at?->format('d M Y, h:i A'))),

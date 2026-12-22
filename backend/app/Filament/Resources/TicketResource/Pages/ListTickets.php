@@ -50,7 +50,7 @@ class ListTickets extends ListRecords
                     Forms\Components\Textarea::make('body')->label('What did the customer say?')->required()->rows(4)->maxLength(5000)->columnSpanFull(),
                     Forms\Components\Select::make('priority')->options(Ticket::PRIORITIES)->default('normal')->required(),
                     Forms\Components\Select::make('assigned_to')->label('Assign to')->placeholder('Me')
-                        ->options(fn () => User::where('type', User::TYPE_ADMIN)->where('is_active', true)->orderBy('name')->pluck('name', 'id')),
+                        ->options(fn () => User::where('type', User::TYPE_ADMIN)->visibleToStaff()->where('is_active', true)->orderBy('name')->pluck('name', 'id')),
                 ]),
             ])
             ->action(function (array $data) {

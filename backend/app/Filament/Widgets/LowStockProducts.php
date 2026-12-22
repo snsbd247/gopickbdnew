@@ -27,7 +27,7 @@ class LowStockProducts extends BaseWidget
                     ->where(fn (Builder $q) => $q->where('has_variants', false)->where('stock', '<=', $t))
                     ->orWhere(fn (Builder $q) => $q->where('has_variants', true)->whereHas('variants', fn (Builder $v) => $v->where('stock', '<=', $t))))
                 ->with('variants:id,product_id,stock,options'))
-            ->defaultPaginationPageOption(5)
+            ->paginated([5, 10, 25])->defaultPaginationPageOption(5) // ড্যাশবোর্ডের ছোট কার্ড
             ->columns([
                 Tables\Columns\TextColumn::make('name')->limit(40)
                     ->url(fn (Product $record) => ProductResource::getUrl('view', ['record' => $record])),

@@ -49,6 +49,7 @@ class VendorPanelProvider extends PanelProvider
             // প্রোফাইল মেনু: উপরে কার্ড (ছবি, নাম, ইমেইল, রোল), তারপর লিংক, শেষে লাল Sign out
             ->renderHook(\Filament\View\PanelsRenderHook::USER_MENU_PROFILE_BEFORE, fn () => view('filament.hooks.user-menu-header'))
             ->renderHook(\Filament\View\PanelsRenderHook::BODY_END, fn () => view('filament.hooks.print-powered'))
+            ->renderHook(\Filament\View\PanelsRenderHook::BODY_START, fn () => view('filament.hooks.subscription-banner'))
             ->renderHook(\Filament\View\PanelsRenderHook::HEAD_END, fn () => view('filament.hooks.theme-vars'))
             ->userMenuItems([
                 'profile' => \Filament\Navigation\MenuItem::make()->label('My profile')->icon('heroicon-o-user-circle')
@@ -75,6 +76,8 @@ class VendorPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 \App\Http\Middleware\PanelAuthenticate::class, // = Filament Authenticate + কাস্টমার সেশন হলে লগআউট → লগইন পেজ
-            ]);
+                \App\Http\Middleware\EnsureSubscription::class,
+            ])
+            ->persistentMiddleware([\App\Http\Middleware\EnsureSubscription::class]);
     }
 }

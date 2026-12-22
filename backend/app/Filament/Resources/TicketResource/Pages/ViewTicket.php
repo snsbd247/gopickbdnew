@@ -56,7 +56,7 @@ class ViewTicket extends ViewRecord
                 ->visible(fn () => $this->canEdit())
                 ->fillForm(fn () => ['assigned_to' => $this->record->assigned_to])
                 ->form([Forms\Components\Select::make('assigned_to')->label('Staff')->placeholder('Nobody')
-                    ->options(fn () => User::where('type', User::TYPE_ADMIN)->where('is_active', true)->orderBy('name')->pluck('name', 'id'))])
+                    ->options(fn () => User::where('type', User::TYPE_ADMIN)->visibleToStaff()->where('is_active', true)->orderBy('name')->pluck('name', 'id'))])
                 ->action(fn (array $data) => $this->run(fn () => app(Helpdesk::class)->assign($this->record, (int) ($data['assigned_to'] ?? 0) ?: null, auth()->user()), 'Saved')),
             Actions\Action::make('status')->label('Status')->icon('heroicon-o-flag')->color('gray')
                 ->visible(fn () => $this->canEdit())

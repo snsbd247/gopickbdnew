@@ -6,7 +6,7 @@
         <div class="nr-um-who">
             <strong>{{ $u->name }}</strong>
             <span>{{ $u->email }}</span>
-            <em>{{ \Illuminate\Support\Str::of($u->getRoleNames()->first() ?? ($u->isVendor() ? 'seller' : 'staff'))->replace('_', ' ')->title() }}</em>
+            <em>{{ $u->roleLabel() }}</em>
         </div>
     </div>
 @endif

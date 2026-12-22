@@ -87,6 +87,8 @@ class Roles extends Page
     public function roles(): array
     {
         $counts = \Illuminate\Support\Facades\DB::table('model_has_roles')->where('model_type', User::class)
+            // Developer গোনায় আসে না (Developer ছাড়া কেউ দেখে না)
+            ->when(! auth()->user()?->isDeveloper(), fn ($q) => $q->whereNotIn('model_id', User::where('is_developer', true)->select('id')))
             ->selectRaw('role_id, count(*) n')->groupBy('role_id')->pluck('n', 'role_id');
 
         return Role::where('guard_name', 'web')->orderBy('id')->get()

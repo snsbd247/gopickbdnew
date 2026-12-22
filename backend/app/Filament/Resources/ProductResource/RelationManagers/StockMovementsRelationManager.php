@@ -34,7 +34,6 @@ class StockMovementsRelationManager extends RelationManager
         return $table
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['warehouse', 'variant', 'creator']))
             ->defaultSort('id', 'desc')
-            ->paginated([10, 25, 50, 100])->defaultPaginationPageOption(25)
             ->emptyStateHeading('No stock movement yet')
             ->columns([
                 Tables\Columns\TextColumn::make('created_at')->label('Date')->dateTime('d M Y, h:i A')->sortable(),

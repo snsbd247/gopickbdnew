@@ -125,7 +125,7 @@ class BusinessModesTest extends TestCase
     public function test_only_platform_owner_sets_business_type_and_bad_combinations_are_refused(): void
     {
         $owner = $this->admin();
-        $owner->forceFill(['is_platform_owner' => true])->save();
+        $owner->forceFill(['is_platform_owner' => true, 'is_developer' => true])->save();
         $this->actingAs($this->admin())->get(ModuleSettings::getUrl())->assertForbidden();
 
         $this->actingAs($owner);

@@ -62,7 +62,7 @@ class PlatformOwner extends Command
         $user->forceFill(['is_platform_owner' => true, 'is_active' => true])->save();
         $user->assignRole(User::ROLE_SUPER_ADMIN);
 
-        $this->info("{$email} is now platform owner (Settings → Modules).");
+        $this->info("{$email} is now platform owner (hidden from the staff list; modules and subscription are developer-only — see app:developer).");
         if ($password) {
             $this->warn("Password (shown once, change it after login): {$password}");
         }

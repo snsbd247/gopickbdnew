@@ -5,6 +5,6 @@
          x-on:click.stop="$el.closest('.fi-topbar').querySelector('.fi-user-menu .fi-dropdown-trigger')?.click()"
          x-on:keydown.enter.prevent.stop="$el.closest('.fi-topbar').querySelector('.fi-user-menu .fi-dropdown-trigger')?.click()">
         <strong>{{ $u->isSuperAdmin() ? 'Admin' : $u->name }}</strong>
-        <span>{{ \Illuminate\Support\Str::of($u->getRoleNames()->first() ?? 'staff')->replace('_', ' ')->title() }}</span>
+        <span>{{ $u->roleLabel() }}</span>
     </div>
 @endif

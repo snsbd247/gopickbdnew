@@ -324,7 +324,6 @@ class ProductResource extends Resource
         return $table
             ->defaultSort('created_at', 'desc')
             ->modifyQueryUsing(fn (Builder $query) => static::baseQuery($query))
-            ->paginated([10, 25, 50, 100])->defaultPaginationPageOption(10)
             ->columns(static::listColumns())
             ->actions(static::rowActions(), position: Tables\Enums\ActionsPosition::AfterColumns)
             // সারিতে ক্লিক = প্রোডাক্টের ডিটেইলস (বিক্রি/কেনা/স্টকের ইতিহাস), এডিট = পেন্সিল (মালিক 2026-12-21)

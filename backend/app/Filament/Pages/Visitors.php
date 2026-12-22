@@ -60,7 +60,6 @@ class Visitors extends Page implements HasTable
             ->description('Every page view: which IP opened which page, when, and where they came from. Kept for 180 days.')
             ->query(fn () => PageView::query()->where('created_at', '>=', now()->subDays($this->days - 1)->startOfDay()))
             ->defaultSort('created_at', 'desc')
-            ->paginated([25, 50, 100])->defaultPaginationPageOption(25)
             ->searchPlaceholder('Search IP or page...')
             ->columns([
                 Tables\Columns\TextColumn::make('created_at')->label('Time')->sortable()->html()

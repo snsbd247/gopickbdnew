@@ -76,8 +76,7 @@ class AccountResource extends Resource
                 Tables\Actions\EditAction::make()->iconButton()->tooltip('Edit'),
                 Tables\Actions\DeleteAction::make()->iconButton()->tooltip('Delete')
                     ->disabled(fn (Account $r) => (bool) $r->system_key || $r->lines()->exists() || $r->children()->exists()),
-            ], position: Tables\Enums\ActionsPosition::AfterColumns)
-            ->paginated([25, 50, 100]);
+            ], position: Tables\Enums\ActionsPosition::AfterColumns);
     }
 
     private static ?array $totals = null;

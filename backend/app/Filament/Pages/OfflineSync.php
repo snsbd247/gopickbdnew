@@ -33,7 +33,7 @@ class OfflineSync extends Page
     {
         $u = auth()->user();
 
-        return Modules::enabled('offline_sync') && $u && ($u->isSuperAdmin() || $u->isPlatformOwner());
+        return Modules::enabled('offline_sync') && $u && ($u->isSuperAdmin() || $u->isPlatformOwner() || $u->isDeveloper());
     }
 
     public function devices()

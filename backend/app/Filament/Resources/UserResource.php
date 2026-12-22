@@ -29,8 +29,9 @@ class UserResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         // Platform owner ক্লায়েন্টের Staff তালিকায় দেখা যায় না (বন্ধ/মোছা যাবে না) — ফেজ ৯
-        return parent::getEloquentQuery()->where('type', User::TYPE_ADMIN)
-            ->when(! auth()->user()?->isPlatformOwner(), fn (Builder $q) => $q->where('is_platform_owner', false));
+        // Developer শুধু Developer দেখে — অন্য কেউ দেখা, বদলানো বা মোছা পারে না (v1.38.0)
+        return parent::getEloquentQuery()->where('type', User::TYPE_ADMIN)->visibleToStaff()
+            ->when(! auth()->user()?->isPlatformOwner() && ! auth()->user()?->isDeveloper(), fn (Builder $q) => $q->where('is_platform_owner', false));
     }
 
     public static function form(Form $form): Form

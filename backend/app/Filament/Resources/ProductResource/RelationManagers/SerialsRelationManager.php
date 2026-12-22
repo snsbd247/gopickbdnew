@@ -61,7 +61,6 @@ class SerialsRelationManager extends RelationManager
         return $table
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['variant', 'warehouse', 'order:id,order_no,name,phone', 'supplier:id,name']))
             ->defaultSort('serial')
-            ->paginated([10, 25, 50, 100])->defaultPaginationPageOption(25)
             ->emptyStateHeading('No serial numbers here')
             ->emptyStateDescription('Change the status filter to see sold or other pieces.')
             ->columns([

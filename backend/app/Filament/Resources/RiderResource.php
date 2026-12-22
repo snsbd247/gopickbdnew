@@ -58,7 +58,6 @@ class RiderResource extends Resource
 
         return $table
             ->defaultSort('name')
-            ->paginated([25, 50, 100])->defaultPaginationPageOption(25)
             ->columns([
                 Tables\Columns\TextColumn::make('name')->label('Rider')->searchable(['name', 'phone'])->weight('bold')
                     ->description(fn (User $u) => $u->phone ?: $u->email),

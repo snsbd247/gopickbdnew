@@ -62,7 +62,6 @@ class DueBook extends Page implements HasTable
         return $table
             ->query(fn () => Book::customers())
             ->defaultSort(fn (Builder $query) => $query->orderByDesc('d.due'))
-            ->paginated([25, 50, 100])->defaultPaginationPageOption(25)
             ->searchPlaceholder('Search name or phone...')
             ->emptyStateHeading('No dues')
             ->emptyStateDescription('Shop (POS) bills sold on due appear here until they are paid.')

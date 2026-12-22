@@ -28,7 +28,6 @@ class PaymentsRelationManager extends RelationManager
             ->recordTitleAttribute('receipt_no')
             ->modifyQueryUsing(fn ($query) => $query->with(['purchase' => fn ($p) => $p->withoutGlobalScope('branch'), 'account:id,name', 'creator:id,name']))
             ->defaultSort('id', 'desc')
-            ->paginated([10, 25, 50])
             ->columns([
                 Tables\Columns\TextColumn::make('paid_on')->label('Date')->date('d M Y'),
                 Tables\Columns\TextColumn::make('receipt_no')->label('Voucher')->placeholder('—')->weight('bold'),

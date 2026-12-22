@@ -62,7 +62,7 @@ class EmployeeResource extends Resource
                 Forms\Components\Select::make('status')->options(Employee::STATUSES)->default('active')->required()->live(),
                 Forms\Components\DatePicker::make('exit_date')->native(false)->visible(fn (Forms\Get $get) => $get('status') !== 'active'),
                 Forms\Components\Select::make('user_id')->label('Admin login (optional)')->searchable()
-                    ->options(fn (?Employee $record) => User::where('type', User::TYPE_ADMIN)->where('is_platform_owner', false)
+                    ->options(fn (?Employee $record) => User::where('type', User::TYPE_ADMIN)->where('is_platform_owner', false)->where('is_developer', false)
                         ->whereNotIn('id', Employee::whereNotNull('user_id')->when($record, fn ($q) => $q->whereKeyNot($record->id))->pluck('user_id'))
                         ->orderBy('name')->pluck('name', 'id'))
                     ->helperText('Lets this person check in/out and ask for leave from the admin panel (My HR).'),

@@ -62,7 +62,6 @@ class SubscriptionResource extends Resource
     {
         return $table
             ->defaultSort('id', 'desc')
-            ->paginated([25, 50, 100])->defaultPaginationPageOption(25)
             ->columns([
                 Tables\Columns\TextColumn::make('name')->label('Customer')->searchable(['name', 'phone'])->description(fn (Subscription $s) => $s->phone),
                 Tables\Columns\TextColumn::make('items')->label('Products')->wrap()->state(fn (Subscription $s) => Subscriptions::itemsLabel($s)),

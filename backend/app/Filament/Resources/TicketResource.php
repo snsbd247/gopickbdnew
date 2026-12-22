@@ -58,7 +58,6 @@ class TicketResource extends Resource
     {
         return $table
             ->defaultSort('last_message_at', 'desc')
-            ->paginated([25, 50, 100])->defaultPaginationPageOption(25)
             ->recordUrl(fn (Ticket $t) => static::getUrl('view', ['record' => $t]))
             ->columns([
                 Tables\Columns\TextColumn::make('no')->label('Ticket')->searchable()->weight('bold')

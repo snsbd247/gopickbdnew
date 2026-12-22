@@ -31,7 +31,6 @@ class PurchasesRelationManager extends RelationManager
             ->recordTitleAttribute('purchase_no')
             ->modifyQueryUsing(fn ($query) => $query->withCount('items'))
             ->defaultSort('purchase_date', 'desc')
-            ->paginated([10, 25, 50])
             ->columns([
                 Tables\Columns\TextColumn::make('purchase_no')->label('Purchase')->html()->searchable()
                     ->formatStateUsing(fn ($state, Purchase $r) => Ui::two((string) $state, $r->purchase_date?->format('d M Y'))),

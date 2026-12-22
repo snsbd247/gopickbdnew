@@ -41,6 +41,7 @@ class AppInstall extends Command
         {--admin-email= : First admin email}
         {--admin-password= : First admin password (min 8)}
         {--owner-email= : Platform owner email (you)}
+        {--developer-email= : Developer email (modules, subscription; default = platform owner)}
         {--mode= : Business type: online, pos, online_pos, marketplace, all (sets Online store / POS / Multi-vendor / Landing pages)}
         {--modules= : Comma separated module keys to switch on (default: all built modules)}
         {--demo : Add demo products}
@@ -114,6 +115,12 @@ class AppInstall extends Command
         $owner = Str::lower((string) $this->ask_('owner-email', fn () => text('Platform owner email (you — controls modules)', default: $adminEmail)));
         if ($owner) {
             Artisan::call('app:platform-owner', ['email' => $owner, '--create' => true]);
+            $this->line(trim(Artisan::output()));
+        }
+        // ৫ক. Developer (v1.38.0) — মডিউল আর সাবস্ক্রিপশন; না দিলে Platform owner-ই
+        $dev = Str::lower((string) ($this->option('developer-email') ?: $owner));
+        if ($dev) {
+            Artisan::call('app:developer', ['email' => $dev, '--create' => true]);
             $this->line(trim(Artisan::output()));
         }
 

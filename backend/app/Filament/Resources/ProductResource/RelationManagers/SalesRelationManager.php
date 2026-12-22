@@ -42,7 +42,6 @@ class SalesRelationManager extends RelationManager
                 ->whereIn('order_items.order_id', Order::query()->select('orders.id'))
                 ->with('order'))
             ->defaultSort(fn (Builder $query) => $query->orderBy('orders.created_at', 'desc'))
-            ->paginated([10, 25, 50])->defaultPaginationPageOption(10)
             ->emptyStateHeading('Not sold yet')
             ->columns([
                 Tables\Columns\TextColumn::make('order.created_at')->label('Date')->dateTime('d M Y, h:i A')

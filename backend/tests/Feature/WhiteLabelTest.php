@@ -100,9 +100,10 @@ class WhiteLabelTest extends TestCase
         $this->assertFalse(Modules::enabled('multivendor'));
     }
 
-    public function test_only_platform_owner_controls_modules_and_is_hidden_from_staff(): void
+    public function test_only_developer_controls_modules_and_is_hidden_from_staff(): void
     {
         $owner = $this->admin(owner: true);
+        $owner->forceFill(['is_developer' => true])->save(); // v1.38.0: মডিউল শুধু Developer
         $client = $this->admin();
 
         $this->actingAs($client);
@@ -144,6 +145,7 @@ class WhiteLabelTest extends TestCase
         $this->assertNotNull($s->get('platform.installed_at'));
         $this->assertTrue(User::where('email', 'client@example.com')->first()->isSuperAdmin());
         $this->assertTrue(User::where('email', 'owner@example.com')->first()->isPlatformOwner());
+        $this->assertTrue(User::where('email', 'owner@example.com')->first()->isDeveloper()); // developer-email না দিলে owner-ই
         $this->assertSame([true, false, true], [Modules::enabled('purchases'), Modules::enabled('expenses'), Modules::enabled('visitors')]);
 
         // দ্বিতীয়বার চালালে থামে

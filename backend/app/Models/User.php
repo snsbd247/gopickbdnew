@@ -52,6 +52,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasName
             'password' => 'hashed',
             'is_active' => 'boolean',
             'is_platform_owner' => 'boolean',
+            'is_developer' => 'boolean',
         ];
     }
 
@@ -140,10 +141,38 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasName
         return $this->canManageCatalog() || $this->hasRole(self::ROLE_SHAREHOLDER);
     }
 
-    /** সফটওয়্যারের মালিক (ক্লায়েন্টের Super Admin-এর উপরে) — মডিউল চালু/বন্ধ করে। fillable নয়। */
+    /** সফটওয়্যারের মালিক (ক্লায়েন্টের Super Admin-এর উপরে; স্টাফ লিস্টে লুকানো)। v1.38.0 থেকে মডিউল/মেয়াদ শুধু Developer। fillable নয়। */
     public function isPlatformOwner(): bool
     {
         return (bool) $this->is_platform_owner;
+    }
+
+    /**
+     * Developer (v1.38.0) — সবার উপরে: বাকিরা যা পারে সব + মডিউল চালু/বন্ধ + সাবস্ক্রিপশনের মেয়াদ; মেয়াদ শেষেও ঢুকতে পারে।
+     * Platform owner আর Super Admin এই দুটো পারে না। শুধু `php artisan app:developer` দিয়ে দেয়া যায়। fillable নয়।
+     */
+    public function isDeveloper(): bool
+    {
+        return (bool) $this->is_developer;
+    }
+
+    /** টপবার/প্রোফাইলে দেখানো রোলের নাম */
+    public function roleLabel(): string
+    {
+        if ($this->isDeveloper()) {
+            return 'Developer';
+        }
+        if ($this->isPlatformOwner()) {
+            return 'Platform Owner';
+        }
+
+        return (string) \Illuminate\Support\Str::of($this->getRoleNames()->first() ?? ($this->isVendor() ? 'seller' : 'staff'))->replace('_', ' ')->title();
+    }
+
+    /** Developer ইউজার শুধু অন্য Developer দেখে — স্টাফ লিস্ট, বাছাইয়ের ড্রপডাউন সব জায়গায় লুকানো (মালিক 2026-12-22) */
+    public function scopeVisibleToStaff(\Illuminate\Database\Eloquent\Builder $q): \Illuminate\Database\Eloquent\Builder
+    {
+        return auth()->user()?->isDeveloper() ? $q : $q->where('is_developer', false);
     }
 
     public function isSuperAdmin(): bool

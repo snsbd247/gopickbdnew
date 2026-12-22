@@ -223,7 +223,6 @@ class OrderResource extends Resource
         return $table
             ->defaultSort('created_at', 'desc')
             ->modifyQueryUsing(fn (Builder $query) => static::baseQuery($query))
-            ->paginated([25, 50, 100])->defaultPaginationPageOption(25)
             ->columns([
                 Tables\Columns\TextColumn::make('order_no')->label('Order ID')->searchable()->sortable()->html()
                     // Pre-order (মডিউল preorder): স্টক ছাড়া নেয়া অর্ডার

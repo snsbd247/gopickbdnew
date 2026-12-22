@@ -25,37 +25,43 @@ Route::get('/sw.js', [\App\Http\Controllers\PwaController::class, 'serviceWorker
 Route::get('/pwa-icon-{size}.png', [\App\Http\Controllers\PwaController::class, 'icon'])->whereNumber('size');
 Route::get('/offline', [\App\Http\Controllers\PwaController::class, 'offline']);
 
-// অ্যাডমিন: প্রিন্টযোগ্য ইনভয়েস (?ids=1,2,3)
-Route::get('/admin/invoices', InvoiceController::class)->name('admin.invoices');
-// Multi-branch: উপরের "শাখা বাছাই"
-Route::post('/admin/branch', \App\Http\Controllers\Admin\BranchSwitchController::class)->name('admin.branch.switch');
-// বারকোড লেবেল (ফেজ ১১): ?items=12:2,15-7:3
-Route::get('/admin/labels', \App\Http\Controllers\Admin\LabelController::class)->name('admin.labels');
-Route::get('/admin/serials/print', \App\Http\Controllers\Admin\SerialLabelController::class)->name('admin.serials.print');
-Route::get('/admin/print/{type}/{id}', \App\Http\Controllers\Admin\PrintController::class)
-    ->whereIn('type', ['purchase', 'expense', 'payment', 'voucher', 'payslip', 'payroll', 'mushak63'])->whereNumber('id')->name('admin.print');
+// সাবস্ক্রিপশন (v1.38.0): মেয়াদ শেষের পেজ; অ্যাডমিনের প্রিন্ট/রসিদও মেয়াদ শেষে বন্ধ (Developer ছাড়া)
+Route::get('/subscription-expired', [\App\Http\Controllers\SubscriptionController::class, 'expired'])->name('subscription.expired');
+Route::post('/subscription-expired/logout', [\App\Http\Controllers\SubscriptionController::class, 'logout'])->name('subscription.logout');
 
-// গিফট কার্ড প্রিন্ট (?ids=1,2,3) — মডিউল gift_cards
-Route::get('/admin/gift-cards/print', \App\Http\Controllers\Admin\GiftCardPrintController::class)->name('admin.gift-cards.print');
+Route::middleware(\App\Http\Middleware\EnsureSubscription::class)->group(function () {
+    // অ্যাডমিন: প্রিন্টযোগ্য ইনভয়েস (?ids=1,2,3)
+    Route::get('/admin/invoices', InvoiceController::class)->name('admin.invoices');
+    // Multi-branch: উপরের "শাখা বাছাই"
+    Route::post('/admin/branch', \App\Http\Controllers\Admin\BranchSwitchController::class)->name('admin.branch.switch');
+    // বারকোড লেবেল (ফেজ ১১): ?items=12:2,15-7:3
+    Route::get('/admin/labels', \App\Http\Controllers\Admin\LabelController::class)->name('admin.labels');
+    Route::get('/admin/serials/print', \App\Http\Controllers\Admin\SerialLabelController::class)->name('admin.serials.print');
+    Route::get('/admin/print/{type}/{id}', \App\Http\Controllers\Admin\PrintController::class)
+        ->whereIn('type', ['purchase', 'expense', 'payment', 'voucher', 'payslip', 'payroll', 'mushak63'])->whereNumber('id')->name('admin.print');
 
-// MIS রিপোর্টের A4 প্রিন্ট / PDF (?cat=&r=&from=&to=)
-Route::get('/admin/mis-reports/print', \App\Http\Controllers\Admin\MisPrintController::class)->name('admin.mis.print');
+    // গিফট কার্ড প্রিন্ট (?ids=1,2,3) — মডিউল gift_cards
+    Route::get('/admin/gift-cards/print', \App\Http\Controllers\Admin\GiftCardPrintController::class)->name('admin.gift-cards.print');
 
-// POS (মালিকের অনুরোধ 2026-12-03): রসিদ আর শিফটের Z-রিপোর্ট
-Route::get('/admin/sales/receipt/{order}', [\App\Http\Controllers\Admin\SalesPrintController::class, 'receipt'])->whereNumber('order')->name('admin.sales.receipt');
-Route::get('/admin/pos/receipt/{order}', [\App\Http\Controllers\Admin\PosPrintController::class, 'receipt'])->whereNumber('order')->name('admin.pos.receipt');
-Route::get('/admin/pos/invoice/{order}', [\App\Http\Controllers\Admin\PosPrintController::class, 'invoice'])->whereNumber('order')->name('admin.pos.invoice');
-// Sales-এর A4 ইনভয়েস (মডিউল store_sales, v1.35.0)
-Route::get('/admin/sales/invoice/{order}', [\App\Http\Controllers\Admin\SalesPrintController::class, 'invoice'])->whereNumber('order')->name('admin.sales.invoice');
-// v1.36.0: মানি রিসিট (MR-) / সাপ্লায়ার ভাউচার (PV-), সাপ্লায়ারকে মাল ফেরত, কাস্টমার/সাপ্লায়ারের স্টেটমেন্ট (?from&to&format=csv)
-Route::get('/admin/payments/receipt/{no}', [\App\Http\Controllers\Admin\PartyPrintController::class, 'receipt'])->where('no', '[A-Za-z0-9\-]+')->name('admin.payments.receipt');
-Route::get('/admin/purchase-returns/{id}/print', [\App\Http\Controllers\Admin\PartyPrintController::class, 'purchaseReturn'])->whereNumber('id')->name('admin.purchase-returns.print');
-Route::get('/admin/statement/{type}/{id}', [\App\Http\Controllers\Admin\PartyPrintController::class, 'statement'])->whereIn('type', ['customer', 'supplier'])->whereNumber('id')->name('admin.statement');
-Route::get('/admin/pos/shift/{session}/print', [\App\Http\Controllers\Admin\PosPrintController::class, 'shift'])->whereNumber('session')->name('admin.pos.shift');
+    // MIS রিপোর্টের A4 প্রিন্ট / PDF (?cat=&r=&from=&to=)
+    Route::get('/admin/mis-reports/print', \App\Http\Controllers\Admin\MisPrintController::class)->name('admin.mis.print');
 
-// ভেন্ডরের স্টেটমেন্ট (ফেজ ১৫) — অ্যাডমিন বা সেই ভেন্ডর নিজে
-Route::get('/marketplace/statement/{vendor}', \App\Http\Controllers\Admin\VendorStatementController::class)
-    ->whereNumber('vendor')->name('marketplace.statement');
+    // POS (মালিকের অনুরোধ 2026-12-03): রসিদ আর শিফটের Z-রিপোর্ট
+    Route::get('/admin/sales/receipt/{order}', [\App\Http\Controllers\Admin\SalesPrintController::class, 'receipt'])->whereNumber('order')->name('admin.sales.receipt');
+    Route::get('/admin/pos/receipt/{order}', [\App\Http\Controllers\Admin\PosPrintController::class, 'receipt'])->whereNumber('order')->name('admin.pos.receipt');
+    Route::get('/admin/pos/invoice/{order}', [\App\Http\Controllers\Admin\PosPrintController::class, 'invoice'])->whereNumber('order')->name('admin.pos.invoice');
+    // Sales-এর A4 ইনভয়েস (মডিউল store_sales, v1.35.0)
+    Route::get('/admin/sales/invoice/{order}', [\App\Http\Controllers\Admin\SalesPrintController::class, 'invoice'])->whereNumber('order')->name('admin.sales.invoice');
+    // v1.36.0: মানি রিসিট (MR-) / সাপ্লায়ার ভাউচার (PV-), সাপ্লায়ারকে মাল ফেরত, কাস্টমার/সাপ্লায়ারের স্টেটমেন্ট (?from&to&format=csv)
+    Route::get('/admin/payments/receipt/{no}', [\App\Http\Controllers\Admin\PartyPrintController::class, 'receipt'])->where('no', '[A-Za-z0-9\-]+')->name('admin.payments.receipt');
+    Route::get('/admin/purchase-returns/{id}/print', [\App\Http\Controllers\Admin\PartyPrintController::class, 'purchaseReturn'])->whereNumber('id')->name('admin.purchase-returns.print');
+    Route::get('/admin/statement/{type}/{id}', [\App\Http\Controllers\Admin\PartyPrintController::class, 'statement'])->whereIn('type', ['customer', 'supplier'])->whereNumber('id')->name('admin.statement');
+    Route::get('/admin/pos/shift/{session}/print', [\App\Http\Controllers\Admin\PosPrintController::class, 'shift'])->whereNumber('session')->name('admin.pos.shift');
+
+    // ভেন্ডরের স্টেটমেন্ট (ফেজ ১৫) — অ্যাডমিন বা সেই ভেন্ডর নিজে
+    Route::get('/marketplace/statement/{vendor}', \App\Http\Controllers\Admin\VendorStatementController::class)
+        ->whereNumber('vendor')->name('marketplace.statement');
+});
 
 /*
 | /admin → Filament (প্যানেল প্রোভাইডার নিজে রাউট রেজিস্টার করে)

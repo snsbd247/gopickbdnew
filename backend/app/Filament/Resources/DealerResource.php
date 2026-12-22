@@ -60,7 +60,6 @@ class DealerResource extends Resource
     {
         return $table
             ->defaultSort('dealer_applied_at', 'desc')
-            ->paginated([25, 50, 100])->defaultPaginationPageOption(25)
             ->columns([
                 Tables\Columns\TextColumn::make('business_name')->label('Business')->searchable()->placeholder('—')->weight('bold')
                     ->description(fn (Customer $c) => $c->dealer_note),

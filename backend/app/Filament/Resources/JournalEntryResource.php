@@ -123,8 +123,7 @@ class JournalEntryResource extends Resource
                             }
                         }),
                 ])->icon('heroicon-m-ellipsis-vertical')->color('gray')->tooltip('More'),
-            ], position: Tables\Enums\ActionsPosition::AfterColumns)
-            ->paginated([25, 50, 100]);
+            ], position: Tables\Enums\ActionsPosition::AfterColumns);
     }
 
     public static function editable(JournalEntry $r): bool

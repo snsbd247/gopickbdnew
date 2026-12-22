@@ -58,6 +58,7 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(\Filament\View\PanelsRenderHook::USER_MENU_PROFILE_BEFORE, fn () => view('filament.hooks.user-menu-header'))
             ->renderHook(\Filament\View\PanelsRenderHook::BODY_END, fn () => view('filament.hooks.print-powered'))
             ->renderHook(\Filament\View\PanelsRenderHook::FOOTER, fn () => view('filament.hooks.admin-footer'))
+            ->renderHook(\Filament\View\PanelsRenderHook::BODY_START, fn () => view('filament.hooks.subscription-banner'))
             ->renderHook(\Filament\View\PanelsRenderHook::HEAD_END, fn () => view('filament.hooks.theme-vars'))
             // মোবাইলের নিচের ট্যাব বার (Dashboard, Orders, Products, POS, More)
             ->renderHook(\Filament\View\PanelsRenderHook::BODY_END, fn () => view('filament.hooks.mobile-tabs'))
@@ -100,8 +101,10 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 \App\Http\Middleware\PanelAuthenticate::class, // = Filament Authenticate + কাস্টমার সেশন হলে লগআউট → লগইন পেজ
+                \App\Http\Middleware\EnsureSubscription::class, // মেয়াদ শেষ → Developer ছাড়া সবাই "মেয়াদ শেষ" পেজে (অন্য রিডাইরেক্টের আগে)
                 \App\Http\Middleware\LandingRedirect::class,
                 \App\Http\Middleware\BlockOfflineChannel::class,
-            ]);
+            ])
+            ->persistentMiddleware([\App\Http\Middleware\EnsureSubscription::class]); // Livewire অনুরোধেও
     }
 }

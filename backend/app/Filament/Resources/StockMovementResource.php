@@ -51,8 +51,7 @@ class StockMovementResource extends Resource
                     ->formatStateUsing(fn ($state) => '<b style="color:'.($state > 0 ? '#15803d' : '#b91c1c').'">'.($state > 0 ? '+' : '').$state.'</b>'),
                 Tables\Columns\TextColumn::make('stock_after')->label('After')->alignCenter(),
                 Tables\Columns\TextColumn::make('note')->wrap()->placeholder('—')->visibleFrom('2xl'),
-            ])
-            ->paginated([25, 50, 100]);
+            ]);
     }
 
     public static function getPages(): array

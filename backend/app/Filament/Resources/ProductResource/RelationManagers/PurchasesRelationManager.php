@@ -39,7 +39,6 @@ class PurchasesRelationManager extends RelationManager
                 ->whereIn('purchase_items.purchase_id', Purchase::query()->select('purchases.id'))
                 ->with(['purchase.supplier', 'variant']))
             ->defaultSort(fn (Builder $query) => $query->orderBy('purchases.purchase_date', 'desc')->orderByDesc('purchase_items.id'))
-            ->paginated([10, 25, 50])->defaultPaginationPageOption(10)
             ->emptyStateHeading('No purchases yet')
             ->columns([
                 Tables\Columns\TextColumn::make('purchase.purchase_date')->label('Date')->date('d M Y')

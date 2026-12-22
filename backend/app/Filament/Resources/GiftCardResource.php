@@ -57,7 +57,6 @@ class GiftCardResource extends Resource
     {
         return $table
             ->defaultSort('id', 'desc')
-            ->paginated([25, 50, 100])->defaultPaginationPageOption(25)
             ->columns([
                 Tables\Columns\TextColumn::make('code')->label('Code')->searchable()->copyable()->copyableState(fn (GiftCard $r) => $r->pretty())
                     ->formatStateUsing(fn (GiftCard $r) => $r->pretty())->extraAttributes(['class' => 'nr-mono']),

@@ -48,7 +48,6 @@ class ProductionRunResource extends Resource
         return $table
             ->defaultSort('id', 'desc')
             ->modifyQueryUsing(fn ($query) => $query->with(['product', 'variant', 'warehouse']))
-            ->paginated([25, 50, 100])->defaultPaginationPageOption(25)
             ->columns([
                 Tables\Columns\TextColumn::make('no')->label('No.')->weight('bold')->searchable()
                     ->description(fn (ProductionRun $r) => $r->made_on?->format('M j, Y')),

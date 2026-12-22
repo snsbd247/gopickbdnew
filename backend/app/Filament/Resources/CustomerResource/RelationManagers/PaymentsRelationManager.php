@@ -34,7 +34,6 @@ class PaymentsRelationManager extends RelationManager
             ->recordTitleAttribute('receipt_no')
             ->modifyQueryUsing(fn ($query) => $query->with(['order:id,order_no', 'receiver:id,name']))
             ->defaultSort('order_payments.created_at', 'desc')
-            ->paginated([10, 25, 50])
             ->columns([
                 Tables\Columns\TextColumn::make('created_at')->label('Date')->dateTime('d M Y, h:i A'),
                 Tables\Columns\TextColumn::make('receipt_no')->label('Receipt')->placeholder('—')->weight('bold'),

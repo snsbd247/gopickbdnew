@@ -45,7 +45,7 @@ class BranchResource extends Resource
             Forms\Components\TextInput::make('invoice_note')->label('Address on receipts')->maxLength(255)->columnSpanFull()
                 ->helperText('Shown on this branch\'s POS receipts and invoices instead of the main shop address. Empty = main address.'),
             Forms\Components\Select::make('staff')->label('Staff in this branch')->multiple()->searchable()->preload()->columnSpanFull()
-                ->options(fn () => User::where('type', User::TYPE_ADMIN)->where('is_active', true)->orderBy('name')->pluck('name', 'id')->all())
+                ->options(fn () => User::where('type', User::TYPE_ADMIN)->visibleToStaff()->where('is_active', true)->orderBy('name')->pluck('name', 'id')->all())
                 ->helperText('They see and work only in their branches. Owners and staff with "See all branches" see every branch.')
                 ->afterStateHydrated(fn (Forms\Components\Select $c, ?Branch $record) => $c->state($record ? $record->users()->pluck('users.id')->all() : [])),
             Forms\Components\Toggle::make('is_active')->label('Active')->default(true)

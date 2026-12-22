@@ -125,7 +125,6 @@ trait NrListPage
     public function table(Table $table): Table
     {
         return $this->nrBaseTable($table)
-            ->paginated([10, 25, 50, 100])->defaultPaginationPageOption(10)
             ->modifyQueryUsing(fn (Builder $query) => $this->nrQuery($query));
     }
 

@@ -126,12 +126,12 @@ class OrderListPageTest extends TestCase
             ->assertDontSee('<b>vip</b>', false);
     }
 
-    public function test_on_hold_is_shown_and_first_page_has_25_orders(): void
+    public function test_on_hold_is_shown_and_first_page_has_50_orders(): void
     {
         foreach (range(1, 26) as $i) {
             $this->order(Order::SOURCE_WEBSITE, '019110001'.str_pad((string) $i, 2, '0', STR_PAD_LEFT));
         }
-        Livewire::test(ListOrders::class)->assertDontSee('on hold</b>', false)->assertCountTableRecords(26)->assertSet('tableRecordsPerPage', 25);
+        Livewire::test(ListOrders::class)->assertDontSee('on hold</b>', false)->assertCountTableRecords(26)->assertSet('tableRecordsPerPage', 50); // v1.38.0: সব তালিকা ৫০টা করে
         $hold = $this->order(Order::SOURCE_WEBSITE, '01911000199', Order::ON_HOLD);
         Livewire::test(ListOrders::class)->assertSee('1 on hold</b>', false)
             ->call('setStatusFilter', Order::ON_HOLD)->assertCanSeeTableRecords([$hold])->assertCountTableRecords(1);

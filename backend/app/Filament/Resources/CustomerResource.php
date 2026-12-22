@@ -128,7 +128,6 @@ class CustomerResource extends Resource
         return $table
             ->defaultSort('created_at', 'desc')
             ->modifyQueryUsing(fn (Builder $query) => static::baseQuery($query))
-            ->paginated([10, 25, 50, 100])->defaultPaginationPageOption(10)
             ->columns([
                 Tables\Columns\TextColumn::make('name')->label('Customer')->html()
                     ->formatStateUsing(fn ($state, Customer $r) => static::customerCell($r))
