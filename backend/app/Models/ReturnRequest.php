@@ -14,6 +14,9 @@ class ReturnRequest extends Model
         'received' => 'Received — check items', 'completed' => 'Completed', 'cancelled' => 'Cancelled',
     ];
 
+    /** যেগুলোর কাজ এখনো বাকি */
+    public const OPEN = ['requested', 'approved', 'received'];
+
     public const REASONS = [
         'damaged' => 'Arrived damaged', 'wrong_item' => 'Wrong item / size / colour', 'not_as_described' => 'Not as described',
         'quality' => 'Quality problem', 'changed_mind' => 'Changed mind', 'refused' => 'Refused at delivery', 'not_reachable' => 'Customer not reachable',

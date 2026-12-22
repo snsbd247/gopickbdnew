@@ -174,7 +174,8 @@ class DashboardData
             'on_hold' => Order::where('status', Order::ON_HOLD)->count(),
             'ready' => Order::whereIn('status', self::READY)->count(),
             'low' => StockLevels::lowQuery()->count(),
-            'returns' => Order::where('status', Order::RETURNED)->where('updated_at', '>=', now()->subDays(30))->count(),
+            // কাজ বাকি থাকা রিটার্ন অনুরোধ (নতুন, পার্সেলের অপেক্ষা, রিফান্ড বাকি) — শেষ হওয়াগুলো নয়
+            'returns' => \App\Models\ReturnRequest::whereIn('status', \App\Models\ReturnRequest::OPEN)->count(),
         ];
     }
 

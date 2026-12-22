@@ -46,7 +46,11 @@ class ListReturnRequests extends ListRecords
 
     public function nrScope(Builder $q, string $card): Builder
     {
-        return $card === 'rto' ? $q->where('type', 'courier_rto') : $q->where('status', $card);
+        return match ($card) {
+            'rto' => $q->where('type', 'courier_rto'),
+            'open' => $q->whereIn('status', ReturnRequest::OPEN),
+            default => $q->where('status', $card),
+        };
     }
 
     public function nrFilters(): array

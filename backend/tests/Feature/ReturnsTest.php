@@ -137,6 +137,12 @@ class ReturnsTest extends TestCase
         $r = ReturnRequest::where('order_id', $o->id)->first();
         $this->assertSame(['courier_rto', 'approved', 'system'], [$r->type, $r->status, $r->requested_via]);
 
+        // ড্যাশবোর্ডের To Do: কাজ বাকি থাকা অনুরোধ; লিংক Returns পেজের 'open' কার্ডে
+        $this->assertSame(1, app(\App\Services\Report\DashboardData::class)->todo()['returns']);
+        \Livewire\Livewire::actingAs($this->admin)->test(\App\Filament\Resources\ReturnRequestResource\Pages\ListReturnRequests::class, ['card' => 'open'])
+            ->assertCanSeeTableRecords([$r]);
+        $this->actingAs($this->admin)->get('/admin')->assertOk()->assertSee('Return Requests (1)')->assertSee('card=open', false);
+
         // দুটোর একটা নষ্ট: আলাদা লাইন নেই — পুরো লাইন নষ্ট ধরে পরীক্ষা
         $this->svc->receive($r, app(StockService::class)->defaultWarehouse()->id, [$r->items->first()->id => 'damaged'], $this->admin);
         $this->assertSame(8, (int) $p->fresh()->stock);
@@ -145,6 +151,7 @@ class ReturnsTest extends TestCase
 
         $this->svc->complete($r->fresh(), 'none');
         $this->assertSame('completed', $r->fresh()->status);
+        $this->assertSame(0, app(\App\Services\Report\DashboardData::class)->todo()['returns']); // শেষ হলে আর গোনা হয় না
     }
 
     public function test_warehouse_damage_and_settling_it(): void

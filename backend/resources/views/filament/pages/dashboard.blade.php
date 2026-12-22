@@ -230,7 +230,8 @@
                         $online && $todo['on_hold'] ? ['On Hold Orders', $todo['on_hold'], $ordersUrl.'?status=on_hold'] : null,
                         $online ? ['Ready to Ship', $todo['ready'], $ordersUrl.'?status=ready'] : null,
                         ['Low Stock Products', $todo['low'], StockLevels::getUrl().'?card=low'],
-                        ['Return Requests', $todo['returns'], $ordersUrl.'?status=returned'],
+                        \App\Support\Modules::enabled('returns') && \App\Filament\Resources\ReturnRequestResource::canAccess()
+                            ? ['Return Requests', $todo['returns'], \App\Filament\Resources\ReturnRequestResource::getUrl().'?card=open'] : null,
                     ])) as $i => [$text, $count, $url])
                         <a href="{{ $url }}">
                             <span class="box {{ $i === 0 ? 'on' : '' }}">@if ($i === 0)<x-filament::icon icon="heroicon-m-check" />@endif</span>
