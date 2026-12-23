@@ -33,6 +33,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await accountApi.logout().catch(() => undefined)
     qc.setQueryData(['me'], null)
     qc.removeQueries({ queryKey: ['account'] })
+    // চেকআউটে মনে রাখা নাম/ফোন/ঠিকানা (CheckoutPage-এর SAVED key) — শেয়ার্ড ডিভাইসে পরের জনের কাছে না যায়
+    try {
+      localStorage.removeItem('nr_checkout_info_v1')
+    } catch {
+      /* storage বন্ধ থাকলে কিছু করার নেই */
+    }
   }, [qc])
 
   const value = useMemo(() => ({ user: me.data ?? null, loading: me.isLoading, setUser, logout }), [me.data, me.isLoading, setUser, logout])
