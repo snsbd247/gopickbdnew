@@ -176,8 +176,10 @@ class CustomerPayments
     {
         $sales = Order::where('customer_id', $c->id)->whereIn('source', Order::COUNTER_SOURCES)->whereNotIn('status', [Order::CANCELLED]);
         $ids = (clone $sales)->pluck('id');
-        $bought = (float) (clone $sales)->where('status', '!=', Order::RETURNED)->sum('total');
-        $paid = (float) OrderPayment::whereIn('order_id', $ids)->where('method', '!=', 'wallet')->sum('amount') + (float) (clone $sales)->sum('wallet_used');
+        // কেনা আর দেয়া একই বিলগুলোর (ফেরত দেয়া বিল বাদ — তার টাকা রিটার্নে ফেরত যায়)
+        $kept = (clone $sales)->where('status', '!=', Order::RETURNED);
+        $bought = (float) (clone $kept)->sum('total');
+        $paid = (float) OrderPayment::whereIn('order_id', (clone $kept)->select('id'))->where('method', '!=', 'wallet')->sum('amount') + (float) (clone $kept)->sum('wallet_used');
         $returns = \App\Models\ReturnRequest::where('customer_id', $c->id)->whereNotIn('status', ['rejected', 'cancelled']);
 
         return [

@@ -62,10 +62,11 @@ class DueBook
         return Branches::apply(DB::table('orders'), 'orders.branch_id')->whereNull('orders.deleted_at')
             ->whereIn('orders.source', Order::COUNTER_SOURCES)->where('orders.status', Order::DELIVERED)
             ->whereIn('orders.payment_status', ['unpaid', 'partial'])->whereNotNull('orders.customer_id')
-            ->leftJoinSub($paid, 'pd', 'pd.order_id', '=', 'orders.id');
+            ->leftJoinSub($paid, 'pd', 'pd.order_id', '=', 'orders.id')
+            ->leftJoinSub(Order::returnCreditSql(), 'rc', 'rc.order_id', '=', 'orders.id'); // ফেরত মালের দাম (Order::posDue-এর মতো)
     }
 
-    private const DUE_SQL = 'orders.total - orders.wallet_used - coalesce(pd.a, 0)';
+    private const DUE_SQL = 'orders.total - orders.wallet_used - coalesce(pd.a, 0) - coalesce(rc.credit, 0)';
 
     /** কাস্টমার প্রতি: due, bills, oldest (সবচেয়ে পুরনো বাকি বিলের তারিখ) */
     public static function perCustomer(): QueryBuilder

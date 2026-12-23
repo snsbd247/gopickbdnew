@@ -106,11 +106,13 @@ class ReturnService
     /** অর্ডার "Returned" হলে (কুরিয়ার থেকে ফেরত বা ডেলিভারির পর পুরো রিটার্ন) — নিজে থেকে রিটার্ন তৈরি, মাল গ্রহণের অপেক্ষায় */
     public function fromOrderReturned(Order $o, ?string $from): ?ReturnRequest
     {
-        if (ReturnRequest::where('order_id', $o->id)->whereNotIn('status', ['rejected', 'cancelled'])->exists()) {
+        // আগে আংশিক রিটার্ন থাকলে বাকি মালের জন্য রিটার্ন (নইলে বাকি মাল কখনো স্টকে ফেরে না)
+        $left = $this->returnable($o->loadMissing('items'));
+        if ($left === []) {
             return null;
         }
         $wasDelivered = in_array($from, [Order::DELIVERED, Order::PARTIAL_DELIVERED], true);
-        $lines = $o->items->map(fn ($i) => ['order_item_id' => $i->id, 'qty' => $i->qty])->all();
+        $lines = collect($left)->map(fn ($qty, $id) => ['order_item_id' => $id, 'qty' => $qty])->values()->all();
 
         return $this->create($o, $lines, $wasDelivered ? 'other' : 'refused', 'Order marked Returned', [], 'system', $wasDelivered ? 'customer' : 'courier_rto');
     }

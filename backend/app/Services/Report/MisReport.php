@@ -121,7 +121,11 @@ class MisReport
         return $whole > 0 ? round($part / $whole * 100, 1) : null;
     }
 
-    private const POS = "orders.source = 'pos'";
+    /** দোকানের বিক্রি = Order::COUNTER_SOURCES (POS + shop invoice) */
+    private const POS = "orders.source in ('pos', 'store')";
+
+    /** নিট বিক্রি (বইয়ের Sales − ছাড়ের মতো): বিলের মোট − ডেলিভারি চার্জ − VAT (VAT দামের ভেতরে হোক বা বাইরে) */
+    private const NET = '(orders.total - coalesce(orders.delivery_charge, 0) - coalesce(orders.vat_amount, 0))';
 
     /** বিক্রির সময়ের কেনা দাম; পুরনো লাইনে না থাকলে প্রোডাক্টের এখনকার কেনা দাম */
     private const COST = '(coalesce(oi.unit_cost, (select cost_price from products where products.id = oi.product_id), 0) * oi.qty)';
@@ -143,12 +147,12 @@ class MisReport
     /** এক পাতার সারাংশ: কার্ডগুলো 'cards'-এ, সাথে ছোট টেবিল */
     public function summaryOverview(): array
     {
-        $s = $this->orders()->selectRaw('count(*) n, coalesce(sum(total),0) sales, coalesce(sum(discount),0) disc,
+        $s = $this->orders()->selectRaw('count(*) n, coalesce(sum(total),0) sales, coalesce(sum('.self::NET.'),0) net, coalesce(sum(discount),0) disc,
             coalesce(sum(case when '.self::POS.' then total else 0 end),0) pos, sum(case when '.self::POS.' then 1 else 0 end) pos_n')->first();
         $cost = (float) $this->items()->selectRaw('coalesce(sum('.self::COST.'),0) c')->value('c');
         $lost = $this->orders(false)->whereIn('orders.status', self::LOST)->count();
         $exp = (float) \App\Support\Branches::apply(DB::table('expenses'), 'expenses.branch_id')->whereBetween('expense_date', [$this->from->toDateString(), $this->to->toDateString()])->sum('amount');
-        $gross = (float) $s->sales - $cost;
+        $gross = (float) $s->net - $cost; // বইয়ের মতো: বিক্রি = বিল − ডেলিভারি চার্জ − VAT
         $stock = DB::table('products')->whereNull('deleted_at')->where('stock', '>', 0)->selectRaw('coalesce(sum(stock * cost_price),0) c, coalesce(sum(stock * coalesce(sale_price, price)),0) v')->first();
         $low = DB::table('products')->whereNull('deleted_at')->where('status', 'active')->whereColumn('stock', '<=', 'reorder_level')->count();
         $dues = array_sum(array_column($this->customersDues()['rows'], 'due'));
@@ -157,11 +161,11 @@ class MisReport
 
         // [নাম, মান, ধরন, ছোট লেখা, আইকন, রং] — ড্যাশবোর্ডের কার্ডের মতো
         $cards = [
-            ['Sales', (float) $s->sales, 'money', (int) $s->n.' bills / orders', 'heroicon-o-banknotes', 'green'],
+            ['Sales', (float) $s->sales, 'money', (int) $s->n.' bills / orders · incl. delivery & VAT', 'heroicon-o-banknotes', 'green'],
             ['Shop (POS)', (float) $s->pos, 'money', (int) $s->pos_n.' bills', 'heroicon-o-calculator', 'blue'],
             ['Online', (float) $s->sales - (float) $s->pos, 'money', ((int) $s->n - (int) $s->pos_n).' orders', 'heroicon-o-globe-alt', 'purple'],
             ['Average bill', $s->n ? round((float) $s->sales / (int) $s->n) : 0, 'money', 'Discount ৳'.number_format((float) $s->disc), 'heroicon-o-receipt-percent', 'yellow'],
-            ['Gross profit', round($gross, 2), 'money', 'Margin '.(self::pct($gross, (float) $s->sales) ?? 0).'%', 'heroicon-o-arrow-trending-up', 'green'],
+            ['Gross profit', round($gross, 2), 'money', 'Net sales ৳'.number_format((float) $s->net).' · margin '.(self::pct($gross, (float) $s->net) ?? 0).'%', 'heroicon-o-arrow-trending-up', 'green'],
             ['Expenses', $exp, 'money', 'From Expenses menu', 'heroicon-o-credit-card', 'pink'],
             ['Net profit', round($gross - $exp, 2), 'money', 'Gross profit − expenses', 'heroicon-o-scale', $gross - $exp >= 0 ? 'green' : 'red'],
             ['Cancelled / returned', $lost, 'int', 'Orders in this period', 'heroicon-o-x-circle', 'red'],
@@ -511,15 +515,16 @@ class MisReport
     /** দোকানের বাকি বিল: আজ পর্যন্ত (তারিখ ফিল্টার লাগে না) */
     public function customersDues(): array
     {
-        $paid = DB::table('order_payments')->selectRaw('order_id, sum(amount) a')->groupBy('order_id');
+        // ওয়ালেট বাদ: ওয়ালেটের টাকা orders.wallet_used-এ (Order::posDue / DueBook-এর মতো); ফেরত মালের দামও বাদ
+        $paid = DB::table('order_payments')->where('method', '!=', 'wallet')->selectRaw('order_id, sum(amount) a')->groupBy('order_id');
         $rows = \App\Support\Branches::apply(DB::table('orders'), 'orders.branch_id')->whereNull('orders.deleted_at')->whereIn('orders.payment_status', ['partial', 'unpaid'])
             ->whereIn('orders.source', Order::COUNTER_SOURCES)->whereNotIn('orders.status', self::LOST)
-            ->leftJoinSub($paid, 'pd', 'pd.order_id', '=', 'orders.id')->leftJoin('customers as c', 'c.id', '=', 'orders.customer_id')
-            ->get(['c.id', 'c.name', 'c.phone', 'orders.created_at', 'orders.total', 'orders.wallet_used', 'pd.a'])
+            ->leftJoinSub($paid, 'pd', 'pd.order_id', '=', 'orders.id')->leftJoinSub(Order::returnCreditSql(), 'rc', 'rc.order_id', '=', 'orders.id')->leftJoin('customers as c', 'c.id', '=', 'orders.customer_id')
+            ->get(['c.id', 'c.name', 'c.phone', 'orders.created_at', 'orders.total', 'orders.wallet_used', 'pd.a', 'rc.credit'])
             ->groupBy('id')->map(function ($list) {
                 $r = ['customer' => $list->first()->name ?? 'Unknown', 'phone' => $list->first()->phone, 'bills' => 0, 'due' => 0.0, 'b30' => 0.0, 'b60' => 0.0, 'b90' => 0.0, 'b90p' => 0.0];
                 foreach ($list as $o) {
-                    $due = round((float) $o->total - (float) $o->wallet_used - (float) $o->a, 2);
+                    $due = round((float) $o->total - (float) $o->wallet_used - (float) $o->a - (float) $o->credit, 2);
                     if ($due <= 0) {
                         continue;
                     }
@@ -653,7 +658,7 @@ class MisReport
 
     private function profit(string $fmt): array
     {
-        $sales = $this->orders()->selectRaw("DATE_FORMAT(orders.created_at, '$fmt') d, sum(total) s")->groupBy('d')->pluck('s', 'd');
+        $sales = $this->orders()->selectRaw("DATE_FORMAT(orders.created_at, '$fmt') d, sum(".self::NET.") s")->groupBy('d')->pluck('s', 'd');
         $cost = $this->items()->selectRaw("DATE_FORMAT(orders.created_at, '$fmt') d, sum(".self::COST.") c")->groupBy('d')->pluck('c', 'd');
         $exp = \App\Support\Branches::apply(DB::table('expenses'), 'expenses.branch_id')->whereBetween('expense_date', [$this->from->toDateString(), $this->to->toDateString()])
             ->selectRaw("DATE_FORMAT(expense_date, '$fmt') d, sum(amount) a")->groupBy('d')->pluck('a', 'd');
@@ -668,9 +673,9 @@ class MisReport
         $t = self::sum($rows, ['sales', 'cost', 'gross', 'exp', 'net'], ['date' => 'Total']);
         $t['margin'] = self::pct($t['net'], $t['sales']);
 
-        return self::table(['date' => $fmt === '%Y-%m' ? 'Month' : 'Date', 'sales' => 'Sales', 'cost' => 'Product cost', 'gross' => 'Gross profit', 'exp' => 'Expenses', 'net' => 'Net profit', 'margin' => 'Net margin %'], $rows,
+        return self::table(['date' => $fmt === '%Y-%m' ? 'Month' : 'Date', 'sales' => 'Net sales', 'cost' => 'Product cost', 'gross' => 'Gross profit', 'exp' => 'Expenses', 'net' => 'Net profit', 'margin' => 'Net margin %'], $rows,
             ['date' => $fmt === '%Y-%m' ? 'month' : 'date', 'sales' => 'money', 'cost' => 'money', 'gross' => 'money', 'exp' => 'money', 'net' => 'money', 'margin' => 'pct'], $t,
-            'Cost = buying price saved on each sold item. Sales include delivery charge.');
+            'Net sales = bill total minus delivery charge and VAT (as in the books). Cost = buying price saved on each sold item.');
     }
 
     public function moneyProfit(): array
@@ -689,8 +694,8 @@ class MisReport
     {
         $rows = $this->orders(false)->leftJoin('users as u', 'u.id', '=', 'orders.created_by')
             ->selectRaw("coalesce(u.name, 'Customer (online)') who,
-                sum(case when status not in (?, ?) and source = 'pos' then 1 else 0 end) pos_n,
-                sum(case when status not in (?, ?) and source != 'pos' then 1 else 0 end) web_n,
+                sum(case when status not in (?, ?) and orders.source in ('pos', 'store') then 1 else 0 end) pos_n,
+                sum(case when status not in (?, ?) and orders.source not in ('pos', 'store') then 1 else 0 end) web_n,
                 sum(case when status not in (?, ?) then total else 0 end) s, sum(case when status in (?, ?) then 1 else 0 end) lost",
                 [...self::LOST, ...self::LOST, ...self::LOST, ...self::LOST])
             ->groupBy('who')->orderByDesc('s')->get()

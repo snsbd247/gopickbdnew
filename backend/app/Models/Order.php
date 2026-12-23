@@ -178,10 +178,28 @@ class Order extends Model
         return $this->belongsTo(PosSession::class);
     }
 
-    /** POS অর্ডারের বাকি (মোট − পাওয়া টাকা − ওয়ালেট) */
+    /** POS অর্ডারের বাকি (মোট − পাওয়া টাকা − ওয়ালেট − ফেরত মালের যে দাম টাকায় ফেরত দেয়া হয়নি) */
     public function posDue(): float
     {
-        return max(0, round((float) $this->total - (float) $this->orderPayments()->where('method', '!=', 'wallet')->sum('amount') - (float) $this->wallet_used, 2));
+        $credit = (float) \Illuminate\Support\Facades\DB::query()->fromSub(self::returnCreditSql($this->id), 'rc')->value('credit');
+
+        return max(0, round((float) $this->total - (float) $this->orderPayments()->where('method', '!=', 'wallet')->sum('amount') - (float) $this->wallet_used - $credit, 2));
+    }
+
+    /**
+     * অর্ডার প্রতি রিটার্নের ক্রেডিট (order_id, credit): গ্রহণ করা (received/completed) রিটার্নের মালের দাম − যা টাকায় ফেরত দেয়া হয়েছে।
+     * ধারের বিলে মাল ফেরত, টাকা ফেরত "No refund" → বাকি কমে। বদলে দেয়া (exchange) বাদ — দাম নতুন অর্ডারে গেছে।
+     */
+    public static function returnCreditSql(?int $orderId = null): \Illuminate\Database\Query\Builder
+    {
+        $per = \Illuminate\Support\Facades\DB::table('return_requests as rr')->join('return_items as ri', 'ri.return_request_id', '=', 'rr.id')
+            ->when($orderId, fn ($q) => $q->where('rr.order_id', $orderId))
+            ->whereIn('rr.status', ['received', 'completed'])->where(fn ($q) => $q->whereNull('rr.refund_method')->orWhere('rr.refund_method', '!=', 'exchange'))
+            ->groupBy('rr.id', 'rr.order_id', 'rr.refund_amount')
+            ->selectRaw('rr.order_id, sum(ri.qty * ri.unit_price) - coalesce(rr.refund_amount, 0) c');
+
+        return \Illuminate\Support\Facades\DB::query()->fromSub($per, 'x')
+            ->selectRaw('x.order_id, sum(case when x.c > 0 then x.c else 0 end) credit')->groupBy('x.order_id');
     }
 
     /** Due book: বাকি বিলের কিস্তি */
