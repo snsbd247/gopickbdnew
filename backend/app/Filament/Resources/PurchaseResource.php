@@ -17,6 +17,8 @@ use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
 use App\Filament\Support\Ui;
+use App\Support\Permissions;
+use Illuminate\Database\Eloquent\Model;
 use Throwable;
 
 /** Purchase & Suppliers: সাপ্লায়ার থেকে মাল কেনা — Received করলে স্টক বাড়ে */
@@ -30,6 +32,12 @@ class PurchaseResource extends Resource
     protected static ?string $navigationIcon = 'heroicon-o-shopping-bag';
     protected static ?string $navigationLabel = 'Purchases';
     protected static ?string $modelLabel = 'purchase';
+
+    /** Received/Cancelled পারচেজ বদলানো যায় না (URL দিয়েও না) — স্টক আর হিসাব হয়ে গেছে */
+    public static function canEdit(Model $record): bool
+    {
+        return ! in_array($record->status, [Purchase::RECEIVED, Purchase::CANCELLED], true) && parent::canEdit($record);
+    }
 
     public static function form(Form $form): Form
     {
@@ -182,10 +190,26 @@ class PurchaseResource extends Resource
                         ->visible(fn (Purchase $record) => (bool) $record->supplier_id)
                         ->url(fn (Purchase $record) => SupplierResource::getUrl('view', ['record' => $record->supplier_id])),
                     Tables\Actions\Action::make('cancel')->label('Cancel purchase')->icon('heroicon-o-x-mark')
+                        ->authorize(fn () => Permissions::can('purchases', 'edit'))
                         ->visible(fn (Purchase $record) => in_array($record->status, [Purchase::DRAFT, Purchase::ORDERED], true))
-                        ->requiresConfirmation()->action(fn (Purchase $record) => $record->update(['status' => Purchase::CANCELLED])),
+                        ->requiresConfirmation()->action(function (Purchase $record) {
+                            try {
+                                app(PurchaseService::class)->cancel($record);
+                                Notification::make()->title('Purchase cancelled')->success()->send();
+                            } catch (Throwable $e) {
+                                Notification::make()->title('Cannot cancel')->body($e->getMessage())->danger()->send();
+                            }
+                        }),
                     Tables\Actions\DeleteAction::make()->label('Delete')
-                        ->visible(fn (Purchase $record) => in_array($record->status, [Purchase::DRAFT, Purchase::CANCELLED], true)),
+                        ->visible(fn (Purchase $record) => in_array($record->status, [Purchase::DRAFT, Purchase::CANCELLED], true))
+                        ->before(function (Tables\Actions\DeleteAction $action, Purchase $record) {
+                            try {
+                                PurchaseService::assertNoPayments($record);
+                            } catch (Throwable $e) {
+                                Notification::make()->title('Cannot delete')->body($e->getMessage())->danger()->send();
+                                $action->cancel();
+                            }
+                        }),
                 ])->icon('heroicon-m-ellipsis-vertical')->color('gray')->tooltip('More'),
             ], position: Tables\Enums\ActionsPosition::AfterColumns);
     }

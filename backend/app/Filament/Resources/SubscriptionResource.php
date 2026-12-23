@@ -111,6 +111,7 @@ class SubscriptionResource extends Resource
                     ->visible(fn (Subscription $s) => self::editable($s) && $s->status === Subscription::PAUSED)
                     ->action(fn (Subscription $s) => self::run(fn () => app(Subscriptions::class)->resume($s), 'Resumed')),
                 Tables\Actions\Action::make('cancel')->label('Cancel')->iconButton()->icon('heroicon-o-x-mark')->color('danger')->tooltip('Cancel subscription')
+                    ->authorize(fn () => Permissions::can('subscriptions', 'edit'))
                     ->visible(fn (Subscription $s) => self::editable($s))
                     ->requiresConfirmation()->modalDescription('No more orders will be created. Orders already placed are not changed.')
                     ->action(fn (Subscription $s) => self::run(fn () => app(Subscriptions::class)->cancel($s), 'Cancelled')),

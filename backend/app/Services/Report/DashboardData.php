@@ -124,8 +124,10 @@ class DashboardData
         return match ($key) {
             'week' => [$now->startOfWeek(), $now->endOfDay(), $now->startOfWeek()->subWeek(), $now->startOfWeek()->subWeek()->addDays($now->dayOfWeekIso - 1)->endOfDay()],
             'last_month' => [$now->subMonthNoOverflow()->startOfMonth(), $now->subMonthNoOverflow()->endOfMonth(), $now->subMonthsNoOverflow(2)->startOfMonth(), $now->subMonthsNoOverflow(2)->endOfMonth()],
-            'year' => [$now->startOfYear(), $now->endOfDay(), $now->subYear()->startOfYear(), $now->subYear()->endOfDay()],
-            default => [$now->startOfMonth(), $now->endOfDay(), $now->subMonthNoOverflow()->startOfMonth(), $now->subMonthNoOverflow()->startOfMonth()->addDays($now->day - 1)->endOfDay()],
+            'year' => [$now->startOfYear(), $now->endOfDay(), $now->subYearNoOverflow()->startOfYear(), $now->subYearNoOverflow()->endOfDay()],
+            // আগের মাসের একই দিন পর্যন্ত — ২৯–৩১ তারিখে আগের মাস ছোট হলে মাসের শেষ দিনেই থামে (এই মাসে ঢোকে না)
+            default => [$now->startOfMonth(), $now->endOfDay(), $now->subMonthNoOverflow()->startOfMonth(),
+                $now->subMonthNoOverflow()->startOfMonth()->setDay(min($now->day, $now->subMonthNoOverflow()->daysInMonth))->endOfDay()],
         };
     }
 

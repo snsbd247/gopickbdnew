@@ -104,11 +104,36 @@ class StockTransferResource extends Resource
                 Tables\Actions\EditAction::make()->iconButton()->tooltip('Edit')->visible(fn (StockTransfer $r) => $r->status === 'draft'),
                 Tables\Actions\ActionGroup::make([
                     Tables\Actions\Action::make('cancel')->label('Cancel transfer')->icon('heroicon-o-x-mark')
+                        ->authorize(fn () => \App\Support\Permissions::can('transfers', 'edit'))
                         ->visible(fn (StockTransfer $r) => $r->status === 'draft')->requiresConfirmation()
-                        ->action(fn (StockTransfer $r) => $r->update(['status' => 'cancelled'])),
-                    Tables\Actions\DeleteAction::make()->visible(fn (StockTransfer $r) => $r->status !== 'completed'),
+                        ->action(fn (StockTransfer $r) => self::cancel($r)),
+                    // পথে থাকা মাল: বাতিল করলে পাঠানো গুদামে ফেরত (মুছে দিলে মাল হারিয়ে যেত)
+                    Tables\Actions\Action::make('cancelReturn')->label('Cancel & return to sender')->icon('heroicon-o-arrow-uturn-left')->color('danger')
+                        ->authorize(fn () => \App\Support\Permissions::can('transfers', 'edit'))
+                        ->visible(fn (StockTransfer $r) => $r->status === 'in_transit' && StockTransfer::canActAt($r->from_warehouse_id))
+                        ->requiresConfirmation()->modalDescription('The goods (and serial numbers) go back into the sending warehouse.')
+                        ->action(fn (StockTransfer $r) => self::cancel($r)),
+                    // শুধু Draft/Cancelled মুছা যায় — পথে থাকা বা সম্পন্ন ট্রান্সফারে স্টক নড়েছে
+                    Tables\Actions\DeleteAction::make()->visible(fn (StockTransfer $r) => in_array($r->status, ['draft', 'cancelled'], true)),
                 ])->icon('heroicon-m-ellipsis-vertical')->color('gray'),
             ], position: Tables\Enums\ActionsPosition::AfterColumns);
+    }
+
+    /** Draft অথবা পথে থাকা (মাল ফেরত) ট্রান্সফার বাতিল */
+    private static function cancel(StockTransfer $r): void
+    {
+        try {
+            app(StockService::class)->cancelTransfer($r);
+            Notification::make()->title($r->status === 'in_transit' ? 'Cancelled — goods are back in the sending warehouse' : 'Transfer cancelled')->success()->send();
+        } catch (Throwable $e) {
+            Notification::make()->title($e->getMessage())->danger()->send();
+        }
+    }
+
+    /** সার্ভারেও: শুধু Draft/Cancelled মুছা যায় */
+    public static function canDelete(\Illuminate\Database\Eloquent\Model $record): bool
+    {
+        return in_array($record->status, ['draft', 'cancelled'], true) && parent::canDelete($record);
     }
 
     /** ফর্মের lines → items টেবিল */

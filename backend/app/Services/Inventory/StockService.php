@@ -259,6 +259,32 @@ class StockService
         });
     }
 
+    /**
+     * পথে থাকা ট্রান্সফার বাতিল: মাল (আর সিরিয়াল) পাঠানো গুদামে ফেরত — মাল হারায় না।
+     * Draft বাতিলে স্টক নড়ে না, শুধু স্ট্যাটাস।
+     */
+    public function cancelTransfer(StockTransfer $t): StockTransfer
+    {
+        return DB::transaction(function () use ($t) {
+            $t = StockTransfer::withoutGlobalScope('branch')->with('items')->lockForUpdate()->findOrFail($t->id);
+            if ($t->status === 'draft') {
+                $t->update(['status' => 'cancelled']);
+
+                return $t;
+            }
+            if ($t->status !== 'in_transit') {
+                throw new RuntimeException('Only a draft or on-the-way transfer can be cancelled.');
+            }
+            foreach ($t->items as $i) {
+                $this->move($i->product_id, $i->product_variant_id, $t->from_warehouse_id, $i->qty, 'transfer_in', $t, null, $t->transfer_no.' (cancelled, back to sender)', false);
+            }
+            app(\App\Services\Serial\Serials::class)->moveTransfer($t, 'return');
+            $t->update(['status' => 'cancelled']);
+
+            return $t;
+        });
+    }
+
     private function checkTransfer(StockTransfer $t): void
     {
         if ($t->from_warehouse_id === $t->to_warehouse_id) {

@@ -47,7 +47,9 @@ class PosSessionResource extends Resource
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('pos_terminal_id')->label('Counter')->relationship('terminal', 'name'),
-                Tables\Filters\SelectFilter::make('user_id')->label('Cashier')->relationship('user', 'name'),
+                // শুধু স্টাফ (কাস্টমার আর লুকানো ডেভেলপার নয়)
+                Tables\Filters\SelectFilter::make('user_id')->label('Cashier')
+                    ->relationship('user', 'name', fn ($query) => $query->where('type', \App\Models\User::TYPE_ADMIN)->visibleToStaff()),
             ])
             ->actions([
                 Tables\Actions\Action::make('z')->iconButton()->icon('heroicon-o-printer')->color('gray')->tooltip('Shift report (Z)')

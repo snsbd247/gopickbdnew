@@ -47,6 +47,12 @@ class WarrantyClaimResource extends Resource
         }
     }
 
+    /** শাখার স্টাফ শুধু নিজের শাখার অর্ডারেরগুলো দেখে */
+    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        return \App\Support\Branches::scopeByOrder(parent::getEloquentQuery(), true);
+    }
+
     public static function table(Table $table): Table
     {
         $edit = fn () => Permissions::can('warranty', 'edit');
@@ -113,6 +119,7 @@ class WarrantyClaimResource extends Resource
                         ->requiresConfirmation(fn (WarrantyClaim $r) => (float) $r->charge <= 0)
                         ->action(fn (WarrantyClaim $r, array $data) => self::run(fn (Warranty $w) => $w->deliver($r, $data['method'] ?? null, auth()->user()), 'Claim closed')),
                     Tables\Actions\Action::make('cancel')->label('Cancel claim')->icon('heroicon-o-x-circle')->color('danger')
+                        ->authorize(fn () => Permissions::can('warranty', 'edit'))
                         ->visible($is([WarrantyClaim::RECEIVED, WarrantyClaim::CHECKING]))
                         ->form([Forms\Components\TextInput::make('reason')->maxLength(200)])
                         ->action(fn (WarrantyClaim $r, array $data) => self::run(fn (Warranty $w) => $w->cancel($r, $data['reason'] ?? null, auth()->user()), 'Claim cancelled')),

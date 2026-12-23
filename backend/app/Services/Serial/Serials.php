@@ -362,7 +362,7 @@ class Serials
         }
     }
 
-    /** $step: 'send' (পথে) | 'receive' (পৌঁছাল) | 'complete' (একবারে) */
+    /** $step: 'send' (পথে) | 'receive' (পৌঁছাল) | 'complete' (একবারে) | 'return' (পথে থাকা বাতিল → পাঠানো গুদামে ফেরত) */
     public function moveTransfer(StockTransfer $t, string $step): void
     {
         if (! self::on()) {
@@ -380,6 +380,12 @@ class Serials
                 if ($step === 'send') {
                     $s->update(['status' => ProductSerial::IN_TRANSIT]);
                     $this->log($s, 'transfer_out', $t->transfer_no, $t);
+                } elseif ($step === 'return') {
+                    if ($s->status !== ProductSerial::IN_TRANSIT) {
+                        continue; // এর মধ্যে অন্য কাজে লেগেছে — ছোঁয়া হয় না
+                    }
+                    $s->update(['status' => ProductSerial::IN_STOCK, 'warehouse_id' => $t->from_warehouse_id]);
+                    $this->log($s, 'transfer_in', $t->transfer_no.' (cancelled, back to sender)', $t);
                 } else {
                     $s->update(['status' => ProductSerial::IN_STOCK, 'warehouse_id' => $t->to_warehouse_id]);
                     $this->log($s, 'transfer_in', $t->transfer_no, $t);

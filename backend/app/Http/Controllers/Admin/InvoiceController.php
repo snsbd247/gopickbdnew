@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Services\Settings\SettingsRepository;
+use App\Support\Permissions;
 use Filament\Facades\Filament;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -26,7 +27,17 @@ class InvoiceController extends Controller
         $ids = collect(explode(',', (string) $request->query('ids')))
             ->map(fn ($v) => (int) $v)->filter()->unique()->take(100);
 
-        $orders = Order::with(['items', 'deliveryZone', 'orderPayments', 'posSession.terminal', 'creator'])->whereIn('id', $ids)->orderBy('id')->get();
+        // কে কোন ইনভয়েস দেখবে: অর্ডার/শিপমেন্টের পার্মিশন = সব (শাখার ফিল্টারসহ), শুধু Sales = দোকানের বিক্রি,
+        // রাইডার = শুধু নিজের পার্সেল; বাকিদের নয়
+        $all = Permissions::allows($user, 'orders', 'view') || Permissions::allows($user, 'shipments', 'view');
+        $sales = ! $all && Permissions::allows($user, 'sales', 'view');
+        $rider = ! $all && ! $sales && Permissions::allows($user, 'my_deliveries', 'view');
+        abort_unless($all || $sales || $rider, 403);
+
+        $orders = Order::with(['items', 'deliveryZone', 'orderPayments', 'posSession.terminal', 'creator'])->whereIn('id', $ids)
+            ->when($sales, fn ($q) => $q->whereIn('source', Order::COUNTER_SOURCES))
+            ->when($rider, fn ($q) => $q->whereHas('shipments', fn ($s) => $s->where('rider_id', $user->id)))
+            ->orderBy('id')->get();
         abort_if($orders->isEmpty(), 404);
 
         return response()->view('invoices.print', [

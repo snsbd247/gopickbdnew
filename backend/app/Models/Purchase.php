@@ -55,6 +55,12 @@ class Purchase extends Model
         return $this->hasMany(PurchaseReturn::class);
     }
 
+    /** সাপ্লায়ারকে টাকা দেয়া হয়েছে কিনা — থাকলে বাতিল/মুছা যায় না (টাকা হারিয়ে যায়) */
+    public function hasPayments(): bool
+    {
+        return (float) $this->paid > 0 || $this->payments()->exists();
+    }
+
     /** বাকি = মোট − দেয়া − ফেরত দেয়া মালের দাম */
     public function due(): float
     {

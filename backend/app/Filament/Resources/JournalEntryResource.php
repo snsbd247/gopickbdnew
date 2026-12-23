@@ -113,6 +113,7 @@ class JournalEntryResource extends Resource
                             }
                         }),
                     Tables\Actions\Action::make('delete')->label('Delete')->icon('heroicon-o-trash')->color('danger')
+                        ->authorize(fn () => \App\Support\Permissions::can('vouchers', 'delete'))
                         ->visible(fn (JournalEntry $r) => self::editable($r))->requiresConfirmation()
                         ->action(function (JournalEntry $r) {
                             try {
