@@ -18,7 +18,7 @@ use RuntimeException;
  * সাপ্লায়ারকে মাল ফেরত (v1.36.0, মালিক 2026-12-22)।
  * - শুধু Received পারচেজ; প্রতিটা লাইনে কেনা পরিমাণ − আগে ফেরত দেয়া পর্যন্ত।
  * - স্টক বের হয় (লেজারে supplier_return), সিরিয়ালের পণ্যে কোন পিসগুলো গেল তা বাছতে হয় (স্ট্যাটাস returned_supplier)।
- * - দাম = কেনা দাম × পরিমাণ → পারচেজের returned_amount বাড়ে, তাই সাপ্লায়ারের বাকি কমে।
+ * - দাম = landed কেনা দাম (unit_cost × total/subtotal, গ্রহণের মতো) × পরিমাণ → পারচেজের returned_amount বাড়ে, তাই সাপ্লায়ারের বাকি কমে।
  * - বিল আগেই শোধ থাকলে (ফেরতের দাম > বাকি) বাড়তিটা সাপ্লায়ার টাকা ফেরত দেয় → refund_amount, কোন হিসাবে ঢুকল।
  * - হিসাব: Supplier payable / Inventory (ফেরতের দাম); টাকা ফেরত হলে Cash-Bank / Supplier payable।
  */
@@ -108,7 +108,12 @@ class PurchaseReturnService
                 throw new RuntimeException('Enter the quantity to return.');
             }
 
-            $amount = round(collect($clean)->sum(fn ($c) => $c['qty'] * (float) $c['item']->unit_cost), 2);
+            // গ্রহণের সময়ের landed দাম (StockService::receivePurchase-এর মতো: unit_cost × total/subtotal) — বইয়ে Inventory সেই দামেই উঠেছিল
+            $factor = (float) $p->subtotal > 0 ? (float) $p->total / (float) $p->subtotal : 1.0;
+            foreach ($clean as $k => $c) {
+                $clean[$k]['cost'] = round((float) $c['item']->unit_cost * $factor, 2);
+            }
+            $amount = round(collect($clean)->sum(fn ($c) => $c['qty'] * $c['cost']), 2);
             $dueBefore = $p->due();
             $refund = round(max(0, $amount - $dueBefore), 2);
 
@@ -123,10 +128,10 @@ class PurchaseReturnService
                 PurchaseReturnItem::create([
                     'purchase_return_id' => $r->id, 'purchase_item_id' => $item->id, 'product_id' => $item->product_id,
                     'product_variant_id' => $c['variantId'], 'description' => $item->description, 'qty' => $c['qty'],
-                    'unit_cost' => $item->unit_cost, 'line_total' => round($c['qty'] * (float) $item->unit_cost, 2),
+                    'unit_cost' => $c['cost'], 'line_total' => round($c['qty'] * $c['cost'], 2),
                     'serials' => $c['codes'] ?: null,
                 ]);
-                $this->stock->move($item->product_id, $c['variantId'], $whId, -$c['qty'], 'supplier_return', $r, (float) $item->unit_cost,
+                $this->stock->move($item->product_id, $c['variantId'], $whId, -$c['qty'], 'supplier_return', $r, $c['cost'],
                     'Returned to supplier '.$r->return_no);
                 foreach ($c['codes'] as $code) {
                     $s = Serials::q()->where('product_id', $item->product_id)->where('serial', $code)->where('status', ProductSerial::IN_STOCK)->first();

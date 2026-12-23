@@ -84,7 +84,59 @@ class AutoPoster
 
     public function orderReturnedAfterDelivery(Order $o): void
     {
-        $this->safely(fn () => $this->ledger->reverseFor($o, 'order.delivered', 'order '.$o->order_no.' returned'));
+        $this->safely(fn () => \Illuminate\Support\Facades\DB::transaction(function () use ($o) { // উল্টো + সংশোধন একসাথে, নয়তো কোনোটাই না
+            $entry = $this->ledger->find($o, 'order.delivered');
+            if (! $entry || $entry->is_reversed || ! $this->ledger->reverseFor($o, 'order.delivered', 'order '.$o->order_no.' returned')) {
+                return;
+            }
+            $this->afterFullReturn($o, $entry);
+        }));
+    }
+
+    /**
+     * ডেলিভারির এন্ট্রি পুরো উল্টানোর পর দুটো সংশোধন (একই অর্ডারে একবারই):
+     * ১) কাস্টমার যে টাকা দিয়ে ফেলেছে (কুরিয়ারের COD সেটেল / দোকানে পেমেন্ট) — উল্টো এন্ট্রি সেটা পাওনা থেকে কেটেছে, তাই পাওনা ঋণাত্মক।
+     *    Dr পাওনা / Cr Customer advances: টাকা কাস্টমারের অগ্রিম হিসেবে থাকে, রিটার্নের রিফান্ড (Customer advances / ক্যাশ) মিলে শূন্য।
+     * ২) আগের আংশিক রিটার্ন (বিক্রি বইয়ে থাকা অবস্থায় গ্রহণ): তার মালের খরচ আগেই COGS থেকে ফেরত/ক্ষতি হিসেবে ধরা — উল্টো এন্ট্রি
+     *    আবার পুরো COGS ফেরত দিয়েছে, তাই Dr COGS / Cr Inventory; আর তার রিফান্ড Sales returns-এ — Dr Customer advances / Cr Sales returns।
+     */
+    private function afterFullReturn(Order $o, \App\Models\JournalEntry $delivered): void
+    {
+        $o->load('shipments');
+        // ডেলিভারির এন্ট্রিতে বাকি কোন পাওনায় উঠেছিল (কুরিয়ার না কাস্টমার) — এখনকার শিপমেন্ট নয়, এন্ট্রির লাইন দেখে
+        $courier = $this->coa->get('courier_receivable');
+        $recvKey = $delivered->lines->where('account_id', $courier->id)->sum('debit') > 0 ? 'courier_receivable' : 'customer_receivable';
+        $recv = $this->coa->get($recvKey);
+        $booked = round((float) $delivered->lines->where('account_id', $recv->id)->sum('debit'), 2);
+        $paid = $recvKey === 'courier_receivable'
+            ? (float) $o->shipments->where('cod_settled', true)->sum('cod_amount')
+            : (float) $o->orderPayments()->where('method', '!=', 'wallet')->sum('amount') + ($o->isCounterSale() ? (float) $o->wallet_used : 0.0);
+        $paid = round(min($booked, $paid), 2);
+        if ($paid > 0) {
+            $this->ledger->post(now(), [
+                ['account' => $recv, 'debit' => $paid, 'memo' => 'Already paid by the customer', 'customer_id' => $o->customer_id],
+                ['account' => $this->coa->get('customer_advance'), 'credit' => $paid, 'memo' => 'To refund on return', 'customer_id' => $o->customer_id],
+            ], ['type' => 'auto', 'source' => $o, 'event' => 'order.returned_paid',
+                'narration' => 'Order '.$o->order_no.' returned — money already received kept as customer advance']);
+        }
+
+        $done = \App\Models\ReturnRequest::with('items')->where('order_id', $o->id)->where('revenue_recognized', true)
+            ->whereIn('status', ['received', 'completed'])->get();
+        $cost = round($done->sum(fn ($r) => $r->items->sum(fn ($i) => round($i->qty * (float) ($i->unit_cost ?? 0), 2))), 2);
+        $refunded = round((float) $done->where('status', 'completed')->sum('refund_amount'), 2);
+        $lines = [];
+        if ($cost > 0) {
+            $lines[] = ['account' => $this->coa->get('cogs'), 'debit' => $cost, 'memo' => 'Earlier partial return(s)'];
+            $lines[] = ['account' => $this->coa->get('inventory'), 'credit' => $cost];
+        }
+        if ($refunded > 0) {
+            $lines[] = ['account' => $this->coa->get('customer_advance'), 'debit' => $refunded, 'memo' => 'Already refunded', 'customer_id' => $o->customer_id];
+            $lines[] = ['account' => $this->coa->get('sales_returns'), 'credit' => $refunded];
+        }
+        if ($lines) {
+            $this->ledger->post(now(), $lines, ['type' => 'auto', 'source' => $o, 'event' => 'order.returned_partials',
+                'narration' => 'Order '.$o->order_no.' returned — earlier partial return(s) '.$done->pluck('return_no')->implode(', ')]);
+        }
     }
 
     public function orderDeliveryUndone(Order $o): void

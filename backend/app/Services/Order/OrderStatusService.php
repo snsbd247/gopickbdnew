@@ -33,6 +33,11 @@ class OrderStatusService
             }
 
             $from = $order->status;
+            // ডেলিভারির পর আংশিক রিটার্ন গ্রহণ হয়েছে কিন্তু টাকা ফেরতের ধাপ বাকি: আগে সেটা শেষ (নইলে পরে রিফান্ড ভুল হিসাবে যায়)
+            if ($to === Order::RETURNED && in_array($from, [Order::DELIVERED, Order::PARTIAL_DELIVERED], true)
+                && ($open = \App\Models\ReturnRequest::where('order_id', $order->id)->where('status', 'received')->where('revenue_recognized', true)->value('return_no'))) {
+                throw new InvalidArgumentException('Finish return '.$open.' first (refund step), then mark the whole order Returned.');
+            }
             // সিরিয়ালের পণ্য (মডিউল serials): পাঠানোর/হাতে দেয়ার আগে প্রতিটা পিসের সিরিয়াল বসাতে হবে
             if ($source === 'admin' && in_array($to, [Order::SHIPPED, Order::DELIVERED, Order::PARTIAL_DELIVERED], true)
                 && ! $order->isCounterSale() && ($miss = \App\Services\Serial\Serials::missing($order))) {

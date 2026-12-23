@@ -196,7 +196,7 @@ class ReportService
     }
 
     /**
-     * লাভ-খরচ: ডেলিভারড বিক্রি − পণ্যের কেনা দাম (প্রোডাক্টের বর্তমান cost) − কুরিয়ার চার্জ − খরচ।
+     * লাভ-খরচ: ডেলিভারড বিক্রি − পণ্যের কেনা দাম (বিক্রির সময়ের unit_cost; পুরনো লাইনে প্রোডাক্টের বর্তমান cost) − কুরিয়ার চার্জ − খরচ।
      * পারচেজ আলাদা দেখানো হয় (স্টকে টাকা আটকানো, খরচ নয়)।
      */
     public function profit(): array
@@ -205,7 +205,7 @@ class ReportService
             ->leftJoin('products', 'products.id', '=', 'order_items.product_id')
             ->whereBetween('orders.created_at', [$this->from, $this->to])
             ->whereIn('orders.status', self::DELIVERED)
-            ->selectRaw('coalesce(sum(order_items.line_total), 0) as revenue, coalesce(sum(order_items.qty * coalesce(products.cost_price, 0)), 0) as cogs')
+            ->selectRaw('coalesce(sum(order_items.line_total), 0) as revenue, coalesce(sum(order_items.qty * coalesce(order_items.unit_cost, products.cost_price, 0)), 0) as cogs')
             ->first();
         $deliveryIncome = (float) Order::query()->whereBetween('created_at', [$this->from, $this->to])->whereIn('status', self::DELIVERED)
             ->selectRaw('coalesce(sum(delivery_charge - discount), 0) as d')->value('d');

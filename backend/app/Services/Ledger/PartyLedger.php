@@ -93,11 +93,32 @@ class PartyLedger
                 }
             } elseif (in_array($o->status, [Order::CANCELLED, Order::RETURNED], true)) {
                 $at = $o->cancelled_at ?? $o->updated_at;
+                // ডেলিভারির পর ফেরত: ডেলিভারিতে টাকা নেয়া হয়েছিল — সেটাও দেখাতে হবে, নইলে টাকা ফেরতের লাইনে কাস্টমার বাকিদার দেখায়
+                $cod = round((float) $o->total - (float) $o->advance_paid, 2);
+                if ($o->status === Order::RETURNED && $wasDelivered && $cod > 0) {
+                    $rows->push($this->row($o->delivered_at, 'Collected on delivery', $no, 0, $cod, $o->id));
+                }
                 $rows->push($this->row($at, $o->status === Order::CANCELLED ? 'Order cancelled' : 'Order returned', $no, 0, (float) $o->total, $o->id));
                 // বাতিল বা ডেলিভারির আগে ফেরত হলে ওয়ালেটের টাকা ওয়ালেটে ফেরত যায় (OrderStatusService)
                 if ((float) $o->wallet_used > 0 && ($o->status === Order::CANCELLED || ! $wasDelivered)) {
                     $rows->push($this->row($at, 'Refunded to wallet', $no, (float) $o->wallet_used, 0, $o->id));
                 }
+            }
+        }
+
+        // মাল ফেরত (রিটার্ন): আংশিক ফেরতে মালের দাম Credit (পুরো অর্ডার Returned হলে উপরে পুরো বিলই উল্টেছে);
+        // টাকা ফেরত দেয়া (ক্যাশ/বিকাশ/ব্যাংক/ওয়ালেট) = Debit — পুরো টাকা ফেরত দেয়া রিটার্ন মিলে শূন্য
+        $byId = $orders->keyBy('id');
+        $returns = \App\Models\ReturnRequest::whereIn('order_id', $orders->pluck('id'))->whereIn('status', ['received', 'completed'])->with('items')->get();
+        foreach ($returns as $r) {
+            $o = $byId->get($r->order_id);
+            $no = $o?->order_no;
+            if ($o && ! in_array($o->status, [Order::RETURNED, Order::CANCELLED], true) && $r->refund_method !== 'exchange' && ($v = $r->itemsValue()) > 0) {
+                $rows->push($this->row($r->received_at ?? $r->updated_at, 'Items returned '.$r->return_no, $no, 0, $v, $r->id));
+            }
+            if ($r->status === 'completed' && (float) $r->refund_amount > 0) {
+                $how = \App\Models\ReturnRequest::REFUND_METHODS[$r->refund_method] ?? $r->refund_method;
+                $rows->push($this->row($r->completed_at ?? $r->updated_at, 'Refund '.$r->return_no.' — '.$how, $no, (float) $r->refund_amount, 0, $r->id));
             }
         }
 
