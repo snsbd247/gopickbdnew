@@ -8,11 +8,8 @@ import TrackingView from '../components/TrackingView'
 import { useLang } from '../hooks/useLang'
 import { accountApi, ApiError, type Tracking } from '../lib/api'
 
-/** মোবাইল নম্বরের মতো দেখালে (বাতিলের ফর্মে আগেই বসানোর জন্য) */
-const looksLikePhone = (v: string) => /^[+\d\s-]+$/.test(v) && v.replace(/\D/g, '').length >= 11
-
 /**
- * /track-order — এক বক্স: অর্ডার নম্বর বা মোবাইল নম্বর
+ * /track-order — অর্ডার নম্বর + সেই অর্ডারের মোবাইল নম্বর (দুটোই মিলতে হবে)
  * /cancel-order — একই খোঁজা, বাতিলের ফর্ম খোলা অবস্থায়
  * /track/:orderNo?t= — মেসেজের সই করা লিংক
  */
@@ -23,6 +20,7 @@ export default function TrackPage({ mode = 'track' }: { mode?: 'track' | 'cancel
   const [params] = useSearchParams()
   const token = params.get('t')
   const [q, setQ] = useState(params.get('order') ?? '')
+  const [phone, setPhone] = useState('')
   const [results, setResults] = useState<Tracking[] | null>(null)
   const [searched, setSearched] = useState('')
   const [done, setDone] = useState<string | null>(null)
@@ -34,14 +32,14 @@ export default function TrackPage({ mode = 'track' }: { mode?: 'track' | 'cancel
     retry: false,
   })
   const lookup = useMutation({
-    mutationFn: (v: string) => accountApi.search(v, lang),
-    onSuccess: (r, v) => { setResults(r.data); setSearched(v); setDone(null) },
+    mutationFn: (v: { q: string; phone: string }) => accountApi.search(v.q, v.phone, lang),
+    onSuccess: (r, v) => { setResults(r.data); setSearched(v.phone); setDone(null) },
     onError: () => setResults(null),
   })
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (q.trim()) lookup.mutate(q.trim())
+    if (q.trim() && phone.trim()) lookup.mutate({ q: q.trim(), phone: phone.trim() })
   }
 
   const replace = (data: Tracking) => {
@@ -69,6 +67,19 @@ export default function TrackPage({ mode = 'track' }: { mode?: 'track' | 'cancel
               className={`${input} font-normal`}
             />
           </label>
+          <label className="flex flex-col gap-1.5 font-semibold">
+            {t('track.phone_label')}
+            <input
+              required
+              type="tel"
+              inputMode="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder={t('track.phone_ph')}
+              autoComplete="tel"
+              className={`${input} font-normal`}
+            />
+          </label>
           {cancelMode && <p className="text-sm text-muted">{t('cancel.subtitle')}</p>}
           {lookupErr && <p role="alert" className="text-sm text-hero">{lookupErr}</p>}
           <button type="submit" disabled={lookup.isPending} className="btn-pill h-12 disabled:opacity-60">
@@ -92,7 +103,7 @@ export default function TrackPage({ mode = 'track' }: { mode?: 'track' | 'cancel
               <CancelOrderBox
                 orderNo={o.order_no}
                 guest
-                defaultPhone={looksLikePhone(searched) ? searched : ''}
+                defaultPhone={searched}
                 initialOpen={cancelMode && results.length === 1}
                 onDone={replace}
               />

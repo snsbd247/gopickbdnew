@@ -111,7 +111,7 @@ class WalletService
         $this->move($c, -$use, 'order_payment', $o, 'Order '.$o->order_no, 'customer_advance');
         $advance = round((float) $o->advance_paid + $use, 2);
         $o->forceFill([
-            'wallet_used' => $use, 'advance_paid' => $advance,
+            'wallet_used' => $use, 'wallet_customer_id' => $c->id, 'advance_paid' => $advance,
             'cod_amount' => max(0, round((float) $o->total - $advance, 2)),
             'payment_status' => $advance >= (float) $o->total ? 'paid' : 'partial',
         ])->save();
@@ -119,23 +119,33 @@ class WalletService
         return $use;
     }
 
-    /** অর্ডার বাতিল বা ডেলিভারির আগে ফেরত: ওয়ালেটের টাকা ফেরত */
+    /**
+     * অর্ডারের ওয়ালেটের মালিক: যার ওয়ালেট থেকে কাটা হয়েছে (orders.wallet_customer_id);
+     * পুরনো অর্ডারে (null) আগের মতো অর্ডারের কাস্টমার।
+     */
+    public function payerOf(Order $o): ?Customer
+    {
+        return $o->wallet_customer_id ? ($o->walletCustomer ?? $o->customer) : $o->customer;
+    }
+
+    /** অর্ডার বাতিল বা ডেলিভারির আগে ফেরত: ওয়ালেটের টাকা ফেরত (যার ওয়ালেট থেকে কাটা হয়েছিল তাকে) */
     public function refundOrderUse(Order $o): void
     {
         $used = round((float) $o->wallet_used, 2);
-        if ($used <= 0 || ! $o->customer || WalletTransaction::where('type', 'order_refund')->where('reference_type', $o->getMorphClass())->where('reference_id', $o->id)->exists()) {
+        $payer = $this->payerOf($o);
+        if ($used <= 0 || ! $payer || WalletTransaction::where('type', 'order_refund')->where('reference_type', $o->getMorphClass())->where('reference_id', $o->id)->exists()) {
             return;
         }
-        $this->move($o->customer, $used, 'order_refund', $o, 'Order '.$o->order_no.' '.$o->status, 'customer_advance');
+        $this->move($payer, $used, 'order_refund', $o, 'Order '.$o->order_no.' '.$o->status, 'customer_advance');
         $advance = max(0, round((float) $o->advance_paid - $used, 2));
         $o->forceFill(['advance_paid' => $advance, 'cod_amount' => max(0, round((float) $o->total - $advance, 2)),
             'payment_status' => $advance > 0 ? 'partial' : 'unpaid'])->save();
     }
 
-    /** রিটার্নের টাকা ওয়ালেটে (ReturnService::complete থেকে) */
+    /** রিটার্নের টাকা ওয়ালেটে (ReturnService::complete থেকে) — ওয়ালেটে দেয়া অর্ডারে যে দিয়েছিল তাকে */
     public function creditRefund(ReturnRequest $r, float $amount): void
     {
-        $owner = $r->customer ?? $r->order?->customer;
+        $owner = ($r->order?->wallet_customer_id ? $this->payerOf($r->order) : null) ?? $r->customer ?? $r->order?->customer;
         if (! $owner || $amount <= 0) {
             return;
         }
@@ -153,12 +163,13 @@ class WalletService
         $pct = self::cashbackPercent();
         // আগে দেয়া ক্যাশব্যাক ফেরত নেয়া হলে (ডেলিভারি উল্টানো) আবার ডেলিভারিতে আবার পাবে
         $net = (float) WalletTransaction::whereIn('type', ['cashback', 'cashback_reversal'])->where('reference_type', $o->getMorphClass())->where('reference_id', $o->id)->sum('amount');
-        if ($pct <= 0 || ! $o->customer?->user_id || $net > 0.009) {
+        $owner = $this->payerOf($o); // ওয়ালেটে দেয়া অর্ডারে ক্রেতা নিজে, নইলে অর্ডারের কাস্টমার
+        if ($pct <= 0 || ! $owner?->user_id || $net > 0.009) {
             return;
         }
         $amount = round(max(0, (float) $o->subtotal - (float) $o->discount) * $pct / 100, 2);
         if ($amount > 0) {
-            $this->move($o->customer, $amount, 'cashback', $o, $pct.'% on order '.$o->order_no, 'cashback');
+            $this->move($owner, $amount, 'cashback', $o, $pct.'% on order '.$o->order_no, 'cashback');
         }
     }
 
@@ -167,9 +178,10 @@ class WalletService
     {
         $given = (float) WalletTransaction::where('type', 'cashback')->where('reference_type', $o->getMorphClass())->where('reference_id', $o->id)->sum('amount');
         $taken = (float) -WalletTransaction::where('type', 'cashback_reversal')->where('reference_type', $o->getMorphClass())->where('reference_id', $o->id)->sum('amount');
-        $amount = round(min($given - $taken, $o->customer ? $this->balanceOf($o->customer) : 0), 2);
+        $owner = $this->payerOf($o); // ক্যাশব্যাক যে পেয়েছিল
+        $amount = round(min($given - $taken, $owner ? $this->balanceOf($owner) : 0), 2);
         if ($amount > 0) {
-            $this->move($o->customer, -$amount, 'cashback_reversal', $o, 'Order '.$o->order_no.' returned', 'cashback');
+            $this->move($owner, -$amount, 'cashback_reversal', $o, 'Order '.$o->order_no.' returned', 'cashback');
         }
     }
 

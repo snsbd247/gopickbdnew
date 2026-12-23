@@ -61,23 +61,25 @@ class OtpService
     /** সঠিক হলে কোড ব্যবহৃত হিসেবে চিহ্নিত করে true */
     public function verify(string $phone, string $purpose, string $code): bool
     {
-        $row = DB::table('otp_codes')
-            ->where('phone', $phone)->where('purpose', $purpose)
-            ->whereNull('used_at')->where('expires_at', '>', now())
-            ->orderByDesc('id')->first();
+        // atomic: একই কোড একসাথে দুই রিকোয়েস্টে দুবার ব্যবহার হবে না, আর ভুল চেষ্টার গোনা হারাবে না
+        return DB::transaction(function () use ($phone, $purpose, $code) {
+            $row = DB::table('otp_codes')
+                ->where('phone', $phone)->where('purpose', $purpose)
+                ->whereNull('used_at')->where('expires_at', '>', now())
+                ->orderByDesc('id')->lockForUpdate()->first();
 
-        if (! $row || $row->attempts >= self::MAX_ATTEMPTS) {
-            return false;
-        }
+            if (! $row || $row->attempts >= self::MAX_ATTEMPTS) {
+                return false;
+            }
 
-        if (! Hash::check($code, $row->code_hash)) {
-            DB::table('otp_codes')->where('id', $row->id)->increment('attempts');
+            if (! Hash::check($code, $row->code_hash)) {
+                DB::table('otp_codes')->where('id', $row->id)->increment('attempts');
 
-            return false;
-        }
+                return false;
+            }
 
-        DB::table('otp_codes')->where('id', $row->id)->update(['used_at' => now()]);
-
-        return true;
+            // শর্তসহ চিহ্ন: অন্য রিকোয়েস্ট আগেই ব্যবহার করে থাকলে ০ row → ব্যর্থ
+            return DB::table('otp_codes')->where('id', $row->id)->whereNull('used_at')->update(['used_at' => now()]) === 1;
+        });
     }
 }

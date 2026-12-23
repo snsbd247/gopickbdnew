@@ -43,13 +43,13 @@ class OrderCancellationTest extends TestCase
         ], Order::SOURCE_WEBSITE);
     }
 
-    public function test_single_box_search_by_order_no_or_phone_hides_personal_details(): void
+    public function test_search_by_order_no_and_phone_hides_personal_details(): void
     {
         $a = $this->order();
         $this->order(); // একই নম্বরে আরেকটা
         $this->order('01899000111');
 
-        $one = $this->postJson('/api/track', ['q' => strtolower($a->order_no)])->assertOk()->json('data');
+        $one = $this->postJson('/api/track', ['q' => strtolower($a->order_no), 'phone' => '01711222333'])->assertOk()->json('data');
         $this->assertCount(1, $one);
         $this->assertSame($a->order_no, $one[0]['order_no']);
         $this->assertTrue($one[0]['can_cancel']);
@@ -57,8 +57,9 @@ class OrderCancellationTest extends TestCase
             $this->assertArrayNotHasKey($k, $one[0]);
         }
 
-        $this->assertCount(2, $this->postJson('/api/track', ['q' => '+880 1711-222333'])->assertOk()->json('data'));
-        $this->postJson('/api/track', ['q' => '01700000000'])->assertUnprocessable()->assertJsonValidationErrors('q');
+        // শুধু মোবাইলে খোঁজা বন্ধ (নিরাপত্তা অডিট) — অন্যের নম্বর দিয়ে তার অর্ডার দেখা যেত
+        $this->postJson('/api/track', ['q' => '+880 1711-222333'])->assertUnprocessable()->assertJsonValidationErrors('phone');
+        $this->postJson('/api/track', ['q' => $a->order_no, 'phone' => '01700000000'])->assertUnprocessable()->assertJsonValidationErrors('q');
 
         // পেজ আছে, কিন্তু গুগলে নয়
         $this->get('/cancel-order')->assertOk()->assertSee('noindex, follow', false);
@@ -115,7 +116,7 @@ class OrderCancellationTest extends TestCase
 
         $paid = $this->order();
         $paid->forceFill(['advance_paid' => 100])->save();
-        $this->postJson('/api/track', ['q' => $paid->order_no])->assertJsonPath('data.0.can_cancel', false);
+        $this->postJson('/api/track', ['q' => $paid->order_no, 'phone' => '01711222333'])->assertJsonPath('data.0.can_cancel', false);
         $this->postJson("/api/orders/{$paid->order_no}/cancel/otp", ['phone' => '01711222333'])->assertJsonValidationErrors('reason');
 
         $this->assertSame(0, OrderCancellation::count());

@@ -463,7 +463,7 @@ class PosService
             // ওয়ালেট: ব্যালান্স থেকে কাটা (হিসাব: ওয়ালেট দেনা ↓, কাস্টমারের পাওনা ↓)
             if ($wallet > 0) {
                 app(\App\Services\Wallet\WalletService::class)->move($customer, -$wallet, 'order_payment', $order, ($s ? 'POS ' : 'Sale ').$order->order_no, 'customer_receivable', $by);
-                $order->forceFill(['wallet_used' => $wallet])->save();
+                $order->forceFill(['wallet_used' => $wallet, 'wallet_customer_id' => $customer->id])->save();
             }
 
             // হাতে দেয়া = Delivered (হিসাবের অটো-এন্ট্রি observer থেকে)

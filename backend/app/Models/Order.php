@@ -131,6 +131,12 @@ class Order extends Model
         return $this->belongsTo(Customer::class);
     }
 
+    /** যার ওয়ালেট থেকে দাম কাটা হয়েছে (লগইন করা ক্রেতা; চেকআউটের ফোনের কাস্টমার নাও হতে পারে) */
+    public function walletCustomer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class, 'wallet_customer_id');
+    }
+
     /** সাবস্ক্রিপশনের অর্ডার হলে (মডিউল preorder) */
     public function subscription(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
