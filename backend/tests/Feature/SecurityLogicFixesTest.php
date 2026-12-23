@@ -43,10 +43,10 @@ class SecurityLogicFixesTest extends TestCase
 
     private function place(Product $p, string $phone, int $qty = 1, array $extra = [], array $meta = []): Order
     {
-        return app(OrderService::class)->place([
+        return app(OrderService::class)->place(array_merge([
             'name' => 'Karim', 'phone' => $phone, 'address' => 'House 9, Road 2, Dhaka',
             'delivery_zone_id' => $this->zone->id, 'items' => [['product_id' => $p->id, 'qty' => $qty]],
-        ] + $extra, Order::SOURCE_WEBSITE, $meta);
+        ], $extra), Order::SOURCE_WEBSITE, $meta);
     }
 
     private function deliver(Order $o): Order
