@@ -42,6 +42,11 @@
 
 ## লগ
 
+### 2026-12-23 — gopickbd লগইন OTP: ছোট ইংরেজি SMS (শুধু লাইভ সেটিং, ফেজ ১৫) ✅
+- **সমস্যা:** OTP-র SMS ফোনে আসে না। `otp_codes`-এ কোড আছে, GreenWeb `SENT` দিয়েছে — মানে কোড/গেটওয়ে ঠিক, ডেলিভারি অপারেটর পর্যায়ে আটকেছে। টেমপ্লেট ছিল ~১৩০ অক্ষরের বাংলা (৩ ভাগের unicode SMS)।
+- **ফিক্স:** লাইভ gopickbd `message_templates` id 22 (`otp`/sms/en) = `GoPick BD code: {code}. Valid for {minutes} minutes. Do not share it.` (৬১ অক্ষর, GSM, ১টা SMS)। আগে `backup:run` (db-2026-12-23_145125, 819 KB), পরে cache flush। কোডে কোনো বদল নেই।
+- **বাকি:** মালিক নিজের নম্বরে টেস্ট করবেন; না এলে GreenWeb সাপোর্ট বা BulkSMSBD-কে ব্যাকআপ গেটওয়ে হিসেবে দেয়া।
+
 ### 2026-12-23 — Landing Pages → Products ড্রপডাউনে (v1.39.5, ফেজ ১৫) ✅
 - **মালিক:** "Landing Pages টা প্রোডাক্টস এর ড্রপ ডাউন এর মধ্যে ঢুকিয়ে দেন — Products, Categories, Brands, Landing Pages"।
 - `AdminNavigation`: আলাদা লাইন বাদ, Products গ্রুপের শেষে। `LandingPagesMenuTest` সেই ক্রম যাচাই করে (পাস)। ম্যানুয়ালের পথ "Products → Landing Pages"।
