@@ -10,6 +10,7 @@ import { useCart } from '../context/CartContext'
 import { useWishlist } from '../context/WishlistContext'
 import { useLang, useLp } from '../hooks/useLang'
 import { useSite } from '../hooks/useSite'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { api, ApiError } from '../lib/api'
 import { formatNumber, formatPrice, toLocaleDigits, waLink } from '../lib/format'
 import { announce, flyToCart } from '../lib/flyToCart'
@@ -42,6 +43,7 @@ export default function ProductPage() {
   const mainImg = useRef<HTMLImageElement>(null)
 
   const p = q.data?.data
+  useDocumentTitle(p?.name)
 
   // নতুন প্রোডাক্টে গেলে স্টেট রিসেট; প্রথম স্টকে-থাকা ভ্যারিয়েন্ট বাছাই (render-এর সময়, effect ছাড়া)
   const [shownId, setShownId] = useState<number | null>(null)
@@ -126,7 +128,7 @@ export default function ProductPage() {
         {/* গ্যালারি */}
         <div className="flex min-w-0 flex-[1_1_440px] flex-col gap-3">
           <div className="relative overflow-hidden rounded-[14px] border border-line bg-pink-25">
-            {images[imgIdx] && <img ref={mainImg} src={images[imgIdx].url} alt={images[imgIdx].alt} className="aspect-square w-full object-cover sm:aspect-[5/4]" />}
+            {images[imgIdx] && <img ref={mainImg} src={images[imgIdx].url} alt={images[imgIdx].alt} fetchPriority="high" decoding="async" width={1000} height={800} className="aspect-square w-full object-cover sm:aspect-[5/4]" />}
             {finalPrice < price && (
               <span className="absolute top-3.5 left-3.5 rounded-full bg-sale px-3 py-0.5 text-sm font-bold text-white">
                 -{formatNumber(Math.round((1 - finalPrice / price) * 100), lang)}%
@@ -153,7 +155,7 @@ export default function ProductPage() {
                   aria-current={k === imgIdx}
                   className={`overflow-hidden rounded-[10px] ${k === imgIdx ? 'ring-2 ring-brand' : 'ring-1 ring-line'}`}
                 >
-                  <img src={img.url} alt="" className="aspect-square w-full object-cover" loading="lazy" />
+                  <img src={img.url} alt="" className="aspect-square w-full object-cover" loading="lazy" decoding="async" width={200} height={200} />
                 </button>
               ))}
             </div>

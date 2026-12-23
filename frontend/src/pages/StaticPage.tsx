@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
 import { ErrorState, Loading } from '../components/States'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useLang } from '../hooks/useLang'
 import { api, ApiError } from '../lib/api'
 import NotFoundPage from './NotFoundPage'
@@ -13,6 +14,8 @@ export default function StaticPage() {
     queryFn: () => api.page(lang, slug),
     retry: (n, e) => !(e instanceof ApiError && e.status === 404) && n < 2,
   })
+
+  useDocumentTitle(q.data?.data.title)
 
   if (q.isLoading) return <Loading />
   if (q.error instanceof ApiError && q.error.status === 404) return <NotFoundPage />
