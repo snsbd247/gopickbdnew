@@ -9,7 +9,7 @@ use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** মালিক 2026-12-23: "ল্যান্ডিং পেজ ইনাবল করা আছে তাও দেখা যায় না" — Marketing-এর ভেতরে লুকানো ছিল, এখন আলাদা লাইনে */
+/** মালিক 2026-12-23: "ল্যান্ডিং পেজ ইনাবল করা আছে তাও দেখা যায় না" — Marketing-এর ভেতরে লুকানো ছিল; মালিকের কথায় এখন Products ড্রপডাউনের শেষে */
 class LandingPagesMenuTest extends TestCase
 {
     use RefreshDatabase;
@@ -26,7 +26,7 @@ class LandingPagesMenuTest extends TestCase
         return $out;
     }
 
-    public function test_landing_pages_is_its_own_menu_line_and_hides_when_the_module_is_off(): void
+    public function test_landing_pages_is_in_the_products_dropdown_and_hides_when_the_module_is_off(): void
     {
         $this->seed(RolesSeeder::class);
         $u = User::factory()->create(['type' => User::TYPE_ADMIN]);
@@ -35,8 +35,8 @@ class LandingPagesMenuTest extends TestCase
         Modules::save(['storefront' => true, 'landing_pages' => true]);
 
         $menu = $this->menu();
-        $top = collect($menu)->filter(fn ($items, $g) => str_starts_with($g, '-#'))->flatten()->all();
-        $this->assertContains('Landing Pages', $top);
+        $products = collect($menu)->first(fn ($items, $g) => str_starts_with($g, 'Products#'));
+        $this->assertSame(['Products', 'Categories', 'Brands', 'Landing Pages'], $products);
         $marketing = collect($menu)->first(fn ($items, $g) => str_starts_with($g, 'Marketing#')) ?? [];
         $this->assertNotContains('Landing Pages', $marketing);
         $this->get('/admin')->assertOk()->assertSee('Landing Pages');

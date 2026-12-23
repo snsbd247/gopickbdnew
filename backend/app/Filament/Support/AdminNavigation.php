@@ -111,10 +111,6 @@ class AdminNavigation
                 self::res(Resources\PosTerminalResource::class, 'Counters'),
                 self::page(Pages\Pos\PosSettings::class, 'POS settings'),
             ]),
-            // ল্যান্ডিং পেজ আলাদা লাইনে, Marketing-এর ভেতরে লুকানো নয় (মালিক 2026-12-23: "ল্যান্ডিং পেজ ইনাবল করা আছে তাও দেখা যায় না")
-            NavigationGroup::make()->items([
-                self::res(Resources\LandingPageResource::class, 'Landing Pages', 'heroicon-o-rocket-launch', 1),
-            ]),
             NavigationGroup::make('Customers')->icon('heroicon-o-user-group')->collapsed()->items([
                 self::res(Resources\CustomerResource::class, 'Customers'),
                 self::res(Resources\CustomerGroupResource::class, 'Customer groups'),
@@ -135,6 +131,8 @@ class AdminNavigation
                 self::res(Resources\ProductResource::class, 'Products'),
                 self::res(Resources\CategoryResource::class, 'Categories'),
                 self::res(Resources\BrandResource::class, 'Brands'),
+                // মালিক 2026-12-23: Products ড্রপডাউনের শেষে (আগে Marketing-এ লুকানো ছিল, তারপর আলাদা লাইনে)
+                self::res(Resources\LandingPageResource::class, 'Landing Pages'),
             ]),
             NavigationGroup::make('Inventory')->icon('heroicon-o-archive-box')->collapsed()->items([
                 self::page(Pages\StockLevels::class, 'Stock levels'),
