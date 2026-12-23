@@ -7,6 +7,9 @@ import { formatNumber, formatPrice } from '../../lib/format'
 import { beginCheckout } from '../../lib/analytics'
 import type { LandingData, PayMethod } from '../../lib/types'
 
+/** যে কী-গুলোর জন্য ফর্মে নিজস্ব এরর-জায়গা আছে */
+const SHOWN = ['package', 'variant_id', 'name', 'phone', 'address', 'delivery_zone_id']
+
 /** ল্যান্ডিং পেজের ভেতরের অর্ডার ফর্ম — কার্ট ছাড়া সরাসরি অর্ডার */
 export default function LandingOrderForm({ page, title, buttonText }: { page: LandingData; title?: string; buttonText?: string }) {
   const { t } = useTranslation()
@@ -78,7 +81,14 @@ export default function LandingOrderForm({ page, title, buttonText }: { page: La
     },
     onError: (e) => {
       if (e instanceof ApiError && e.status === 422) {
-        setErrors(Object.fromEntries(Object.entries(e.errors).map(([k, v]) => [k, v[0]])))
+        const next: Record<string, string> = Object.fromEntries(Object.entries(e.errors).map(([k, v]) => [k, v[0]]))
+        // ফর্মে যে কী-র জায়গা নেই (payment_method, website…), তার প্রথম বার্তা সাধারণ এররে
+        if (!Object.keys(next).some((k) => SHOWN.includes(k) || k.startsWith('items'))) {
+          next.form = Object.values(next)[0] || e.message || t('common.error')
+        }
+        setErrors(next)
+      } else if (e instanceof ApiError && e.status === 429) {
+        setErrors({ form: t('common.too_many') })
       } else {
         setErrors({ form: t('common.error') })
       }
@@ -94,6 +104,8 @@ export default function LandingOrderForm({ page, title, buttonText }: { page: La
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    // অর্ডার চলছে বা হয়ে গেছে (পেমেন্ট পেজে যাচ্ছে) — দ্বিতীয়বার নয়
+    if (place.isPending || place.isSuccess) return
     const er: Record<string, string> = {}
     if (name.trim().length < 2) er.name = t('checkout.required')
     if (!phoneNorm) er.phone = t('checkout.invalid_phone')
@@ -233,7 +245,7 @@ export default function LandingOrderForm({ page, title, buttonText }: { page: La
         {lineErr && <p role="alert" className="text-sm font-semibold text-hero">{lineErr}</p>}
         {errors.form && <p role="alert" className="text-sm text-hero">{errors.form}</p>}
 
-        <button type="submit" disabled={place.isPending} className="btn-pill h-14 text-[17px] font-bold disabled:opacity-60">
+        <button type="submit" disabled={place.isPending || place.isSuccess} className="btn-pill h-14 text-[17px] font-bold disabled:opacity-60">
           {place.isPending ? t('checkout.placing') : buttonText || t('landing.confirm')}
         </button>
         <p className="text-center text-[12.5px] text-muted">{t('landing.after_order')}</p>

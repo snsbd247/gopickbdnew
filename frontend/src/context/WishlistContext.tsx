@@ -48,13 +48,12 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
 
   const toggle = useCallback(
     (id: number) => {
-      setIds((prev) => {
-        const removing = prev.includes(id)
-        if (user) void accountApi.syncWishlist(removing ? [] : [id], removing ? [id] : []).catch(() => undefined)
-        return removing ? prev.filter((x) => x !== id) : [...prev, id]
-      })
+      // API কল updater-এর বাইরে (StrictMode-এ updater দুবার চলে — কল দুবার যেত)
+      const removing = ids.includes(id)
+      setIds((prev) => (removing ? prev.filter((x) => x !== id) : prev.includes(id) ? prev : [...prev, id]))
+      if (user) void accountApi.syncWishlist(removing ? [] : [id], removing ? [id] : []).catch(() => undefined)
     },
-    [user],
+    [user, ids],
   )
 
   const value = useMemo(() => ({ ids, has: (id: number) => ids.includes(id), toggle }), [ids, toggle])

@@ -8,6 +8,7 @@ import LandingOrderForm from '../components/landing/OrderForm'
 import { LandingSectionView } from '../components/landing/Sections'
 import { ErrorState, Loading } from '../components/States'
 import { useSite } from '../hooks/useSite'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { api, ApiError } from '../lib/api'
 import { waLink } from '../lib/format'
 import { initAnalytics, pageView, viewItem } from '../lib/analytics'
@@ -62,6 +63,8 @@ export default function LandingPage() {
     retry: (n, e) => !(e instanceof ApiError && e.status === 404) && n < 2,
   })
   const page = q.data?.data
+  // page_view-এর আগে শিরোনাম (এই effect আগে চলে)
+  useDocumentTitle(page?.title)
 
   // পেজের ভাষা
   useEffect(() => {

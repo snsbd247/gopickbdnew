@@ -54,7 +54,7 @@ export default function MediaSlider({ slides, alt }: { slides: Slide[]; alt: str
 
   // একটাই ছবি: আসল অনুপাতে পুরোটা
   if (!many && slides[0].kind === 'image') {
-    return <img src={slides[0].src} alt={alt} className="max-h-[80vh] w-full rounded-2xl bg-white object-contain" />
+    return <img src={slides[0].src} alt={alt} decoding="async" className="max-h-[80vh] w-full rounded-2xl bg-white object-contain" />
   }
 
   return (
@@ -69,7 +69,7 @@ export default function MediaSlider({ slides, alt }: { slides: Slide[]; alt: str
         <div ref={track} onScroll={onScroll} className="flex h-full snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto [&::-webkit-scrollbar]:hidden">
           {slides.map((s, i) => (
             <div key={s.src} className={`flex h-full w-full shrink-0 snap-center items-center justify-center ${s.kind === 'image' ? '' : 'bg-black'}`} aria-hidden={i !== at}>
-              {s.kind === 'image' && <img src={s.src} alt={i === 0 ? alt : ''} loading={i === 0 ? 'eager' : 'lazy'} className="h-full w-full object-contain" />}
+              {s.kind === 'image' && <img src={s.src} alt={i === 0 ? alt : ''} loading={i === 0 ? 'eager' : 'lazy'} decoding="async" width={800} height={800} className="h-full w-full object-contain" />}
               {s.kind === 'video' && (
                 <video
                   data-i={i}

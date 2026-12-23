@@ -6,6 +6,7 @@ import ProductCard from '../components/ProductCard'
 import { ErrorState, SkeletonGrid } from '../components/States'
 import { useLang, useLp } from '../hooks/useLang'
 import { useSite } from '../hooks/useSite'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { api, ApiError } from '../lib/api'
 import { formatNumber } from '../lib/format'
 import NotFoundPage from './NotFoundPage'
@@ -45,6 +46,24 @@ export default function ListingPage() {
 
   const [minP, setMinP] = useState(filters.min_price ?? '')
   const [maxP, setMaxP] = useState(filters.max_price ?? '')
+  // URL-এর দামের ফিল্টার বদলালে (অন্য ক্যাটাগরি, ফিল্টার মোছা, back) ঘর দুটোও মিলিয়ে নেয়া (render-এর সময়)
+  const priceKey = `${slug ?? ''}|${filters.min_price ?? ''}|${filters.max_price ?? ''}`
+  const [shownPriceKey, setShownPriceKey] = useState(priceKey)
+  if (priceKey !== shownPriceKey) {
+    setShownPriceKey(priceKey)
+    setMinP(filters.min_price ?? '')
+    setMaxP(filters.max_price ?? '')
+  }
+
+  const shop = list.data?.vendor
+  const title = slug
+    ? category.data?.data.name ?? ''
+    : shop
+      ? t('listing.sold_by_shop', { name: shop.name })
+      : filters.q
+      ? t('listing.search_results', { q: filters.q })
+      : t('listing.all_products')
+  useDocumentTitle(title)
 
   if (slug && category.error instanceof ApiError && category.error.status === 404) return <NotFoundPage />
 
@@ -60,14 +79,6 @@ export default function ListingPage() {
     update({ min_price: minP || null, max_price: maxP || null })
   }
 
-  const shop = list.data?.vendor
-  const title = slug
-    ? category.data?.data.name ?? ''
-    : shop
-      ? t('listing.sold_by_shop', { name: shop.name })
-      : filters.q
-      ? t('listing.search_results', { q: filters.q })
-      : t('listing.all_products')
   const meta = list.data?.meta
   const children = category.data?.data.children ?? []
   // সাইডবারের ক্যাটাগরি টিক-মার্ক (একাধিক বাছাই করা যায়) — ক্যাটাগরি পেজে সাব-ক্যাটাগরি, /products-এ সব ক্যাটাগরি

@@ -53,6 +53,9 @@ export default function ProductCard({ product }: { product: P }) {
               src={product.image}
               alt={product.name}
               loading="lazy"
+              decoding="async"
+              width={500}
+              height={400}
               className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
             />
           )}

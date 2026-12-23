@@ -16,6 +16,8 @@ import { formatPrice, waLink } from '../lib/format'
 import type { PayMethod } from '../lib/types'
 
 const SAVED = 'nr_checkout_info_v1'
+/** যে কী-গুলোর জন্য ফর্মে নিজস্ব এরর-জায়গা আছে */
+const SHOWN = ['name', 'phone', 'address', 'email', 'delivery_zone_id', 'coupon']
 
 interface Info {
   name: string
@@ -144,7 +146,14 @@ export default function CheckoutPage() {
     },
     onError: (e) => {
       if (e instanceof ApiError && e.status === 422) {
-        setErrors(Object.fromEntries(Object.entries(e.errors).map(([k, v]) => [k, v[0]])))
+        const next: Record<string, string> = Object.fromEntries(Object.entries(e.errors).map(([k, v]) => [k, v[0]]))
+        // ফর্মে যে কী-র জায়গা নেই (payment_method, website…), তার প্রথম বার্তা সাধারণ এররে
+        if (!Object.keys(next).some((k) => SHOWN.includes(k) || k.startsWith('items'))) {
+          next.form = Object.values(next)[0] || e.message || t('common.error')
+        }
+        setErrors(next)
+      } else if (e instanceof ApiError && e.status === 429) {
+        setErrors({ form: t('common.too_many') })
       } else {
         setErrors({ form: t('common.error') })
       }
@@ -172,6 +181,8 @@ export default function CheckoutPage() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    // অর্ডার চলছে বা হয়ে গেছে (পেমেন্ট পেজে যাচ্ছে) — দ্বিতীয়বার নয়
+    if (place.isPending || place.isSuccess) return
     const er: Record<string, string> = {}
     if (info.name.trim().length < 2) er.name = t('checkout.required')
     if (!phoneNorm) er.phone = t('checkout.invalid_phone')
@@ -374,7 +385,7 @@ export default function CheckoutPage() {
               const line = q?.lines.find((l) => l.product_id === i.productId && l.variant_id === i.variantId)
               return (
                 <li key={`${i.productId}-${i.variantId}`} className="flex items-center gap-3 text-sm">
-                  {i.image && <img src={i.image} alt="" className="h-12 w-12 rounded-lg object-cover" />}
+                  {i.image && <img src={i.image} alt="" loading="lazy" decoding="async" width={48} height={48} className="h-12 w-12 rounded-lg object-cover" />}
                   <span className="min-w-0 flex-1">
                     <span className="line-clamp-2">{line?.name ?? i.name}</span>
                     <span className="text-muted">
@@ -401,10 +412,11 @@ export default function CheckoutPage() {
               placeholder={t('checkout.coupon')}
               className="h-11 min-w-0 flex-1 rounded-full border border-line-strong bg-white px-4 uppercase outline-none focus:border-brand"
             />
-            <button type="button" onClick={() => setCoupon(couponInput.trim() || null)} className="btn-pill-outline h-11 px-4 py-0">
+            <button type="button" onClick={() => { setCoupon(couponInput.trim() || null); setErrors((er) => ({ ...er, coupon: '' })) }} className="btn-pill-outline h-11 px-4 py-0">
               {t('checkout.apply')}
             </button>
           </div>
+          {errors.coupon && <p role="alert" className="-mt-2 mb-3 text-sm text-hero">{errors.coupon}</p>}
           {coupon && q?.coupon_message && <p role="alert" className="-mt-2 mb-3 text-sm text-hero">{q.coupon_message}</p>}
           {coupon && q?.coupon && <p role="status" className="-mt-2 mb-3 text-sm text-[#14663A]">✓ {t('checkout.coupon_ok')} ({q.coupon.code})</p>}
 
@@ -424,7 +436,7 @@ export default function CheckoutPage() {
           </dl>
 
           {errors.form && <p role="alert" className="mt-3 text-sm text-hero">{errors.form}</p>}
-          <button type="submit" disabled={place.isPending || quote.isFetching} className="btn-pill mt-5 h-14 w-full text-lg disabled:opacity-60">
+          <button type="submit" disabled={place.isPending || place.isSuccess || quote.isFetching} className="btn-pill mt-5 h-14 w-full text-lg disabled:opacity-60">
             {redirecting ? t('payment.redirecting') : place.isPending ? t('checkout.placing') : t('checkout.place_order')}
           </button>
           <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted">
