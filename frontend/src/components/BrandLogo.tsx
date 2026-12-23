@@ -28,7 +28,9 @@ export default function BrandLogo({
   const src = variant === 'round' ? brand?.logo_round ?? brand?.logo : brand?.logo
 
   if (src) {
-    return <img src={src} alt={name} className={`${imgClassName} ${className}`} />
+    // গোল লোগো ১:১ — মাপ দিলে জায়গা আগেই রাখা থাকে; চওড়া লোগোর অনুপাত দোকানভেদে আলাদা, তাই মাপ নেই
+    const dims = variant === 'round' ? { width: 112, height: 112 } : {}
+    return <img src={src} alt={name} decoding="async" {...dims} className={`${imgClassName} ${className}`} />
   }
   if (!name) return <span className={className} aria-hidden />
 

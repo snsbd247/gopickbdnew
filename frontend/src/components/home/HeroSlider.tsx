@@ -50,19 +50,23 @@ function edgeBackground(img: HTMLImageElement): string | null {
 }
 
 /** একটা স্লাইড: শিরোনাম না থাকলে শুধু ছবি (লেখা ছবির ভেতরেই), নইলে রেফারেন্স ডিজাইনের লেখা + ছবি */
-function Slide({ s, active }: { s: Banner; active: boolean }) {
+function Slide({ s, active, first }: { s: Banner; active: boolean; first: boolean }) {
   const { t } = useTranslation()
   const lp = useLp()
   const titleLines = s.title.split('\n')
   const href = s.link ? lp(s.link) : lp('/products')
   const imageOnly = !s.title.trim() && !s.kicker && !s.subtitle
   const [edges, setEdges] = useState<string | null>(null)
+  // প্রথম স্লাইড LCP — আগে লোড; বাকিগুলো দরকার হলে। মাপ ব্যানারের 1200×378 অনুপাত (CLS নয়)
+  const imgProps = first
+    ? ({ fetchPriority: 'high', decoding: 'async', width: 1200, height: 378 } as const)
+    : ({ loading: 'lazy', decoding: 'async', width: 1200, height: 378 } as const)
 
   if (imageOnly) {
     return (
       <Link to={href} className="block h-full w-full" style={edges ? { background: edges } : undefined} tabIndex={active ? 0 : -1} draggable={false}>
         {/* চওড়া স্ক্রিনে উচ্চতা সীমিত — ব্যানার পুরোটা মাঝখানে (কাটা পড়ে না), দুই পাশে ছবির কিনারার রং */}
-        <img src={s.image} alt={s.button_text || t('home.banner')} draggable={false}
+        <img src={s.image} alt={s.button_text || t('home.banner')} draggable={false} {...imgProps}
           onLoad={(e) => setEdges(edgeBackground(e.currentTarget))}
           className="block h-full w-full object-contain" />
       </Link>
@@ -70,7 +74,7 @@ function Slide({ s, active }: { s: Banner; active: boolean }) {
   }
   return (
     <div className="relative h-full bg-pink-50">
-      <img src={s.image} alt={titleLines.join(' ')} draggable={false}
+      <img src={s.image} alt={titleLines.join(' ')} draggable={false} {...imgProps}
         className="absolute top-0 right-0 h-full w-[56%] object-cover md:w-[64%]" />
       {/* মোবাইলেও ডেস্কটপের মতো পাশাপাশি — বাঁয়ে লেখা, ডানে ছবি (মালিক 2026-12-11: প্রথম স্ক্রিনে পণ্য দেখা যাক) */}
       <div aria-hidden className="absolute inset-0"
@@ -143,7 +147,7 @@ export default function HeroSlider({ slides }: { slides: Banner[] }) {
         >
           {slides.map((s, k) => (
             <div key={s.id} className="h-full w-full shrink-0" aria-hidden={k !== i} role="group" aria-roledescription="slide" aria-label={`${k + 1} / ${n}`}>
-              <Slide s={s} active={k === i} />
+              <Slide s={s} active={k === i} first={k === 0} />
             </div>
           ))}
         </div>

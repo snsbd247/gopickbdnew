@@ -49,7 +49,7 @@ export default function CartPage() {
             return (
               <li key={`${i.productId}-${i.variantId}`} className="flex gap-3 rounded-xl border border-line p-3 sm:gap-4">
                 <Link to={lp(`/product/${i.slug}`)} className="shrink-0">
-                  {i.image && <img src={i.image} alt="" className="h-20 w-20 rounded-lg object-cover sm:h-24 sm:w-24" />}
+                  {i.image && <img src={i.image} alt="" loading="lazy" decoding="async" width={96} height={96} className="h-20 w-20 rounded-lg object-cover sm:h-24 sm:w-24" />}
                 </Link>
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <div className="flex items-start justify-between gap-2">
