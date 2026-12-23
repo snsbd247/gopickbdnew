@@ -48,6 +48,12 @@ class ChequeResource extends Resource
         return false;
     }
 
+    /** শাখার স্টাফ শুধু নিজের শাখার অর্ডারেরগুলো দেখে */
+    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        return \App\Support\Branches::scopeByOrder(parent::getEloquentQuery());
+    }
+
     public static function table(Table $table): Table
     {
         return $table

@@ -26,6 +26,12 @@ class ShipmentResource extends Resource
         return false;
     }
 
+    /** শাখার স্টাফ শুধু নিজের শাখার অর্ডারেরগুলো দেখে */
+    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        return \App\Support\Branches::scopeByOrder(parent::getEloquentQuery());
+    }
+
     public static function table(Table $table): Table
     {
         return $table
@@ -53,7 +59,10 @@ class ShipmentResource extends Resource
             ->actions([
                 Tables\Actions\Action::make('view')->iconButton()->icon('heroicon-o-eye')->color('gray')->tooltip('View order')
                     ->url(fn (Shipment $r) => OrderResource::getUrl('view', ['record' => $r->order_id])),
+                // COD বুঝে পাওয়ার পর ফি/ট্র্যাকিং বদলানো যায় না (হিসাব মিলে গেছে)
                 Tables\Actions\Action::make('edit')->iconButton()->icon('heroicon-o-pencil')->color('gray')->tooltip('Edit')
+                    ->authorize(fn () => \App\Support\Permissions::can('shipments', 'edit'))
+                    ->visible(fn (Shipment $r) => ! $r->cod_settled)
                     ->fillForm(fn (Shipment $r) => $r->only(['tracking_code', 'tracking_url', 'delivery_fee', 'courier_status']))
                     ->form([
                         Forms\Components\TextInput::make('tracking_code')->maxLength(64),
@@ -61,7 +70,7 @@ class ShipmentResource extends Resource
                         Forms\Components\TextInput::make('delivery_fee')->numeric()->minValue(0)->prefix('৳'),
                         Forms\Components\TextInput::make('courier_status')->maxLength(50),
                     ])
-                    ->action(fn (Shipment $r, array $data) => $r->update($data)),
+                    ->action(fn (Shipment $r, array $data) => $r->cod_settled ? null : $r->update($data)),
                 Tables\Actions\Action::make('label')->iconButton()->icon('heroicon-o-printer')->color('gray')->tooltip('Print label')
                     ->url(fn (Shipment $r) => route('admin.invoices', ['ids' => $r->order_id, 'slip' => 1]))->openUrlInNewTab(),
                 Tables\Actions\ActionGroup::make([

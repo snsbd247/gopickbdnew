@@ -185,6 +185,30 @@ class Branches
         return $ids === null ? $query : $query->whereIn($orderIdColumn, DB::table('orders')->select('id')->whereIn('branch_id', $ids));
     }
 
+    /**
+     * অ্যাডমিন রিসোর্সের Eloquent query: অর্ডারের শাখা দিয়ে ফিল্টার (রিটার্ন, শিপমেন্ট, পেমেন্ট, চেক, ওয়ারেন্টি)।
+     * $keepWithoutOrder: অর্ডার ছাড়া রেকর্ডও দেখায় (যেমন বাইরের কেনা পিসের ওয়ারেন্টি ক্লেইম)।
+     */
+    public static function scopeByOrder($query, bool $keepWithoutOrder = false)
+    {
+        $ids = self::filterIds();
+        if ($ids === null) {
+            return $query;
+        }
+        $col = $query->qualifyColumn('order_id');
+        $orders = DB::table('orders')->select('id')->whereIn('branch_id', $ids);
+
+        return $query->where(fn ($q) => $keepWithoutOrder ? $q->whereIn($col, $orders)->orWhereNull($col) : $q->whereIn($col, $orders));
+    }
+
+    /** অ্যাডমিন রিসোর্সের Eloquent query: গুদামের শাখা দিয়ে ফিল্টার (নষ্ট মাল) */
+    public static function scopeByWarehouse($query, string $column = 'warehouse_id')
+    {
+        $wh = self::filterWarehouseIds();
+
+        return $wh === null ? $query : $query->whereIn($query->qualifyColumn($column), $wh ?: [0]);
+    }
+
     /** শাখার গুদাম */
     public static function warehouseIds(int $branchId): array
     {

@@ -70,9 +70,11 @@ class AppServiceProvider extends ServiceProvider
                     return;
                 }
                 // রিসোর্সের নিজস্ব বাটন (Confirm, Send to courier, Receive ...) = সেই মেন্যুর "Edit" পার্মিশন।
-                // সাধারণ বাটনগুলো (create/edit/delete...) Filament নিজেই Gate দিয়ে দেখে — সেগুলো ছোঁয়া হয় না।
-                if (! \App\Support\Permissions::isStandardAction($action->getName())) {
-                    $action->authorize(fn ($livewire = null) => \App\Support\Permissions::actionAllowed($action->getName(), $livewire));
+                // Filament-এর নিজের বাটন ক্লাস (EditAction, DeleteAction...) Filament নিজেই Gate দিয়ে দেখে — সেগুলো ছোঁয়া হয় না।
+                // শুধু নাম 'delete'/'edit'/'cancel' দিলে ছাড় নেই (v1.39.7); পেজের Save/Cancel ফর্ম-বাটন চালানোর সময় চেনা যায়।
+                if (! \App\Support\Permissions::isBuiltInAction($action)) {
+                    $action->authorize(fn ($livewire = null) => \App\Support\Permissions::isStandardAction($action)
+                        || \App\Support\Permissions::actionAllowed($action->getName(), $livewire));
                 }
             });
         }

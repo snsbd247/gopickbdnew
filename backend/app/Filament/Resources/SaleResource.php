@@ -134,7 +134,8 @@ class SaleResource extends Resource
                 Tables\Filters\SelectFilter::make('method')->label('Paid by')->options(OrderPayment::METHODS)
                     ->query(fn (Builder $query, array $data) => ($data['value'] ?? null) ? $query->whereHas('orderPayments', fn ($p) => $p->where('method', $data['value'])) : $query),
                 Tables\Filters\SelectFilter::make('sale_type')->label('Sale type')->options(Order::SALE_TYPES),
-                Tables\Filters\SelectFilter::make('created_by')->label('Sold by')->relationship('creator', 'name'),
+                Tables\Filters\SelectFilter::make('created_by')->label('Sold by') // শুধু স্টাফ (কাস্টমার আর লুকানো ডেভেলপার নয়)
+                    ->relationship('creator', 'name', fn ($query) => $query->where('type', \App\Models\User::TYPE_ADMIN)->visibleToStaff()),
             ])
             ->actions([
                 Tables\Actions\Action::make('print')->iconButton()->icon('heroicon-o-document-text')->color('gray')

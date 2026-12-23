@@ -76,6 +76,7 @@ class LeaveRequestResource extends Resource
                 self::decide('approve', 'Approve', 'heroicon-o-check', 'success', true),
                 self::decide('reject', 'Reject', 'heroicon-o-x-mark', 'danger', false),
                 Tables\Actions\Action::make('cancel')->iconButton()->icon('heroicon-o-arrow-uturn-left')->color('gray')->tooltip('Cancel leave')
+                    ->authorize(fn () => \App\Support\Permissions::can('leave', 'edit'))
                     ->visible(fn (LeaveRequest $r) => in_array($r->status, ['pending', 'approved'], true))->requiresConfirmation()
                     ->action(fn (LeaveRequest $r) => app(HrService::class)->cancelLeave($r)),
             ], position: Tables\Enums\ActionsPosition::AfterColumns);

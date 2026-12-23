@@ -37,6 +37,12 @@ class DamageRecordResource extends Resource
         return false; // "Record damage" অ্যাকশন দিয়ে (স্টক থেকে বাদ যায়)
     }
 
+    /** শাখার স্টাফ শুধু নিজের শাখার গুদামের নষ্ট মাল দেখে */
+    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        return \App\Support\Branches::scopeByWarehouse(parent::getEloquentQuery());
+    }
+
     public static function table(Table $table): Table
     {
         $resolve = fn (string $name, string $label, string $icon, array $form, string $action) => Tables\Actions\Action::make($name)->label($label)->icon($icon)

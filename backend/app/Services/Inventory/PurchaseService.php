@@ -27,6 +27,9 @@ class PurchaseService
     {
         return DB::transaction(function () use ($p, $amount, $accountId, $reference, $by, $date) {
             $p = Purchase::lockForUpdate()->findOrFail($p->id);
+            if ($p->status === Purchase::CANCELLED) {
+                throw new RuntimeException('This purchase is cancelled — payments cannot be added.');
+            }
             $amount = round($amount, 2);
             if ($amount <= 0 || $amount > $p->due() + 0.009) {
                 throw new RuntimeException('Amount must be between 1 and the due amount ('.number_format($p->due(), 2).').');
@@ -39,6 +42,29 @@ class PurchaseService
 
             return $sp;
         });
+    }
+
+    /** বাতিল: শুধু Draft/Ordered, আর টাকা দেয়া না থাকলে */
+    public function cancel(Purchase $p): Purchase
+    {
+        return DB::transaction(function () use ($p) {
+            $p = Purchase::lockForUpdate()->findOrFail($p->id);
+            if (! in_array($p->status, [Purchase::DRAFT, Purchase::ORDERED], true)) {
+                throw new RuntimeException("Purchase {$p->purchase_no} is already {$p->status}.");
+            }
+            self::assertNoPayments($p);
+            $p->update(['status' => Purchase::CANCELLED]);
+
+            return $p;
+        });
+    }
+
+    /** টাকা দেয়া পারচেজ বাতিল/মুছা যাবে না */
+    public static function assertNoPayments(Purchase $p): void
+    {
+        if ($p->hasPayments()) {
+            throw new RuntimeException('This purchase has supplier payments ('.number_format((float) $p->paid, 2).'). Reverse or move the payments first — it cannot be cancelled or deleted.');
+        }
     }
 
     public function receive(Purchase $p, ?User $by = null): Purchase

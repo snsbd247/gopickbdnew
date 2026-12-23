@@ -243,10 +243,47 @@ class Permissions
         };
     }
 
-    /** Filament-এর সাধারণ বাটন — এগুলো রিসোর্সের can*() → Gate দিয়ে আগে থেকেই দেখা হয় */
-    public static function isStandardAction(?string $name): bool
+    /** Filament-এর নিজের সাধারণ বাটনের ক্লাস — এগুলো রিসোর্সের can*() → Gate দিয়ে আগে থেকেই দেখা হয় */
+    public const BUILT_IN_ACTIONS = [
+        \Filament\Actions\CreateAction::class, \Filament\Actions\EditAction::class, \Filament\Actions\ViewAction::class,
+        \Filament\Actions\DeleteAction::class, \Filament\Actions\ForceDeleteAction::class, \Filament\Actions\RestoreAction::class,
+        \Filament\Actions\ReplicateAction::class,
+        \Filament\Tables\Actions\CreateAction::class, \Filament\Tables\Actions\EditAction::class, \Filament\Tables\Actions\ViewAction::class,
+        \Filament\Tables\Actions\DeleteAction::class, \Filament\Tables\Actions\ForceDeleteAction::class, \Filament\Tables\Actions\RestoreAction::class,
+        \Filament\Tables\Actions\ReplicateAction::class, \Filament\Tables\Actions\AttachAction::class, \Filament\Tables\Actions\DetachAction::class,
+        \Filament\Tables\Actions\AssociateAction::class, \Filament\Tables\Actions\DissociateAction::class,
+        \Filament\Tables\Actions\DeleteBulkAction::class, \Filament\Tables\Actions\ForceDeleteBulkAction::class, \Filament\Tables\Actions\RestoreBulkAction::class,
+        \Filament\Tables\Actions\DetachBulkAction::class, \Filament\Tables\Actions\DissociateBulkAction::class,
+    ];
+
+    /** পেজের ফর্মের বাটন (Save / Create / Create & add another / Cancel) — নিজের কোনো কাজ নেই, পেজ নিজেই canCreate/canEdit দেখে */
+    private const FORM_ACTIONS = ['save', 'create', 'createAnother', 'cancel'];
+
+    /**
+     * সাধারণ বাটন কিনা — শুধু নামে নয় (নাম 'delete'/'cancel' হলেই ছাড় নয়, v1.39.7):
+     * Filament-এর নিজের ক্লাস, অথবা পেজের ফর্ম-বাটন যার নিজের action ফাংশন নেই।
+     */
+    public static function isStandardAction(object $action): bool
     {
-        return in_array($name, ['create', 'edit', 'view', 'delete', 'forceDelete', 'restore', 'replicate', 'save', 'cancel', 'attach', 'detach', 'associate', 'dissociate'], true);
+        if (self::isBuiltInAction($action)) {
+            return true;
+        }
+
+        return ! $action instanceof \Filament\Tables\Actions\Action && ! $action instanceof \Filament\Tables\Actions\BulkAction
+            && method_exists($action, 'getName') && in_array($action->getName(), self::FORM_ACTIONS, true)
+            && method_exists($action, 'getActionFunction') && $action->getActionFunction() === null;
+    }
+
+    /** Filament-এর নিজের ক্লাস কিনা (বাটন তৈরির সময়েই জানা যায়) */
+    public static function isBuiltInAction(object $action): bool
+    {
+        foreach (self::BUILT_IN_ACTIONS as $class) {
+            if ($action instanceof $class) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -266,7 +303,8 @@ class Permissions
         $abilities = self::areas()[$key][4];
         $what = match (true) {
             (bool) preg_match('/export|download|csv/i', (string) $name) => in_array('export', $abilities, true) ? 'export' : 'view',
-            ReadOnlyAccess::safeAction($name) => 'view',
+            // "cancel…" নিজস্ব বাটন (পারচেজ/ট্রান্সফার বাতিল) = বদল, শুধু দেখা নয়
+            ReadOnlyAccess::safeAction($name) && ! preg_match('/^cancel/i', (string) $name) => 'view',
             default => in_array('edit', $abilities, true) ? 'edit' : 'view',
         };
 

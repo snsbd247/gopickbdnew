@@ -31,6 +31,17 @@ class DealerResource extends Resource
         return Wholesale::on() && Permissions::canOpen(static::class);
     }
 
+    /** মডেল Customer — Gate গ্রাহকের পার্মিশন দেখত; ডিলারের পাতা নিজের পার্মিশনে (SaleResource-এর মতো) */
+    public static function canViewAny(): bool
+    {
+        return static::canAccess();
+    }
+
+    public static function canView($record): bool
+    {
+        return static::canAccess() && $record instanceof Customer && $record->dealer_status !== null;
+    }
+
     public static function canCreate(): bool
     {
         return false;
