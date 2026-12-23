@@ -61,10 +61,13 @@ class AdminAuthzFixesTest extends TestCase
         return $u;
     }
 
-    private function order(): Order
+    private function order(?int $warehouseId = null): Order
     {
         $zone = DeliveryZone::firstOrCreate(['area_type' => 'inside_dhaka'], ['name' => ['en' => 'Dhaka'], 'charge' => 60, 'is_active' => true]);
         $p = Product::factory()->create(['stock' => 50]);
+        if ($warehouseId) { // শাখার অর্ডার: শাখার গুদামে মাল লাগে (Multi-branch-এ স্টক যাচাই গুদাম ধরে)
+            app(StockService::class)->adjust($p->id, null, $warehouseId, 5, 'test stock');
+        }
 
         return app(OrderService::class)->place([
             'name' => 'Karim', 'phone' => '0171'.random_int(1000000, 9999999), 'address' => 'Mirpur 10, Dhaka',
@@ -95,6 +98,7 @@ class AdminAuthzFixesTest extends TestCase
         $t = StockTransfer::create(['transfer_no' => StockTransfer::nextNumber(), 'from_warehouse_id' => $from->id, 'to_warehouse_id' => $to->id, 'transfer_date' => now()]);
         $t->items()->create(['product_id' => $p->id, 'qty' => 4]);
         $s->sendTransfer($t);
+        $t = $t->fresh(); // sendTransfer নিজের কপিতে status বদলায়
         $this->assertSame(6.0, $s->qtyIn($from->id, $p->id));
 
         Livewire::test(ListStockTransfers::class)
@@ -182,21 +186,22 @@ class AdminAuthzFixesTest extends TestCase
         Modules::save(['branches' => true, 'inventory' => true, 'returns' => true]);
         Branches::flush();
         $this->actingAs($this->owner);
+        $online = Branches::onlineWarehouse(); // Head office-এর অনলাইন গুদাম আগে থেকেই থাকে
         $hoOrder = $this->order();
-        $staff = $this->admin(User::ROLE_MANAGER);
+        $staff = $this->admin(User::ROLE_ORDER_STAFF); // Manager-এর ডিফল্টে "সব শাখা দেখা" অনুমতি আছে
         $b = BranchResource::saveWith(null, ['name' => 'Mirpur', 'code' => 'MRP', 'staff' => [$staff->id]]);
         $wh = Warehouse::withoutGlobalScope('branch')->where('branch_id', $b->id)->firstOrFail();
         $this->actingAs($staff);
         Branches::flush();
-        $mine = $this->order();
+        $mine = $this->order($wh->id);
         $this->assertSame($b->id, (int) $mine->branch_id);
 
         $sh = [Shipment::create(['order_id' => $hoOrder->id, 'courier' => 'pathao', 'cod_amount' => 1, 'sent_at' => now()])->id,
             Shipment::create(['order_id' => $mine->id, 'courier' => 'pathao', 'cod_amount' => 1, 'sent_at' => now()])->id];
-        $pay = [Payment::create(['order_id' => $hoOrder->id, 'method' => 'bkash', 'amount' => 1, 'status' => 'completed'])->id,
-            Payment::create(['order_id' => $mine->id, 'method' => 'bkash', 'amount' => 1, 'status' => 'completed'])->id];
+        $pay = [Payment::create(['order_id' => $hoOrder->id, 'method' => 'bkash_pgw', 'amount' => 1, 'status' => 'completed'])->id,
+            Payment::create(['order_id' => $mine->id, 'method' => 'bkash_pgw', 'amount' => 1, 'status' => 'completed'])->id];
         $p = Product::factory()->create();
-        $dmg = [DamageRecord::create(['damage_no' => 'DM-1', 'product_id' => $p->id, 'warehouse_id' => Branches::onlineWarehouse()->id, 'qty' => 1, 'source' => 'warehouse', 'reason' => 'broken', 'status' => 'written_off'])->id,
+        $dmg = [DamageRecord::create(['damage_no' => 'DM-1', 'product_id' => $p->id, 'warehouse_id' => $online->id, 'qty' => 1, 'source' => 'warehouse', 'reason' => 'broken', 'status' => 'written_off'])->id,
             DamageRecord::create(['damage_no' => 'DM-2', 'product_id' => $p->id, 'warehouse_id' => $wh->id, 'qty' => 1, 'source' => 'warehouse', 'reason' => 'broken', 'status' => 'written_off'])->id];
 
         $this->assertSame([$sh[1]], ShipmentResource::getEloquentQuery()->pluck('id')->all());
