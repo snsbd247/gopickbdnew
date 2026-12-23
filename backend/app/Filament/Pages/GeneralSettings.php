@@ -49,6 +49,8 @@ class GeneralSettings extends Page implements HasForms
             // public/ ফোল্ডারের ফাইল (/images/...) আপলোড-বক্সে দেখানো যায় না — helper text-এ দেখায়
             $data[$f] = $v !== '' && ! str_starts_with($v, '/') ? $v : null;
         }
+        $data['admin_brand'] = $settings->get(Brand::ADMIN_NAME_MODE) === 'custom' ? 'custom' : 'company';
+        $data['admin_brand_text'] = $settings->get(Brand::ADMIN_NAME);
         // প্রোডাক্ট পেজের অর্ডার বাটন: '0' = বন্ধ, খালি = চালু
         $data['product_whatsapp'] = $settings->get('general.product_whatsapp') !== '0';
         $data['product_call'] = $settings->get('general.product_call') !== '0';
@@ -86,6 +88,17 @@ class GeneralSettings extends Page implements HasForms
                         ->helperText(fn () => self::currentHint(Brand::LOGO_ROUND, 'Footer and admin panel. Square, e.g. 256×256.')),
                     Forms\Components\FileUpload::make('favicon')->label('Browser icon (favicon)')->image()->disk('public')->directory('branding')->maxSize(512)
                         ->helperText(fn () => self::currentHint(Brand::FAVICON, 'Square PNG, 64×64 or larger.')),
+                    // লোগোর পাশের নাম কোডে লেখা থাকবে না: ডিফল্ট কোম্পানির নাম, চাইলে কাস্টম নাম (মালিক 2026-12-23)
+                    Forms\Components\Radio::make('admin_brand')->label('Name next to the logo in the admin menu')
+                        ->options(fn (Forms\Get $get) => [
+                            'company' => 'Company name'.(filled($get('site_name')) ? ' ('.$get('site_name').')' : ''),
+                            'custom' => 'Custom name',
+                        ])
+                        ->default('company')->inline()->inlineLabel(false)->live()->columnSpan(2)
+                        ->helperText('Also shown on the admin login page. Always on one line: a long name gets a smaller font. Custom name: up to 24 characters.'),
+                    Forms\Components\TextInput::make('admin_brand_text')->label('Custom name')->maxLength(24)
+                        ->required(fn (Forms\Get $get) => $get('admin_brand') === 'custom')
+                        ->visible(fn (Forms\Get $get) => $get('admin_brand') === 'custom'),
                 ]),
             // হোম ডেলিভারি (plan.md §১৪.ঙ-ঘ) — টাকা অ্যাডমিন থেকে, কোডে হার্ডকোড নয়
             Forms\Components\Section::make('Home delivery')->columns(2)->visible(fn () => \App\Support\Modules::enabled('storefront'))
@@ -192,6 +205,11 @@ class GeneralSettings extends Page implements HasForms
 
         foreach (self::FIELDS as $field) {
             $settings->set('general.'.$field, $state[$field] ?? null);
+        }
+        $custom = ($state['admin_brand'] ?? 'company') === 'custom';
+        $settings->set(Brand::ADMIN_NAME_MODE, $custom ? 'custom' : null);
+        if ($custom) { // কোম্পানির নাম বাছলেও কাস্টম লেখাটা থেকে যায়, পরে আবার বাছা যায়
+            $settings->set(Brand::ADMIN_NAME, mb_substr(trim((string) ($state['admin_brand_text'] ?? '')), 0, 24));
         }
         $settings->set('general.product_whatsapp', ($state['product_whatsapp'] ?? true) ? null : '0');
         $settings->set('general.product_call', ($state['product_call'] ?? true) ? null : '0');

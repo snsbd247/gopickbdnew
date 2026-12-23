@@ -67,7 +67,7 @@ class AdminV3Test extends TestCase
         $this->actingAs($this->admin());
 
         $this->get('/admin')->assertOk()
-            ->assertSee(['nr-brand-app', 'Smart POS 365'], false)->assertDontSee('Admin Panel')->assertSee('Visit Website')
+            ->assertSee(['nr-brand-app', 'nr-brand-name'], false)->assertDontSee('Admin Panel')->assertSee('Visit Website')
             ->assertSee('Purchases')->assertSee('Supplier ledger')->assertSee('Customer ledger')->assertSee('Staff &amp; Roles', false)
             ->assertSee('Search order, customer, product...');
 

@@ -97,7 +97,15 @@
 .nr-brand-row svg { width: 2.6rem; height: 2.6rem; flex: none; }
 .nr-brand-name { font-family: Georgia, 'Times New Roman', serif; font-size: 1.55rem; font-weight: 500; letter-spacing: .01em; color: #fff; }
 .nr-brand-sub { margin: .35rem 0 0 3.05rem; font-size: .85rem; color: var(--nr-tint-2); font-weight: 500; }
-.nr-brand-app .nr-brand-name { white-space: nowrap; font-size: 1.2rem; }
+.nr-brand-app .nr-brand-name { font-size: 1.2rem; }
+/* নাম সবসময় এক লাইনে (মালিক 2026-12-23): বক্সগুলো সাইডবারের মাপে আটকানো, জায়গা না হলে brand.blade.php-র
+   স্ক্রিপ্ট ফন্ট ছোট করে; সবচেয়ে ছোট ফন্টেও না ধরলে "…" (পুরো নাম মাউস রাখলে) */
+.fi-sidebar-header > div:first-child { flex: 1 1 auto; min-width: 0; }
+.fi-sidebar-header > div:first-child > a { display: block; min-width: 0; }
+.fi-logo:has(> .nr-brand), .nr-brand, .nr-brand-row { min-width: 0; max-width: 100%; }
+.nr-brand-row > img { flex: none; }
+.nr-brand-name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+.fi-simple-layout .nr-brand-name { max-width: min(20rem, calc(100vw - 7rem)); }
 
 /* নিচের "Visit Website" বাটন */
 .nr-visit-wrap { padding: .75rem 1.1rem 1.4rem; }

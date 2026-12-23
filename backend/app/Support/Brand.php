@@ -19,6 +19,9 @@ class Brand
     public const LOGO = 'brand.logo';             // হেডার/ইনভয়েসের চওড়া লোগো
     public const LOGO_ROUND = 'brand.logo_round'; // ফুটার, অ্যাডমিন, ছোট জায়গা
     public const FAVICON = 'brand.favicon';
+    /** অ্যাডমিন মেনুর ওপরের নাম (মালিক 2026-12-23): 'custom' = নিজের লেখা নাম, খালি = কোম্পানির নাম (ডিফল্ট) */
+    public const ADMIN_NAME_MODE = 'brand.admin_name_mode';
+    public const ADMIN_NAME = 'brand.admin_name';
 
     public static function settings(): SettingsRepository
     {
@@ -28,6 +31,14 @@ class Brand
     public static function name(): string
     {
         return (string) (self::settings()->get('general.site_name') ?: config('app.name', 'My Shop'));
+    }
+
+    /** অ্যাডমিন প্যানেলের সাইডবার আর লগইন পেজে লোগোর পাশের নাম: ডিফল্ট কোম্পানির নাম, সেটিং-এ বাছলে কাস্টম নাম */
+    public static function adminName(): string
+    {
+        $custom = trim((string) self::settings()->get(self::ADMIN_NAME));
+
+        return self::settings()->get(self::ADMIN_NAME_MODE) === 'custom' && $custom !== '' ? $custom : self::name();
     }
 
     public static function url(?string $value): ?string
