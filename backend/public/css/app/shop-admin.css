@@ -1513,3 +1513,21 @@ td .nr-fs-bar { display: inline-block; width: 70%; vertical-align: middle; margi
 .nr-sub-banner { display: flex; align-items: center; gap: .5rem; padding: .55rem 1rem; background: #fef3c7; color: #92400e; font-size: .875rem; font-weight: 500; border-bottom: 1px solid #fde68a; }
 .nr-sub-banner-icon { width: 1.1rem; height: 1.1rem; flex: none; }
 .nr-sub-banner a { margin-left: auto; font-weight: 600; text-decoration: underline; color: inherit; }
+
+/* ---- Settings → Modules: কাজ ধরে ভাগ, প্রতিটা মডিউল একটা কার্ড (2026-12-23) ---- */
+.nr-modules .nr-mod-note { font-size: .875rem; color: rgb(var(--gray-600)); }
+.nr-mod-section .fi-section-content > .grid > * { display: flex; min-width: 0; }
+.nr-mod-section .fi-section-content > .grid > * > * { flex: 1 1 auto; min-width: 0; }
+.nr-mod-card {
+    height: 100%; padding: .85rem 1rem; border: 1px solid rgb(var(--gray-200)); border-radius: .75rem;
+    background: #fff; transition: border-color .15s, background-color .15s, box-shadow .15s;
+}
+.nr-mod-card:hover { border-color: rgb(var(--gray-300)); box-shadow: 0 1px 3px rgb(0 0 0 / .06); }
+.nr-mod-card:has([role="switch"][aria-checked="true"]) {
+    border-color: rgb(var(--primary-500) / .55); background: rgb(var(--primary-50) / .6);
+}
+.nr-mod-card:has([role="switch"]:disabled) { background: rgb(var(--gray-50)); }
+.nr-mod-card:has([role="switch"]:disabled) .fi-fo-field-wrp-label span { color: rgb(var(--gray-500)); }
+.nr-mod-card .fi-fo-field-wrp-label span { font-weight: 600; }
+.nr-mod-card .fi-fo-field-wrp-helper-text { font-size: .8rem; line-height: 1.45; }
+.dark .nr-mod-card { background: rgb(var(--gray-900)); border-color: rgb(255 255 255 / .1); }

@@ -42,6 +42,12 @@
 
 ## লগ
 
+### 2026-12-23 — Modules পেজের নতুন ডিজাইন (v1.39.6, ফেজ ১৫) ✅
+- **মালিক:** (gopickbd-এর Modules পেজের স্ক্রিনশট) "Design thik nai ভালো করে চেক করে ডীজাইন ঠিক করেন"।
+- **কী ছিল:** ৩০টা মডিউল একটা সেকশনে দুই কলামে, লম্বা লেখা আর অসমান ফাঁক, কোনটা চালু বোঝা কঠিন। মালিকের স্ক্রিনশটে শেষ সারি দুবার আর সাইডবার মাঝপথে শেষ — ওটা পুরো-পেজ স্ক্রিনশট জোড়া লাগানোর দাগ (লোকালে একই পেজে নেই)।
+- **কী করা হলো:** `ModuleSettings::GROUPS` — ৫টা ভাগ (Sales channels, Orders & delivery, Stock & purchasing, Money & accounts, Customers & team), তালিকায় না থাকা নতুন মডিউল "Other"-এ; প্রতিটা Toggle একটা `nr-mod-card` Group-এ; Coming modules collapsed। CSS `admin-theme.css` (চালু = primary বর্ডার/পটভূমি, `:has([role=switch][aria-checked=true])`)। লজিক/সেভ অপরিবর্তিত।
+- **টেস্ট:** নতুন `ModulesPageLayoutTest` (প্রতিটা তৈরি মডিউল ঠিক একটা ভাগে, পেজে ভাগ আর কার্ড); BusinessModesTest, DeveloperSubscriptionTest, WhiteLabelTest।
+
 ### 2026-12-23 — gopickbd লগইন OTP: ছোট ইংরেজি SMS (শুধু লাইভ সেটিং, ফেজ ১৫) ✅
 - **সমস্যা:** OTP-র SMS ফোনে আসে না। `otp_codes`-এ কোড আছে, GreenWeb `SENT` দিয়েছে — মানে কোড/গেটওয়ে ঠিক, ডেলিভারি অপারেটর পর্যায়ে আটকেছে। টেমপ্লেট ছিল ~১৩০ অক্ষরের বাংলা (৩ ভাগের unicode SMS)।
 - **ফিক্স:** লাইভ gopickbd `message_templates` id 22 (`otp`/sms/en) = `GoPick BD code: {code}. Valid for {minutes} minutes. Do not share it.` (৬১ অক্ষর, GSM, ১টা SMS)। আগে `backup:run` (db-2026-12-23_145125, 819 KB), পরে cache flush। কোডে কোনো বদল নেই।

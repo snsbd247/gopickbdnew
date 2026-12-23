@@ -28,6 +28,18 @@ class ModuleSettings extends Page implements HasForms
 
     public ?array $data = [];
 
+    /**
+     * পেজে দেখানোর ভাগ (শুধু সাজানো, মডিউলের কাজে প্রভাব নেই; মালিক 2026-12-23: "Design thik nai")।
+     * এখানে না থাকা নতুন মডিউল "Other"-এ যায়।
+     */
+    public const GROUPS = [
+        'Sales channels' => ['heroicon-o-shopping-bag', ['storefront', 'landing_pages', 'pos', 'store_sales', 'multivendor', 'field_sales', 'customer_app']],
+        'Orders & delivery' => ['heroicon-o-truck', ['auto_call', 'riders', 'more_couriers', 'more_gateways', 'returns']],
+        'Stock & purchasing' => ['heroicon-o-archive-box', ['inventory', 'purchases', 'serials', 'loose', 'production', 'branches', 'offline_sync']],
+        'Money & accounts' => ['heroicon-o-banknotes', ['accounting', 'expenses', 'due_book', 'vat_mushak', 'wallet', 'gift_cards']],
+        'Customers & team' => ['heroicon-o-user-group', ['wholesale', 'preorder', 'helpdesk', 'hrm', 'visitors']],
+    ];
+
     public static function canAccess(): bool
     {
         return (bool) auth()->user()?->isDeveloper(); // v1.38.0: শুধু Developer
@@ -60,7 +72,22 @@ class ModuleSettings extends Page implements HasForms
                 $toggle->disabled($blocked)
                     ->helperText(fn (Get $get) => $blocked($get) ? $why.' (switched off)' : $desc);
             }
-            $built[] = $toggle;
+            $built[$key] = $toggle;
+        }
+
+        // প্রতিটা সুইচ একটা কার্ডে, কাজ ধরে ভাগ করে (৩০টার এক লম্বা তালিকা নয়)
+        $card = fn ($t) => Forms\Components\Group::make([$t])->extraAttributes(['class' => 'nr-mod-card']);
+        $sections = [];
+        $placed = [];
+        foreach (self::GROUPS as $title => [$icon, $keys]) {
+            $items = array_values(array_filter(array_map(fn ($k) => $built[$k] ?? null, $keys)));
+            $placed = array_merge($placed, $keys);
+            if ($items) {
+                $sections[] = $this->moduleSection($title, $icon, array_map($card, $items));
+            }
+        }
+        if ($rest = array_values(array_diff_key($built, array_flip($placed)))) {
+            $sections[] = $this->moduleSection('Other', 'heroicon-o-squares-2x2', array_map($card, $rest));
         }
 
         $modes = collect(Modules::MODES)->map(fn ($m) => $m[0])->all() + ['custom' => 'Custom (pick below)'];
@@ -78,11 +105,19 @@ class ModuleSettings extends Page implements HasForms
                             }
                         }),
                 ]),
-            Forms\Components\Section::make('Modules for this shop')
-                ->description('Only developers can see this page. A switched-off module disappears from the admin menu, its pages and its website pages. Data is kept — switching it on again brings everything back.')
-                ->columns(2)->schema($built),
-            Forms\Components\Section::make('Coming modules')->columns(2)->collapsible()->schema($coming),
-        ]);
+            Forms\Components\Placeholder::make('modules_note')->hiddenLabel()
+                ->content('Only developers can see this page. A switched-off module disappears from the admin menu, its pages and its website pages. Data is kept — switching it on again brings everything back.')
+                ->extraAttributes(['class' => 'nr-mod-note']),
+            ...$sections,
+            $this->moduleSection('Coming modules', 'heroicon-o-clock', array_map($card, $coming))->collapsible()->collapsed(),
+        ])->extraAttributes(['class' => 'nr-modules']);
+    }
+
+    private function moduleSection(string $title, string $icon, array $cards): Forms\Components\Section
+    {
+        return Forms\Components\Section::make($title)->icon($icon)
+            ->columns(['default' => 1, 'md' => 2, 'xl' => 3])->schema($cards)
+            ->extraAttributes(['class' => 'nr-mod-section']);
     }
 
     private function modeStates(Get $get): array
