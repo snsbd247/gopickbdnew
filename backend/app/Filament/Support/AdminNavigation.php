@@ -111,6 +111,10 @@ class AdminNavigation
                 self::res(Resources\PosTerminalResource::class, 'Counters'),
                 self::page(Pages\Pos\PosSettings::class, 'POS settings'),
             ]),
+            // ল্যান্ডিং পেজ আলাদা লাইনে, Marketing-এর ভেতরে লুকানো নয় (মালিক 2026-12-23: "ল্যান্ডিং পেজ ইনাবল করা আছে তাও দেখা যায় না")
+            NavigationGroup::make()->items([
+                self::res(Resources\LandingPageResource::class, 'Landing Pages', 'heroicon-o-rocket-launch', 1),
+            ]),
             NavigationGroup::make('Customers')->icon('heroicon-o-user-group')->collapsed()->items([
                 self::res(Resources\CustomerResource::class, 'Customers'),
                 self::res(Resources\CustomerGroupResource::class, 'Customer groups'),
@@ -187,7 +191,6 @@ class AdminNavigation
             ]),
             NavigationGroup::make('MIS Reports')->icon('heroicon-o-document-chart-bar')->collapsed()->items(self::misItems()),
             NavigationGroup::make('Marketing')->icon('heroicon-o-megaphone')->collapsed()->items([
-                self::res(Resources\LandingPageResource::class, 'Landing Pages'),
                 self::res(Resources\CouponResource::class, 'Coupons'),
                 self::res(Resources\GiftCardResource::class, 'Gift cards'),
                 self::res(Resources\BannerResource::class, 'Banners'),

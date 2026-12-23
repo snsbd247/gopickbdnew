@@ -2,6 +2,11 @@
 
 ভার্শন নম্বর থাকে `backend/VERSION` ফাইলে (অ্যাপে `config('app.version')`)। নতুন রিলিজে এখানে **উপরে** যোগ করতে হয়, আর প্রতিটা ক্লায়েন্ট-ইনস্টলে `php artisan app:update` চালাতে হয়।
 
+## 1.39.4 — 2026-12-23 (Landing Pages মেনুতে আলাদা লাইনে)
+- মালিক: ল্যান্ডিং পেজ মডিউল চালু, তবু মেনুতে দেখা যায় না। কারণ: মেনুটা বন্ধ (collapsed) **Marketing** গ্রুপের ভেতরে ছিল — মডিউল ঠিকই চালু ছিল (তিন সাইটে যাচাই)।
+- এখন বাঁ মেনুতে **Online orders**-এর ঠিক নিচে আলাদা লাইন **Landing Pages** (রকেট আইকন); Marketing-এ আর নেই। মডিউল বন্ধ বা পার্মিশন না থাকলে লাইনটা লুকানো।
+- অন্য চালু মডিউলগুলোর জায়গা: Visitors → Reports, Expenses → Accounts, Customer wallets → Customers, অটো কল → Settings।
+
 ## 1.39.3 — 2026-12-23 (অ্যাডমিন মেনুর নাম সেটিং থেকে)
 - অ্যাডমিন প্যানেলের বাঁ-পাশের উপরে লোগোর পাশের নাম আর কোডে লেখা "Smart POS 365" নয়। **ডিফল্ট কোম্পানির নাম** (Settings → General → Business → Site name)।
 - **Settings → General → Logo & icon → "Name next to the logo in the admin menu":** Company name বা **Custom name** (২৪ অক্ষর পর্যন্ত)। অ্যাডমিন লগইন পেজেও এই নাম। কাস্টম থেকে আবার কোম্পানির নামে গেলে লেখাটা থেকে যায়।
