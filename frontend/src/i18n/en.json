@@ -127,6 +127,7 @@
   "common": {
     "loading": "Loading...",
     "error": "Something went wrong. Please try again.",
+    "too_many": "Too many attempts. Please wait a minute and try again.",
     "retry": "Retry",
     "not_found": "Page not found",
     "back_home": "Back to Home",
