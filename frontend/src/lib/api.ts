@@ -287,8 +287,8 @@ export const accountApi = {
   deleteAddress: (id: number) => request<{ ok: boolean }>(`me/addresses/${id}`, 'en', { method: 'DELETE' }),
   syncWishlist: (add: number[], remove: number[] = []) => request<{ ids: number[] }>('me/wishlist/sync', 'en', post({ add, remove })),
   track: (orderNo: string, phone: string, lang: Lang) => request<{ data: Tracking }>('track', lang, post({ order_no: orderNo, phone })),
-  /** এক বক্স: অর্ডার নম্বর বা মোবাইল — সীমিত তথ্য (নাম/ঠিকানা নয়) */
-  search: (q: string, lang: Lang) => request<{ data: Tracking[] }>('track', lang, post({ q })),
+  /** অর্ডার নম্বর + সেই অর্ডারের মোবাইল — সীমিত তথ্য (নাম/ঠিকানা নয়); শুধু মোবাইলে খোঁজা বন্ধ (নিরাপত্তা) */
+  search: (q: string, phone: string, lang: Lang) => request<{ data: Tracking[] }>('track', lang, post({ q, phone })),
   cancelGuestOtp: (orderNo: string, phone: string, lang: Lang) =>
     request<CancelOtpSent>(`orders/${encodeURIComponent(orderNo)}/cancel/otp`, lang, post({ phone })),
   cancelMineOtp: (orderNo: string, lang: Lang) =>

@@ -292,8 +292,10 @@
     "items": "Items",
     "total": "Total",
     "problem": "Any problem? Let us know",
-    "q_label": "Enter your order no or mobile number",
-    "q_ph": "Order number or 01XXXXXXXXX",
+    "q_label": "Order number",
+    "q_ph": "Your order number",
+    "phone_label": "Mobile number used for this order",
+    "phone_ph": "01XXXXXXXXX",
     "results_n": "{{n}} orders found",
     "status_cancelled": "Cancelled",
     "status_returned": "Returned"

@@ -80,7 +80,9 @@ class ReturnService
                 if (! isset($left[$id]) || $qty > $left[$id] + 0.0005) {
                     throw new RuntimeException('One of the items cannot be returned in that quantity.');
                 }
-                $items[] = [$o->items->firstWhere('id', $id), $qty];
+                // একই লাইন দুবার এলে এক লাইনে যোগ, আর বাকি পরিমাণ থেকে বাদ (নইলে দুবারে কেনার বেশি ফেরত নেয়া যেত)
+                $left[$id] = \App\Support\Qty::of($left[$id] - $qty);
+                $items[$id] = [$o->items->firstWhere('id', $id), \App\Support\Qty::of(($items[$id][1] ?? 0) + $qty)];
             }
             if (! $items) {
                 throw new RuntimeException('Choose at least one item to return.');
@@ -202,9 +204,17 @@ class ReturnService
                 throw new RuntimeException('The wallet module is not switched on.');
             }
             $amount = in_array($method, ['none', 'exchange'], true) ? 0.0 : round($amount, 2);
-            $max = round((float) ($r->order?->total ?? 0), 2);
+            // এক অর্ডারের সব রিটার্ন মিলিয়ে ফেরত ≤ অর্ডারের মোট (অর্ডারের row lock — একসাথে দুই রিটার্ন শেষ করলেও)
+            if ($r->order_id) {
+                Order::withoutGlobalScope('branch')->whereKey($r->order_id)->lockForUpdate()->first();
+            }
+            $refunded = $r->order_id ? (float) ReturnRequest::where('order_id', $r->order_id)->whereKeyNot($r->id)
+                ->where('status', 'completed')->lockForUpdate()->sum('refund_amount') : 0.0; // lock-সহ = সর্বশেষ commit করা
+            $max = round(max(0, (float) ($r->order?->total ?? 0) - $refunded), 2);
             if ($amount < 0 || $amount > $max + 0.009) {
-                throw new RuntimeException('Refund cannot be more than the order total (৳'.number_format($max).').');
+                throw new RuntimeException($refunded > 0
+                    ? 'Refund cannot be more than what is left of the order total (৳'.number_format($max, 2).' left; ৳'.number_format($refunded, 2).' already refunded).'
+                    : 'Refund cannot be more than the order total (৳'.number_format($max).').');
             }
             $account = null;
             if ($amount > 0 && $method !== 'wallet') {

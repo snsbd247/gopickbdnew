@@ -40,9 +40,6 @@ class PriceCalculator
     {
         $items = $this->mergeDuplicates($items);
         $productIds = array_unique(array_column($items, 'product_id'));
-        // Multi-branch: শুধু এই গুদামগুলোর স্টক দেখে (অনলাইন → Online গুদাম, শাখা → শাখার গুদাম); null = মোট স্টক
-        $whStock = $warehouses === null ? null : \App\Models\WarehouseStock::whereIn('warehouse_id', $warehouses ?: [0])->whereIn('product_id', $productIds ?: [0])
-            ->get(['product_id', 'vkey', 'qty'])->groupBy(fn ($r) => $r->product_id.':'.$r->vkey)->map(fn ($g) => (float) $g->sum('qty'));
         $variantIds = array_filter(array_unique(array_map(fn ($i) => $i['variant_id'] ?? null, $items)));
 
         $pq = Product::query()->visible()->with('mainImage')->whereIn('id', $productIds);
@@ -55,6 +52,11 @@ class PriceCalculator
         $products = $pq->get()->keyBy('id');
         /** @var Collection<int, ProductVariant> $variants */
         $variants = $vq->get()->keyBy('id');
+        // Multi-branch: শুধু এই গুদামগুলোর স্টক দেখে (অনলাইন → Online গুদাম, শাখা → শাখার গুদাম); null = মোট স্টক।
+        // প্রোডাক্টের lock-এর পরে পড়া হয় (lock-সহ, তাই সর্বশেষ commit করা স্টক) — নইলে একসাথে দুই অর্ডারে পুরনো স্টক দেখে oversell হতো।
+        $whStock = $warehouses === null ? null : \App\Models\WarehouseStock::whereIn('warehouse_id', $warehouses ?: [0])->whereIn('product_id', $productIds ?: [0])
+            ->when($lock, fn ($q) => $q->lockForUpdate())
+            ->get(['product_id', 'vkey', 'qty'])->groupBy(fn ($r) => $r->product_id.':'.$r->vkey)->map(fn ($g) => (float) $g->sum('qty'));
 
         $lines = [];
         $errors = [];
@@ -177,7 +179,7 @@ class PriceCalculator
             $errors['min_order'] = __('checkout.min_order', ['amount' => number_format($minOrder), 'more' => number_format($minOrder - $subtotal, 2)]);
         }
 
-        [$coupon, $discount, $couponMessage] = $this->applyCoupon($couponCode, $subtotal, $phone);
+        [$coupon, $discount, $couponMessage] = $this->applyCoupon($couponCode, $subtotal, $phone, $lock);
         // POS: ক্যাশিয়ারের দেয়া ছাড় (সার্ভারে সীমা যাচাই হয় PosService-এ)
         $discount = round(min($subtotal, $discount + max(0, $extraDiscount)), 2);
         if ($couponCode && ! $coupon) {
@@ -234,14 +236,15 @@ class PriceCalculator
     }
 
     /** @return array{0: ?Coupon, 1: float, 2: ?string} */
-    private function applyCoupon(?string $code, float $subtotal, ?string $phone): array
+    private function applyCoupon(?string $code, float $subtotal, ?string $phone, bool $lock = false): array
     {
         $code = $code ? mb_strtoupper(trim($code)) : null;
         if (! $code) {
             return [null, 0.0, null];
         }
 
-        $c = Coupon::where('code', $code)->first();
+        // চেকআউটের transaction-এ কুপনের row lock: একই কুপনের অর্ডার একটার পর একটা — জন-প্রতি সীমা গোনায় race নেই
+        $c = Coupon::where('code', $code)->when($lock, fn ($q) => $q->lockForUpdate())->first();
         $now = now();
 
         $invalid = match (true) {
@@ -254,8 +257,9 @@ class PriceCalculator
         };
 
         if (! $invalid && $c->per_customer_limit && $phone) {
-            $used = Order::where('coupon_id', $c->id)->where('phone', $phone)
-                ->where('status', '!=', Order::CANCELLED)->count();
+            // lock-সহ গোনা = সর্বশেষ commit করা অর্ডার (transaction-এর পুরনো snapshot নয়)
+            $used = Order::withoutGlobalScope('branch')->where('coupon_id', $c->id)->where('phone', $phone)
+                ->where('status', '!=', Order::CANCELLED)->when($lock, fn ($q) => $q->lockForUpdate())->count();
             if ($used >= $c->per_customer_limit) {
                 $invalid = __('checkout.coupon_used_up');
             }

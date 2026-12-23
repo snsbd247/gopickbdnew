@@ -13,14 +13,13 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * অর্ডার ট্র্যাকিং:
- * - এক বক্স (`q` = অর্ডার নম্বর বা মোবাইল) → সীমিত তথ্য (নাম/ফোন/ঠিকানা নয়), মোবাইলে শেষ ১০টা অর্ডার
+ * - `q` = অর্ডার নম্বর + `phone` = সেই অর্ডারের মোবাইল → সীমিত তথ্য (নাম/ফোন/ঠিকানা নয়), এক অর্ডারের তালিকা
+ *   (আগে শুধু মোবাইল দিলেই শেষ ১০টা অর্ডার আসত — অন্যের নম্বর দিয়ে দেখা যেত, তাই বন্ধ)
  * - অর্ডার নম্বর + মোবাইল → পুরো তথ্য; মেসেজের সই করা লিংক → পুরো তথ্য
  * - কাস্টমারের নিজে বাতিল: অর্ডার নম্বর + মোবাইল মিলতে হবে, তারপর অর্ডারের নম্বরে যাওয়া OTP
  */
 class TrackController extends Controller
 {
-    public const PHONE_LIMIT = 10;
-
     public function lookup(Request $request, OrderTracking $tracking): JsonResponse
     {
         if ($request->filled('q')) {
@@ -38,17 +37,14 @@ class TrackController extends Controller
 
     private function search(Request $request, OrderTracking $tracking): JsonResponse
     {
-        $q = trim((string) $request->validate(['q' => ['required', 'string', 'max:30']])['q']);
-
-        $orders = Order::where('order_no', mb_strtoupper($q))->limit(1)->get();
-        if ($orders->isEmpty() && ($phone = Phone::normalize($q))) {
-            $orders = Order::where('phone', $phone)->latest('id')->limit(self::PHONE_LIMIT)->get();
-        }
-        if ($orders->isEmpty()) {
-            throw ValidationException::withMessages(['q' => __('track.not_found_any')]);
+        // নিরাপত্তা: শুধু অর্ডার নম্বর + সেই অর্ডারের মোবাইল দুটোই মিললে — শুধু মোবাইলে অন্যের অর্ডারের তালিকা দেখা যেত
+        $data = $request->validate(['q' => ['required', 'string', 'max:30'], 'phone' => ['required', 'string', 'max:20']]);
+        $order = $this->match(trim((string) $data['q']), (string) $data['phone']);
+        if (! $order) {
+            throw ValidationException::withMessages(['q' => __('track.not_found')]);
         }
 
-        return response()->json(['data' => $orders->map(fn (Order $o) => $tracking->presentPublic($o))->values()]);
+        return response()->json(['data' => [$tracking->presentPublic($order)]]);
     }
 
     public function show(Request $request, string $orderNo, OrderTracking $tracking): JsonResponse

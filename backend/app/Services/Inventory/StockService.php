@@ -106,7 +106,11 @@ class StockService
     }
 
     /** অর্ডারের মাল: আগে ডিফল্ট গুদাম, তারপর যেখানে আছে; ব্যাচ থাকলে আগে-মেয়াদ-শেষ আগে (FEFO) */
-    public function sellOrder(Order $o): void
+    /**
+     * @param  bool  $strict  গুদামে যথেষ্ট না থাকলে ঋণাত্মক না করে অর্ডার বাতিল (চেকআউট, Multi-branch চালু থাকলে —
+     *                        দাম/স্টক যাচাই গুদামের স্টকে হয়েছে, তাই ঘাটতি মানে মাঝখানে অন্য অর্ডার নিয়ে গেছে)
+     */
+    public function sellOrder(Order $o, bool $strict = false): void
     {
         // POS: কাউন্টারের দোকান আগে; অনলাইন: ডিফল্ট গুদাম আগে
         $default = ($o->warehouse_id ? Warehouse::withoutGlobalScope('branch')->find($o->warehouse_id) : null) ?? $this->defaultWarehouse();
@@ -119,9 +123,13 @@ class StockService
                 continue;
             }
             $left = Qty::of($item->qty);
+            // lock-সহ পড়া: সর্বশেষ পরিমাণ (পুরনো পড়া qty থেকে বেশি কাটলে গুদাম ঋণাত্মক হতো)
             $rows = WarehouseStock::where('product_id', $item->product_id)->where('vkey', $item->product_variant_id ?? 0)->where('qty', '>', 0)
                 ->when($only !== null, fn ($q) => $q->whereIn('warehouse_id', $only))
-                ->get()->sortByDesc(fn ($r) => [$r->warehouse_id === $default->id ? 1 : 0, $r->qty]);
+                ->lockForUpdate()->get()->sortByDesc(fn ($r) => [$r->warehouse_id === $default->id ? 1 : 0, $r->qty]);
+            if ($strict && Qty::of($rows->sum('qty')) + 0.0005 < $left) {
+                throw new \App\Services\Order\CheckoutException('items', __('checkout.out_of_stock', ['name' => $item->product_name]));
+            }
             foreach ($rows as $r) {
                 if ($left <= 0.0005) {
                     break;

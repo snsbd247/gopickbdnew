@@ -74,9 +74,11 @@ class OrderService
             // নইলে যে কেউ অন্যের নম্বর দিয়ে অর্ডার করে তার রেকর্ড দখল করতে পারত।
             $buyer = ! empty($meta['user_id']) ? \App\Models\User::find($meta['user_id']) : null;
             $ownsPhone = $buyer && $buyer->phone_verified_at && $buyer->phone === $phone;
+            // আগের কাস্টমারের নাম/ইমেইল বদলায় শুধু নম্বরের মালিক (বা দোকানের স্টাফ) — গেস্ট অন্যের নম্বরে অর্ডার দিলে নয়
+            $mayEdit = ! $customer->exists || $ownsPhone || ! empty($meta['created_by']);
             $customer->fill([
-                'name' => $data['name'],
-                'email' => $data['email'] ?? $customer->email,
+                'name' => $mayEdit || blank($customer->name) ? $data['name'] : $customer->name,
+                'email' => $mayEdit || blank($customer->email) ? ($data['email'] ?? $customer->email) : $customer->email,
                 'preferred_locale' => $meta['locale'] ?? $customer->preferred_locale,
                 'user_id' => $customer->user_id ?? ($ownsPhone ? $buyer->id : null),
             ])->save();
@@ -152,7 +154,9 @@ class OrderService
                 ]);
             }
             // স্টক কমানো — গুদাম অনুযায়ী + লেজার (ফেজ ১১; row আগেই lock করা আছে)
-            app(\App\Services\Inventory\StockService::class)->sellOrder($order->load('items'));
+            // Multi-branch: গুদামে মাল না থাকলে (pre-order ছাড়া) অর্ডার বাতিল, ঋণাত্মক স্টক নয়
+            app(\App\Services\Inventory\StockService::class)->sellOrder($order->load('items'),
+                strict: \App\Support\Branches::enabled() && ! $order->is_preorder);
             // ওয়ালেট থেকে দাম (ফেজ ১৩) — শুধু লগইন করা কাস্টমার
             if (! empty($meta['use_wallet']) && ! empty($meta['user_id']) && \App\Services\Wallet\WalletService::on()) {
                 $w = app(\App\Services\Wallet\WalletService::class);
