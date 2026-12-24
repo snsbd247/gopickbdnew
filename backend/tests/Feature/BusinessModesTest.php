@@ -68,7 +68,7 @@ class BusinessModesTest extends TestCase
         $this->assertSame('pos', Modules::currentMode());
     }
 
-    public function test_pos_only_closes_the_online_store_but_keeps_data_and_shows_shop_info(): void
+    public function test_pos_only_closes_the_online_store_keeps_data_and_sends_visitors_to_admin_login(): void
     {
         $p = Product::factory()->create(['price' => 500, 'stock' => 5]);
         $zone = \App\Models\DeliveryZone::firstOrCreate(['area_type' => 'inside_dhaka'], ['name' => ['en' => 'Dhaka'], 'charge' => 60, 'is_active' => true]);
@@ -91,11 +91,11 @@ class BusinessModesTest extends TestCase
         $this->postJson('/api/checkout', [])->assertNotFound();
         $this->getJson('/api/bootstrap')->assertNotFound();
 
-        // ওয়েবসাইট: দোকানের পরিচয় পাতা
-        $this->get('/')->assertOk()->assertSee('Test Shop')->assertSee('House 1, Road 2')->assertSee('01700000000')
-            ->assertSee('Sat–Thu 10–9')->assertSee('https://maps.example.com/x')->assertDontSee('javascript:alert', false)
-            ->assertSee('noindex', false);
-        $this->get('/product/'.$p->slug)->assertOk()->assertSee('visit our shop');
+        // ওয়েবসাইট নয়: সোজা অ্যাডমিন লগইন (মালিক 2026-12-24)
+        $this->get('/')->assertRedirect('/admin/login');
+        $this->get('/product/'.$p->slug)->assertRedirect('/admin/login');
+        $this->get('/lp/some-offer')->assertRedirect('/admin/login');
+        $this->get('/admin/login')->assertOk();
         $this->get('/robots.txt')->assertSee("Disallow: /\n", false);
         $this->get('/sitemap.xml')->assertOk()->assertDontSee('/product/');
         $this->get('/feeds/facebook.csv')->assertNotFound();

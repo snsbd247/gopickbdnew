@@ -28,7 +28,6 @@ class GeneralSettings extends Page implements HasForms
         'site_name', 'tagline_en', 'phone', 'whatsapp_number', 'email',
         'address_en', 'facebook_url', 'messenger_url', 'instagram_url',
         'youtube_url', 'tiktok_url', 'about_en', 'returns_window', 'cashback_percent', 'points_taka_per_point', 'points_min_convert', 'weekly_off', 'office_start',
-        'opening_hours', 'map_url',
     ];
 
     /** ফর্মের key → ব্র্যান্ড ছবির settings key (ফেজ ৯ — White-label) */
@@ -174,9 +173,6 @@ class GeneralSettings extends Page implements HasForms
                 Forms\Components\TextInput::make('whatsapp_number')->tel()
                     ->helperText('With country code, e.g. 8801XXXXXXXXX'),
                 Forms\Components\TextInput::make('email')->email(),
-                Forms\Components\TextInput::make('opening_hours')->label('Opening hours')->maxLength(120)
-                    ->placeholder('Sat–Thu, 10am – 9pm')->helperText('Shown on the shop-info page when the online store is off'),
-                Forms\Components\TextInput::make('map_url')->label('Google Maps link')->url()->maxLength(500)->columnSpan(2),
                 Forms\Components\Toggle::make('product_whatsapp')->label('WhatsApp order button on product pages')
                     ->helperText('Needs a WhatsApp number above'),
                 Forms\Components\Toggle::make('product_call')->label('Call to order button on product pages')

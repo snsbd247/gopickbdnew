@@ -94,7 +94,7 @@ class ModuleSettings extends Page implements HasForms
 
         return $form->statePath('data')->schema([
             Forms\Components\Section::make('Business type')
-                ->description('One click sets the sales channels: Online store, POS, Multi-vendor and Landing pages. Other modules (accounting, stock, HR...) do not change. Switching off the online store shows a shop-info page on the website instead of the shop — no data is deleted.')
+                ->description('One click sets the sales channels: Online store, POS, Multi-vendor and Landing pages. Other modules (accounting, stock, HR...) do not change. Switching off the online store closes the website: visitors go straight to the admin login — no data is deleted.')
                 ->schema([
                     Forms\Components\Radio::make('business_mode')->hiddenLabel()->options($modes)->columns(3)->live()
                         ->afterStateUpdated(function (?string $state, Set $set) {

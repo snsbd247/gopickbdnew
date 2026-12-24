@@ -15,7 +15,7 @@ class Modules
 
     /** key => [নাম, বিবরণ, ডিফল্ট চালু?, তৈরি হয়েছে কোন ফেজে (null = তৈরি)] */
     public const ALL = [
-        'storefront' => ['Online store', 'The website shop: catalogue, cart, checkout, customer accounts, couriers (Pathao/Steadfast) & COD, bKash, delivery zones, minimum order & free delivery, banners, reviews, newsletter, abandoned carts. Off = the website shows a shop-info page only and these menus hide.', true, null],
+        'storefront' => ['Online store', 'The website shop: catalogue, cart, checkout, customer accounts, couriers (Pathao/Steadfast) & COD, bKash, delivery zones, minimum order & free delivery, banners, reviews, newsletter, abandoned carts. Off = the website opens the admin login instead and these menus hide.', true, null],
         'landing_pages' => ['Landing pages', 'Product landing pages for ads (/lp/...) with their own design and order form.', true, null],
         'purchases' => ['Purchase & suppliers', 'Purchase orders, receiving stock, supplier payments, supplier ledger.', true, null],
         'expenses' => ['Expenses', 'Expense entries and categories (also from the POS cash drawer), profit after expenses.', true, null],
