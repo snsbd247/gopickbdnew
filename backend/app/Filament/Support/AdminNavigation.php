@@ -87,8 +87,11 @@ class AdminNavigation
                     ->visible(fn () => Pages\MisReports::canAccess() && Pages\MisReports::ownOnly()),
             ]),
             // খোলা থাকে (collapsed নয়) — Orders-এর Pending সংখ্যা সবসময় চোখে পড়ে (মালিকের নির্দেশ 2026-12-15)
+            // অনলাইন স্টোর বন্ধ থাকলে পুরো গ্রুপ লুকানো (মালিক 2026-12-24) — দোকানের বিক্রি "Shop sales"-এ;
+            // অর্ডারের ভিউ পেজ খোলা থাকে (POS/রিটার্ন/ওয়ারেন্টির লিংক সেখানে যায়)
             NavigationGroup::make('Online orders')->icon('heroicon-o-shopping-cart')->items([
                 self::res(Resources\OrderResource::class, 'Orders')
+                    ->visible(fn () => SalesChannels::online() && Resources\OrderResource::canAccess())
                     ->badge(fn () => Order::where('status', Order::PENDING)->count() ?: null), // Orders পাতার Pending কার্ডের সমান
                 self::res(Resources\OrderResource::class, 'Ready to ship', url: Resources\OrderResource::getUrl().'?status=ready')
                     ->visible(fn () => SalesChannels::online() && Resources\OrderResource::canAccess()),

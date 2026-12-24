@@ -70,7 +70,7 @@ class AdminPanelProvider extends PanelProvider
                 'hr' => \Filament\Navigation\MenuItem::make()->label('My HR')->icon('heroicon-o-calendar-days')
                     ->url(fn () => \App\Filament\Pages\MyHr::getUrl())->visible(fn () => \App\Filament\Pages\MyHr::canAccess()),
                 'website' => \Filament\Navigation\MenuItem::make()->label('Visit website')->icon('heroicon-o-globe-alt')
-                    ->url(fn () => url('/'))->openUrlInNewTab(),
+                    ->url(fn () => url('/'))->openUrlInNewTab()->visible(fn () => \App\Support\SalesChannels::online()),
                 'logout' => \Filament\Navigation\MenuItem::make()->label('Sign out')->color('danger'),
             ])
             // Visit Website: ডেস্কটপে টপবারে বেলের বাঁয়ে (মালিক 2026-12-04); মোবাইলে সাইডবারের নিচে (টপবারে জায়গা নেই)

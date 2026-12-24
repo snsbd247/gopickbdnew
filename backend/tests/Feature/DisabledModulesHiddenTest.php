@@ -88,5 +88,22 @@ class DisabledModulesHiddenTest extends TestCase
         }
         // চালু মডিউলের মেনু থাকে
         $this->assertStringContainsString(e(url(parse_url(\App\Filament\Pages\Pos\PointOfSale::getUrl(), PHP_URL_PATH))), $html);
+
+        // মালিক 2026-12-24: অনলাইন স্টোর বন্ধ — "Online orders" গ্রুপ আর "Visit Website" কোথাও নেই
+        $orders = 'href="'.url('/admin/orders').'"';
+        $this->assertStringNotContainsString('Online orders', $html);
+        $this->assertStringNotContainsString($orders, $html);
+        $this->assertStringNotContainsString('Visit Website', $html);
+        $this->assertStringNotContainsString('Visit website', $html);
+        // কিন্তু অর্ডারের পাতা খোলা যায় (POS/রিটার্নের লিংক) আর দোকানের বিক্রি মেনুতে থাকে
+        $this->get('/admin/orders')->assertOk();
+        $this->assertStringContainsString('href="'.url('/admin/sales').'"', $html);
+
+        // অনলাইন স্টোর চালু থাকলে সব ফিরে আসে
+        $this->allOnExcept();
+        $html = $this->get('/admin')->assertOk()->getContent();
+        $this->assertStringContainsString('Online orders', $html);
+        $this->assertStringContainsString($orders, $html);
+        $this->assertStringContainsString('Visit Website', $html);
     }
 }

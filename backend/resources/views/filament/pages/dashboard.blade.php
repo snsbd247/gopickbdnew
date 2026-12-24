@@ -248,8 +248,8 @@
         {{-- Recent Orders --}}
         <div class="nr-card">
             <div class="nr-card-head">
-                <h3>Recent Orders</h3>
-                <a class="nr-more" href="{{ $ordersUrl }}">View All <x-filament::icon icon="heroicon-m-arrow-right" style="width:1rem;height:1rem" /></a>
+                <h3>{{ $online ? 'Recent Orders' : 'Recent Sales' }}</h3>
+                <a class="nr-more" href="{{ $online || ! \App\Filament\Resources\SaleResource::canAccess() ? $ordersUrl : \App\Filament\Resources\SaleResource::getUrl() }}">View All <x-filament::icon icon="heroicon-m-arrow-right" style="width:1rem;height:1rem" /></a>
             </div>
             <div class="nr-table-wrap">
                 <table class="nr-table">

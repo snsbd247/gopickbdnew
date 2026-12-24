@@ -57,7 +57,7 @@ class VendorPanelProvider extends PanelProvider
                 'password' => \Filament\Navigation\MenuItem::make()->label('Change password')->icon('heroicon-o-key')
                     ->url(fn () => \App\Filament\Vendor\Pages\Account\ChangePassword::getUrl()),
                 'website' => \Filament\Navigation\MenuItem::make()->label('Visit website')->icon('heroicon-o-globe-alt')
-                    ->url(fn () => url('/'))->openUrlInNewTab(),
+                    ->url(fn () => url('/'))->openUrlInNewTab()->visible(fn () => \App\Support\SalesChannels::online()),
                 'logout' => \Filament\Navigation\MenuItem::make()->label('Sign out')->color('danger'),
             ])
             ->discoverResources(in: app_path('Filament/Vendor/Resources'), for: 'App\\Filament\\Vendor\\Resources')

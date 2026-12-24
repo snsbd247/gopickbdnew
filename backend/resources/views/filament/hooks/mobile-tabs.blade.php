@@ -8,9 +8,12 @@
     $route = request()->route()?->getName() ?? '';
     $lp = \App\Support\SalesChannels::online() && LandingPageResource::canAccess();
     $pos = \App\Support\Modules::enabled('pos') && PointOfSale::canAccess();
+    $sales = ! \App\Support\SalesChannels::blocked(\App\Filament\Resources\SaleResource::class) && \App\Filament\Resources\SaleResource::canAccess();
     $tabs = array_filter([
         ['Dashboard', 'heroicon-o-home', filament()->getUrl(), $route === 'filament.admin.pages.dashboard', \App\Filament\Pages\Dashboard::canAccess()],
-        ['Orders', 'heroicon-o-shopping-cart', OrderResource::canAccess() ? OrderResource::getUrl() : null, str_contains($route, 'resources.orders.'), OrderResource::canAccess()],
+        \App\Support\SalesChannels::online()
+            ? ['Orders', 'heroicon-o-shopping-cart', OrderResource::canAccess() ? OrderResource::getUrl() : null, str_contains($route, 'resources.orders.'), OrderResource::canAccess()]
+            : ['Sales', 'heroicon-o-receipt-percent', $sales ? \App\Filament\Resources\SaleResource::getUrl() : null, str_contains($route, 'resources.sales.'), $sales],
         ['Products', 'heroicon-o-cube', ProductResource::canAccess() ? ProductResource::getUrl() : null, str_contains($route, 'resources.products.'), ProductResource::canAccess()],
         $lp
             ? ['Landing Page', 'heroicon-o-square-3-stack-3d', LandingPageResource::getUrl(), str_contains($route, 'resources.landing-pages.'), true]
