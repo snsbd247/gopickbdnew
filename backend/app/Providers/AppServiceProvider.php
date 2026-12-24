@@ -52,13 +52,20 @@ class AppServiceProvider extends ServiceProvider
             && ! in_array($ability, $readOnly::VIEW_ABILITIES, true) ? false : null);
         // রোলের পার্মিশন (Staff & Roles → Roles): রিসোর্সের দেখা/যোগ/বদল/মুছা — Super Admin বাদে সব অ্যাডমিন
         \Illuminate\Support\Facades\Gate::before(function ($user, string $ability, array $args = []) {
-            if (! $user instanceof \App\Models\User || ! $user->isAdmin() || $user->isSuperAdmin()) {
+            if (! $user instanceof \App\Models\User || ! $user->isAdmin()) {
                 return null;
             }
             $what = \App\Support\Permissions::abilityFor($ability);
             $model = $args[0] ?? null;
             $model = is_object($model) ? $model::class : $model;
             $key = $what && is_string($model) ? \App\Support\Permissions::keyForModel($model) : null;
+            // বন্ধ মডিউলের রিসোর্স কারো জন্য নয় — Super Admin-ও না (মেনুতেও লুকায়; মালিক 2026-12-24)
+            if ($key && ($module = \App\Support\Permissions::moduleOf($key)) && ! \App\Support\Modules::enabled($module)) {
+                return false;
+            }
+            if ($user->isSuperAdmin()) {
+                return null;
+            }
 
             return $key && ! \App\Support\Permissions::allows($user, $key, $what) ? false : null;
         });

@@ -131,6 +131,7 @@ class RolePermissionsTest extends TestCase
 
     public function test_pos_discount_limit_follows_the_any_discount_tick(): void
     {
+        \App\Support\Modules::save(['pos' => true]); // মডিউল বন্ধ থাকলে কোনো অনুমতিই খাটে না (v1.41.1)
         $c = $this->admin(User::ROLE_CASHIER);
         $this->assertFalse(Permissions::allows($c, 'pos', 'discount'));
         Role::findByName(User::ROLE_CASHIER, 'web')->givePermissionTo('pos.discount');

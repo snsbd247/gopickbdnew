@@ -2,6 +2,11 @@
 
 ভার্শন নম্বর থাকে `backend/VERSION` ফাইলে (অ্যাপে `config('app.version')`)। নতুন রিলিজে এখানে **উপরে** যোগ করতে হয়, আর প্রতিটা ক্লায়েন্ট-ইনস্টলে `php artisan app:update` চালাতে হয়।
 
+## 1.41.1 — 2026-12-24 (বন্ধ মডিউল মেনুতে আর দেখায় না)
+- Developer যে মডিউল বন্ধ রাখেন, তার পেজ এখন মেনুতে দেখায় না আর URL দিয়েও খোলে না — **Super Admin-এর জন্যও** (আগে Super Admin-এর কাছে কিছু পেজ, যেমন online store বন্ধ থাকলেও Customer cancellations, থেকে যেত)। মূল জায়গায় ঠিক করা: `Permissions::allows()` আর রিসোর্সের Gate — এরিয়ার মডিউল বন্ধ = না।
+- নতুন টেস্ট: প্রতিটা মডিউল একে একে বন্ধ করে তার সব পেজ বন্ধ কিনা, আর POS-only দোকানের মেনুতে বন্ধ মডিউলের লিংক নেই।
+- নতুন সাইট **erp.trnetbd.com** (TR Net BD) বসানো।
+
 ## 1.41.0 — 2026-12-24 (Android অ্যাপ — TWA)
 - দোকানের ওয়েবসাইট থেকে Android অ্যাপ: **কাস্টমার অ্যাপ** (দোকান) আর **স্টাফ অ্যাপ** (অ্যাডমিন প্যানেল, `/admin`)। নাম, রং, আইকন সাইটের manifest থেকে; অ্যাপ বানানোর script `deploy/android/make-apk.mjs` (Bubblewrap), নির্দেশিকা `deploy/android/README.md`। APK আর Play Store-এর AAB দুটোই।
 - Settings → Payment & messaging → **Android app**: দুই প্যাকেজের নাম আর সাইনিং key-র SHA-256 ফিঙ্গারপ্রিন্ট; এতে `/.well-known/assetlinks.json` তৈরি হয় — অ্যাপ পুরো স্ক্রিনে খোলে, ব্রাউজারের বার ছাড়া। খালি থাকলে 404।

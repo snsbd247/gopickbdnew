@@ -204,9 +204,22 @@ class Permissions
         return $map[$model] ?? null;
     }
 
+    /** এরিয়ার মডিউল (null = সবসময় চালু) */
+    public static function moduleOf(string $key): ?string
+    {
+        static $map = null;
+        $map ??= array_map(fn ($a) => $a[2], self::areas());
+
+        return $map[$key] ?? null;
+    }
+
     public static function allows(?User $u, string $key, string $ability = 'view'): bool
     {
         if (! $u || ! $u->isAdmin() || ! $u->is_active) {
+            return false;
+        }
+        // Developer মডিউল বন্ধ রাখলে সেই এরিয়া কারো জন্য নয় — Super Admin-ও না (মেনু থেকেও লুকায়; মালিক 2026-12-24)
+        if (($module = self::moduleOf($key)) && ! Modules::enabled($module)) {
             return false;
         }
         if ($u->isSuperAdmin()) {
