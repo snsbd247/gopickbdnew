@@ -57,6 +57,7 @@ class IntegrationSettings extends Page implements HasForms
         'payment.nagad.enabled', 'payment.nagad.mode', 'payment.nagad.merchant_id', 'payment.nagad.merchant_number',
         'courier.redx.mode', 'courier.redx.pickup_store_id', 'courier.ecourier.mode', 'courier.ecourier.package_code',
         'courier.paperfly.pickup_address', 'courier.paperfly.pickup_thana', 'courier.paperfly.pickup_district', 'courier.paperfly.pickup_phone',
+        'android.customer_package', 'android.staff_package', 'android.fingerprints',
         'notify.order_placed', 'notify.order_confirmed', 'notify.order_shipped', 'notify.order_delivered', 'notify.order_cancelled',
     ];
 
@@ -239,6 +240,20 @@ class IntegrationSettings extends Page implements HasForms
                     Forms\Components\Placeholder::make('sitemap')->label('Sitemap (submit it in Search Console)')->content(url('/sitemap.xml')),
                     Forms\Components\Toggle::make($f('seo.indexnow'))->label('IndexNow — notify Bing instantly')
                         ->helperText('When a product, category or page is added or changed, Bing (and other IndexNow search engines) is told right away. Live site only.'),
+                ]),
+            // Android অ্যাপ (TWA, v1.41.0) — প্যাকেজ আর সাইনিং key-র ফিঙ্গারপ্রিন্ট; গোপন কিছু নয় (ফোন এগুলো পাবলিক ফাইল থেকে পড়ে)
+            Forms\Components\Section::make('Android app')
+                ->description('For the Android apps made from this website. With these filled in, the apps open full screen without the browser bar. The developer gives you these values with the app.')
+                ->columns(2)->collapsible()->collapsed(fn () => ! \App\Support\AndroidApp::packages())->schema([
+                    Forms\Components\TextInput::make($f('android.customer_package'))->label('Customer app package name')->placeholder('com.yourshop.app')
+                        ->rule(fn () => fn ($a, $v, $fail) => filled($v) && ! \App\Support\AndroidApp::validPackage($v) ? $fail('Use letters, numbers and dots, like com.yourshop.app') : null),
+                    Forms\Components\TextInput::make($f('android.staff_package'))->label('Staff app package name')->placeholder('com.yourshop.staff')
+                        ->rule(fn () => fn ($a, $v, $fail) => filled($v) && ! \App\Support\AndroidApp::validPackage($v) ? $fail('Use letters, numbers and dots, like com.yourshop.staff') : null),
+                    Forms\Components\Textarea::make($f('android.fingerprints'))->label('Signing key SHA-256 fingerprints')->rows(3)->columnSpanFull()
+                        ->placeholder('AB:CD:EF:…  (one per line — add the Google Play one too if the app is on Play Store)')
+                        ->dehydrateStateUsing(fn ($state) => implode("\n", \App\Support\AndroidApp::parseFingerprints($state)) ?: null)
+                        ->rule(fn () => fn ($a, $v, $fail) => ($bad = \App\Support\AndroidApp::invalidFingerprintLines($v)) ? $fail('Not a SHA-256 fingerprint: '.$bad[0]) : null),
+                    Forms\Components\Placeholder::make('assetlinks')->label('Check link')->content(url('/.well-known/assetlinks.json')),
                 ]),
             Forms\Components\Section::make('Send customer messages when…')->columns(3)->schema(
                 collect(MessageTemplate::EVENTS)->map(fn ($label, $e) => Forms\Components\Toggle::make($f('notify.'.$e))->label($label))->values()->all()

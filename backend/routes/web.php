@@ -24,6 +24,8 @@ Route::get('/manifest.webmanifest', [\App\Http\Controllers\PwaController::class,
 Route::get('/sw.js', [\App\Http\Controllers\PwaController::class, 'serviceWorker']);
 Route::get('/pwa-icon-{size}.png', [\App\Http\Controllers\PwaController::class, 'icon'])->whereNumber('size');
 Route::get('/offline', [\App\Http\Controllers\PwaController::class, 'offline']);
+// Android অ্যাপ (TWA, v1.41.0): Digital Asset Links
+Route::get('/.well-known/assetlinks.json', [\App\Http\Controllers\PwaController::class, 'assetLinks']);
 
 // সাবস্ক্রিপশন (v1.38.0): মেয়াদ শেষের পেজ; অ্যাডমিনের প্রিন্ট/রসিদও মেয়াদ শেষে বন্ধ (Developer ছাড়া)
 Route::get('/subscription-expired', [\App\Http\Controllers\SubscriptionController::class, 'expired'])->name('subscription.expired');

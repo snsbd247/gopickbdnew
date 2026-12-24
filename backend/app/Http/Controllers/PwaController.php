@@ -154,4 +154,13 @@ class PwaController extends Controller
             'brand' => app(ThemeColors::class)->all()['brand'],
         ], 200, ['Cache-Control' => 'no-cache']);
     }
+
+    /** Android অ্যাপ (TWA) — অ্যাপ আর সাইট একই মালিকের প্রমাণ; সেটিং খালি = 404 (মডিউল লাগে না: স্টাফ অ্যাপও এটাই ব্যবহার করে) */
+    public function assetLinks(): JsonResponse
+    {
+        $statements = \App\Support\AndroidApp::statements();
+        abort_unless($statements, 404);
+
+        return response()->json($statements, 200, ['Cache-Control' => 'public, max-age=3600'], JSON_UNESCAPED_SLASHES);
+    }
 }
