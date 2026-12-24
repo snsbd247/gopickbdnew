@@ -2,6 +2,9 @@
     $employees = $this->employees();
     $statuses = \App\Models\Attendance::STATUSES;
     $counts = collect($rows)->countBy('status');
+    $hr = \App\Services\Hrm\HrService::class;
+    $lateN = collect($rows)->filter(fn ($r) => $hr::lateMinutes($r['in'] ?? null) > 0)->count();
+    $earlyN = collect($rows)->filter(fn ($r) => $hr::earlyMinutes($r['out'] ?? null) > 0)->count();
 @endphp
 <x-filament-panels::page>
     <div class="nr-card" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
@@ -11,13 +14,13 @@
         <b style="margin-left: 8px">{{ \Illuminate\Support\Carbon::parse($date)->format('l, F j, Y') }}</b>
         @if ($this->isOffDay())<span class="nr-pill nr-pill-amber">Weekly off / holiday</span>@endif
         <span class="nr-empty" style="margin-left: auto">
-            Present {{ ($counts['present'] ?? 0) + ($counts['late'] ?? 0) }} · Late {{ $counts['late'] ?? 0 }} · Absent {{ $counts['absent'] ?? 0 }} · Leave {{ $counts['leave'] ?? 0 }} · Not marked {{ $counts[''] ?? 0 }}
+            Present {{ ($counts['present'] ?? 0) + ($counts['late'] ?? 0) }} · Late in {{ $lateN }} · Early out {{ $earlyN }} · Absent {{ $counts['absent'] ?? 0 }} · Leave {{ $counts['leave'] ?? 0 }} · Not marked {{ $counts[''] ?? 0 }}
         </span>
     </div>
 
     <div class="nr-card">
         <table class="nr-table" style="width: 100%">
-            <thead><tr><th>Employee</th><th style="width: 180px">Status</th><th style="width: 130px">In</th><th style="width: 130px">Out</th></tr></thead>
+            <thead><tr><th>Employee</th><th style="width: 180px">Status</th><th style="width: 130px">In</th><th style="width: 130px">Out</th><th style="width: 110px">Late in</th><th style="width: 110px">Early out</th></tr></thead>
             <tbody>
                 @forelse ($employees as $e)
                     <tr wire:key="att-{{ $e->id }}">
@@ -30,12 +33,16 @@
                         </td>
                         <td><input type="time" wire:model.blur="rows.{{ $e->id }}.in" class="nr-select" style="min-width: 0; width: 100%; background-image: none; padding-right: .6rem"></td>
                         <td><input type="time" wire:model.blur="rows.{{ $e->id }}.out" class="nr-select" style="min-width: 0; width: 100%; background-image: none; padding-right: .6rem"></td>
+                        @php($lm = $hr::lateMinutes($rows[$e->id]['in'] ?? null))
+                        @php($em = $hr::earlyMinutes($rows[$e->id]['out'] ?? null))
+                        <td>@if ($lm)<span class="nr-pill" style="background:#fef3c7;color:#92400e">{{ $hr::minutesLabel($lm) }}</span>@else<span class="nr-empty">—</span>@endif</td>
+                        <td>@if ($em)<span class="nr-pill" style="background:#fee2e2;color:#991b1b">{{ $hr::minutesLabel($em) }}</span>@else<span class="nr-empty">—</span>@endif</td>
                     </tr>
                 @empty
-                    <tr><td colspan="4" class="nr-empty">No employees yet — add them in HR → Employees.</td></tr>
+                    <tr><td colspan="6" class="nr-empty">No employees yet — add them in HR → Employees.</td></tr>
                 @endforelse
             </tbody>
         </table>
-        <p class="nr-empty" style="margin-top: 10px">Changes save by themselves. Choose a status before times. Staff linked to a login can also check in from "My HR".</p>
+        <p class="nr-empty" style="margin-top: 10px">Changes save by themselves. Choose a status before times. Late in = after {{ $hr::officeStart() }} + {{ $hr::lateGrace() }} min · Early out = before {{ $hr::officeEnd() }}{{ $hr::earlyGrace() ? ' − '.$hr::earlyGrace().' min' : '' }} (Settings → General → HR). Staff linked to a login can also check in from "My HR".</p>
     </div>
 </x-filament-panels::page>

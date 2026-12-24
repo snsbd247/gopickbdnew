@@ -151,6 +151,7 @@ class Permissions
             'attendance' => ['Attendance', 'HR', 'hrm', [Pages\AttendanceSheet::class], ['view'], $all(['view'])],
             'leave' => ['Leave', 'HR', 'hrm', [Resources\LeaveRequestResource::class], self::CRUD, $all(self::CRUD)],
             'payroll' => ['Payroll & salary advances', 'HR', 'hrm', [Resources\PayrollRunResource::class, Resources\SalaryAdvanceResource::class], self::CRUD, $all(self::CRUD)],
+            'attendance_devices' => ['Attendance machines', 'HR', 'biometric', [Resources\AttendanceDeviceResource::class], self::CRUD, [self::M => self::CRUD]],
             'hr_setup' => ['Holidays, leave types, departments', 'HR', 'hrm',
                 [Resources\HolidayResource::class, Resources\LeaveTypeResource::class, Resources\DepartmentResource::class], self::CRUD, $all(self::CRUD)],
             // ---------- সেটিংস (দেখা = খোলা ও সেভ)

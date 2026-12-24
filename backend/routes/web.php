@@ -78,5 +78,5 @@ Route::get('/p/{product}', [SpaController::class, 'shortProduct'])->whereNumber(
 Route::get('/l/{page}', [SpaController::class, 'shortLanding'])->whereNumber('page')->name('short.landing');
 
 Route::get('/{path?}', SpaController::class)
-    ->where('path', '^(?!api|admin|vendor|marketplace/|livewire|filament|storage|payments/|sanctum|app/|build/|css/|js/|fonts/|images/|up$).*$')
+    ->where('path', '^(?!api|admin|vendor|marketplace/|livewire|iclock/|filament|storage|payments/|sanctum|app/|build/|css/|js/|fonts/|images/|up$).*$')
     ->name('spa');

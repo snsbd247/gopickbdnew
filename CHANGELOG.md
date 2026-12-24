@@ -2,6 +2,12 @@
 
 ভার্শন নম্বর থাকে `backend/VERSION` ফাইলে (অ্যাপে `config('app.version')`)। নতুন রিলিজে এখানে **উপরে** যোগ করতে হয়, আর প্রতিটা ক্লায়েন্ট-ইনস্টলে `php artisan app:update` চালাতে হয়।
 
+## 1.42.0 — 2026-12-24 (আঙুলের ছাপের হাজিরা মেশিন)
+- নতুন মডিউল **Fingerprint attendance machine** (ডিফল্ট বন্ধ, Developer চালু করেন; HRM লাগে)। HR → **Attendance machines**: সিরিয়াল নম্বর দিয়ে মেশিন যোগ, Online/Offline, আজকের পাঞ্চ, জোড়া নেই এমন User ID, "How to connect", **Upload USB file**, **Read now**।
+- তিন পথ: (১) মেশিন নিজে পাঠায় — ZKTeco ADMS / Cloud Server (`/iclock/cdata`); (২) সার্ভার পড়ে — অফিসের public IP + port forward (4370) + Comm Key, প্রতি ৫ মিনিট; (৩) USB-র attlog ফাইল।
+- কর্মীর ফর্মে **Machine user ID**। দিনের প্রথম পাঞ্চ = In, শেষ = Out; হাতে লেখা হাজিরা/ছুটি/হলিডে বদলায় না; একই পাঞ্চ দুবার গোনে না; পরে জোড়া দিলে আগের হাজিরাও বসে।
+- **Late in / Early out:** Settings → General → HR-এ অফিস শুরু, **অফিস শেষ**, Late-এর ছাড় (ডিফল্ট ১৫ মিনিট), Early out-এর ছাড় (০)। হাজিরা শিটে Late in / Early out কলাম (কত মিনিট), কর্মীর মাসের হিসাবে মোট, MIS → Staff attendance-এ Late in / Early out।
+
 ## 1.41.3 — 2026-12-24 (অনলাইন স্টোর বন্ধ = অ্যাডমিনেও অনলাইনের কিছু নেই)
 - অনলাইন স্টোর বন্ধ থাকলে মেনুর **Online orders** গ্রুপ (Orders, Ready to ship...) আর **Visit Website** বাটন (টপবার, সাইডবারের নিচে, প্রোফাইল মেনু) লুকানো। মোবাইলের নিচের ট্যাবে Orders-এর জায়গায় **Sales**; ড্যাশবোর্ডে "Recent Sales" → View All যায় Sales-এ।
 - অর্ডারের ভিউ পেজ খোলা থাকে (POS-এর বিক্রি, রিটার্ন, ওয়ারেন্টির লিংক সেখানে যায়)।

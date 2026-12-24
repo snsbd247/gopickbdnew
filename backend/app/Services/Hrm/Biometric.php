@@ -1,0 +1,194 @@
+<?php
+
+namespace App\Services\Hrm;
+
+use App\Models\Attendance;
+use App\Models\AttendanceDevice;
+use App\Models\AttendancePunch;
+use App\Models\Employee;
+use App\Support\Modules;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+
+/**
+ * আঙুলের ছাপের হাজিরা মেশিন (মডিউল biometric, 2026-12-24)।
+ * পাঞ্চ আসে মেশিন থেকে (ADMS / "Cloud Server" — App\Http\Controllers\IclockController) বা USB ফাইল (attlog.dat) থেকে।
+ * কর্মী চেনা যায় Employee → "Machine user ID" দিয়ে। দিনের প্রথম পাঞ্চ = Check-in, শেষটা = Check-out;
+ * Late in / Early out — HrService::lateMinutes / earlyMinutes (Settings → General → HR)।
+ * হাতে লেখা হাজিরা, ছুটি আর হলিডে মেশিন কখনো বদলায় না।
+ */
+class Biometric
+{
+    public const UNKNOWN_KEY = 'biometric.unknown_devices';
+
+    public static function on(): bool
+    {
+        return Modules::enabled('biometric') && Modules::enabled('hrm');
+    }
+
+    /**
+     * মেশিনের ATTLOG লাইন: PIN \t YYYY-MM-DD HH:MM:SS \t state \t verify ...
+     * (USB-এর attlog.dat-ও একই রকম, শুধু সামনে ফাঁকা জায়গা থাকতে পারে)
+     *
+     * @return array<int, array{pin: string, at: string, state: ?int, verify: ?int}>
+     */
+    public static function parse(string $text): array
+    {
+        $out = [];
+        foreach (preg_split('/\r\n|\r|\n/', $text) as $line) {
+            $line = trim($line);
+            if ($line === '') {
+                continue;
+            }
+            $parts = preg_split('/\t+/', $line);
+            if (count($parts) < 2) {
+                // কিছু ফাইলে ট্যাবের বদলে ফাঁকা জায়গা: "1 2026-12-24 09:01:02 1 1"
+                if (! preg_match('/^(\S+)\s+(\d{4}-\d{2}-\d{2}\s+\d{1,2}:\d{2}(?::\d{2})?)\s*(\d+)?\s*(\d+)?/', $line, $m)) {
+                    continue;
+                }
+                $parts = [$m[1], $m[2], $m[3] ?? null, $m[4] ?? null];
+            }
+            $pin = trim((string) $parts[0]);
+            try {
+                $at = Carbon::createFromFormat('Y-m-d H:i:s', strlen(trim($parts[1])) === 16 ? trim($parts[1]).':00' : trim($parts[1]));
+            } catch (\Throwable) {
+                continue;
+            }
+            if ($pin === '' || strlen($pin) > 30 || ! $at || $at->year < 2000) {
+                continue;
+            }
+            $num = fn ($v) => is_numeric($v ?? null) ? (int) $v : null;
+            $out[] = ['pin' => $pin, 'at' => $at->format('Y-m-d H:i:s'), 'state' => $num($parts[2] ?? null), 'verify' => $num($parts[3] ?? null)];
+        }
+
+        return $out;
+    }
+
+    /**
+     * পাঞ্চ জমা (একই মেশিন + ব্যক্তি + সময় দুবার এলে একবারই) আর ওই দিনগুলোর হাজিরা হিসাব।
+     *
+     * @return int নতুন কয়টা পাঞ্চ
+     */
+    public function store(AttendanceDevice $device, array $rows, string $source = 'adms'): int
+    {
+        if (! $rows) {
+            return 0;
+        }
+        $pins = array_values(array_unique(array_column($rows, 'pin')));
+        $employees = Employee::withoutGlobalScopes()->whereIn('device_user_id', $pins)->pluck('id', 'device_user_id');
+        $now = now();
+        $new = 0;
+        foreach (array_chunk($rows, 500) as $chunk) {
+            $new += AttendancePunch::insertOrIgnore(array_map(fn ($r) => [
+                'attendance_device_id' => $device->id, 'device_user_id' => $r['pin'], 'punched_at' => $r['at'],
+                'punch_state' => $r['state'], 'verify_type' => $r['verify'], 'employee_id' => $employees[$r['pin']] ?? null,
+                'source' => $source, 'created_at' => $now, 'updated_at' => $now,
+            ], $chunk));
+        }
+        $days = [];
+        foreach ($rows as $r) {
+            if (isset($employees[$r['pin']])) {
+                $days[$employees[$r['pin']].'|'.substr($r['at'], 0, 10)] = true;
+            }
+        }
+        foreach (array_keys($days) as $k) {
+            [$id, $date] = explode('|', $k);
+            $this->rebuildDay((int) $id, $date);
+        }
+
+        return $new;
+    }
+
+    /**
+     * পথ pull: মেশিনের public IP:port-এ ZK TCP দিয়ে সব হাজিরা পড়া → store (নতুনগুলোই জমা হয়)।
+     * সফল হলে Online, না হলে কারণ last_error-এ।
+     *
+     * @return int নতুন কয়টা পাঞ্চ
+     */
+    public function pull(AttendanceDevice $d, ?ZkClient $zk = null): int
+    {
+        $zk ??= new ZkClient((string) $d->host, (int) ($d->port ?: 4370), (int) ($d->comm_key ?: 0));
+        try {
+            $zk->connect();
+            try {
+                $sn = $zk->serialNumber();
+                if ($sn && strcasecmp($sn, $d->serial_no) !== 0) {
+                    throw new \RuntimeException("This address answers as machine {$sn}, not {$d->serial_no}.");
+                }
+                $rows = $zk->attendance();
+            } finally {
+                $zk->disconnect();
+            }
+            // মেশিন প্রতিবার সব রেকর্ড দেয় — আগে যা এসেছে তার একদিন আগে থেকে নতুনগুলোই নেয়া (বারবার পুরো হিসাব নয়)
+            $since = AttendancePunch::where('attendance_device_id', $d->id)->max('punched_at');
+            if ($since) {
+                $cut = Carbon::parse($since)->subDay()->format('Y-m-d H:i:s');
+                $rows = array_values(array_filter($rows, fn ($r) => $r['at'] >= $cut));
+            }
+            $new = $this->store($d, $rows, 'pull');
+            $d->forceFill(['last_seen_at' => now(), 'last_pull_at' => now(), 'last_error' => null])->save();
+
+            return $new;
+        } catch (\Throwable $e) {
+            $d->forceFill(['last_pull_at' => now(), 'last_error' => mb_substr($e->getMessage(), 0, 250)])->save();
+            throw $e;
+        }
+    }
+
+    /** কর্মীর "Machine user ID" বসানো/বদলানোর পর: সেই নম্বরের আগের পাঞ্চ তার নামে, দিনগুলো আবার হিসাব */
+    public function link(Employee $e): void
+    {
+        AttendancePunch::where('employee_id', $e->id)->when($e->device_user_id, fn ($q) => $q->where('device_user_id', '!=', $e->device_user_id))
+            ->update(['employee_id' => null]);
+        if (! $e->device_user_id) {
+            return;
+        }
+        AttendancePunch::where('device_user_id', $e->device_user_id)->whereNull('employee_id')->update(['employee_id' => $e->id]);
+        $dates = AttendancePunch::where('employee_id', $e->id)->selectRaw('DATE(punched_at) as d')->distinct()->pluck('d');
+        foreach ($dates as $d) {
+            $this->rebuildDay($e->id, (string) $d);
+        }
+    }
+
+    /** এক কর্মীর এক দিনের হাজিরা পাঞ্চ থেকে */
+    public function rebuildDay(int $employeeId, string $date): ?Attendance
+    {
+        $times = AttendancePunch::where('employee_id', $employeeId)->whereDate('punched_at', $date)->orderBy('punched_at')->pluck('punched_at');
+        if ($times->isEmpty()) {
+            return null;
+        }
+        $a = Attendance::withoutGlobalScopes()->where('employee_id', $employeeId)->whereDate('date', $date)->first();
+        // হাতে লেখা/ইমপোর্ট/নিজে চেক-ইন, ছুটি, হলিডে — মেশিন বদলায় না
+        if ($a && ($a->source !== 'device' || in_array($a->status, ['leave', 'holiday'], true))) {
+            return $a;
+        }
+        $in = $times->first();
+        $last = $times->last();
+        $out = $last->diffInMinutes($in, true) >= 1 ? $last->format('H:i:s') : null;
+        $late = HrService::lateMinutes($in->format('H:i')) > 0;
+        $data = ['status' => $late ? 'late' : 'present', 'check_in' => $in->format('H:i:s'), 'check_out' => $out, 'source' => 'device'];
+        if ($a) {
+            $a->update($data);
+
+            return $a;
+        }
+
+        return Attendance::create(['employee_id' => $employeeId, 'date' => $date] + $data);
+    }
+
+    /** তালিকায় নেই এমন মেশিন যোগাযোগ করলে মনে রাখা — অ্যাডমিন দেখে যোগ করতে পারে */
+    public static function rememberUnknown(string $sn, ?string $ip): void
+    {
+        $list = Cache::get(self::UNKNOWN_KEY, []);
+        $list[$sn] = ['ip' => $ip, 'at' => now()->toDateTimeString()];
+        Cache::put(self::UNKNOWN_KEY, array_slice($list, -10, null, true), now()->addDays(7));
+    }
+
+    /** @return array<string, array{ip: ?string, at: string}> */
+    public static function unknownDevices(): array
+    {
+        $known = AttendanceDevice::pluck('serial_no')->all();
+
+        return array_diff_key(Cache::get(self::UNKNOWN_KEY, []), array_flip($known));
+    }
+}

@@ -709,13 +709,22 @@ class MisReport
     {
         $cols = ['present', 'late', 'half_day', 'absent', 'leave'];
         $sel = implode(', ', array_map(fn ($s) => "sum(case when a.status = '$s' then 1 else 0 end) as s_$s", $cols));
+        $range = [$this->from->toDateString(), $this->to->toDateString()];
+        // Late in / Early out (মালিক 2026-12-24): সময় থেকে — Settings → General → HR
+        $times = DB::table('attendances')->whereBetween('date', $range)->get(['employee_id', 'check_in', 'check_out'])->groupBy('employee_id')
+            ->map(fn ($g) => [
+                'late_in' => $g->filter(fn ($a) => \App\Services\Hrm\HrService::lateMinutes($a->check_in) > 0)->count(),
+                'early_out' => $g->filter(fn ($a) => \App\Services\Hrm\HrService::earlyMinutes($a->check_out) > 0)->count(),
+            ]);
         $rows = DB::table('attendances as a')->join('employees as e', 'e.id', '=', 'a.employee_id')
-            ->whereBetween('a.date', [$this->from->toDateString(), $this->to->toDateString()])
-            ->selectRaw("e.name, $sel")->groupBy('e.id', 'e.name')->orderBy('e.name')->get()
-            ->map(fn ($r) => ['employee' => $r->name] + collect($cols)->mapWithKeys(fn ($c) => [$c => (int) $r->{'s_'.$c}])->all())->all();
+            ->whereBetween('a.date', $range)
+            ->selectRaw("e.id, e.name, $sel")->groupBy('e.id', 'e.name')->orderBy('e.name')->get()
+            ->map(fn ($r) => ['employee' => $r->name] + collect($cols)->mapWithKeys(fn ($c) => [$c => (int) $r->{'s_'.$c}])->all()
+                + ($times[$r->id] ?? ['late_in' => 0, 'early_out' => 0]))->all();
+        $all = [...$cols, 'late_in', 'early_out'];
 
-        return self::table(['employee' => 'Employee', 'present' => 'Present', 'late' => 'Late', 'half_day' => 'Half day', 'absent' => 'Absent', 'leave' => 'On leave'], $rows,
-            array_fill_keys($cols, 'int'), self::sum($rows, $cols, ['employee' => 'Total']));
+        return self::table(['employee' => 'Employee', 'present' => 'Present', 'late' => 'Late', 'half_day' => 'Half day', 'absent' => 'Absent', 'leave' => 'On leave', 'late_in' => 'Late in', 'early_out' => 'Early out'], $rows,
+            array_fill_keys($all, 'int'), self::sum($rows, $all, ['employee' => 'Total']));
     }
 
     // ------------------------------------------------------------------ এক্সপোর্ট

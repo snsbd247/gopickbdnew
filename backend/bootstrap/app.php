@@ -10,6 +10,8 @@ return Application::configure(basePath: dirname(__DIR__))
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        // হাজিরা মেশিন (মডিউল biometric) — middleware ছাড়া
+        then: fn () => \Illuminate\Support\Facades\Route::group([], base_path('routes/iclock.php')),
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // React SPA একই ডোমেইনে: Sanctum cookie-ভিত্তিক লগইন (CSRF সুরক্ষাসহ)

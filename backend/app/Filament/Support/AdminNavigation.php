@@ -216,6 +216,7 @@ class AdminNavigation
                 self::page(Pages\MyHr::class, 'My HR'),
                 self::res(Resources\EmployeeResource::class, 'Employees'),
                 self::page(Pages\AttendanceSheet::class, 'Attendance'),
+                self::res(Resources\AttendanceDeviceResource::class, 'Attendance machines'),
                 self::res(Resources\LeaveRequestResource::class, 'Leave')
                     ->badge(fn () => \App\Support\Modules::enabled('hrm') ? (\App\Models\LeaveRequest::where('status', 'pending')->count() ?: null) : null),
                 self::res(Resources\PayrollRunResource::class, 'Payroll'),

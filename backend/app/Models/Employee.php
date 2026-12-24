@@ -14,7 +14,7 @@ class Employee extends Model
     public const TYPES = ['full_time' => 'Full time', 'part_time' => 'Part time', 'contract' => 'Contract'];
 
     protected $fillable = [
-        'branch_id', 'employee_code', 'name', 'phone', 'email', 'nid', 'address', 'photo', 'department_id', 'designation_id', 'user_id',
+        'branch_id', 'employee_code', 'device_user_id', 'name', 'phone', 'email', 'nid', 'address', 'photo', 'department_id', 'designation_id', 'user_id',
         'joining_date', 'employment_type', 'status', 'exit_date', 'basic_salary', 'house_rent', 'medical', 'conveyance',
         'other_allowance', 'salary_method', 'salary_account', 'emergency_contact', 'documents', 'notes',
     ];
@@ -27,6 +27,16 @@ class Employee extends Model
 
     /** DB ডিফল্টের সাথে মিল — নতুন মডেলেও মান থাকে */
     protected $attributes = ['status' => 'active', 'employment_type' => 'full_time', 'salary_method' => 'cash'];
+
+    protected static function booted(): void
+    {
+        // হাজিরা মেশিনের user ID বসানো/বদলানো হলে আগের পাঞ্চগুলো তার নামে (মডিউল biometric)
+        static::saved(function (Employee $e) {
+            if ($e->wasChanged('device_user_id') || ($e->wasRecentlyCreated && $e->device_user_id)) {
+                app(\App\Services\Hrm\Biometric::class)->link($e);
+            }
+        });
+    }
 
     public function department(): BelongsTo
     {

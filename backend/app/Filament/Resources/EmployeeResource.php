@@ -43,6 +43,10 @@ class EmployeeResource extends Resource
                     ->default(fn () => Employee::nextCode()),
                 Forms\Components\TextInput::make('name')->required()->maxLength(120),
                 \App\Filament\Support\BranchField::select(),
+                // হাজিরা মেশিনে এই কর্মীর নম্বর (মডিউল biometric)
+                Forms\Components\TextInput::make('device_user_id')->label('Machine user ID')->maxLength(30)->unique(ignoreRecord: true)
+                    ->helperText('The number this person has on the fingerprint machine (User ID / No.).')
+                    ->visible(fn () => \App\Services\Hrm\Biometric::on()),
                 Forms\Components\TextInput::make('phone')->tel()->maxLength(20),
                 Forms\Components\TextInput::make('email')->email()->maxLength(191),
                 Forms\Components\TextInput::make('nid')->label('NID')->maxLength(30),

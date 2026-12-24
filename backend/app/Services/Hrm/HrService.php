@@ -79,6 +79,61 @@ class HrService
         return (string) (app(SettingsRepository::class)->get('general.office_start') ?: '10:00');
     }
 
+    /** অফিস শেষ — এর আগে বের হলে Early out (মালিক 2026-12-24) */
+    public static function officeEnd(): string
+    {
+        return (string) (app(SettingsRepository::class)->get('general.office_end') ?: '18:00');
+    }
+
+    /** অফিস শুরুর কত মিনিট পর পর্যন্ত Late নয় (ডিফল্ট ১৫) */
+    public static function lateGrace(): int
+    {
+        $v = app(SettingsRepository::class)->get('general.late_grace');
+
+        return $v === null || $v === '' ? 15 : max(0, (int) $v);
+    }
+
+    /** অফিস শেষের কত মিনিট আগে পর্যন্ত Early out নয় (ডিফল্ট ০) */
+    public static function earlyGrace(): int
+    {
+        return max(0, (int) app(SettingsRepository::class)->get('general.early_grace', 0));
+    }
+
+    private static function minutesOf(string $hm): int
+    {
+        [$h, $m] = array_map('intval', array_pad(explode(':', $hm), 2, 0));
+
+        return $h * 60 + $m;
+    }
+
+    /** Late in: অফিস শুরুর কত মিনিট পরে এসেছে (ছাড়ের ভেতরে হলে ০) */
+    public static function lateMinutes(?string $in): int
+    {
+        if (! $in) {
+            return 0;
+        }
+        $d = self::minutesOf($in) - self::minutesOf(self::officeStart());
+
+        return $d > self::lateGrace() ? $d : 0;
+    }
+
+    /** Early out: অফিস শেষের কত মিনিট আগে বের হয়েছে (ছাড়ের ভেতরে হলে ০) */
+    public static function earlyMinutes(?string $out): int
+    {
+        if (! $out) {
+            return 0;
+        }
+        $d = self::minutesOf(self::officeEnd()) - self::minutesOf($out);
+
+        return $d > self::earlyGrace() ? $d : 0;
+    }
+
+    /** "1 h 05 min" / "25 min" */
+    public static function minutesLabel(int $m): string
+    {
+        return $m >= 60 ? intdiv($m, 60).' h '.str_pad((string) ($m % 60), 2, '0', STR_PAD_LEFT).' min' : $m.' min';
+    }
+
     /** কর্মী নিজে চেক-ইন/আউট (অ্যাডমিন লগইনের সাথে যুক্ত থাকলে) */
     public function selfCheck(User $u): Attendance
     {
@@ -89,8 +144,8 @@ class HrService
         $now = now();
         $a = Attendance::where('employee_id', $e->id)->whereDate('date', $now->toDateString())->first();
         if (! $a || ! $a->check_in) {
-            // অফিস শুরুর ১৫ মিনিট পরে এলে "Late"
-            $late = $now->format('H:i') > Carbon::parse(self::officeStart())->addMinutes(15)->format('H:i');
+            // অফিস শুরুর ছাড়ের (ডিফল্ট ১৫ মিনিট) পরে এলে "Late"
+            $late = self::lateMinutes($now->format('H:i')) > 0;
 
             return $this->mark($e, $now->toDateString(), $late ? 'late' : 'present', $now->format('H:i:s'), null, null, 'self');
         }

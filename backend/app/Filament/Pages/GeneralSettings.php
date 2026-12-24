@@ -27,7 +27,7 @@ class GeneralSettings extends Page implements HasForms
     private const FIELDS = [
         'site_name', 'tagline_en', 'phone', 'whatsapp_number', 'email',
         'address_en', 'facebook_url', 'messenger_url', 'instagram_url',
-        'youtube_url', 'tiktok_url', 'about_en', 'returns_window', 'cashback_percent', 'points_taka_per_point', 'points_min_convert', 'weekly_off', 'office_start',
+        'youtube_url', 'tiktok_url', 'about_en', 'returns_window', 'cashback_percent', 'points_taka_per_point', 'points_min_convert', 'weekly_off', 'office_start', 'office_end', 'late_grace', 'early_grace',
     ];
 
     /** ফর্মের key → ব্র্যান্ড ছবির settings key (ফেজ ৯ — White-label) */
@@ -162,8 +162,12 @@ class GeneralSettings extends Page implements HasForms
                     ->options(collect(\App\Services\Hrm\HrService::WEEKDAYS)->mapWithKeys(fn ($d) => [$d => ucfirst($d)])->all())
                     ->afterStateHydrated(fn ($component, $state) => $component->state(is_string($state) && $state !== '' ? explode(',', $state) : ($state ?: ['friday'])))
                     ->dehydrateStateUsing(fn ($state) => implode(',', (array) $state)),
-                Forms\Components\TimePicker::make('office_start')->label('Office starts at')->seconds(false)->placeholder('10:00')
-                    ->helperText('Checking in more than 15 minutes later counts as Late.'),
+                Forms\Components\TimePicker::make('office_start')->label('Office starts at')->seconds(false)->placeholder('10:00'),
+                Forms\Components\TimePicker::make('office_end')->label('Office ends at')->seconds(false)->placeholder('18:00'),
+                Forms\Components\TextInput::make('late_grace')->label('Late after (minutes)')->numeric()->integer()->minValue(0)->maxValue(240)->placeholder('15')
+                    ->helperText('Checking in later than office start + these minutes = Late in.'),
+                Forms\Components\TextInput::make('early_grace')->label('Early out before (minutes)')->numeric()->integer()->minValue(0)->maxValue(240)->placeholder('0')
+                    ->helperText('Leaving more than these minutes before office end = Early out.'),
             ]),
             Forms\Components\Section::make('Footer text')->schema([
                 Forms\Components\Textarea::make('about_en')->label('About the shop')->rows(2)->maxLength(300),

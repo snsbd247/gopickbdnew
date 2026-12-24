@@ -26,6 +26,7 @@ Schedule::command('orders:cancel-unpaid --hours=2')->hourly()->withoutOverlappin
 Schedule::command('subscriptions:run')->dailyAt('07:00')->withoutOverlapping()->when($cloudOnly); // Subscription: নিয়মিত অর্ডার (v1.25.0)
 Schedule::command('due:remind')->dailyAt('10:30')->withoutOverlapping()->when($cloudOnly); // Due book: বাকির SMS (v1.23.0)
 Schedule::command('autocall:run')->everyMinute()->withoutOverlapping(5)->when($cloudOnly);
+Schedule::command('biometric:pull')->everyFiveMinutes()->withoutOverlapping()->when($cloudOnly); // হাজিরা মেশিন (pull) — queue job
 Schedule::command('couriers:sync')->everyThirtyMinutes()->withoutOverlapping()->when($cloudOnly);
 Schedule::command('pathao:locations')->weeklyOn(5, '04:30')->when($cloudOnly); // Pathao জেলা/থানা তালিকা (v1.17.0) — queue job
 
