@@ -167,6 +167,45 @@ class AbandonedCartSmsTest extends TestCase
         }
     }
 
+    /** মালিক 2026-12-24: কাকে SMS গেছে, কারটা যায়নি, কাকে পাঠানোই হয়নি — ফোন ধরে (ফিরে এলে নতুন কার্টেও) */
+    public function test_sms_state_filter_card_and_pill_follow_the_phone(): void
+    {
+        $sent = $this->cart('01711000001');
+        $failed = $this->cart('01711000002');
+        $none = $this->cart('01711000003');
+        $log = fn (string $phone, string $status, ?string $err = null) => NotificationLog::create([
+            'phone' => $phone, 'channel' => 'sms', 'provider' => 'greenweb', 'template_key' => 'abandoned_cart', 'message' => 'x', 'status' => $status, 'error' => $err,
+        ]);
+        $log('01711000001', 'sent');
+        $log('01711000002', 'failed', 'greenweb: You Don\'t Have Enough Balance !');
+        $sent->update(['status' => IncompleteOrder::CONTACTED]);
+        // একই কাস্টমার আবার চেকআউটে এসে নতুন কার্ট (New) — আগের SMS এখানেও দেখায়
+        $again = $this->cart('01711000001');
+
+        $ids = fn (string $state) => IncompleteOrder::smsState($state)->pluck('id')->sort()->values()->all();
+        $this->assertSame([$sent->id, $again->id], $ids('sent'));
+        $this->assertSame([$failed->id], $ids('failed'));
+        $this->assertSame([$none->id], $ids('none'));
+
+        $r = IncompleteOrder::withSmsInfo()->find($again->id);
+        $this->assertSame(1, (int) $r->sms_sent);
+        $this->assertStringContainsString('Balance', (string) IncompleteOrder::withSmsInfo()->find($failed->id)->sms_last_error);
+
+        Livewire::test(ListIncompleteOrders::class)
+            ->assertSee('Not messaged')->assertSee('Not sent yet')
+            ->assertSee('✓ SMS')->assertSee('✕ SMS failed')
+            ->call('nrSetCard', 'not_messaged')
+            ->assertCanSeeTableRecords([$none])->assertCanNotSeeTableRecords([$failed, $again]);
+    }
+
+    public function test_failed_sms_warns_the_sender_once(): void
+    {
+        SendCartSms::warnFailed($this->admin->id, "greenweb: You Don't Have Enough Balance !");
+        SendCartSms::warnFailed($this->admin->id, 'again');
+        $this->assertSame(1, $this->admin->notifications()->count());
+        $this->assertStringContainsString('no balance', json_encode($this->admin->notifications()->first()->data));
+    }
+
     public function test_default_text_is_a_message_template_with_cart_variables(): void
     {
         $t = MessageTemplate::where(['key' => 'abandoned_cart', 'channel' => 'sms', 'locale' => 'en'])->sole();

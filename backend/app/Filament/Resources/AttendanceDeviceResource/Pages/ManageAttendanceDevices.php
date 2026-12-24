@@ -42,7 +42,7 @@ class ManageAttendanceDevices extends ManageRecords
             ['Machines', $devices->count(), 'pink', 'heroicon-o-finger-print', null],
             ['Online now', $devices->filter->isOnline()->count(), 'green', 'heroicon-o-signal', null],
             ['Punches today', AttendancePunch::whereDate('punched_at', today())->count(), 'blue', 'heroicon-o-clock', null],
-            ['Not linked IDs', AttendancePunch::whereNull('employee_id')->distinct()->count('device_user_id'), 'orange', 'heroicon-o-exclamation-triangle', null],
+            ['Not linked IDs', AttendancePunch::whereNull('employee_id')->distinct()->count('device_user_id'), 'amber', 'heroicon-o-exclamation-triangle', null],
         ];
     }
 

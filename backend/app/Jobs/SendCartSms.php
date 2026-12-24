@@ -36,6 +36,10 @@ class SendCartSms implements ShouldQueue
             'status' => $r['ok'] ? 'sent' : 'failed', 'provider_message_id' => $r['id'], 'error' => $r['error'],
         ]);
 
+        if (! $r['ok']) {
+            self::warnFailed($this->userId, (string) $r['error']);
+        }
+
         if ($r['ok']) {
             $cart->timestamps = false;
             $cart->forceFill([
@@ -44,5 +48,23 @@ class SendCartSms implements ShouldQueue
                 'note' => trim(($cart->note ? $cart->note."\n" : '').now()->format('d M, h:i A').' · SMS sent'),
             ])->save();
         }
+    }
+
+    /**
+     * SMS না গেলে পাঠানো স্টাফকে বেলে জানানো (মালিক 2026-12-24) — বাছাই করে একসাথে পাঠালে
+     * প্রতিটার জন্য আলাদা নয়, ১০ মিনিটে একবার (কারণসহ; "SMS failed" ফিল্টারে পুরো তালিকা)।
+     */
+    public static function warnFailed(?int $userId, string $error): void
+    {
+        $user = $userId ? \App\Models\User::find($userId) : null;
+        if (! $user || ! \Illuminate\Support\Facades\Cache::add('cart-sms-failed:'.$user->id, 1, now()->addMinutes(10))) {
+            return;
+        }
+        $reason = str_contains(strtolower($error), 'balance') ? 'The SMS account has no balance — recharge it.' : \Illuminate\Support\Str::limit($error, 160);
+        \Filament\Notifications\Notification::make()->title('Some abandoned-cart SMS were not sent')->body($reason)
+            ->icon('heroicon-o-exclamation-triangle')->iconColor('danger')
+            ->actions([\Filament\Notifications\Actions\Action::make('view')->label('See failed')
+                ->url(\App\Filament\Resources\IncompleteOrderResource::getUrl())->markAsRead()])
+            ->sendToDatabase($user);
     }
 }

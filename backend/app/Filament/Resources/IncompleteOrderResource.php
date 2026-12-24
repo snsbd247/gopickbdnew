@@ -48,7 +48,7 @@ class IncompleteOrderResource extends Resource
 
         return $table
             ->defaultSort('updated_at', 'desc')
-            ->modifyQueryUsing(fn ($query) => $query->with('landingPage:id,slug'))
+            ->modifyQueryUsing(fn ($query) => $query->with('landingPage:id,slug')->withSmsInfo())
             ->columns([
                 Tables\Columns\TextColumn::make('phone')->label('Customer')->html()
                     ->formatStateUsing(fn ($state, IncompleteOrder $r) => Ui::two($r->name ?: 'Unknown', $r->phone)),
@@ -60,7 +60,18 @@ class IncompleteOrderResource extends Resource
                         : new \Illuminate\Support\HtmlString('<span class="nr-pill src-website">Website</span>')),
                 Tables\Columns\TextColumn::make('address')->limit(32)->placeholder('—')->extraAttributes(['class' => 'nr-bn']),
                 Tables\Columns\TextColumn::make('status')->html()->alignCenter()
-                    ->formatStateUsing(fn ($state) => Ui::pill(ucfirst($state), $statusTone[$state] ?? 'gray')),
+                    // নিচে SMS-এর চিহ্ন (মালিক 2026-12-24): সবুজ = গেছে (তারিখ, কয়বার), লাল = যায়নি (কারণ টুলটিপে)
+                    ->formatStateUsing(function ($state, IncompleteOrder $r) use ($statusTone) {
+                        $sms = '';
+                        if ((int) $r->sms_sent > 0) {
+                            $sms = '<span class="nr-pill" style="background:#dcfce7;color:#166534;margin-top:4px" title="SMS sent '.(int) $r->sms_sent.' time(s)">✓ SMS '
+                                .e(\Illuminate\Support\Carbon::parse($r->sms_last_at)->format('j M')).((int) $r->sms_sent > 1 ? ' ×'.(int) $r->sms_sent : '').'</span>';
+                        } elseif ((int) $r->sms_failed > 0) {
+                            $sms = '<span class="nr-pill" style="background:#fee2e2;color:#991b1b;margin-top:4px" title="'.e(\Illuminate\Support\Str::limit((string) $r->sms_last_error, 150)).'">✕ SMS failed</span>';
+                        }
+
+                        return new \Illuminate\Support\HtmlString('<div style="display:flex;flex-direction:column;align-items:center">'.Ui::pill(ucfirst($state), $statusTone[$state] ?? 'gray').$sms.'</div>');
+                    }),
                 Tables\Columns\TextColumn::make('updated_at')->label('Last seen')->sortable()->html()
                     ->formatStateUsing(fn ($state, IncompleteOrder $r) => new \Illuminate\Support\HtmlString(e($r->updated_at->format('M j, Y')).'<span class="nr-sub-line muted">'.e($r->updated_at->diffForHumans()).'</span>')),
             ])

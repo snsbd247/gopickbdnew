@@ -2,6 +2,11 @@
 
 ভার্শন নম্বর থাকে `backend/VERSION` ফাইলে (অ্যাপে `config('app.version')`)। নতুন রিলিজে এখানে **উপরে** যোগ করতে হয়, আর প্রতিটা ক্লায়েন্ট-ইনস্টলে `php artisan app:update` চালাতে হয়।
 
+## 1.42.1 — 2026-12-24 (Abandoned Carts: কাকে SMS গেছে বোঝা যায়)
+- নতুন ফিল্টার **All SMS → Not sent yet / SMS sent / SMS failed**; নতুন কার্ড **Not messaged** (New-এর মধ্যে যাদের এখনো SMS পাঠানো হয়নি)।
+- Status-এর নিচে চিহ্ন: সবুজ **✓ SMS তারিখ** (কয়বার হলে ×২...), লাল **✕ SMS failed** (মাউস রাখলে কারণ)। হিসাব **ফোন ধরে** — কাস্টমার আবার চেকআউটে এসে নতুন কার্ট হলেও আগের SMS দেখায়; আগে পাঠানো সব SMS-ও ধরা।
+- SMS না গেলে পাঠানো স্টাফের বেলে নোটিফিকেশন (কারণসহ, যেমন "SMS account has no balance"), ১০ মিনিটে একবার।
+
 ## 1.42.0 — 2026-12-24 (আঙুলের ছাপের হাজিরা মেশিন)
 - নতুন মডিউল **Fingerprint attendance machine** (ডিফল্ট বন্ধ, Developer চালু করেন; HRM লাগে)। HR → **Attendance machines**: সিরিয়াল নম্বর দিয়ে মেশিন যোগ, Online/Offline, আজকের পাঞ্চ, জোড়া নেই এমন User ID, "How to connect", **Upload USB file**, **Read now**।
 - তিন পথ: (১) মেশিন নিজে পাঠায় — ZKTeco ADMS / Cloud Server (`/iclock/cdata`); (২) সার্ভার পড়ে — অফিসের public IP + port forward (4370) + Comm Key, প্রতি ৫ মিনিট; (৩) USB-র attlog ফাইল।

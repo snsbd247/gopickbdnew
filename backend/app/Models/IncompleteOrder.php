@@ -24,6 +24,45 @@ class IncompleteOrder extends Model
 
     protected $casts = ['cart' => 'array'];
 
+    /** এই ফোনে Abandoned carts থেকে পাঠানো SMS-এর লগ (মালিক 2026-12-24: কাকে মেসেজ গেছে বোঝা) */
+    public const SMS_SENT = ['sent', 'delivered', 'read'];
+
+    private static function smsLogs(): \Illuminate\Database\Query\Builder
+    {
+        return \Illuminate\Support\Facades\DB::table('notification_logs as nl')->where('nl.template_key', 'abandoned_cart')->where('nl.channel', 'sms')
+            ->whereColumn('nl.phone', 'incomplete_orders.phone');
+    }
+
+    /**
+     * SMS-এর হিসাব ফোন ধরে (একই কাস্টমার আবার চেকআউটে এলে নতুন কার্ট হয় — আগের SMS সেখানেও দেখায়):
+     * sms_sent (কয়বার গেছে), sms_failed, sms_last_at, sms_last_error
+     */
+    public function scopeWithSmsInfo(\Illuminate\Database\Eloquent\Builder $q): \Illuminate\Database\Eloquent\Builder
+    {
+        if (empty($q->getQuery()->columns)) {
+            $q->select('incomplete_orders.*');
+        }
+
+        return $q->addSelect([
+            'sms_sent' => self::smsLogs()->whereIn('nl.status', self::SMS_SENT)->selectRaw('count(*)'),
+            'sms_failed' => self::smsLogs()->where('nl.status', 'failed')->selectRaw('count(*)'),
+            'sms_last_at' => self::smsLogs()->selectRaw('max(nl.created_at)'),
+            'sms_last_error' => self::smsLogs()->where('nl.status', 'failed')->orderByDesc('nl.id')->limit(1)->select('nl.error'),
+        ]);
+    }
+
+    /** ফিল্টার: none = এখনো পাঠানো হয়নি, sent = গেছে, failed = চেষ্টা হয়েছে কিন্তু একটাও যায়নি */
+    public function scopeSmsState(\Illuminate\Database\Eloquent\Builder $q, string $state): \Illuminate\Database\Eloquent\Builder
+    {
+        return match ($state) {
+            'sent' => $q->whereExists(self::smsLogs()->whereIn('nl.status', self::SMS_SENT)->selectRaw('1')),
+            'failed' => $q->whereExists(self::smsLogs()->where('nl.status', 'failed')->selectRaw('1'))
+                ->whereNotExists(self::smsLogs()->whereIn('nl.status', self::SMS_SENT)->selectRaw('1')),
+            'none' => $q->whereNotExists(self::smsLogs()->whereIn('nl.status', [...self::SMS_SENT, 'failed', 'queued'])->selectRaw('1')),
+            default => $q,
+        };
+    }
+
     public function landingPage(): BelongsTo
     {
         return $this->belongsTo(LandingPage::class)->withTrashed();
