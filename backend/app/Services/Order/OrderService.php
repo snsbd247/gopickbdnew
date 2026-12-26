@@ -56,6 +56,7 @@ class OrderService
                 online: $source === Order::SOURCE_WEBSITE,
                 warehouses: \App\Support\Branches::stockWarehouses($source, $branchId),
                 wholesale: \App\Services\Wholesale\Wholesale::forOrder($source, $phone, $meta['user_id'] ?? null),
+                offers: $source === Order::SOURCE_LANDING || ! empty($meta['price_overrides']) ? null : 'web', // ল্যান্ডিং পেজে নিজের দাম
             );
 
             if (! $quote['zone']) {
@@ -106,6 +107,8 @@ class OrderService
                 'subtotal' => $quote['subtotal'],
                 'delivery_charge' => $quote['delivery_charge'],
                 'discount' => $quote['discount'],
+                'offer_discount' => $quote['offer_discount'] ?? 0,
+                'offers' => ($quote['offers'] ?? []) ?: null,
                 'vat_amount' => $quote['vat'] ?? 0,
                 'total' => $quote['total'],
                 'advance_paid' => 0,
@@ -140,6 +143,8 @@ class OrderService
                 $order->items()->create([
                     'product_id' => $line['product_id'],
                     'product_variant_id' => $line['variant_id'],
+                    'offer_id' => $line['offer_id'] ?? null, // flash দাম / ফ্রি গিফট (মডিউল offers)
+                    'is_gift' => ! empty($line['gift']),
                     // কোন ভেন্ডরের মাল (ফেজ ১৫) — কমিশন আর ভেন্ডরের আয় এখান থেকে
                     'vendor_id' => \App\Models\Product::withTrashed()->whereKey($line['product_id'])->value('vendor_id'),
                     'product_name' => $line['name'],
@@ -175,6 +180,14 @@ class OrderService
                 }
             }
             $customer->increment('total_orders');
+            // অফার: flash-এর বিক্রি গোনা (সীমা পার হলে অর্ডার বাতিল), অফারের হিসাব
+            if (! empty($quote['offers'])) {
+                app(\App\Services\Marketing\Offers::class)->record($order, $quote);
+            }
+            // Affiliate লিংক থেকে এলে কমিশনের সারি (মডিউল affiliate; ভুল হলেও অর্ডার আটকায় না)
+            if (! empty($meta['ref']) && \App\Services\Affiliate\Affiliates::on()) {
+                rescue(fn () => app(\App\Services\Affiliate\Affiliates::class)->attach($order, (string) $meta['ref'], isset($meta['ref_at']) ? (int) $meta['ref_at'] : null), report: true);
+            }
 
             $order->histories()->create([
                 'from_status' => null,

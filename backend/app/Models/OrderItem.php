@@ -14,7 +14,7 @@ class OrderItem extends Model
     }
 
     protected $fillable = [
-        'order_id', 'product_id', 'product_variant_id', 'vendor_id', 'product_name', 'variant_label', 'sku',
+        'order_id', 'product_id', 'product_variant_id', 'offer_id', 'is_gift', 'vendor_id', 'product_name', 'variant_label', 'sku',
         'unit_price', 'unit_cost', 'qty', 'unit', 'line_total',
     ];
 

@@ -12,7 +12,7 @@ import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import { useWishlist } from '../context/WishlistContext'
 import { useLang, useLp } from '../hooks/useLang'
-import { accountApi, api, ApiError, type Address, type SubEvery, type SubscriptionInfo, type TicketFull } from '../lib/api'
+import { accountApi, api, ApiError, type AffiliateInfo, type Address, type SubEvery, type SubscriptionInfo, type TicketFull } from '../lib/api'
 import { formatNumber, formatPrice, toLocaleDigits } from '../lib/format'
 
 const input = 'h-11 w-full rounded-xl border border-line-strong bg-white px-4 outline-none focus:border-brand'
@@ -27,6 +27,7 @@ export function AccountLayout() {
   const subs = useQuery({ queryKey: ['account', 'subscriptions'], queryFn: () => accountApi.subscriptions(), enabled: !!user, staleTime: 60_000 })
   const tickets = useQuery({ queryKey: ['account', 'tickets'], queryFn: () => accountApi.tickets(), enabled: !!user, staleTime: 60_000 })
   const dealer = useQuery({ queryKey: ['account', 'dealer'], queryFn: () => accountApi.dealer(), enabled: !!user, staleTime: 60_000 })
+  const affiliate = useQuery({ queryKey: ['account', 'affiliate'], queryFn: () => accountApi.affiliate(), enabled: !!user, staleTime: 60_000 })
 
   if (loading) return <Loading />
   if (!user) return <Navigate to={lp(`/login?next=${encodeURIComponent(location.pathname)}`)} replace />
@@ -44,6 +45,7 @@ export function AccountLayout() {
           <NavLink to={lp('/account/wishlist')} className={link}>{t('account.wishlist')}</NavLink>
           <NavLink to={lp('/account/wallet')} className={link}>{t('wallet.title')}</NavLink>
           {dealer.data?.data.enabled && <NavLink to={lp('/account/dealer')} className={link}>{t('dealer.title')}</NavLink>}
+          {affiliate.data?.data.enabled && <NavLink to={lp('/account/affiliate')} className={link}>{t('aff.title')}</NavLink>}
           {tickets.data?.enabled && <NavLink to={lp('/account/support')} className={link}>{t('support.title')}</NavLink>}
           {subs.data?.enabled && <NavLink to={lp('/account/subscriptions')} className={link}>{t('subs.title')}</NavLink>}
           <NavLink to={lp('/account/addresses')} className={link}>{t('account.addresses')}</NavLink>
@@ -220,6 +222,189 @@ export function AccountDealer() {
       {err && <p role="alert" className="text-sm text-hero">{err}</p>}
       <button type="submit" disabled={m.isPending || !d.can_apply || d.status === 'rejected'} className="btn-pill self-start">{t('dealer.apply')}</button>
     </form>
+  )
+}
+
+const AFF_TONE: Record<string, string> = {
+  pending: 'bg-[#FFF4DB] text-[#8A5A00]', earned: 'bg-[#EEF4FF] text-[#3538CD]', available: 'bg-[#E3F1EE] text-[#14663A]', cancelled: 'bg-[#F1EEF0] text-muted',
+  requested: 'bg-[#FFF4DB] text-[#8A5A00]', paid: 'bg-[#E3F1EE] text-[#14663A]', rejected: 'bg-[#F1EEF0] text-muted',
+}
+
+/** Affiliate প্যানেল (মডিউল affiliate, v1.44.0): আবেদন, লিংক, হিসাব, টাকা তোলা */
+export function AccountAffiliate() {
+  const { t } = useTranslation()
+  const lang = useLang()
+  const qc = useQueryClient()
+  const q = useQuery({ queryKey: ['account', 'affiliate'], queryFn: () => accountApi.affiliate() })
+  const [method, setMethod] = useState('')
+  const [account, setAccount] = useState('')
+  const [note, setNote] = useState('')
+  const [amount, setAmount] = useState('')
+  const [page, setPage] = useState('')
+  const [copied, setCopied] = useState('')
+  const [editAcc, setEditAcc] = useState(false)
+  const done = (r: { data: AffiliateInfo }) => qc.setQueryData(['account', 'affiliate'], { data: r.data })
+  const apply = useMutation({ mutationFn: () => accountApi.applyAffiliate({ payout_method: method, payout_account: account, note: note || undefined }), onSuccess: done })
+  const saveAcc = useMutation({ mutationFn: () => accountApi.affiliateAccount({ payout_method: method, payout_account: account }), onSuccess: (r) => { done(r); setEditAcc(false) } })
+  const withdraw = useMutation({ mutationFn: () => accountApi.affiliatePayout(Number(amount)), onSuccess: (r) => { done(r); setAmount('') } })
+  const errOf = (e: unknown) => (e instanceof ApiError ? (Object.values(e.errors)[0]?.[0] ?? e.message) : null)
+
+  if (q.isLoading) return <Loading />
+  if (q.isError || !q.data) return <ErrorState onRetry={() => void q.refetch()} />
+  const d = q.data.data
+  if (!d.enabled) return <p className="rounded-xl bg-pink-25 p-8 text-center text-muted">{t('aff.off')}</p>
+  const methods = Object.entries(d.methods ?? {})
+
+  const accountFields = (
+    <>
+      <label className="flex flex-col gap-1 text-sm font-medium">{t('aff.method')}
+        <select required value={method} onChange={(e) => setMethod(e.target.value)} className={input}>
+          <option value="">{t('aff.choose')}</option>
+          {methods.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-sm font-medium">{t('aff.account')}
+        <input required minLength={5} maxLength={150} value={account} onChange={(e) => setAccount(e.target.value)} className={input} placeholder={t('aff.account_hint')} />
+      </label>
+    </>
+  )
+
+  if (d.status !== 'approved') {
+    if (d.status === 'pending') return <p className="rounded-2xl bg-[#FFF4DB] p-6 font-semibold text-[#8A5A00]">{t('aff.pending')}</p>
+    if (d.status === 'rejected' || d.status === 'suspended') return <p className="rounded-2xl bg-pink-25 p-6 text-hero">{t(`aff.${d.status}`)}</p>
+    const submit = (e: FormEvent) => {
+      e.preventDefault()
+      apply.mutate()
+    }
+    return (
+      <form onSubmit={submit} className="flex flex-col gap-3 rounded-2xl border border-line p-5">
+        <p className="heading text-xl">{t('aff.apply_title')}</p>
+        <p className="text-sm text-muted">{t('aff.apply_hint', { days: d.hold_days ?? 7 })}</p>
+        {!d.can_apply && <p className="text-sm text-hero">{t('dealer.need_phone')}</p>}
+        {accountFields}
+        <label className="flex flex-col gap-1 text-sm font-medium">{t('aff.note')}
+          <input maxLength={255} value={note} onChange={(e) => setNote(e.target.value)} className={input} />
+        </label>
+        {errOf(apply.error) && <p role="alert" className="text-sm text-hero">{errOf(apply.error)}</p>}
+        <button type="submit" disabled={apply.isPending || !d.can_apply} className="btn-pill self-start">{t('aff.apply')}</button>
+      </form>
+    )
+  }
+
+  const s = d.stats!
+  const home = `${window.location.origin}/?ref=${d.code}`
+  let made = ''
+  try {
+    if (page.trim()) {
+      const u = new URL(page.trim(), window.location.origin)
+      if (u.origin === window.location.origin) {
+        u.searchParams.set('ref', d.code ?? '')
+        made = u.toString()
+      }
+    }
+  } catch {
+    made = ''
+  }
+  const copy = (text: string) => {
+    void navigator.clipboard?.writeText(text).then(() => {
+      setCopied(text)
+      window.setTimeout(() => setCopied(''), 2000)
+    })
+  }
+  const linkRow = (text: string) => (
+    <div className="flex flex-wrap items-center gap-2">
+      <code className="min-w-0 flex-1 truncate rounded-xl bg-pink-25 px-3 py-2.5 text-sm">{text}</code>
+      <button type="button" onClick={() => copy(text)} className="btn-pill">{copied === text ? t('aff.copied') : t('aff.copy')}</button>
+    </div>
+  )
+  const card = (label: string, value: string, strong = false) => (
+    <div className={`rounded-2xl p-4 ${strong ? 'bg-brand text-white' : 'border border-line'}`}>
+      <p className={`text-sm ${strong ? 'opacity-80' : 'text-muted'}`}>{label}</p>
+      <p className={`heading text-2xl ${strong ? 'text-white' : ''}`}>{value}</p>
+    </div>
+  )
+  const ask = (e: FormEvent) => {
+    e.preventDefault()
+    withdraw.mutate()
+  }
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-3 rounded-2xl border border-line p-5">
+        <p className="heading text-xl">{t('aff.your_link')}</p>
+        <p className="text-sm text-muted">{t('aff.link_hint', { rate: d.rate, days: d.cookie_days })}</p>
+        {linkRow(home)}
+        <label className="flex flex-col gap-1 text-sm font-medium">{t('aff.make_link')}
+          <input value={page} onChange={(e) => setPage(e.target.value)} className={input} placeholder={t('aff.make_hint')} />
+        </label>
+        {made && linkRow(made)}
+        <p className="text-sm text-muted">{t('aff.code', { code: d.code })}</p>
+      </div>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        {card(t('aff.balance'), formatPrice(s.balance, lang), true)}
+        {card(t('aff.waiting'), formatPrice(s.pending + s.earned, lang))}
+        {card(t('aff.paid'), formatPrice(s.paid, lang))}
+        {card(t('aff.clicks'), formatNumber(s.clicks, lang))}
+        {card(t('aff.orders'), formatNumber(s.orders, lang))}
+        {card(t('aff.requested'), formatPrice(s.requested, lang))}
+      </div>
+      <form onSubmit={ask} className="flex flex-col gap-3 rounded-2xl border border-line p-5">
+        <p className="heading text-xl">{t('aff.withdraw')}</p>
+        <p className="text-sm text-muted">
+          {t('aff.withdraw_hint', { min: formatPrice(d.min_payout ?? 0, lang), days: d.hold_days })}{' '}
+          {d.payout_account ? t('aff.pay_to', { to: `${d.methods?.[d.payout_method ?? ''] ?? ''} ${d.payout_account}` }) : ''}
+          {' '}<button type="button" className="font-semibold text-brand underline" onClick={() => { setMethod(d.payout_method ?? ''); setAccount(d.payout_account ?? ''); setEditAcc(!editAcc) }}>{t('aff.change_account')}</button>
+        </p>
+        {editAcc && (
+          <div className="flex flex-col gap-3 rounded-xl bg-pink-25 p-4">
+            {accountFields}
+            {errOf(saveAcc.error) && <p role="alert" className="text-sm text-hero">{errOf(saveAcc.error)}</p>}
+            <button type="button" onClick={() => saveAcc.mutate()} disabled={saveAcc.isPending || !method || account.length < 5} className="btn-pill self-start">{t('aff.save')}</button>
+          </div>
+        )}
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="flex flex-col gap-1 text-sm font-medium">{t('aff.amount')}
+            <input type="number" min={1} step="0.01" required value={amount} onChange={(e) => setAmount(e.target.value)} className={`${input} w-44`} placeholder={String(s.balance)} />
+          </label>
+          <button type="submit" disabled={withdraw.isPending || s.balance <= 0} className="btn-pill">{t('aff.ask')}</button>
+        </div>
+        {errOf(withdraw.error) && <p role="alert" className="text-sm text-hero">{errOf(withdraw.error)}</p>}
+      </form>
+      <div className="rounded-2xl border border-line">
+        <p className="heading border-b border-line p-4 text-lg">{t('aff.history')}</p>
+        {(d.referrals ?? []).length === 0 ? (
+          <p className="p-6 text-center text-muted">{t('aff.none')}</p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {(d.referrals ?? []).map((r, i) => (
+              <li key={i} className="flex flex-wrap items-center justify-between gap-2 p-4">
+                <span className="flex flex-col"><span className="font-semibold">{r.order_no}</span><span className="text-sm text-muted">{r.date}</span></span>
+                <span className="flex items-center gap-3">
+                  <span className={`rounded-full px-3 py-1 text-xs font-semibold ${AFF_TONE[r.status] ?? ''}`}>{t(`aff.st.${r.status}`, r.status_label)}</span>
+                  <span className="font-bold">{formatPrice(r.amount, lang)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {(d.payouts ?? []).length > 0 && (
+        <div className="rounded-2xl border border-line">
+          <p className="heading border-b border-line p-4 text-lg">{t('aff.payouts')}</p>
+          <ul className="divide-y divide-line">
+            {(d.payouts ?? []).map((p, i) => (
+              <li key={i} className="flex flex-wrap items-center justify-between gap-2 p-4">
+                <span className="flex flex-col"><span className="font-semibold">{p.method}{p.reference ? ` · ${p.reference}` : ''}</span><span className="text-sm text-muted">{p.date}{p.note ? ` · ${p.note}` : ''}</span></span>
+                <span className="flex items-center gap-3">
+                  <span className={`rounded-full px-3 py-1 text-xs font-semibold ${AFF_TONE[p.status] ?? ''}`}>{t(`aff.st.${p.status}`, p.status_label)}</span>
+                  <span className="font-bold">{formatPrice(p.amount, lang)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
   )
 }
 

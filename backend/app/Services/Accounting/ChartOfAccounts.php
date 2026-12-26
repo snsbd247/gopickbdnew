@@ -32,6 +32,7 @@ class ChartOfAccounts
         ['2050', 'Customer wallet (store credit)', 'liability', 'wallet_liability', '2000', false, false],
         ['2060', 'Vendor payable', 'liability', 'vendor_payable', '2000', false, false],
         ['2070', 'Gift cards sold (not used yet)', 'liability', 'gift_card_liability', '2000', false, false],
+        ['2080', 'Affiliate commission payable', 'liability', 'affiliate_payable', '2000', false, false],
         ['3000', 'Equity', 'equity', 'grp_equity', null, true, false],
         ['3010', "Owner's capital", 'equity', 'capital', '3000', false, false],
         ['3020', 'Opening balance equity', 'equity', 'opening_equity', '3000', false, false],
@@ -55,6 +56,8 @@ class ChartOfAccounts
         ['6040', 'Cashback & rewards', 'expense', 'cashback', '6000', false, false],
         // POS শিফট বন্ধে ড্রয়ারের টাকা কম/বেশি (plan.md §১৪.খ) — 2026-12-04
         ['6050', 'Cash over / short', 'expense', 'cash_over_short', '6000', false, false],
+        // Affiliate / reseller কমিশন (মডিউল affiliate, v1.44.0)
+        ['6060', 'Affiliate commission', 'expense', 'affiliate_commission', '6000', false, false],
     ];
 
     /**

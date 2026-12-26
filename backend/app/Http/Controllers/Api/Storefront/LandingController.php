@@ -102,7 +102,7 @@ class LandingController extends Controller
                 'bkash_enabled' => $placement->bkashEnabled(),
                 'fbp' => $request->cookie('_fbp'),
                 'fbc' => $request->cookie('_fbc'),
-            ] + array_intersect_key($data, array_flip(['utm_source', 'utm_medium', 'utm_campaign', 'fbclid'])));
+            ] + array_intersect_key($data, array_flip(['utm_source', 'utm_medium', 'utm_campaign', 'fbclid', 'ref', 'ref_at'])));
         } catch (CheckoutException $e) {
             throw ValidationException::withMessages([$e->field => $e->getMessage()]);
         }
@@ -135,6 +135,8 @@ class LandingController extends Controller
                 'utm_medium' => ['nullable', 'string', 'max:100'],
                 'utm_campaign' => ['nullable', 'string', 'max:100'],
                 'fbclid' => ['nullable', 'string', 'max:255'],
+                'ref' => ['nullable', 'string', 'max:20'],
+                'ref_at' => ['nullable', 'integer'],
             ];
         }
 

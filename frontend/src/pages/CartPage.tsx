@@ -29,7 +29,8 @@ export default function CartPage() {
   }
 
   const lineFor = (productId: number, variantId: number | null) =>
-    quote.data?.lines.find((l) => l.product_id === productId && l.variant_id === variantId)
+    quote.data?.lines.find((l) => l.product_id === productId && l.variant_id === variantId && !l.gift)
+  const gifts = (quote.data?.lines ?? []).filter((l) => l.gift)
   const lineError = (productId: number, variantId: number | null) => {
     const idx = quote.data?.lines.findIndex((l) => l.product_id === productId && l.variant_id === variantId) ?? -1
     return idx >= 0 ? quote.data?.errors[`items.${idx}`] : undefined
@@ -71,6 +72,11 @@ export default function CartPage() {
                       {t('dealer.price_tag')}{line.retail_price ? ' · ' + t('dealer.was', { price: formatPrice(line.retail_price, lang) }) : ''}
                     </span>
                   )}
+                  {line?.flash_was && (
+                    <span className="self-start rounded-full bg-[#FFE4E8] px-2.5 py-0.5 text-xs font-semibold text-hero">
+                      ⚡ {line.offer_name} · {t('offers.was', { price: formatPrice(line.flash_was, lang) })}
+                    </span>
+                  )}
                   {line?.preorder && (
                     <span className="self-start rounded-full bg-[#EEF4FF] px-2.5 py-0.5 text-xs font-semibold text-[#3538CD]">
                       {t('product.preorder')}
@@ -105,6 +111,19 @@ export default function CartPage() {
             <span>{t('cart.subtotal')}</span>
             <span className="font-bold">{formatPrice(quote.data?.subtotal ?? cart.items.reduce((s, i) => s + i.price * i.qty, 0), lang)}</span>
           </div>
+          {(quote.data?.offers ?? []).filter((o) => o.type === 'bogo' || o.type === 'combo').map((o) => (
+            <div key={o.id} className="mt-2 flex justify-between text-sm font-semibold text-[#14663A]">
+              <span>🎉 {o.name}</span>
+              <span>−{formatPrice(o.saving, lang)}</span>
+            </div>
+          ))}
+          {gifts.map((g) => (
+            <div key={`g${g.product_id}`} className="mt-2 flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm">
+              {g.image && <img src={g.image} alt="" width={36} height={36} className="h-9 w-9 rounded object-cover" />}
+              <span className="flex-1"><b>🎁 {t('offers.gift')}</b> {g.name} × {g.qty}</span>
+              <span className="font-semibold text-[#14663A]">{t('offers.free')}</span>
+            </div>
+          ))}
           <p className="mt-1 text-xs text-muted">{t('cart.update_note')}</p>
           {/* সর্বনিম্ন অর্ডার আর ফ্রি ডেলিভারি (plan.md §১৪.ঙ-ঘ) */}
           {!!quote.data?.min_order_short && quote.data.min_order_short > 0 && (

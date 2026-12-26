@@ -117,10 +117,16 @@ class HrService
         return $d > self::lateGrace() ? $d : 0;
     }
 
-    /** Early out: অফিস শেষের কত মিনিট আগে বের হয়েছে (ছাড়ের ভেতরে হলে ০) */
-    public static function earlyMinutes(?string $out): int
+    /**
+     * Early out: অফিস শেষের কত মিনিট আগে বের হয়েছে (ছাড়ের ভেতরে হলে ০)।
+     * আজকের দিনে অফিস শেষ না হওয়া পর্যন্ত শেষ পাঞ্চ = "এখনো অফিসে" — Early out নয় (মালিক 2026-12-27)।
+     */
+    public static function earlyMinutes(?string $out, \DateTimeInterface|string|null $date = null): int
     {
         if (! $out) {
+            return 0;
+        }
+        if ($date !== null && \Illuminate\Support\Carbon::parse($date)->isToday() && now()->format('H:i') < self::officeEnd()) {
             return 0;
         }
         $d = self::minutesOf(self::officeEnd()) - self::minutesOf($out);

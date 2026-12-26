@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import HeroSlider from '../components/home/HeroSlider'
-import { CategorySection, CategoryTiles, PopularProducts, PromoBanners, Reviews, TrustStrip } from '../components/home/Sections'
+import { CategorySection, CategoryTiles, FlashSale, PopularProducts, PromoBanners, Reviews, TrustStrip } from '../components/home/Sections'
 import { ErrorState, Loading } from '../components/States'
 import { useLang } from '../hooks/useLang'
 import { api } from '../lib/api'
@@ -21,6 +21,7 @@ export default function HomePage() {
       <HeroSlider slides={data.hero} />
       <TrustStrip />
       {data.show?.categories !== false && <CategoryTiles categories={data.categories} />}
+      <FlashSale flash={data.flash} />
       {data.show?.popular !== false && <PopularProducts products={data.popular} categories={data.categories} />}
       <PromoBanners promos={data.promos} />
       {data.sections.map((s) => (

@@ -113,6 +113,7 @@ class ImportLegacyShopTest extends TestCase
         putenv('LEGACY_DB_PASSWORD='.config('database.connections.mysql.password'));
         $this->artisan('import:legacy-shop', [
             '--host' => config('database.connections.mysql.host'),
+            '--port' => config('database.connections.mysql.port'),
             '--database' => self::OLD_DB,
             '--username' => config('database.connections.mysql.username'),
             '--no-images' => true,

@@ -73,6 +73,47 @@ class BiometricAttendanceTest extends TestCase
         $this->assertNull($k->check_out);
     }
 
+    /** মালিকের উদাহরণ (2026-12-27): 8টায় ঢোকা, মাঝে বাইরে যাওয়া-আসা, 5টায় বের হওয়া */
+    public function test_many_punches_first_is_in_last_is_out_middle_is_time_away(): void
+    {
+        $s = app(SettingsRepository::class);
+        $s->set('general.office_start', '08:00');
+        $s->set('general.office_end', '17:00');
+        $day = "5\t2026-12-24 07:58:00\t0\t1\n5\t2026-12-24 09:00:00\t1\t1\n5\t2026-12-24 09:30:00\t0\t1\n5\t2026-12-24 13:05:00\t1\t1\n5\t2026-12-24 14:00:00\t0\t1\n5\t2026-12-24 17:02:00\t1\t1\n";
+        $this->push($day)->assertOk();
+        $a = Attendance::where('employee_id', $this->emp->id)->first();
+        $this->assertSame(['present', '07:58:00', '17:02:00'], [$a->status, $a->check_in, $a->check_out]);
+        $this->assertSame(0, \App\Services\Hrm\HrService::earlyMinutes(substr($a->check_out, 0, 5), $a->date));
+        $p = Biometric::dayPunches([$this->emp->id], '2026-12-24')[$this->emp->id];
+        $this->assertSame(['07:58', '09:00', '09:30', '13:05', '14:00', '17:02'], $p);
+        $this->assertSame(30 + 55, Biometric::awayMinutes($p)); // 9:00–9:30 + 13:05–14:00
+        $this->assertSame(30, Biometric::awayMinutes(['08:00', '08:01', '09:00', '09:30', '17:00', '17:02'])); // পরপর দুবার আঙুল = একবার
+        $this->assertNull(Biometric::awayMinutes(['08:00', '09:00', '09:30'])); // বিজোড় = বোঝা যায় না
+
+        // পাতায় দেখা যায়: Attendance sheet আর স্টাফ প্রোফাইলের মাস
+        $this->seed(\Database\Seeders\RolesSeeder::class);
+        $boss = User::factory()->create(['type' => User::TYPE_ADMIN]);
+        $boss->assignRole(User::ROLE_SUPER_ADMIN);
+        \Livewire\Livewire::actingAs($boss, 'web')->test(\App\Filament\Pages\AttendanceSheet::class, ['date' => '2026-12-24'])->set('date', '2026-12-24')
+            ->assertSee('Punches 07:58 · 09:00 · 09:30 · 13:05 · 14:00 · 17:02 · Out of office 1 h 25 min');
+        $html = view('filament.partials.employee-month', ['e' => $this->emp, 'rows' => Attendance::where('employee_id', $this->emp->id)->get()])->render();
+        $this->assertStringContainsString('Out of office', $html);
+        $this->assertStringContainsString('1 h 25 min', $html);
+
+        // 10টায় এসে 3টায় শেষ পাঞ্চ = Late in ২ ঘণ্টা, Early out ২ ঘণ্টা
+        $this->push("5\t2026-12-23 10:00:00\t0\t1\n5\t2026-12-23 15:00:00\t1\t1\n")->assertOk();
+        $b = Attendance::where('employee_id', $this->emp->id)->whereDate('date', '2026-12-23')->first();
+        $this->assertSame('late', $b->status);
+        $this->assertSame(120, \App\Services\Hrm\HrService::lateMinutes(substr($b->check_in, 0, 5)));
+        $this->assertSame(120, \App\Services\Hrm\HrService::earlyMinutes(substr($b->check_out, 0, 5), $b->date));
+
+        // আজ দুপুর ১টার শেষ পাঞ্চ: অফিস শেষ হয়নি → এখনো Early out নয়; ৫টার পরে দেখলে Early out
+        $this->travelTo(now()->setTime(13, 30));
+        $this->assertSame(0, \App\Services\Hrm\HrService::earlyMinutes('13:00', today()));
+        $this->travelTo(now()->setTime(18, 0));
+        $this->assertSame(240, \App\Services\Hrm\HrService::earlyMinutes('13:00', today()));
+    }
+
     public function test_hand_entered_attendance_and_leave_are_not_overwritten(): void
     {
         Attendance::create(['employee_id' => $this->emp->id, 'date' => '2026-12-24', 'status' => 'leave', 'source' => 'manual']);

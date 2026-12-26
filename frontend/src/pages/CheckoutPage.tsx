@@ -425,6 +425,12 @@ export default function CheckoutPage() {
 {(q?.vat ?? 0) > 0 && (
               <div className="flex justify-between text-sm text-muted"><dt>{q!.vat_inclusive ? t('checkout.vat_included') : t('checkout.vat')}</dt><dd>{q!.vat_inclusive ? '' : '+'}{formatPrice(q!.vat!, lang)}</dd></div>
             )}
+            {(q?.offers ?? []).filter((o) => o.type === 'bogo' || o.type === 'combo').map((o) => (
+              <div key={o.id} className="flex justify-between text-sm text-[#14663A]"><dt>🎉 {o.name}</dt><dd>−{formatPrice(o.saving, lang)}</dd></div>
+            ))}
+            {(q?.lines ?? []).filter((l) => l.gift).map((g) => (
+              <div key={`g${g.product_id}`} className="flex justify-between text-sm text-[#14663A]"><dt>🎁 {g.name} × {g.qty}</dt><dd>{t('offers.free')}</dd></div>
+            ))}
             {(q?.discount ?? 0) > 0 && (
               <div className="flex justify-between text-[#14663A]"><dt>{t('checkout.discount')}</dt><dd>−{formatPrice(q!.discount, lang)}</dd></div>
             )}

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { useLp } from '../../hooks/useLang'
 import type { Banner, Category, ProductCard as PC, Review } from '../../lib/types'
 import { IconArrowRight, IconBadge, IconCard, IconChevronLeft, IconChevronRight, IconSwap, IconTruck, Sprig } from '../Icons'
+import Countdown from '../Countdown'
 import ProductCard from '../ProductCard'
 
 export function SectionHeading({ children, center, action }: { children: ReactNode; center?: boolean; action?: ReactNode }) {
@@ -137,6 +138,26 @@ export function ProductGrid({ products, mobileAll = false }: { products: PC[]; m
 }
 
 /** অ্যাডমিন থেকে বাছাই করা ক্যাটাগরির সেকশন (Settings → Homepage) */
+/** Flash sale সেকশন (মডিউল offers): কাউন্টডাউনসহ */
+export function FlashSale({ flash }: { flash?: { ends_at: string | null; products: PC[] } | null }) {
+  const { t } = useTranslation()
+  if (!flash || flash.products.length === 0) return null
+  return (
+    <section className="container-x pt-8 pb-3">
+      <SectionHeading
+        action={flash.ends_at ? (
+          <span className="flex items-center gap-2 rounded-full bg-[#FFE4E8] px-3 py-1.5 text-sm text-hero">
+            {t('offers.ends_in')} <Countdown to={flash.ends_at} />
+          </span>
+        ) : undefined}
+      >
+        ⚡ {t('offers.flash_sale')}
+      </SectionHeading>
+      <ProductGrid products={flash.products} />
+    </section>
+  )
+}
+
 export function CategorySection({ title, slug, products }: { title: string; slug: string; products: PC[] }) {
   const { t } = useTranslation()
   const lp = useLp()

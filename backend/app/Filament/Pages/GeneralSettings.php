@@ -57,6 +57,17 @@ class GeneralSettings extends Page implements HasForms
         $data['wholesale_discount'] = $settings->get(\App\Services\Wholesale\Wholesale::DISCOUNT);
         $data['wholesale_min_order'] = $settings->get(\App\Services\Wholesale\Wholesale::MIN_ORDER);
         $data['rider_fee'] = $settings->get(\App\Services\Rider\Riders::FEE);
+        $aff = \App\Services\Affiliate\Affiliates::class;
+        $data['aff_rate'] = $settings->get($aff::RATE);
+        $data['aff_cookie_days'] = $settings->get($aff::COOKIE_DAYS);
+        $data['aff_hold_days'] = $settings->get($aff::HOLD_DAYS);
+        $data['aff_min_payout'] = $settings->get($aff::MIN_PAYOUT);
+        $data['aff_auto_approve'] = $settings->get($aff::AUTO_APPROVE) === '1';
+        $or = \App\Services\Report\OwnerReport::class;
+        $data['or_time'] = $settings->get($or::TIME) ?: $or::DEFAULT_TIME;
+        $data['or_phones'] = $settings->get($or::PHONES);
+        $data['or_email'] = $settings->get($or::EMAIL);
+        $data['or_wa_template'] = $settings->get($or::WA_TEMPLATE);
         $data['mushak_bin'] = $settings->get(\App\Services\Vat\Mushak::BIN);
         $data['preorder_advance'] = \App\Services\Order\PreOrders::advance();
         $data['min_order'] = $settings->get(\App\Services\Order\PriceCalculator::MIN_ORDER);
@@ -134,6 +145,35 @@ class GeneralSettings extends Page implements HasForms
                 Forms\Components\TextInput::make('wholesale_min_order')->label('Dealer minimum order (website)')->numeric()->minValue(0)->prefix('৳')->placeholder('Same as normal')
                     ->helperText('Replaces the normal minimum order for logged-in dealers.'),
             ]),
+            Forms\Components\Section::make('Affiliates')->columns(2)->visible(fn () => \App\Services\Affiliate\Affiliates::on())->schema([
+                Forms\Components\TextInput::make('aff_rate')->label('Default commission (%)')->numeric()->minValue(0)->maxValue(50)->placeholder('5')
+                    ->helperText('Of the product price after discount (not delivery). A category or an affiliate can have its own %.'),
+                Forms\Components\TextInput::make('aff_cookie_days')->label('Link remembered for (days)')->numeric()->integer()->minValue(1)->maxValue(365)->placeholder('30')
+                    ->helperText('An order within this many days of clicking the link counts. The last link clicked wins.'),
+                Forms\Components\TextInput::make('aff_hold_days')->label('Days after delivery before it can be withdrawn')->numeric()->integer()->minValue(0)->maxValue(90)->placeholder('7')
+                    ->helperText('Returned or cancelled within this time = no commission.'),
+                Forms\Components\TextInput::make('aff_min_payout')->label('Minimum withdrawal')->numeric()->minValue(0)->prefix('৳')->placeholder('500'),
+                Forms\Components\Toggle::make('aff_auto_approve')->label('Approve new affiliates automatically')
+                    ->helperText('Off: you approve each application under Marketing → Affiliates.'),
+            ]),
+            Forms\Components\Section::make('Owner daily report')->columns(2)->visible(fn () => \App\Services\Report\OwnerReport::on())
+                ->description('A short summary of the day. Each SMS costs money: nothing is sent until you add a phone or email.')->schema([
+                    Forms\Components\TimePicker::make('or_time')->label('Send at')->seconds(false)->native(true),
+                    Forms\Components\TextInput::make('or_phones')->label('Phones (up to 3, comma separated)')->maxLength(60)->placeholder('017XXXXXXXX, 018XXXXXXXX'),
+                    Forms\Components\TextInput::make('or_email')->label('Email (optional)')->email()->maxLength(120),
+                    Forms\Components\TextInput::make('or_wa_template')->label('WhatsApp template name (optional)')->maxLength(60)
+                        ->helperText('An approved WhatsApp template with one text field. Empty: SMS only.'),
+                    Forms\Components\Actions::make([
+                        Forms\Components\Actions\Action::make('or_test')->label('Send test now')->icon('heroicon-o-paper-airplane')->color('gray')
+                            ->requiresConfirmation()->modalDescription('Saves these settings, then sends today\'s report now to the phones and email above.')
+                            ->action(function () {
+                                $this->save(app(SettingsRepository::class));
+                                $r = app(\App\Services\Report\OwnerReport::class)->send(test: true);
+                                \Filament\Notifications\Notification::make()->title($r['phones'] || $r['email'] ? 'Report sent to '.$r['phones'].' phone(s)'.($r['email'] ? ' and email' : '') : 'Add a phone or email first')
+                                    ->{$r['phones'] || $r['email'] ? 'success' : 'warning'}()->send();
+                            }),
+                    ])->key('or_actions')->columnSpanFull(),
+                ]),
             Forms\Components\Section::make('Own delivery riders')->visible(fn () => \App\Services\Rider\Riders::on())->schema([
                 Forms\Components\TextInput::make('rider_fee')->label('Rider fee per delivery')->numeric()->minValue(0)->prefix('৳')->placeholder('0')
                     ->helperText('The rider keeps this from the cash for each delivered parcel (counted as courier & delivery charges). 0 = salaried riders, they give all the cash.'),
@@ -222,6 +262,23 @@ class GeneralSettings extends Page implements HasForms
         if (\App\Services\Wholesale\Wholesale::on()) {
             $settings->set(\App\Services\Wholesale\Wholesale::DISCOUNT, filled($state['wholesale_discount'] ?? null) ? (string) max(0, min(90, (float) $state['wholesale_discount'])) : null);
             $settings->set(\App\Services\Wholesale\Wholesale::MIN_ORDER, filled($state['wholesale_min_order'] ?? null) ? (string) max(0, (float) $state['wholesale_min_order']) : null);
+        }
+        if (\App\Services\Report\OwnerReport::on()) {
+            $or = \App\Services\Report\OwnerReport::class;
+            $t = substr((string) ($state['or_time'] ?? ''), 0, 5);
+            $settings->set($or::TIME, preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $t) ? $t : null);
+            $settings->set($or::PHONES, implode(', ', $or::parsePhones($state['or_phones'] ?? null)) ?: null);
+            $settings->set($or::EMAIL, filter_var(trim((string) ($state['or_email'] ?? '')), FILTER_VALIDATE_EMAIL) ?: null);
+            $settings->set($or::WA_TEMPLATE, filled($state['or_wa_template'] ?? null) ? trim($state['or_wa_template']) : null);
+        }
+        if (\App\Services\Affiliate\Affiliates::on()) {
+            $aff = \App\Services\Affiliate\Affiliates::class;
+            $num = fn ($v, $min, $max) => filled($v) && is_numeric($v) ? (string) max($min, min($max, (float) $v)) : null;
+            $settings->set($aff::RATE, $num($state['aff_rate'] ?? null, 0, 50));
+            $settings->set($aff::COOKIE_DAYS, $num($state['aff_cookie_days'] ?? null, 1, 365));
+            $settings->set($aff::HOLD_DAYS, $num($state['aff_hold_days'] ?? null, 0, 90));
+            $settings->set($aff::MIN_PAYOUT, $num($state['aff_min_payout'] ?? null, 0, 10000000));
+            $settings->set($aff::AUTO_APPROVE, ! empty($state['aff_auto_approve']) ? '1' : null);
         }
         if (\App\Services\Sales\StoreSales::on()) {
             $settings->set(\App\Services\Sales\StoreSales::PREFIX, filled($state['sales_prefix'] ?? null) ? strtoupper(trim((string) $state['sales_prefix'])) : null);

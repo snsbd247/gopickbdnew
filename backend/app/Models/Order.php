@@ -112,6 +112,8 @@ class Order extends Model
         'subtotal' => 'decimal:2',
         'delivery_charge' => 'decimal:2',
         'discount' => 'decimal:2',
+        'offer_discount' => 'decimal:2',
+        'offers' => 'array',
         'total' => 'decimal:2',
         'advance_paid' => 'decimal:2',
         'cod_amount' => 'decimal:2',
@@ -238,6 +240,12 @@ class Order extends Model
     public function assignee(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_to');
+    }
+
+    /** কোন affiliate-এর লিংক থেকে এলো (মডিউল affiliate, v1.44.0) */
+    public function affiliate(): BelongsTo
+    {
+        return $this->belongsTo(Affiliate::class);
     }
 
     public function landingPage(): BelongsTo

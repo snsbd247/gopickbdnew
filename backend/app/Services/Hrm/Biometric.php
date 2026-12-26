@@ -176,6 +176,65 @@ class Biometric
         return Attendance::create(['employee_id' => $employeeId, 'date' => $date] + $data);
     }
 
+    /**
+     * এক দিনের সব পাঞ্চ (HH:MM, ক্রমে) — কর্মী ধরে। প্রথমটা In, শেষটা Out, মাঝেরগুলো বাইরে যাওয়া-আসা।
+     *
+     * @param  array<int, int>  $employeeIds
+     * @return array<int, array<int, string>>
+     */
+    public static function dayPunches(array $employeeIds, string $date): array
+    {
+        return self::punchesBetween($employeeIds, $date, $date)->map(fn ($days) => $days->first() ?? [])->all();
+    }
+
+    /**
+     * @param  array<int, int>  $employeeIds
+     * @return \Illuminate\Support\Collection<int, \Illuminate\Support\Collection<string, array<int, string>>> employee_id => [Y-m-d => [HH:MM...]]
+     */
+    public static function punchesBetween(array $employeeIds, string $from, string $to): \Illuminate\Support\Collection
+    {
+        if (! $employeeIds) {
+            return collect();
+        }
+
+        return AttendancePunch::whereIn('employee_id', $employeeIds)
+            ->whereBetween('punched_at', [\Illuminate\Support\Carbon::parse($from)->startOfDay(), \Illuminate\Support\Carbon::parse($to)->endOfDay()])
+            ->orderBy('punched_at')->get(['employee_id', 'punched_at'])
+            ->groupBy('employee_id')
+            ->map(fn ($g) => $g->groupBy(fn ($p) => $p->punched_at->toDateString())
+                ->map(fn ($d) => $d->map(fn ($p) => $p->punched_at->format('H:i'))->unique()->values()->all()));
+    }
+
+    /**
+     * অফিসের মাঝে বাইরে থাকা সময় (মিনিট): In → (Out, In)... → Out। পাঞ্চ জোড়ায় না মিললে (বিজোড়) null — কোনটা বের হওয়া বোঝা যায় না।
+     *
+     * @param  array<int, string>  $times  HH:MM, ক্রমে
+     */
+    public static function awayMinutes(array $times): ?int
+    {
+        // পরপর দুবার আঙুল দেয়া (২ মিনিটের ভেতরে) = একটাই পাঞ্চ
+        $kept = [];
+        foreach ($times as $t) {
+            $m = (int) substr($t, 0, 2) * 60 + (int) substr($t, 3, 2);
+            if (! $kept || $m - end($kept) > 2) {
+                $kept[] = $m;
+            }
+        }
+        $n = count($kept);
+        if ($n === 1) {
+            return 0;
+        }
+        if ($n % 2 || ! $n) {
+            return null;
+        }
+        $away = 0;
+        for ($i = 1; $i < $n - 1; $i += 2) {
+            $away += $kept[$i + 1] - $kept[$i];
+        }
+
+        return $away;
+    }
+
     /** তালিকায় নেই এমন মেশিন যোগাযোগ করলে মনে রাখা — অ্যাডমিন দেখে যোগ করতে পারে */
     public static function rememberUnknown(string $sn, ?string $ip): void
     {

@@ -193,7 +193,12 @@ class AdminNavigation
             NavigationGroup::make('MIS Reports')->icon('heroicon-o-document-chart-bar')->collapsed()->items(self::misItems()),
             NavigationGroup::make('Marketing')->icon('heroicon-o-megaphone')->collapsed()->items([
                 self::res(Resources\CouponResource::class, 'Coupons'),
+                self::res(Resources\OfferResource::class, 'Offers'),
                 self::res(Resources\GiftCardResource::class, 'Gift cards'),
+                self::res(Resources\AffiliateResource::class, 'Affiliates')
+                    ->badge(fn () => \App\Services\Affiliate\Affiliates::on() ? (\App\Models\Affiliate::where('status', 'pending')->count() ?: null) : null),
+                self::res(Resources\AffiliatePayoutResource::class, 'Affiliate payouts')
+                    ->badge(fn () => \App\Services\Affiliate\Affiliates::on() ? (\App\Models\AffiliatePayout::where('status', 'requested')->count() ?: null) : null),
                 self::res(Resources\BannerResource::class, 'Banners'),
                 self::res(Resources\ReviewResource::class, 'Reviews'),
                 self::res(Resources\NewsletterSubscriberResource::class, 'Newsletter'),

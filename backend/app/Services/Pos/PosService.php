@@ -201,7 +201,8 @@ class PosService
         $discount = round(max(0, $discount), 2);
         $q = $this->calculator->quote($items, null, $coupon ?: null, $phone, $lock, maxQty: self::MAX_QTY, extraDiscount: $discount,
             wholesale: \App\Services\Wholesale\Wholesale::dealerByPhone($phone) !== null, // ডিলারের দাম (মডিউল wholesale)
-            group: \App\Services\Sales\GroupPricing::groupFor($phone, $groupId)); // কাস্টমার গ্রুপের দাম (v1.37.0)
+            group: \App\Services\Sales\GroupPricing::groupFor($phone, $groupId), // কাস্টমার গ্রুপের দাম (v1.37.0)
+            offers: \App\Sync\Node::isLocal() ? null : 'pos'); // অফার (মডিউল offers) — শুধু মূল সাইটে
         $q['group'] = \App\Services\Sales\GroupPricing::groupFor($phone, $groupId)?->name;
         // ক্যাশিয়ারের ছাড়ের সীমা: কুপনের পরের দামের সর্বোচ্চ X% (ম্যানেজার/সুপার অ্যাডমিনের সীমা নেই)
         if ($discount > 0 && ! \App\Support\Permissions::allows($by, $limitAbility, 'discount')) {
@@ -410,6 +411,8 @@ class PosService
                 'subtotal' => $q['subtotal'],
                 'delivery_charge' => 0,
                 'discount' => $q['discount'],
+                'offer_discount' => $q['offer_discount'] ?? 0,
+                'offers' => ($q['offers'] ?? []) ?: null,
                 'vat_amount' => $q['vat'] ?? 0,
                 'total' => $total,
                 'advance_paid' => 0,
@@ -428,6 +431,8 @@ class PosService
                 $created = $order->items()->create([
                     'product_id' => $line['product_id'],
                     'product_variant_id' => $line['variant_id'],
+                    'offer_id' => $line['offer_id'] ?? null,
+                    'is_gift' => ! empty($line['gift']),
                     'vendor_id' => Product::withTrashed()->whereKey($line['product_id'])->value('vendor_id'),
                     'product_name' => $line['name'],
                     'variant_label' => $line['variant_label'],
@@ -443,6 +448,9 @@ class PosService
                 }
             }
             $this->stock->sellOrder($order->load('items'));
+            if (! empty($q['offers'])) {
+                app(\App\Services\Marketing\Offers::class)->record($order, $q);
+            }
             if ($saleType === 'cheque') {
                 try {
                     app(\App\Services\Sales\Cheques::class)->record($order, (array) ($data['cheque'] ?? []), $total, $by);

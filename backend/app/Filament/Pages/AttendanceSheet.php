@@ -28,6 +28,9 @@ class AttendanceSheet extends Page
     /** @var array<int, array{status?: string, in?: ?string, out?: ?string}> */
     public array $rows = [];
 
+    /** @var array<int, array<int, string>> মেশিনের সব পাঞ্চ (দেখানোর জন্য) */
+    public array $punches = [];
+
     public static function canAccess(): bool
     {
         return Modules::enabled('hrm') && \App\Support\Permissions::canOpen(static::class);
@@ -53,6 +56,7 @@ class AttendanceSheet extends Page
             'in' => isset($saved[$e->id]) && $saved[$e->id]->check_in ? substr($saved[$e->id]->check_in, 0, 5) : '',
             'out' => isset($saved[$e->id]) && $saved[$e->id]->check_out ? substr($saved[$e->id]->check_out, 0, 5) : '',
         ]])->all();
+        $this->punches = \App\Services\Hrm\Biometric::on() ? \App\Services\Hrm\Biometric::dayPunches(array_keys($this->rows), $this->date) : [];
     }
 
     public function employees()

@@ -62,7 +62,7 @@ export default function ProductCard({ product }: { product: P }) {
         </Link>
         {product.discount_percent > 0 && (
           <span className="absolute top-2.5 left-2.5 rounded-full bg-sale px-2.5 py-0.5 text-[13px] font-bold text-white m3:max-sm:top-1.5 m3:max-sm:left-1.5 m3:max-sm:px-1.5 m3:max-sm:text-[10px]">
-            -{formatNumber(product.discount_percent, lang)}%
+            {product.flash ? '⚡ ' : ''}-{formatNumber(product.discount_percent, lang)}%
           </span>
         )}
         <button

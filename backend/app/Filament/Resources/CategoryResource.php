@@ -57,6 +57,12 @@ class CategoryResource extends Resource
                     Forms\Components\TextInput::make('commission_value')->numeric()->minValue(0)
                         ->required(fn (Forms\Get $get) => filled($get('commission_type'))),
                 ]),
+            Forms\Components\Section::make('Affiliate commission')->collapsed()
+                ->visible(fn () => \App\Services\Affiliate\Affiliates::on())
+                ->schema([
+                    Forms\Components\TextInput::make('affiliate_rate')->label('Commission for products in this category (%)')->numeric()->minValue(0)->maxValue(50)
+                        ->placeholder('Default')->helperText('Empty = the default % from Settings → General. An affiliate with their own % gets that instead.'),
+                ]),
             Forms\Components\Section::make('SEO')->collapsed()->schema([
                 Bilingual::text('seo_title', 'SEO title'),
                 Bilingual::textarea('seo_description', 'SEO description', rows: 2),

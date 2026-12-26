@@ -209,6 +209,24 @@ export interface DealerInfo {
   min_order?: number | null
 }
 
+/** Affiliate প্যানেল (মডিউল affiliate, v1.44.0) */
+export interface AffiliateInfo {
+  enabled: boolean
+  can_apply?: boolean
+  status?: 'pending' | 'approved' | 'rejected' | 'suspended' | null
+  min_payout?: number
+  cookie_days?: number
+  hold_days?: number
+  methods?: Record<string, string>
+  code?: string
+  rate?: number
+  payout_method?: string | null
+  payout_account?: string | null
+  stats?: { clicks: number; orders: number; pending: number; earned: number; available: number; paid: number; requested: number; balance: number }
+  referrals?: { order_no: string | null; date: string | null; amount: number; status: string; status_label: string }[]
+  payouts?: { date: string | null; amount: number; method: string; status: string; status_label: string; reference: string | null; note: string | null }[]
+}
+
 /** সাপোর্ট টিকিট (মডিউল helpdesk, v1.26.0) */
 export type TicketStatus = 'open' | 'pending' | 'solved' | 'closed'
 export interface TicketHead {
@@ -271,6 +289,10 @@ export const accountApi = {
   convertPoints: (points: number) => request<{ data: WalletInfo }>('me/wallet/convert-points', 'en', post({ points })),
   dealer: () => request<{ data: DealerInfo }>('me/dealer', 'en'),
   applyDealer: (b: { business_name: string; note?: string }) => request<{ data: DealerInfo }>('me/dealer', 'en', post(b)),
+  affiliate: () => request<{ data: AffiliateInfo }>('me/affiliate', 'en'),
+  applyAffiliate: (b: { payout_method: string; payout_account: string; note?: string }) => request<{ data: AffiliateInfo }>('me/affiliate', 'en', post(b)),
+  affiliateAccount: (b: { payout_method: string; payout_account: string }) => request<{ data: AffiliateInfo }>('me/affiliate/account', 'en', post(b)),
+  affiliatePayout: (amount: number) => request<{ data: AffiliateInfo }>('me/affiliate/payout', 'en', post({ amount })),
   tickets: () => request<{ enabled: boolean; categories: string[]; data: TicketHead[] }>('me/tickets', 'en'),
   ticket: (no: string) => request<{ data: TicketFull }>(`me/tickets/${encodeURIComponent(no)}`, 'en'),
   openTicket: (b: { subject: string; category: string; order_no?: string; body: string }) => request<{ data: TicketFull }>('me/tickets', 'en', post(b)),
@@ -346,14 +368,38 @@ export function captureUtm(): void {
   const keys = ['utm_source', 'utm_medium', 'utm_campaign', 'fbclid'] as const
   const found = Object.fromEntries(keys.filter((k) => p.get(k)).map((k) => [k, p.get(k)!.slice(0, 255)]))
   if (Object.keys(found).length) sessionStorage.setItem('nr_utm', JSON.stringify(found))
+  // Affiliate লিংক ?ref=CODE (v1.44.0): শেষ ক্লিক করা লিংক মনে থাকে; মেয়াদ সার্ভার দেখে (ref_at)
+  const ref = (p.get('ref') ?? '').replace(/[^0-9A-Za-z]/g, '').slice(0, 16).toUpperCase()
+  if (ref) {
+    try {
+      localStorage.setItem('nr_ref', JSON.stringify({ code: ref, at: Math.floor(Date.now() / 1000) }))
+      if (sessionStorage.getItem('nr_ref_click') !== ref) {
+        sessionStorage.setItem('nr_ref_click', ref)
+        void request<{ ok: boolean }>('aff/click', 'en', post({ code: ref })).catch(() => undefined)
+      }
+    } catch {
+      /* storage বন্ধ — লিংক মনে থাকবে না */
+    }
+  }
 }
 
-export function getUtm(): Partial<Record<'utm_source' | 'utm_medium' | 'utm_campaign' | 'fbclid', string>> {
+function getRef(): { ref?: string; ref_at?: number } {
   try {
-    return JSON.parse(sessionStorage.getItem('nr_utm') ?? '{}')
+    const r = JSON.parse(localStorage.getItem('nr_ref') ?? 'null') as { code?: string; at?: number } | null
+    return r?.code ? { ref: r.code, ref_at: r.at } : {}
   } catch {
     return {}
   }
+}
+
+export function getUtm(): Partial<Record<'utm_source' | 'utm_medium' | 'utm_campaign' | 'fbclid', string>> & { ref?: string; ref_at?: number } {
+  let utm = {}
+  try {
+    utm = JSON.parse(sessionStorage.getItem('nr_utm') ?? '{}')
+  } catch {
+    utm = {}
+  }
+  return { ...utm, ...getRef() }
 }
 
 /** বাংলাদেশি মোবাইল নম্বর: +880 / 880 / বাংলা অঙ্ক → 01XXXXXXXXX, ভুল হলে null */

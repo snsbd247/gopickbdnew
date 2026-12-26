@@ -24,6 +24,8 @@ Route::middleware([SetLocale::class, 'throttle:api', 'module:storefront'])->grou
     Route::get('pages/{slug}', [CatalogController::class, 'page']);
 
     Route::post('newsletter', [NewsletterController::class, 'subscribe'])->middleware('throttle:newsletter');
+    // Affiliate লিংকে ক্লিক (মডিউল affiliate, v1.44.0)
+    Route::post('aff/click', [\App\Http\Controllers\Api\Account\AffiliateController::class, 'click'])->middleware('throttle:visit');
 
     // কার্ট ও চেকআউট (ফেজ ২)
     Route::get('checkout/config', [CheckoutController::class, 'config']);
@@ -82,6 +84,11 @@ Route::middleware([SetLocale::class, 'throttle:api', 'module:storefront'])->grou
         // ডিলার অ্যাকাউন্ট (মডিউল wholesale, v1.27.0)
         Route::get('dealer', [\App\Http\Controllers\Api\Account\DealerController::class, 'show']);
         Route::post('dealer', [\App\Http\Controllers\Api\Account\DealerController::class, 'apply'])->middleware('throttle:checkout');
+        // Affiliate / Reseller (মডিউল affiliate, v1.44.0)
+        Route::get('affiliate', [\App\Http\Controllers\Api\Account\AffiliateController::class, 'show']);
+        Route::post('affiliate', [\App\Http\Controllers\Api\Account\AffiliateController::class, 'apply'])->middleware('throttle:checkout');
+        Route::post('affiliate/account', [\App\Http\Controllers\Api\Account\AffiliateController::class, 'account'])->middleware('throttle:checkout');
+        Route::post('affiliate/payout', [\App\Http\Controllers\Api\Account\AffiliateController::class, 'payout'])->middleware('throttle:checkout');
         // সাপোর্ট টিকিট (মডিউল helpdesk, v1.26.0)
         Route::get('tickets', [\App\Http\Controllers\Api\Account\TicketController::class, 'index']);
         Route::post('tickets', [\App\Http\Controllers\Api\Account\TicketController::class, 'store'])->middleware('throttle:checkout');

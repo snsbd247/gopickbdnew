@@ -36,8 +36,10 @@ class PriceCalculator
      * @param  bool  $online  ওয়েবসাইটের কাস্টমার: ওজনের পণ্যের সর্বনিম্ন/ধাপ আর সর্বনিম্ন অর্ডার যাচাই হয়
      */
     public function quote(array $items, ?int $zoneId, ?string $couponCode = null, ?string $phone = null, bool $lock = false, array $overrides = [], bool $freeDelivery = false,
-        int $maxQty = self::MAX_QTY_PER_LINE, float $extraDiscount = 0, bool $online = false, ?array $warehouses = null, bool $wholesale = false, ?\App\Models\CustomerGroup $group = null): array
+        int $maxQty = self::MAX_QTY_PER_LINE, float $extraDiscount = 0, bool $online = false, ?array $warehouses = null, bool $wholesale = false, ?\App\Models\CustomerGroup $group = null, ?string $offers = null): array
     {
+        // Offers (মডিউল offers): 'web' | 'pos' — কোথা থেকে অর্ডার; null = অফার নয় (ল্যান্ডিং পেজ, পুরনো ডাক)
+        $offerSvc = $offers && \App\Services\Marketing\Offers::on() ? app(\App\Services\Marketing\Offers::class) : null;
         $items = $this->mergeDuplicates($items);
         $productIds = array_unique(array_column($items, 'product_id'));
         $variantIds = array_filter(array_unique(array_map(fn ($i) => $i['variant_id'] ?? null, $items)));
@@ -118,8 +120,14 @@ class PriceCalculator
             if ($groupUnit !== null) {
                 $unit = $groupUnit;
             }
-            $lineTotal = round($unit * $qty, 2);
             $ov = $overrides[$product->id.'-'.($variant?->id ?? 0)] ?? null;
+            // Flash sale: লাইনের দামই কমে (ডিলার/গ্রুপ/ল্যান্ডিংয়ের দামে নয়)
+            $flash = $offerSvc && $dealer === null && $groupUnit === null && ! $ov ? $offerSvc->flashFor($product, $variant, $qty, $unit, $offers) : null;
+            $flashWas = $unit;
+            if ($flash) {
+                $unit = $flash['price'];
+            }
+            $lineTotal = round($unit * $qty, 2);
             if ($ov) {
                 $unit = (float) $ov['unit_price'];
                 $lineTotal = round((float) ($ov['line_total'] ?? $unit * $qty), 2);
@@ -157,10 +165,25 @@ class PriceCalculator
                 'wholesale' => $dealer !== null && ! $ov,
                 'retail_price' => ($dealer !== null || $groupUnit !== null) && ! $ov ? $retailUnit : null,
                 'group_price' => $groupUnit !== null && ! $ov ? $group->name : null,
+                'override' => (bool) $ov,
+                'offer_id' => $flash ? $flash['offer']->id : null,
+                'offer_name' => $flash ? $flash['offer']->name : null,
+                'offer_saving' => $flash ? round(($flashWas - $unit) * $qty, 2) : 0.0,
+                'flash_was' => $flash ? $flashWas : null,
             ];
         }
 
         $subtotal = round($subtotal, 2);
+        // BOGO / Combo ছাড় আর ফ্রি গিফট
+        $offer = $offerSvc && $lines && ! $errors ? $offerSvc->apply($lines, $subtotal, $offers) : ['discount' => 0.0, 'applied' => [], 'gifts' => [], 'no_coupon' => false];
+        foreach ($offer['gifts'] as $g) {
+            $lines[] = $g;
+        }
+        if ($offerSvc && ! $offer['applied']) {
+            // কার্টে ভুল থাকলেও flash লাইনের নাম দেখানো
+            $offer['applied'] = collect($lines)->filter(fn ($l) => ! empty($l['offer_id']))->groupBy('offer_id')
+                ->map(fn ($g) => ['id' => (int) $g->first()['offer_id'], 'name' => $g->first()['offer_name'], 'type' => 'flash', 'saving' => round($g->sum('offer_saving'), 2)])->values()->all();
+        }
 
         $settings = app(SettingsRepository::class);
         $minOrder = (float) $settings->get(self::MIN_ORDER, 0);
@@ -179,9 +202,14 @@ class PriceCalculator
             $errors['min_order'] = __('checkout.min_order', ['amount' => number_format($minOrder), 'more' => number_format($minOrder - $subtotal, 2)]);
         }
 
-        [$coupon, $discount, $couponMessage] = $this->applyCoupon($couponCode, $subtotal, $phone, $lock);
+        if ($couponCode && $offer['no_coupon']) {
+            [$coupon, $discount, $couponMessage] = [null, 0.0, 'Coupons cannot be used with this offer.'];
+        } else {
+            // কুপন বসে অফারের পরের দামে
+            [$coupon, $discount, $couponMessage] = $this->applyCoupon($couponCode, max(0, $subtotal - $offer['discount']), $phone, $lock);
+        }
         // POS: ক্যাশিয়ারের দেয়া ছাড় (সার্ভারে সীমা যাচাই হয় PosService-এ)
-        $discount = round(min($subtotal, $discount + max(0, $extraDiscount)), 2);
+        $discount = round(min($subtotal, $offer['discount'] + $discount + max(0, $extraDiscount)), 2);
         if ($couponCode && ! $coupon) {
             $errors['coupon'] = $couponMessage;
         }
@@ -207,6 +235,8 @@ class PriceCalculator
             'zone' => $zone,
             'coupon' => $coupon,
             'coupon_message' => $couponMessage,
+            'offer_discount' => $offer['discount'],
+            'offers' => $offer['applied'],
             'require_advance' => $requireAdvance || ($preorder && PreOrders::advance()),
             'preorder' => $preorder,
             'wholesale' => $usedWholesale,

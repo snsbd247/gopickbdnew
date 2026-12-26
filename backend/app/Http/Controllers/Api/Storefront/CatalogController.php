@@ -64,6 +64,8 @@ class CatalogController extends Controller
             'categories' => CategoryResource::collection(
                 Category::active()->where('show_on_home', true)->orderByRaw('parent_id is not null')->orderBy('sort')->orderBy('id')->limit(14)->get()
             ),
+            // Flash sale (মডিউল offers): এখন চলা flash অফারের পণ্য, সবচেয়ে আগে যেটা শেষ হবে আগে
+            'flash' => $this->flashSale(),
             // এক লাইনে ৫টা × ২ = ১০টা Featured
             'popular' => ProductCardResource::collection($limit(ProductQuery::base()->where('is_featured', true)->orderBy('sort')->orderByDesc('products.id'), 10)),
             // অ্যাডমিন থেকে বাছাই করা ক্যাটাগরি সেকশন, প্রতিটায় ১০টা
@@ -73,6 +75,24 @@ class CatalogController extends Controller
                 Review::where('status', Review::STATUS_APPROVED)->where('show_on_home', true)->latest()->limit(6)->get()
             ),
         ]);
+    }
+
+    private function flashSale(): ?array
+    {
+        if (! \App\Services\Marketing\Offers::on()) {
+            return null;
+        }
+        $offers = app(\App\Services\Marketing\Offers::class)->running('web')->where('type', \App\Models\Offer::FLASH)
+            ->filter(fn ($o) => $o->state() === 'running')->sortBy(fn ($o) => $o->ends_at?->timestamp ?? PHP_INT_MAX);
+        if ($offers->isEmpty()) {
+            return null;
+        }
+        $ids = $offers->pluck('product_id')->unique()->take(10)->all();
+        $products = ProductQuery::base()->whereIn('products.id', $ids)->get()->sortBy(fn ($p) => array_search($p->id, $ids))->values();
+        $cards = ProductCardResource::collection($products)->resolve();
+        $cards = array_values(array_filter($cards, fn ($c) => ! empty($c['flash'])));
+
+        return $cards ? ['ends_at' => $offers->first()->ends_at?->toIso8601String(), 'products' => $cards] : null;
     }
 
     public function products(Request $request): AnonymousResourceCollection

@@ -19,6 +19,7 @@ class WalletTransaction extends Model
         'points_conversion' => 'Loyalty points converted',
         'gift_card' => 'Gift card added',
         'advance' => 'Advance payment (extra paid)',
+        'affiliate' => 'Affiliate commission',
     ];
 
     protected $fillable = ['wallet_id', 'amount', 'balance_after', 'type', 'reference_type', 'reference_id', 'note', 'created_by'];

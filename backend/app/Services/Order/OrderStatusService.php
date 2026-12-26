@@ -118,6 +118,11 @@ class OrderStatusService
             }, report: true);
         }
 
+        // Affiliate কমিশন: Delivered → earned; বাতিল/ফেরত → cancelled (মডিউল affiliate)
+        if (\App\Services\Affiliate\Affiliates::on()) {
+            rescue(fn () => app(\App\Services\Affiliate\Affiliates::class)->onStatus($updated, $to), report: true);
+        }
+
         // অর্ডার Returned → রিটার্ন তৈরি (মাল গ্রহণের অপেক্ষায়) — ফেজ ১২
         if ($to === Order::RETURNED && \App\Support\Modules::enabled('returns')) {
             rescue(fn () => app(\App\Services\Returns\ReturnService::class)->fromOrderReturned($updated->load('items'), $from), report: true);
@@ -205,6 +210,9 @@ class OrderStatusService
             return $order;
         });
 
+        if (\App\Services\Affiliate\Affiliates::on()) {
+            rescue(fn () => app(\App\Services\Affiliate\Affiliates::class)->onUndoDelivery($updated), report: true);
+        }
         if (\App\Services\Wallet\WalletService::on()) {
             rescue(fn () => app(\App\Services\Wallet\WalletService::class)->reverseCashback($updated), report: true);
         }

@@ -23,6 +23,8 @@ export interface ProductCard {
   has_variants: boolean
   /** Pre-order (মডিউল preorder): স্টক না থাকলেও কেনা যায় */
   preorder?: { ships_on: string | null } | null
+  /** Flash sale (মডিউল offers) */
+  flash?: { price: number; was: number; ends_at: string | null; name: string; left: number | null } | null
   /** ওজনে বিক্রি (plan.md §১৪.ঙ-ক) */
   unit?: string | null
   weighed?: boolean
@@ -150,6 +152,8 @@ export interface HomeData {
   promos: Banner[]
   categories: Category[]
   popular: ProductCard[]
+  /** Flash sale (মডিউল offers) */
+  flash?: { ends_at: string | null; products: ProductCard[] } | null
   sections: { id: number; title: string; slug: string; products: ProductCard[] }[]
   reviews: Review[]
 }
@@ -195,6 +199,18 @@ export interface QuoteLine {
   /** ডিলারের দাম খেটেছে (মডিউল wholesale) */
   wholesale?: boolean
   retail_price?: number | null
+  /** অফার (মডিউল offers): flash দাম বা ফ্রি গিফট */
+  offer_id?: number | null
+  offer_name?: string | null
+  flash_was?: number | null
+  gift?: boolean
+}
+
+export interface AppliedOffer {
+  id: number
+  name: string
+  type: 'flash' | 'bogo' | 'combo' | 'gift'
+  saving: number
 }
 
 export interface Quote {
@@ -207,6 +223,8 @@ export interface Quote {
   total: number
   coupon: { code: string } | null
   coupon_message: string | null
+  offer_discount?: number
+  offers?: AppliedOffer[]
   require_advance: boolean
   /** হোম ডেলিভারি (plan.md §১৪.ঙ-ঘ) */
   min_order?: number | null

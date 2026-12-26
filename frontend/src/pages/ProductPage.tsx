@@ -1,3 +1,4 @@
+import Countdown from '../components/Countdown'
 import { useQuery } from '@tanstack/react-query'
 import { viewItem } from '../lib/analytics'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -71,7 +72,8 @@ export default function ProductPage() {
   if (q.isError || !p) return <ErrorState onRetry={() => void q.refetch()} />
 
   const price = variant?.price ?? p.price
-  const finalPrice = variant?.final_price ?? p.final_price
+  // Flash sale (মডিউল offers): সাইজ/রং ছাড়া পণ্যে দাম এখানেই; সাইজ/রং থাকলে কার্টে হিসাব হয়
+  const finalPrice = p.flash && !p.has_variants ? p.flash.price : (variant?.final_price ?? p.final_price)
   const inStock = variant ? variant.in_stock : p.in_stock
   // Pre-order (মডিউল preorder): স্টক শেষ হলেও কেনা যায়
   const pre = !inStock && !!p.preorder
@@ -164,6 +166,15 @@ export default function ProductPage() {
 
         {/* তথ্য */}
         <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-4">
+          {p.flash && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FFE4E8] px-4 py-2.5 text-hero">
+              <span className="font-bold">⚡ {p.flash.name}{p.has_variants ? ` · ${t('offers.price_in_cart')}` : ''}</span>
+              <span className="flex items-center gap-2 text-sm">
+                {p.flash.left !== null && <span>{t('offers.left', { n: p.flash.left })}</span>}
+                {p.flash.ends_at && <>{t('offers.ends_in')} <Countdown to={p.flash.ends_at} /></>}
+              </span>
+            </div>
+          )}
           <span className={`self-start rounded-full px-3 py-0.5 text-[13px] font-semibold ${inStock ? 'bg-[#E3F1EE] text-[#14663A]' : pre ? 'bg-[#EEF4FF] text-[#3538CD]' : 'bg-[#FDE4E2] text-[#B3261E]'}`}>
             {inStock ? t('product.in_stock') : pre ? t('product.preorder') : t('product.out_of_stock')}
           </span>

@@ -41,7 +41,7 @@ class CheckoutController extends Controller
 
         $q = $calc->quote($data['items'], $data['delivery_zone_id'] ?? null, $data['coupon'] ?? null, Phone::normalize($data['phone'] ?? null), online: true,
             warehouses: \App\Support\Branches::stockWarehouses(\App\Models\Order::SOURCE_WEBSITE),
-            wholesale: \App\Services\Wholesale\Wholesale::dealerForUser($request->user('sanctum')) !== null);
+            wholesale: \App\Services\Wholesale\Wholesale::dealerForUser($request->user('sanctum')) !== null, offers: 'web');
 
         return response()->json($this->present($q));
     }
@@ -63,6 +63,8 @@ class CheckoutController extends Controller
             'utm_medium' => ['nullable', 'string', 'max:100'],
             'utm_campaign' => ['nullable', 'string', 'max:100'],
             'fbclid' => ['nullable', 'string', 'max:255'],
+            'ref' => ['nullable', 'string', 'max:20'],
+            'ref_at' => ['nullable', 'integer'],
         ]);
 
         try {
@@ -76,7 +78,7 @@ class CheckoutController extends Controller
                 'use_wallet' => (bool) ($data['use_wallet'] ?? false),
                 'fbp' => $request->cookie('_fbp'),
                 'fbc' => $request->cookie('_fbc'),
-            ] + array_intersect_key($data, array_flip(['utm_source', 'utm_medium', 'utm_campaign', 'fbclid'])));
+            ] + array_intersect_key($data, array_flip(['utm_source', 'utm_medium', 'utm_campaign', 'fbclid', 'ref', 'ref_at'])));
         } catch (CheckoutException $e) {
             throw ValidationException::withMessages([$e->field => $e->getMessage()]);
         }
@@ -145,6 +147,8 @@ class CheckoutController extends Controller
             'subtotal' => $q['subtotal'],
             'delivery_charge' => $q['delivery_charge'],
             'discount' => $q['discount'],
+            'offer_discount' => $q['offer_discount'] ?? 0,
+            'offers' => $q['offers'] ?? [],
             'vat' => $q['vat'],
             'vat_inclusive' => $q['vat_inclusive'],
             'total' => $q['total'],

@@ -4,7 +4,8 @@
     $counts = collect($rows)->countBy('status');
     $hr = \App\Services\Hrm\HrService::class;
     $lateN = collect($rows)->filter(fn ($r) => $hr::lateMinutes($r['in'] ?? null) > 0)->count();
-    $earlyN = collect($rows)->filter(fn ($r) => $hr::earlyMinutes($r['out'] ?? null) > 0)->count();
+    $earlyN = collect($rows)->filter(fn ($r) => $hr::earlyMinutes($r['out'] ?? null, $date) > 0)->count();
+    $bio = \App\Services\Hrm\Biometric::class;
 @endphp
 <x-filament-panels::page>
     <div class="nr-card" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
@@ -24,7 +25,12 @@
             <tbody>
                 @forelse ($employees as $e)
                     <tr wire:key="att-{{ $e->id }}">
-                        <td>{!! \App\Filament\Support\Ui::thumb($e->photo, $e->name, $e->employee_code.($e->designation ? ' · '.$e->designation->name : '')) !!}</td>
+                        <td>{!! \App\Filament\Support\Ui::thumb($e->photo, $e->name, $e->employee_code.($e->designation ? ' · '.$e->designation->name : '')) !!}
+                            @if (count($punches[$e->id] ?? []) > 2)
+                                @php($away = $bio::awayMinutes($punches[$e->id]))
+                                <div class="nr-empty" style="font-size: .75rem; margin-top: 4px">Punches {{ implode(' · ', $punches[$e->id]) }}{{ $away === null ? ' · odd punches' : ' · Out of office '.$hr::minutesLabel($away) }}</div>
+                            @endif
+                        </td>
                         <td>
                             <select wire:model.live="rows.{{ $e->id }}.status" class="nr-select" style="min-width: 0; width: 100%">
                                 <option value="">— not marked —</option>
@@ -34,7 +40,7 @@
                         <td><input type="time" wire:model.blur="rows.{{ $e->id }}.in" class="nr-select" style="min-width: 0; width: 100%; background-image: none; padding-right: .6rem"></td>
                         <td><input type="time" wire:model.blur="rows.{{ $e->id }}.out" class="nr-select" style="min-width: 0; width: 100%; background-image: none; padding-right: .6rem"></td>
                         @php($lm = $hr::lateMinutes($rows[$e->id]['in'] ?? null))
-                        @php($em = $hr::earlyMinutes($rows[$e->id]['out'] ?? null))
+                        @php($em = $hr::earlyMinutes($rows[$e->id]['out'] ?? null, $date))
                         <td>@if ($lm)<span class="nr-pill" style="background:#fef3c7;color:#92400e">{{ $hr::minutesLabel($lm) }}</span>@else<span class="nr-empty">—</span>@endif</td>
                         <td>@if ($em)<span class="nr-pill" style="background:#fee2e2;color:#991b1b">{{ $hr::minutesLabel($em) }}</span>@else<span class="nr-empty">—</span>@endif</td>
                     </tr>
