@@ -20,7 +20,7 @@ class Tables
     public const MASTER = [
         'users', 'branches', 'warehouses', 'pos_terminals', 'accounts', 'categories', 'brands', 'vendors',
         'products', 'product_variants', 'product_images', 'coupons', 'delivery_zones', 'expense_categories', 'suppliers', 'customer_groups', 'product_group_prices',
-        'departments', 'designations', 'employees', 'leave_types', 'holidays', 'message_templates',
+        'departments', 'designations', 'employees', 'leave_types', 'holidays', 'shifts', 'shift_rosters', 'message_templates',
         'payroll_runs', 'payslips', 'leave_requests', 'salary_advances', 'blocked_entries',
     ];
 
@@ -82,13 +82,13 @@ class Tables
     /** শাখার PC-তে লেখা যাবে না (টাকার ব্যালান্স — অফলাইনে দুবার খরচ ঠেকাতে) */
     public const ONLINE_ONLY = ['wallets', 'wallet_transactions', 'shipments', 'payments', 'vendor_payouts', 'gift_cards', 'subscriptions', 'tickets', 'ticket_messages', 'rider_deposits', 'production_runs', 'production_run_items', 'push_subscriptions', 'push_campaigns', 'push_messages', 'sr_routes', 'sr_route_customers', 'sr_visits', 'sr_targets', 'warranty_claims', 'affiliates', 'affiliate_referrals', 'affiliate_payouts', 'offers', 'quotations', 'order_feedback', 'purchase_orders', 'purchase_order_items', 'purchase_order_receipts',
         'repair_jobs', 'repair_parts', 'repair_payments', 'repair_events',
-        'fixed_assets', 'fixed_asset_depreciations', 'fixed_asset_payments', 'bank_statements', 'bank_statement_lines', 'bank_line_matches'];
+        'fixed_assets', 'fixed_asset_depreciations', 'fixed_asset_payments', 'bank_statements', 'bank_statement_lines', 'bank_line_matches', 'commission_rules', 'salary_changes'];
 
     /** apply-এর ক্রম (মা আগে, সন্তান পরে) */
     public const ORDER = [
         'users', 'branches', 'accounts', 'warehouses', 'pos_terminals', 'categories', 'brands', 'vendors', 'products', 'product_variants',
         'product_images', 'customer_groups', 'product_group_prices', 'coupons', 'delivery_zones', 'expense_categories', 'suppliers', 'departments', 'designations', 'employees',
-        'leave_types', 'holidays', 'message_templates', 'blocked_entries', 'payroll_runs', 'payslips', 'leave_requests', 'salary_advances',
+        'leave_types', 'holidays', 'shifts', 'shift_rosters', 'message_templates', 'blocked_entries', 'payroll_runs', 'payslips', 'leave_requests', 'salary_advances',
         'customers', 'pos_sessions', 'orders', 'order_items', 'order_payments', 'order_calls', 'due_instalments', 'cheques', 'order_status_histories', 'pos_cash_movements',
         'expenses', 'purchases', 'purchase_items', 'supplier_payments', 'purchase_returns', 'purchase_return_items', 'product_batches', 'stock_counts', 'stock_count_items',
         'damage_records', 'return_requests', 'return_items', 'attendances', 'stock_transfers', 'stock_transfer_items',

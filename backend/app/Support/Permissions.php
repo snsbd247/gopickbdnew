@@ -158,12 +158,14 @@ class Permissions
             // ---------- HR
             'employees' => ['Employees', 'HR', 'hrm', [Resources\EmployeeResource::class], self::CRUD, $all(self::CRUD)],
             'attendance' => ['Attendance', 'HR', 'hrm', [Pages\AttendanceSheet::class], ['view'], $all(['view'])],
+            'roster' => ['Shift roster', 'HR', 'hrm', [Pages\ShiftRosterPage::class], ['view', 'edit'], [self::M => ['view', 'edit']]],
+            'commission' => ['Sales commission', 'HR', 'hrm', [Pages\CommissionPage::class], ['view', 'edit'], [self::M => ['view', 'edit']]],
             'leave' => ['Leave', 'HR', 'hrm', [Resources\LeaveRequestResource::class], self::CRUD, $all(self::CRUD)],
             'payroll' => ['Payroll & salary advances', 'HR', 'hrm', [Resources\PayrollRunResource::class, Resources\SalaryAdvanceResource::class], self::CRUD, $all(self::CRUD)],
             'tasks' => ['Staff tasks (give and follow up)', 'HR', 'hrm', [Resources\StaffTaskResource::class], self::CRUD, [self::M => self::CRUD]],
             'attendance_devices' => ['Attendance machines', 'HR', 'biometric', [Resources\AttendanceDeviceResource::class], self::CRUD, [self::M => self::CRUD]],
-            'hr_setup' => ['Holidays, leave types, departments', 'HR', 'hrm',
-                [Resources\HolidayResource::class, Resources\LeaveTypeResource::class, Resources\DepartmentResource::class], self::CRUD, $all(self::CRUD)],
+            'hr_setup' => ['Holidays, shifts, leave types, departments', 'HR', 'hrm',
+                [Resources\HolidayResource::class, Resources\ShiftResource::class, Resources\LeaveTypeResource::class, Resources\DepartmentResource::class], self::CRUD, $all(self::CRUD)],
             // ---------- সেটিংস (দেখা = খোলা ও সেভ)
             'settings' => ['Settings: shop, homepage, theme', 'Settings', null, [Pages\SettingsHub::class, Pages\GeneralSettings::class, Pages\HomepageSettings::class, Pages\ThemeSettings::class], ['view'], [self::M => ['view']]],
             'site_setup' => ['Settings: delivery zones, pages, blocked list', 'Settings', 'storefront',

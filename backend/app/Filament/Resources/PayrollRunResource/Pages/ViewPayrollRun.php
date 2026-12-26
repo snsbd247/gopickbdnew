@@ -35,6 +35,7 @@ class ViewPayrollRun extends Page
     {
         $this->edit = $this->record->payslips()->get()->mapWithKeys(fn (Payslip $p) => [$p->id => [
             'overtime_hours' => (float) $p->overtime_hours ?: '', 'bonus' => (float) $p->bonus ?: '', 'other_deduction' => (float) $p->other_deduction ?: '',
+            'commission' => (float) $p->commission ?: '', 'late_deduction' => (float) $p->late_deduction ?: '',
             'absent_days' => (float) $p->absent_days, 'advance_deduction' => (float) $p->advance_deduction,
         ]])->all();
     }
@@ -120,7 +121,7 @@ class ViewPayrollRun extends Page
                 ])
                 ->action(fn (array $data) => $this->run(fn ($s) => $s->festivalBonus($this->record, (float) $data['percent'], $data['base'], (int) ($data['min_months'] ?? 0), $data['note'] ?? null), 'Bonus added')),
             Action::make('rebuild')->label('Rebuild')->icon('heroicon-o-arrow-path')->color('gray')->visible($r->status === 'draft')
-                ->requiresConfirmation()->modalDescription('Rebuilds from the latest attendance, leave and salaries. Your overtime/bonus entries are cleared.')
+                ->requiresConfirmation()->modalDescription('Rebuilds from the latest attendance, leave and salaries. What you typed (overtime, bonus, commission, cuts) is cleared.')
                 ->action(function () {
                     try {
                         $new = app(PayrollService::class)->regenerate($this->record, auth()->user());

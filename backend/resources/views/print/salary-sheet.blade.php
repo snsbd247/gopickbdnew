@@ -42,7 +42,8 @@
         </div>
         <table>
             <thead><tr>
-                <th>#</th><th>Employee</th><th class="r">Present / absent</th><th class="r">Basic + allow.</th><th class="r">Overtime</th><th class="r">Bonus</th>
+                <th>#</th><th>Employee</th><th class="r">Present / absent</th><th class="r">Basic + allow.</th><th class="r">Overtime</th><th class="r">Bonus</th>@if ($com)<th class="r">Commission</th>@endif
+
                 <th class="r">Gross</th><th class="r">Deductions</th><th class="r">Net pay</th><th class="r">Paid</th><th class="r">Due</th><th>Paid by</th><th class="sig">Signature</th>
             </tr></thead>
             <tbody>
@@ -55,6 +56,8 @@
                         <td class="r">{{ $m((float) $p->basic + (float) $p->allowances) }}</td>
                         <td class="r">{{ $m($p->overtime_amount) }}@if ((float) $p->overtime_hours)<br><span class="muted">{{ (float) $p->overtime_hours }} h</span>@endif</td>
                         <td class="r">{{ $m($p->bonus) }}</td>
+                        @if ($com)<td class="r">{{ $m($p->commission) }}</td>@endif
+
                         <td class="r">{{ $m($p->gross) }}</td>
                         <td class="r">{{ $m($cut($p)) }}</td>
                         <td class="r"><b>{{ $m($p->net) }}</b></td>
@@ -69,6 +72,8 @@
                 <td></td><td>Total ({{ $slips->count() }} staff)</td><td></td>
                 <td class="r">{{ $m($slips->sum(fn ($p) => (float) $p->basic + (float) $p->allowances)) }}</td>
                 <td class="r">{{ $m($slips->sum('overtime_amount')) }}</td><td class="r">{{ $m($slips->sum('bonus')) }}</td>
+                @if ($com)<td class="r">{{ $m($slips->sum('commission')) }}</td>@endif
+
                 <td class="r">{{ $m($slips->sum('gross')) }}</td><td class="r">{{ $m($slips->sum($cut)) }}</td>
                 <td class="r">{{ $m($slips->sum('net')) }}</td><td class="r">{{ $m($slips->sum('paid_amount')) }}</td>
                 <td class="r">{{ $m($slips->sum(fn ($p) => $p->due())) }}</td><td></td><td></td>

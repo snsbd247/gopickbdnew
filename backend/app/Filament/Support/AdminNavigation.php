@@ -232,14 +232,17 @@ class AdminNavigation
                 self::page(Pages\MyHr::class, 'My HR'),
                 self::res(Resources\EmployeeResource::class, 'Employees'),
                 self::page(Pages\AttendanceSheet::class, 'Attendance'),
+                self::page(Pages\ShiftRosterPage::class, 'Shift roster'),
                 self::res(Resources\AttendanceDeviceResource::class, 'Attendance machines'),
                 self::res(Resources\LeaveRequestResource::class, 'Leave')
                     ->badge(fn () => \App\Support\Modules::enabled('hrm') ? (\App\Models\LeaveRequest::where('status', 'pending')->count() ?: null) : null),
                 self::res(Resources\StaffTaskResource::class, 'Tasks')
                     ->badge(fn () => \App\Support\Modules::enabled('hrm') ? (\App\Models\StaffTask::overdue()->count() ?: null) : null, 'danger'),
                 self::res(Resources\PayrollRunResource::class, 'Payroll'),
+                self::page(Pages\CommissionPage::class, 'Sales commission'),
                 self::res(Resources\SalaryAdvanceResource::class, 'Salary advances'),
                 self::res(Resources\HolidayResource::class, 'Holidays'),
+                self::res(Resources\ShiftResource::class, 'Shifts'),
                 self::res(Resources\LeaveTypeResource::class, 'Leave types'),
                 self::res(Resources\DepartmentResource::class, 'Departments'),
             ]),

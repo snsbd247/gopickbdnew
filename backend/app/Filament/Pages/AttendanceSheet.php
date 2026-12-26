@@ -100,8 +100,9 @@ class AttendanceSheet extends Page
                 ->action(function () {
                     $hr = app(HrService::class);
                     foreach ($this->employees() as $e) {
-                        if (($this->rows[$e->id]['status'] ?? '') === '') {
-                            $hr->mark($e, $this->date, 'present', HrService::officeStart());
+                        $s = HrService::shiftOf($e->id, $this->date);
+                        if (($this->rows[$e->id]['status'] ?? '') === '' && ! $s?->off) { // রোস্টারে Off হলে বাদ
+                            $hr->mark($e, $this->date, 'present', $s ? $s->start() : HrService::officeStart());
                         }
                     }
                     $this->load();

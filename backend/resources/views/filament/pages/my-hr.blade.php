@@ -19,6 +19,30 @@
         </button>
     </div>
 
+    @php($roster = $this->roster())
+    @php($com = $this->commission())
+    @if ($com)
+        <div class="nr-card">
+            <div class="nr-card-head"><h3>My sales in {{ now()->format('F') }}</h3></div>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px 32px">
+                <div><div class="nr-empty">Sales</div><b style="font-size: 18px">{{ Ui::money($com['net']) }}</b></div>
+                <div><div class="nr-empty">Orders</div><b style="font-size: 18px">{{ $com['orders'] }}</b></div>
+                <div><div class="nr-empty">Commission so far</div><b style="font-size: 18px; color: #15803d">{{ Ui::money($com['amount']) }}</b></div>
+            </div>
+        </div>
+    @endif
+    @if ($roster)
+        <div class="nr-card">
+            <div class="nr-card-head"><h3>My roster</h3><span class="muted">Next 14 days</span></div>
+            <div class="nr-rt-mine">
+                @foreach ($roster as [$d, $s])
+                    <div class="{{ $d->isToday() ? 'is-today' : '' }} {{ $s?->off ? 'is-off' : '' }}"><small>{{ $d->isToday() ? 'Today' : $d->format('D, M j') }}</small>
+                        <b>{{ $s ? $s->name : 'Usual hours' }}</b><span>{{ $s ? $s->hours() : '' }}</span></div>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     @php($tasks = $this->tasks())
     @if ($tasks->isNotEmpty())
         <div class="nr-card" style="overflow-x: auto">

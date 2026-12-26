@@ -42,9 +42,7 @@ class ViewEmployee extends Page
         if (! preg_match('/^\d{4}-\d{2}$/', $this->month)) {
             $this->month = now()->format('Y-m');
         }
-        if ($this->tab === 'salary' && ! $this->canSeePay()) {
-            $this->tab = 'overview';
-        }
+        $this->setTab($this->tab);
     }
 
     public function getTitle(): string
@@ -62,6 +60,7 @@ class ViewEmployee extends Page
         return array_filter([
             'overview' => 'Overview', 'attendance' => 'Attendance', 'leave' => 'Leave',
             'salary' => $this->canSeePay() ? 'Salary & payslips' : null,
+            'history' => $this->canSeePay() ? 'Salary history' : null,
             'advances' => $this->canSeePay() ? 'Advances' : null,
             'tasks' => 'Tasks',
         ]);
@@ -93,7 +92,7 @@ class ViewEmployee extends Page
 
         return [
             'present' => $rows->whereIn('status', ['present', 'late'])->count() + 0.5 * $rows->where('status', 'half_day')->count(),
-            'late' => $rows->filter(fn ($r) => $r->status === 'late' || HrService::lateMinutes($r->check_in))->count(),
+            'late' => HrService::lateDays($rows),
             'absent' => $rows->where('status', 'absent')->count(),
             'leave_year' => $leaveYear,
             'advance' => round((float) $e->advances()->where('status', 'open')->sum('remaining'), 2),
@@ -129,6 +128,11 @@ class ViewEmployee extends Page
         return SalaryPayment::with(['payslip.run', 'account'])->where('employee_id', $this->record->id)->latest('paid_on')->latest('id')->limit(100)->get();
     }
 
+    public function salaryChanges()
+    {
+        return \App\Models\SalaryChange::with('creator')->where('employee_id', $this->record->id)->latest('changed_on')->latest('id')->limit(100)->get();
+    }
+
     public function tasks()
     {
         return StaffTask::with('assigner')->where('employee_id', $this->record->id)
@@ -147,6 +151,32 @@ class ViewEmployee extends Page
                     app(TaskService::class)->create($data, auth()->user());
                     Notification::make()->title('Task given')->success()->send();
                     $this->tab = 'tasks';
+                }),
+            Action::make('raise')->label('Change salary')->icon('heroicon-o-arrow-trending-up')->color('gray')
+                ->visible(fn () => $this->canSeePay() && EmployeeResource::canEdit($this->record) && $this->record->status === 'active')
+                ->modalDescription(fn () => 'Now '.\App\Filament\Support\Ui::money($this->record->grossSalary()).' a month. Payroll uses the new salary the next time you run or rebuild a month.')
+                ->fillForm(fn () => $this->record->only(\App\Models\Employee::SALARY_FIELDS) + ['salary_from' => now()->toDateString()])
+                ->form([
+                    \Filament\Forms\Components\Grid::make(2)->schema([
+                        ...collect(['basic_salary' => 'Basic', 'house_rent' => 'House rent', 'medical' => 'Medical', 'conveyance' => 'Conveyance', 'other_allowance' => 'Other allowance'])
+                            ->map(fn ($label, $f) => \Filament\Forms\Components\TextInput::make($f)->label($label)->numeric()->minValue(0)->required()->prefix('৳'))->values()->all(),
+                        \Filament\Forms\Components\DatePicker::make('salary_from')->label('New salary from')->required()->native(false),
+                    ]),
+                    \Filament\Forms\Components\TextInput::make('salary_reason')->label('Why the salary changed')->maxLength(200)->placeholder('Yearly increment'),
+                ])
+                ->action(function (array $data) {
+                    abort_unless($this->canSeePay() && EmployeeResource::canEdit($this->record), 403);
+                    $this->record->fill(array_intersect_key($data, array_flip(\App\Models\Employee::SALARY_FIELDS)));
+                    if (! $this->record->isDirty(\App\Models\Employee::SALARY_FIELDS)) {
+                        Notification::make()->title('Nothing changed')->warning()->send();
+
+                        return;
+                    }
+                    $this->record->salaryReason = $data['salary_reason'] ?? null;
+                    $this->record->salaryFrom = $data['salary_from'];
+                    $this->record->save();
+                    Notification::make()->title('Salary changed')->success()->send();
+                    $this->tab = 'history';
                 }),
             Action::make('edit')->label('Edit')->icon('heroicon-o-pencil-square')
                 ->visible(fn () => EmployeeResource::canEdit($this->record))

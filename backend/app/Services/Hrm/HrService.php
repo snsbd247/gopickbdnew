@@ -8,6 +8,7 @@ use App\Models\Holiday;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use App\Models\SalaryAdvance;
+use App\Models\Shift;
 use App\Models\User;
 use App\Services\Accounting\AutoPoster;
 use App\Services\Accounting\ChartOfAccounts;
@@ -42,8 +43,12 @@ class HrService
         return in_array(strtolower($d->englishDayOfWeek), self::weeklyOff(), true) || in_array($d->toDateString(), $holidays, true);
     }
 
-    /** @return string[] কাজের দিনের তারিখ (Y-m-d) */
-    public function workingDates(CarbonInterface|string $from, CarbonInterface|string $to): array
+    /**
+     * কর্মী দিলে তার রোস্টার আগে: শিফট থাকলে কাজের দিন (শুক্রবার হলেও), Off থাকলে ছুটি; রোস্টারে না থাকলে সাধারণ নিয়ম।
+     *
+     * @return string[] কাজের দিনের তারিখ (Y-m-d)
+     */
+    public function workingDates(CarbonInterface|string $from, CarbonInterface|string $to, ?Employee $e = null): array
     {
         $from = Carbon::parse($from)->startOfDay();
         $to = Carbon::parse($to)->startOfDay();
@@ -53,7 +58,8 @@ class HrService
         $holidays = Holiday::whereBetween('date', [$from->toDateString(), $to->toDateString()])->get()->map(fn ($h) => $h->date->toDateString())->all();
         $out = [];
         foreach (CarbonPeriod::create($from, $to) as $d) {
-            if (! $this->isOff($d, $holidays)) {
+            $s = $e ? app(Roster::class)->shiftFor($e->id, $d) : null;
+            if ($s ? ! $s->off : ! $this->isOff($d, $holidays)) {
                 $out[] = $d->toDateString();
             }
         }
@@ -99,6 +105,12 @@ class HrService
         return max(0, (int) app(SettingsRepository::class)->get('general.early_grace', 0));
     }
 
+    /** সেদিনের শিফট (রোস্টার চালু থাকলে); null = সাধারণ অফিস সময় */
+    public static function shiftOf(?int $employeeId, \DateTimeInterface|string|null $date): ?Shift
+    {
+        return $employeeId && $date ? app(Roster::class)->shiftFor($employeeId, $date) : null;
+    }
+
     private static function minutesOf(string $hm): int
     {
         [$h, $m] = array_map('intval', array_pad(explode(':', $hm), 2, 0));
@@ -106,32 +118,50 @@ class HrService
         return $h * 60 + $m;
     }
 
-    /** Late in: অফিস শুরুর কত মিনিট পরে এসেছে (ছাড়ের ভেতরে হলে ০) */
-    public static function lateMinutes(?string $in): int
+    /** শিফট শেষের কত মিনিট পরে বের হয়েছে (আগে হলে ঋণাত্মক); রাতের শিফটে ভোরের সময় = পরদিন */
+    private static function afterEnd(string $out, ?Shift $s): int
     {
-        if (! $in) {
+        $o = self::minutesOf($out);
+        if ($s?->overnight()) {
+            return ($o < self::minutesOf($s->start()) ? $o + 1440 : $o) - (self::minutesOf($s->end()) + 1440);
+        }
+
+        return $o - self::minutesOf($s ? $s->end() : self::officeEnd());
+    }
+
+    /** Late in: অফিস (বা সেদিনের শিফট) শুরুর কত মিনিট পরে এসেছে (ছাড়ের ভেতরে হলে ০)। Off দিনে এলে Late নয়। */
+    public static function lateMinutes(?string $in, ?Shift $s = null): int
+    {
+        if (! $in || $s?->off) {
             return 0;
         }
-        $d = self::minutesOf($in) - self::minutesOf(self::officeStart());
+        $d = self::minutesOf($in) - self::minutesOf($s ? $s->start() : self::officeStart());
+        if ($s && ($s->overnight() || $s->start() < '04:00')) {
+            $d += $d < -720 ? 1440 : ($d > 720 ? -1440 : 0); // মাঝরাত পেরোনো সময়
+        }
 
-        return $d > self::lateGrace() ? $d : 0;
+        return $d > ($s ? $s->late_grace : self::lateGrace()) ? $d : 0;
     }
 
     /**
-     * Early out: অফিস শেষের কত মিনিট আগে বের হয়েছে (ছাড়ের ভেতরে হলে ০)।
-     * আজকের দিনে অফিস শেষ না হওয়া পর্যন্ত শেষ পাঞ্চ = "এখনো অফিসে" — Early out নয় (মালিক 2026-12-27)।
+     * Early out: অফিস (বা শিফট) শেষের কত মিনিট আগে বের হয়েছে (ছাড়ের ভেতরে হলে ০)।
+     * অফিস শেষ না হওয়া পর্যন্ত শেষ পাঞ্চ = "এখনো অফিসে" — Early out নয় (মালিক 2026-12-27)।
      */
-    public static function earlyMinutes(?string $out, \DateTimeInterface|string|null $date = null): int
+    public static function earlyMinutes(?string $out, \DateTimeInterface|string|null $date = null, ?Shift $s = null): int
     {
-        if (! $out) {
+        if (! $out || $s?->off) {
             return 0;
         }
-        if ($date !== null && \Illuminate\Support\Carbon::parse($date)->isToday() && now()->format('H:i') < self::officeEnd()) {
-            return 0;
+        if ($date !== null) {
+            $day = Carbon::parse($date)->toDateString();
+            $end = $s ? $s->endsAt($day) : Carbon::parse($day.' '.self::officeEnd());
+            if (now()->lt($end) && $day <= now()->toDateString()) {
+                return 0;
+            }
         }
-        $d = self::minutesOf(self::officeEnd()) - self::minutesOf($out);
+        $d = -self::afterEnd($out, $s);
 
-        return $d > self::earlyGrace() ? $d : 0;
+        return $d > ($s ? $s->early_grace : self::earlyGrace()) ? $d : 0;
     }
 
     /** ওভারটাইম অটো (v1.43.0, মালিক 2026-12-26): হাজিরার Out সময় অফিস শেষের পরে হলে ঘণ্টা নিজে থেকে payroll-এ */
@@ -149,12 +179,12 @@ class HrService
     }
 
     /** এক দিনের ওভারটাইম মিনিট: অফিস শেষের পরে যত মিনিট (ন্যূনতমের কম হলে ০) */
-    public static function overtimeMinutes(?string $out): int
+    public static function overtimeMinutes(?string $out, ?Shift $s = null): int
     {
-        if (! $out) {
+        if (! $out || $s?->off) {
             return 0;
         }
-        $d = self::minutesOf($out) - self::minutesOf(self::officeEnd());
+        $d = self::afterEnd($out, $s);
 
         return $d >= max(1, self::overtimeMin()) ? $d : 0;
     }
@@ -165,11 +195,30 @@ class HrService
         $min = 0;
         foreach ($attendances as $a) {
             if (in_array($a->status, ['present', 'late', 'half_day'], true)) {
-                $min += self::overtimeMinutes($a->check_out ? substr((string) $a->check_out, 0, 5) : null);
+                $min += self::overtimeMinutes($a->check_out ? substr((string) $a->check_out, 0, 5) : null, self::shiftOf($a->employee_id, $a->date));
             }
         }
 
         return floor($min / 30) / 2;
+    }
+
+    /** হাজিরার সারিগুলোতে কয় দিন দেরি (সময় ধরে, বা হাতে "Late" দিলে) — অর্ধদিবস/অনুপস্থিত বাদ */
+    public static function lateDays(iterable $attendances): int
+    {
+        $n = 0;
+        foreach ($attendances as $a) {
+            if ($a->status === 'late' || ($a->status === 'present' && self::lateMinutes($a->check_in, self::shiftOf($a->employee_id, $a->date)) > 0)) {
+                $n++;
+            }
+        }
+
+        return $n;
+    }
+
+    /** প্রতি কত বার লেটে ১ দিনের বেতন কাটা (০ = বন্ধ) — plan.md §১৪.ট-১২ */
+    public static function lateCutEvery(): int
+    {
+        return max(0, (int) app(SettingsRepository::class)->get('general.late_cut_every', 0));
     }
 
     /** "1 h 05 min" / "25 min" */
@@ -186,12 +235,13 @@ class HrService
             throw new RuntimeException('Your login is not linked to an employee.');
         }
         $now = now();
-        $a = Attendance::where('employee_id', $e->id)->whereDate('date', $now->toDateString())->first();
+        $date = app(Roster::class)->workDate($e->id, $now); // রাতের শিফটে ভোরে বের হলে আগের দিনের হাজিরা
+        $a = Attendance::where('employee_id', $e->id)->whereDate('date', $date)->first();
         if (! $a || ! $a->check_in) {
             // অফিস শুরুর ছাড়ের (ডিফল্ট ১৫ মিনিট) পরে এলে "Late"
-            $late = self::lateMinutes($now->format('H:i')) > 0;
+            $late = self::lateMinutes($now->format('H:i'), self::shiftOf($e->id, $date)) > 0;
 
-            return $this->mark($e, $now->toDateString(), $late ? 'late' : 'present', $now->format('H:i:s'), null, null, 'self');
+            return $this->mark($e, $date, $late ? 'late' : 'present', $now->format('H:i:s'), null, null, 'self');
         }
         $a->update(['check_out' => $now->format('H:i:s')]);
 
@@ -249,7 +299,7 @@ class HrService
     public function requestLeave(Employee $e, int $typeId, string $from, string $to, ?string $reason = null): LeaveRequest
     {
         $t = LeaveType::where('is_active', true)->findOrFail($typeId);
-        $days = count($this->workingDates($from, $to));
+        $days = count($this->workingDates($from, $to, $e));
         if ($days <= 0) {
             throw new RuntimeException('Those dates are all off days.');
         }
@@ -275,7 +325,7 @@ class HrService
         return DB::transaction(function () use ($l, $approve, $by) {
             $l->update(['status' => $approve ? 'approved' : 'rejected', 'decided_by' => $by?->id, 'decided_at' => now()]);
             if ($approve) {
-                foreach ($this->workingDates($l->from_date, $l->to_date) as $d) {
+                foreach ($this->workingDates($l->from_date, $l->to_date, $l->employee) as $d) {
                     $this->mark($l->employee, $d, 'leave', null, null, $l->type?->name);
                 }
             }

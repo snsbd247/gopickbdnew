@@ -1589,3 +1589,57 @@ img[data-ph] { object-fit: contain !important; padding: .2rem; background: #fff 
     .fi-page:has(.nr-br) .fi-header, .nr-br-bar, .nr-br-map, .nr-br-more, .nr-br .act { display: none !important; }
     .nr-br-print { display: block; font-size: 15px; }
 }
+
+/* ---------- Shift roster, Sales commission (v1.47.0) ---------- */
+.nr-rt-bar { display: flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: center; }
+.nr-rt-bar input.nr-select { min-width: 0; }
+.nr-rt-keys { display: flex; flex-wrap: wrap; gap: .4rem; margin-left: auto; }
+.nr-rt-key { display: inline-block; padding: .2rem .6rem; border-radius: .5rem; font-size: .84rem; font-weight: 600; background: #F4F1F3; color: #4E4248; }
+.nr-rt-key small { font-weight: 400; }
+.nr-rt .is-s0, .nr-rt-key.is-s0 { background-color: #E3EFFC; color: #1D4F91; }
+.nr-rt .is-s1, .nr-rt-key.is-s1 { background-color: #FFF0CF; color: #7A4B00; }
+.nr-rt .is-s2, .nr-rt-key.is-s2 { background-color: #EFEAFB; color: #4A2FA0; }
+.nr-rt .is-s3, .nr-rt-key.is-s3 { background-color: #DFF5E6; color: #14663A; }
+.nr-rt .is-s4, .nr-rt-key.is-s4 { background-color: #FDE7EF; color: #8C1747; }
+.nr-rt .is-s5, .nr-rt-key.is-s5 { background-color: #DDF3F4; color: #0F5B60; }
+.nr-rt .is-off, .nr-rt-key.is-off { background-color: #E7E3E6; color: #4E4248; }
+.nr-rt { overflow-x: auto; }
+.nr-rt.is-busy { opacity: .6; }
+.nr-rt table { width: 100%; }
+.nr-rt th small { font-weight: 400; display: block; }
+.nr-rt th, .nr-rt td { padding: .5rem .3rem; vertical-align: top; }
+.nr-rt th.is-today, .nr-rt td.is-today { background: var(--nr-tint-1); }
+.nr-rt td .nr-select { min-width: 5.9rem; width: 100%; padding: .5rem 1.4rem .5rem .5rem; background-position: right .35rem center; font-size: .84rem; }
+.nr-rt td.who { min-width: 9.5rem; max-width: 13rem; white-space: normal; }
+.nr-rt td.who .fill { margin-top: .3rem; padding-top: .25rem; padding-bottom: .25rem; font-weight: 400; color: var(--nr-muted); }
+.nr-cm-table td { white-space: normal; }
+.nr-table.nr-pay-table th { white-space: normal; vertical-align: bottom; line-height: 1.25; }
+.nr-table.nr-pay-table th, .nr-table.nr-pay-table td { padding-left: .22rem; padding-right: .22rem; }
+.nr-pay-table td.r { white-space: nowrap; } .nr-pay-table td:first-child { min-width: 7rem; }
+.nr-pay-table input { width: 4.1rem !important; -moz-appearance: textfield; } .nr-pay-table input::-webkit-inner-spin-button { display: none; }
+.nr-rt-mine { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: .5rem; }
+.nr-rt-mine > div { border: 1px solid var(--nr-card-border); border-radius: .6rem; padding: .5rem .7rem; display: flex; flex-direction: column; }
+.nr-rt-mine small, .nr-rt-mine span { color: var(--nr-muted); font-size: .8rem; }
+.nr-rt-mine .is-today { border-color: var(--nr-brand-2); background: var(--nr-tint-1); }
+.nr-rt-mine .is-off { background: #F4F1F3; }
+@media (max-width: 760px) {
+    .nr-rt-keys { margin-left: 0; width: 100%; }
+    .nr-rt { overflow: visible; }
+    .nr-rt table, .nr-rt tbody { display: block; min-width: 0 !important; }
+    .nr-rt thead { display: none; }
+    .nr-rt tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem .6rem; padding: .9rem 0; border-bottom: 1px solid #EEE4EA; }
+    .nr-rt td { display: block; padding: .3rem !important; border: 0 !important; border-radius: .5rem; min-width: 0; }
+    .nr-rt td.who { grid-column: 1 / -1; padding: 0 !important; }
+    .nr-rt td[data-day]::before { content: attr(data-day); display: block; font-size: .76rem; color: var(--nr-muted); margin-bottom: .15rem; }
+    .nr-rt td .nr-select { min-width: 0; min-height: 2.75rem; }
+    /* কার্ড হয়ে যাওয়া টেবিল: প্রথম ঘর শিরোনাম, বাকিগুলো "লেবেল — মান" */
+    .nr-cm-table, .nr-cm-table tbody { display: block; min-width: 0 !important; }
+    .nr-cm-table thead { display: none; }
+    .nr-cm-table tr { display: block; padding: .7rem 0; border-bottom: 1px solid #EEE4EA; }
+    .nr-cm-table td { display: block; padding: .1rem 0 !important; border: 0 !important; white-space: normal !important; text-align: left !important; }
+    .nr-cm-table td[data-l] { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 0 .5rem; }
+    .nr-cm-table td[data-l]::before { content: attr(data-l); color: var(--nr-muted); font-size: .86rem; grid-row: 1 / span 4; }
+    .nr-cm-table td[data-l] > * { grid-column: 2; justify-self: start; text-align: left; }
+    .nr-cm-table td[data-l] { padding: .25rem 0 !important; }
+    .nr-pay-table input { width: 8rem !important; min-height: 2.6rem; }
+}

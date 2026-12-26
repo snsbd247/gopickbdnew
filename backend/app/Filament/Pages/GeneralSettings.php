@@ -28,6 +28,7 @@ class GeneralSettings extends Page implements HasForms
         'site_name', 'tagline_en', 'phone', 'whatsapp_number', 'email',
         'address_en', 'facebook_url', 'messenger_url', 'instagram_url',
         'youtube_url', 'tiktok_url', 'about_en', 'returns_window', 'cashback_percent', 'points_taka_per_point', 'points_min_convert', 'weekly_off', 'office_start', 'office_end', 'late_grace', 'early_grace', 'overtime_auto', 'overtime_min',
+        'roster_on', 'commission_on', 'late_cut_every', 'payslip_sms', // v1.47.0
     ];
 
     /** ফর্মের key → ব্র্যান্ড ছবির settings key (ফেজ ৯ — White-label) */
@@ -243,6 +244,14 @@ class GeneralSettings extends Page implements HasForms
                     ->helperText('Payroll counts the time staff stay after office end as overtime (rate: basic ÷ 208 × 2 per hour).'),
                 Forms\Components\TextInput::make('overtime_min')->label('Count overtime after (minutes)')->numeric()->integer()->minValue(0)->maxValue(240)->placeholder('30')
                     ->helperText('Staying less than this after office end is not overtime. Hours are rounded down to the half hour.'),
+                Forms\Components\Toggle::make('roster_on')->label('Shift roster')->inline(false)
+                    ->helperText('Different shifts for different people. Adds HR → Shift roster and HR → Shifts. Days not in the roster keep the office hours above.'),
+                Forms\Components\Toggle::make('commission_on')->label('Sales commission')->inline(false)
+                    ->helperText('Percent of each person\'s sales or target bonuses, added to payroll. Adds HR → Sales commission.'),
+                Forms\Components\TextInput::make('late_cut_every')->label('Cut 1 day\'s pay for every … lates')->numeric()->integer()->minValue(0)->maxValue(31)->placeholder('0')
+                    ->helperText('Example: 3 = three late days in a month cost one day\'s pay. 0 = no cut.'),
+                Forms\Components\Toggle::make('payslip_sms')->label('SMS to staff when salary is paid')->inline(false)
+                    ->helperText('Sends the month and amount to the employee\'s phone. Each payment is one SMS from your SMS balance.'),
             ]),
             Forms\Components\Section::make('Footer text')->schema([
                 Forms\Components\Textarea::make('about_en')->label('About the shop')->rows(2)->maxLength(300),

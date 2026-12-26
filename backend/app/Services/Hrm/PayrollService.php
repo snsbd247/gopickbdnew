@@ -29,9 +29,13 @@ use RuntimeException;
  * - অগ্রিম: প্রতিটা খোলা অগ্রিমের কিস্তি (বাকির বেশি নয়)।
  * - v1.43.0: ওভারটাইম চাইলে হাজিরা থেকে অটো; উৎসব বোনাস (বেসিক/মোট বেতনের %); প্রতিটা স্টাফকে আলাদা বা আংশিক বেতন —
  *   সব স্লিপের টাকা দেয়া শেষ হলে মাসটা নিজে থেকে "Paid"।
+ * - v1.47.0: কাজের দিন কর্মীর রোস্টার ধরে; বিক্রির কমিশন (Commissions); প্রতি N লেটে ১ দিনের বেতন কাটা; বেতন দিলে SMS।
  */
 class PayrollService
 {
+    /** @var array<int, array> generate() চলার সময়: employee id => এই মাসের কমিশন */
+    private array $commissions = [];
+
     public function __construct(private HrService $hr) {}
 
     public function generate(string $month, ?User $by = null): PayrollRun
@@ -47,10 +51,12 @@ class PayrollService
             [$start, $end] = $this->range($month);
             $run = PayrollRun::create(['month' => $month, 'status' => 'draft', 'working_days' => count($this->hr->workingDates($start, $end)), 'created_by' => $by?->id]);
             // মাসের বেতন সব শাখার কর্মীদের একসাথে (শাখা অনুযায়ী পে-স্লিপ দেখা যায়)
-            Employee::withoutGlobalScope('branch')->where('joining_date', '<=', $end->toDateString())
+            $staff = Employee::withoutGlobalScope('branch')->where('joining_date', '<=', $end->toDateString())
                 ->where(fn ($q) => $q->where('status', 'active')->orWhere('exit_date', '>=', $start->toDateString()))
-                ->orderBy('employee_code')->get()
-                ->each(fn (Employee $e) => $this->fill(new Payslip(['payroll_run_id' => $run->id, 'employee_id' => $e->id]), $e, $start, $end)->save());
+                ->orderBy('employee_code')->get();
+            app(Roster::class)->load($staff->modelKeys(), $start->toDateString(), $end->toDateString());
+            $this->commissions = Commissions::on() ? app(Commissions::class)->month($month, $staff) : [];
+            $staff->each(fn (Employee $e) => $this->fill(new Payslip(['payroll_run_id' => $run->id, 'employee_id' => $e->id]), $e, $start, $end)->save());
             $this->total($run);
 
             return $run->load('payslips');
@@ -67,10 +73,10 @@ class PayrollService
 
     private function fill(Payslip $p, Employee $e, Carbon $start, Carbon $end): Payslip
     {
-        $wdAll = $this->hr->workingDates($start, $end);
+        $wdAll = $this->hr->workingDates($start, $end, $e);
         $from = $e->joining_date && $e->joining_date->gt($start) ? $e->joining_date : $start;
         $to = $e->exit_date && $e->exit_date->lt($end) ? $e->exit_date : $end;
-        $wdEmployed = $this->hr->workingDates($from, $to);
+        $wdEmployed = $this->hr->workingDates($from, $to, $e);
 
         $rows = Attendance::where('employee_id', $e->id)->whereBetween('date', [$start->toDateString(), $end->toDateString()])->get();
         $paidLeave = $this->paidLeaveDays($e, $wdEmployed);
@@ -80,11 +86,18 @@ class PayrollService
             $present = $rows->whereIn('status', ['present', 'late'])->count() + 0.5 * $rows->where('status', 'half_day')->count();
         }
         $absent = max(0, count($wdAll) - $present - $paidLeave);
+        // লেটে কাটা (v1.47.0): প্রতি N বার লেটে ১ দিনের বেতন; সেটিং ০ = বন্ধ
+        $every = HrService::lateCutEvery();
+        $lates = HrService::lateDays($rows);
+        $perDay = ((float) $e->basic_salary + $e->allowances()) / 30;
+        $commission = $this->commissions[$e->id] ?? null;
 
         $p->fill([
             // অটো ওভারটাইম চালু থাকলে হাজিরার Out সময় থেকে (v1.43.0)
             'overtime_hours' => HrService::overtimeAuto() ? HrService::overtimeHours($rows) : (float) $p->overtime_hours,
             'basic' => $e->basic_salary, 'allowances' => $e->allowances(), 'working_days' => count($wdAll),
+            'late_count' => $lates, 'late_deduction' => $every ? round(intdiv($lates, $every) * $perDay, 2) : 0,
+            'commission' => $commission['amount'] ?? 0, 'commission_note' => $commission ? Commissions::note($commission) : null,
             'present_days' => $present, 'paid_leave_days' => $paidLeave, 'absent_days' => $absent,
             'advance_deduction' => round((float) SalaryAdvance::where('employee_id', $e->id)->where('status', 'open')->get()
                 ->sum(fn ($a) => min((float) $a->installment, (float) $a->remaining)), 2),
@@ -119,8 +132,8 @@ class PayrollService
         $otRate = (float) $p->basic / 208 * 2;
         $p->overtime_amount = round((float) $p->overtime_hours * $otRate, 2);
         $p->absence_deduction = round(min($monthly, (float) $p->absent_days * $perDay), 2);
-        $p->gross = round($monthly + (float) $p->overtime_amount + (float) $p->bonus, 2);
-        $p->net = round(max(0, $p->gross - (float) $p->absence_deduction - (float) $p->advance_deduction - (float) $p->other_deduction), 2);
+        $p->gross = round($monthly + (float) $p->overtime_amount + (float) $p->bonus + (float) $p->commission, 2);
+        $p->net = round(max(0, $p->gross - (float) $p->absence_deduction - (float) $p->late_deduction - (float) $p->advance_deduction - (float) $p->other_deduction), 2);
 
         return $p;
     }
@@ -130,8 +143,8 @@ class PayrollService
         if ($p->run->status !== 'draft') {
             throw new RuntimeException('Approved payroll cannot be changed.');
         }
-        $p->fill(collect($data)->only(['overtime_hours', 'bonus', 'bonus_note', 'other_deduction', 'absent_days', 'advance_deduction', 'note'])
-            ->map(fn ($v, $k) => in_array($k, ['note', 'bonus_note'], true) ? ($v === '' ? null : $v) : max(0, (float) $v))->all());
+        $p->fill(collect($data)->only(['overtime_hours', 'bonus', 'bonus_note', 'commission', 'commission_note', 'late_deduction', 'other_deduction', 'absent_days', 'advance_deduction', 'note'])
+            ->map(fn ($v, $k) => in_array($k, ['note', 'bonus_note', 'commission_note'], true) ? ($v === '' ? null : $v) : max(0, (float) $v))->all());
         $this->compute($p)->save();
         $this->total($p->run);
 
@@ -179,7 +192,8 @@ class PayrollService
 
             if (AutoPoster::on()) {
                 $coa = app(ChartOfAccounts::class);
-                $earned = round($run->payslips->sum(fn ($p) => (float) $p->gross - (float) $p->absence_deduction), 2);
+                // খরচ = যা কর্মী পেল + অগ্রিমে কাটা + অন্য কাটা (অনুপস্থিতি আর লেটের কাটা খরচই কমায়)
+                $earned = round($run->payslips->sum(fn ($p) => (float) $p->net + (float) $p->advance_deduction + (float) $p->other_deduction), 2);
                 try {
                     app(Ledger::class)->post(Carbon::parse($run->month.'-01')->endOfMonth(), [
                         ['account' => $coa->get('salaries'), 'debit' => $earned, 'memo' => $run->label()],
@@ -266,6 +280,9 @@ class PayrollService
                 }
             }
             $this->settle($p->run, $accountId);
+            if (\App\Jobs\SendPayslipSms::on() && $p->employee?->phone) {
+                \App\Jobs\SendPayslipSms::dispatch($pay->id)->afterCommit();
+            }
 
             return $pay;
         });

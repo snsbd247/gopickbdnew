@@ -77,6 +77,13 @@ class EmployeeResource extends Resource
                 Forms\Components\Placeholder::make('gross')->label('Gross')->content(fn (Forms\Get $get) => Ui::money(collect(['basic_salary', 'house_rent', 'medical', 'conveyance', 'other_allowance'])->sum(fn ($k) => (float) $get($k)))),
                 Forms\Components\Select::make('salary_method')->label('Paid by')->options(['cash' => 'Cash', 'bkash' => 'bKash', 'bank' => 'Bank'])->default('cash'),
                 Forms\Components\TextInput::make('salary_account')->label('bKash no. / bank account')->maxLength(60)->columnSpan(2),
+                // বেতন বদলালে কারণ আর তারিখ ইতিহাসে থাকে (v1.47.0)
+                Forms\Components\Grid::make(5)->columnSpanFull()
+                    ->visible(fn (Forms\Get $get, ?Employee $record) => $record && collect(Employee::SALARY_FIELDS)->contains(fn ($f) => round((float) $get($f), 2) !== round((float) $record->getOriginal($f), 2)))
+                    ->schema([
+                        Forms\Components\DatePicker::make('salary_from')->label('New salary from')->default(now())->native(false)->placeholder('Today')->columnSpan(2),
+                        Forms\Components\TextInput::make('salary_reason')->label('Why the salary changed')->maxLength(200)->placeholder('Yearly increment')->columnSpan(3),
+                    ]),
             ]),
             Forms\Components\Section::make('Documents & notes')->columnSpanFull()->collapsible()->schema([
                 Forms\Components\FileUpload::make('documents')->multiple()->disk('public')->directory('employees/docs')->maxFiles(10)->maxSize(5120)

@@ -15,6 +15,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(SettingsRepository::class);
         // অফার (মডিউল offers): এক রিকোয়েস্ট/জবে চলা অফার একবার পড়া; অফার বদলালে খালি হয় (Offer::booted)
         $this->app->scoped(\App\Services\Marketing\Offers::class);
+        $this->app->scoped(\App\Services\Hrm\Roster::class);
         // SMS: অ্যাডমিন সেটিংসে BulkSMSBD/GreenWeb দিলে আসল SMS, না দিলে শুধু লগ
         $this->app->bind(\App\Services\Sms\SmsSender::class, \App\Services\Sms\SmsManager::class);
 

@@ -30,15 +30,15 @@ class SalarySheetController extends Controller
             ->sortBy(fn (Payslip $p) => $p->employee?->employee_code)->values();
 
         $n = fn ($v) => number_format((float) $v, 2, '.', '');
-        $cut = fn (Payslip $p) => (float) $p->absence_deduction + (float) $p->advance_deduction + (float) $p->other_deduction;
-        $head = ['#', 'Employee ID', 'Name', 'Designation', 'Present', 'Absent', 'Basic + allowances', 'Overtime', 'Bonus', 'Gross', 'Deductions', 'Net pay', 'Paid', 'Due', 'Paid by'];
+        $cut = fn (Payslip $p) => $p->deductions();
+        $head = ['#', 'Employee ID', 'Name', 'Designation', 'Present', 'Absent', 'Basic + allowances', 'Overtime', 'Bonus', 'Commission', 'Gross', 'Deductions', 'Net pay', 'Paid', 'Due', 'Paid by'];
         $line = fn (Payslip $p, int $i) => [
             $i + 1, $p->employee?->employee_code, $p->employee?->name, $p->employee?->designation?->name ?? '',
-            (float) $p->present_days, (float) $p->absent_days, $n((float) $p->basic + (float) $p->allowances), $n($p->overtime_amount), $n($p->bonus),
+            (float) $p->present_days, (float) $p->absent_days, $n((float) $p->basic + (float) $p->allowances), $n($p->overtime_amount), $n($p->bonus), $n($p->commission),
             $n($p->gross), $n($cut($p)), $n($p->net), $n($p->paid_amount), $n($p->due()),
             trim((SalaryPayment::METHODS[$p->employee?->salary_method ?? 'cash'] ?? 'Cash').' '.($p->employee?->salary_account ?? '')),
         ];
-        $totals = ['', '', 'Total', '', '', '', $n($slips->sum(fn ($p) => (float) $p->basic + (float) $p->allowances)), $n($slips->sum('overtime_amount')), $n($slips->sum('bonus')),
+        $totals = ['', '', 'Total', '', '', '', $n($slips->sum(fn ($p) => (float) $p->basic + (float) $p->allowances)), $n($slips->sum('overtime_amount')), $n($slips->sum('bonus')), $n($slips->sum('commission')),
             $n($slips->sum('gross')), $n($slips->sum($cut)), $n($slips->sum('net')), $n($slips->sum('paid_amount')), $n($slips->sum(fn ($p) => $p->due())), ''];
 
         $format = $request->query('format');
@@ -62,7 +62,7 @@ class SalarySheetController extends Controller
         }
 
         return response()->view('print.salary-sheet', [
-            'run' => $r, 'slips' => $slips, 'cut' => $cut,
+            'run' => $r, 'slips' => $slips, 'cut' => $cut, 'com' => $slips->contains(fn ($p) => (float) $p->commission > 0),
             'byMethod' => $slips->filter(fn ($p) => (float) $p->net > 0)->groupBy(fn ($p) => $p->employee?->salary_method ?: 'cash'),
             'site' => ['name' => \App\Support\Brand::name(), 'logo' => \App\Support\Brand::logo(),
                 'address' => $settings->get('general.address_en'), 'phone' => $settings->get('general.phone')],

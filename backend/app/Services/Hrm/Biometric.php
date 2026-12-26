@@ -88,7 +88,8 @@ class Biometric
         $days = [];
         foreach ($rows as $r) {
             if (isset($employees[$r['pin']])) {
-                $days[$employees[$r['pin']].'|'.substr($r['at'], 0, 10)] = true;
+                $id = (int) $employees[$r['pin']];
+                $days[$id.'|'.app(Roster::class)->workDate($id, $r['at'])] = true;
             }
         }
         foreach (array_keys($days) as $k) {
@@ -144,7 +145,7 @@ class Biometric
             return;
         }
         AttendancePunch::where('device_user_id', $e->device_user_id)->whereNull('employee_id')->update(['employee_id' => $e->id]);
-        $dates = AttendancePunch::where('employee_id', $e->id)->selectRaw('DATE(punched_at) as d')->distinct()->pluck('d');
+        $dates = AttendancePunch::where('employee_id', $e->id)->pluck('punched_at')->map(fn ($at) => app(Roster::class)->workDate($e->id, $at))->unique();
         foreach ($dates as $d) {
             $this->rebuildDay($e->id, (string) $d);
         }
@@ -153,8 +154,15 @@ class Biometric
     /** এক কর্মীর এক দিনের হাজিরা পাঞ্চ থেকে */
     public function rebuildDay(int $employeeId, string $date): ?Attendance
     {
-        $times = AttendancePunch::where('employee_id', $employeeId)->whereDate('punched_at', $date)->orderBy('punched_at')->pluck('punched_at');
+        // সাধারণত ০০:০০–২৪:০০; রোস্টারে রাতের শিফট থাকলে পরদিন ভোর পর্যন্ত
+        [$from, $to] = app(Roster::class)->window($employeeId, $date);
+        $times = AttendancePunch::where('employee_id', $employeeId)->where('punched_at', '>=', $from)->where('punched_at', '<', $to)->orderBy('punched_at')->pluck('punched_at');
         if ($times->isEmpty()) {
+            // দিনের পাঞ্চগুলো রাতের শিফটের জন্য আগের দিনে চলে গেলে এই দিনের মেশিনের সারি আর সত্যি নয়
+            if (AttendancePunch::where('employee_id', $employeeId)->whereDate('punched_at', $date)->exists()) {
+                Attendance::withoutGlobalScopes()->where('employee_id', $employeeId)->whereDate('date', $date)->where('source', 'device')->get()->each->delete();
+            }
+
             return null;
         }
         $a = Attendance::withoutGlobalScopes()->where('employee_id', $employeeId)->whereDate('date', $date)->first();
@@ -165,7 +173,7 @@ class Biometric
         $in = $times->first();
         $last = $times->last();
         $out = $last->diffInMinutes($in, true) >= 1 ? $last->format('H:i:s') : null;
-        $late = HrService::lateMinutes($in->format('H:i')) > 0;
+        $late = HrService::lateMinutes($in->format('H:i'), HrService::shiftOf($employeeId, $date)) > 0;
         $data = ['status' => $late ? 'late' : 'present', 'check_in' => $in->format('H:i:s'), 'check_out' => $out, 'source' => 'device'];
         if ($a) {
             $a->update($data);
@@ -197,11 +205,17 @@ class Biometric
             return collect();
         }
 
+        // রাতের শিফটের ভোরের পাঞ্চ আগের দিনের নিচে (রোস্টার বন্ধ থাকলে সাধারণ দিন)
+        $roster = app(Roster::class);
+        $extra = $roster->enabled() ? 1 : 0;
+        $roster->load($employeeIds, \Illuminate\Support\Carbon::parse($from)->subDays($extra)->toDateString(), \Illuminate\Support\Carbon::parse($to)->addDays($extra)->toDateString());
+
         return AttendancePunch::whereIn('employee_id', $employeeIds)
-            ->whereBetween('punched_at', [\Illuminate\Support\Carbon::parse($from)->startOfDay(), \Illuminate\Support\Carbon::parse($to)->endOfDay()])
+            ->whereBetween('punched_at', [\Illuminate\Support\Carbon::parse($from)->subDays($extra)->startOfDay(), \Illuminate\Support\Carbon::parse($to)->addDays($extra)->endOfDay()])
             ->orderBy('punched_at')->get(['employee_id', 'punched_at'])
             ->groupBy('employee_id')
-            ->map(fn ($g) => $g->groupBy(fn ($p) => $p->punched_at->toDateString())
+            ->map(fn ($g) => $g->groupBy(fn ($p) => $roster->workDate((int) $p->employee_id, $p->punched_at))
+                ->filter(fn ($d, $day) => $day >= substr($from, 0, 10) && $day <= substr($to, 0, 10))
                 ->map(fn ($d) => $d->map(fn ($p) => $p->punched_at->format('H:i'))->unique()->values()->all()));
     }
 
@@ -216,6 +230,9 @@ class Biometric
         $kept = [];
         foreach ($times as $t) {
             $m = (int) substr($t, 0, 2) * 60 + (int) substr($t, 3, 2);
+            if ($kept && $m < end($kept)) {
+                $m += 1440; // মাঝরাত পেরিয়েছে (রাতের শিফট)
+            }
             if (! $kept || $m - end($kept) > 2) {
                 $kept[] = $m;
             }

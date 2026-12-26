@@ -129,8 +129,9 @@
                         <tr><td>@if (\App\Filament\Resources\PayrollRunResource::canAccess())<a class="nr-od-link" href="{{ \App\Filament\Resources\PayrollRunResource::getUrl('view', ['record' => $p->payroll_run_id]) }}">{{ $p->run->label() }}</a>@else{{ $p->run->label() }}@endif</td>
                             <td class="r">{{ (float) $p->present_days }} / {{ (float) $p->absent_days }}</td>
                             <td class="r">{{ Ui::money($p->overtime_amount) }}@if ((float) $p->overtime_hours)<span class="nr-sub-line muted">{{ (float) $p->overtime_hours }} h</span>@endif</td>
-                            <td class="r">{{ Ui::money($p->bonus) }}@if ($p->bonus_note)<span class="nr-sub-line muted">{{ \Illuminate\Support\Str::limit($p->bonus_note, 22) }}</span>@endif</td>
-                            <td class="r">{{ Ui::money((float) $p->absence_deduction + (float) $p->advance_deduction + (float) $p->other_deduction) }}</td>
+                            <td class="r">{{ Ui::money($p->bonus) }}@if ($p->bonus_note)<span class="nr-sub-line muted">{{ \Illuminate\Support\Str::limit($p->bonus_note, 22) }}</span>@endif
+                                @if ((float) $p->commission)<span class="nr-sub-line muted" title="{{ $p->commission_note }}">+ commission {{ Ui::money($p->commission) }}</span>@endif</td>
+                            <td class="r">{{ Ui::money($p->deductions()) }}@if ((float) $p->late_deduction)<span class="nr-sub-line muted">{{ $p->late_count }} late: {{ Ui::money($p->late_deduction) }}</span>@endif</td>
                             <td class="r"><b>{{ Ui::money($p->net) }}</b></td>
                             <td class="r">{{ Ui::money($p->paid_amount) }}</td>
                             <td class="r">{{ Ui::money($p->due()) }}</td>
@@ -152,6 +153,29 @@
                             <td>{{ $pm->account?->name ?? '—' }}</td><td>{{ $pm->reference ?: ($pm->note ?: '—') }}</td><td class="r"><b>{{ Ui::money($pm->amount) }}</b></td></tr>
                     @empty
                         <tr><td colspan="6" class="nr-empty">No salary paid yet.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    @endif
+
+    @if ($tab === 'history' && $pay)
+        @php($changes = $this->salaryChanges())
+        <div class="nr-card" style="overflow-x: auto">
+            <div class="nr-card-head"><h3>Salary history</h3><span class="muted">Now {{ Ui::money($e->grossSalary()) }} (basic {{ Ui::money($e->basic_salary) }})</span></div>
+            <table class="nr-table nr-cm-table" style="width: 100%">
+                <thead><tr><th>From</th><th class="r">Before</th><th class="r">After</th><th class="r">Change</th><th>Reason</th><th>Changed by</th></tr></thead>
+                <tbody>
+                    @forelse ($changes as $c)
+                        @php($d = $c->diff())
+                        <tr><td><b>{{ $c->changed_on->format('M j, Y') }}</b></td>
+                            <td class="r" data-l="Before">{{ Ui::money($c->old_gross) }}<span class="nr-sub-line muted">basic {{ Ui::money($c->old_basic) }}</span></td>
+                            <td class="r" data-l="After"><b>{{ Ui::money($c->new_gross) }}</b><span class="nr-sub-line muted">basic {{ Ui::money($c->new_basic) }}</span></td>
+                            <td class="r" data-l="Change" style="color: {{ $d > 0 ? '#15803d' : ($d < 0 ? '#b91c1c' : 'inherit') }}">{{ $d > 0 ? '+' : ($d < 0 ? '−' : '') }}{{ Ui::money(abs($d)) }}@if ($c->percent())<span class="nr-sub-line">{{ $c->percent() > 0 ? '+' : '' }}{{ $c->percent() }}%</span>@endif</td>
+                            <td data-l="Reason">{{ $c->reason ?: '—' }}</td>
+                            <td data-l="Changed by">{{ $c->creator?->name ?? '—' }}<span class="nr-sub-line muted">{{ $c->created_at->format('M j, Y') }}</span></td></tr>
+                    @empty
+                        <tr><td colspan="6" class="nr-empty">No salary change recorded yet. Changes are kept from now on. Joined {{ $e->joining_date?->format('M j, Y') ?? '—' }}.</td></tr>
                     @endforelse
                 </tbody>
             </table>

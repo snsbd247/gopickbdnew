@@ -25,11 +25,32 @@ class Employee extends Model
         'basic_salary' => 'decimal:2', 'house_rent' => 'decimal:2', 'medical' => 'decimal:2', 'conveyance' => 'decimal:2', 'other_allowance' => 'decimal:2',
     ];
 
+    /** বেতনের ঘরগুলো — বদলালে salary_changes-এ লেখা হয় */
+    public const SALARY_FIELDS = ['basic_salary', 'house_rent', 'medical', 'conveyance', 'other_allowance'];
+
+    /** বেতন বদলের কারণ আর তারিখ (ফর্ম থেকে; DB কলাম নয়) */
+    public ?string $salaryReason = null;
+
+    public ?string $salaryFrom = null;
+
     /** DB ডিফল্টের সাথে মিল — নতুন মডেলেও মান থাকে */
     protected $attributes = ['status' => 'active', 'employment_type' => 'full_time', 'salary_method' => 'cash'];
 
     protected static function booted(): void
     {
+        // বেতন বৃদ্ধির ইতিহাস (v1.47.0): কে, কবে, আগের আর নতুন বেতন, কারণ
+        static::updating(function (Employee $e) {
+            $before = collect(self::SALARY_FIELDS)->mapWithKeys(fn ($f) => [$f => (float) $e->getOriginal($f)]);
+            $after = collect(self::SALARY_FIELDS)->mapWithKeys(fn ($f) => [$f => (float) $e->{$f}]);
+            if ($before->all() !== $after->all() && ! \App\Sync\Node::isLocal()) {
+                SalaryChange::create([
+                    'employee_id' => $e->id, 'changed_on' => $e->salaryFrom ?: now()->toDateString(),
+                    'old_basic' => $before['basic_salary'], 'new_basic' => $after['basic_salary'], 'old_gross' => round($before->sum(), 2), 'new_gross' => round($after->sum(), 2),
+                    'reason' => $e->salaryReason ?: null, 'created_by' => auth()->id(),
+                ]);
+            }
+            $e->salaryReason = $e->salaryFrom = null;
+        });
         // হাজিরা মেশিনের user ID বসানো/বদলানো হলে আগের পাঞ্চগুলো তার নামে (মডিউল biometric)
         static::saved(function (Employee $e) {
             if ($e->wasChanged('device_user_id') || ($e->wasRecentlyCreated && $e->device_user_id)) {
@@ -76,6 +97,11 @@ class Employee extends Model
     public function salaryPayments(): HasMany
     {
         return $this->hasMany(SalaryPayment::class);
+    }
+
+    public function salaryChanges(): HasMany
+    {
+        return $this->hasMany(SalaryChange::class);
     }
 
     public function tasks(): HasMany

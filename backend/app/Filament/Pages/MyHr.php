@@ -38,7 +38,34 @@ class MyHr extends Page
 
     public function today(): ?Attendance
     {
-        return Attendance::where('employee_id', self::me()?->id)->whereDate('date', now()->toDateString())->first();
+        $me = self::me();
+
+        // রাতের শিফটে ভোরে = আগের দিনের হাজিরা
+        return $me ? Attendance::where('employee_id', $me->id)->whereDate('date', app(\App\Services\Hrm\Roster::class)->workDate($me->id, now()))->first() : null;
+    }
+
+    /** আজ থেকে ১৪ দিনের রোস্টার (v1.47.0): [তারিখ, শিফট|null] */
+    public function roster(): array
+    {
+        $r = app(\App\Services\Hrm\Roster::class);
+        if (! $r->enabled() || ! ($me = self::me())) {
+            return [];
+        }
+        $days = array_map(fn ($i) => [now()->addDays($i), $r->shiftFor($me->id, now()->addDays($i))], range(0, 13));
+
+        return array_filter(array_column($days, 1)) ? $days : [];
+    }
+
+    /** নিজের এই মাসের বিক্রি আর কমিশন (চালু থাকলে) */
+    public function commission(): ?array
+    {
+        $me = self::me();
+        if (! $me?->user_id || ! \App\Services\Hrm\Commissions::on()) {
+            return null;
+        }
+        $row = app(\App\Services\Hrm\Commissions::class)->month(now()->format('Y-m'), [$me])[$me->id] ?? null;
+
+        return $row && ($row['sales'] > 0 || $row['returns'] > 0 || $row['amount'] > 0) ? $row : null;
     }
 
     public function check(): void

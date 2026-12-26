@@ -50,8 +50,10 @@
                     <tr><td>Basic salary</td><td class="r">{{ $m($p->basic) }}</td><td>Absence ({{ (float) $p->absent_days }} days)</td><td class="r">{{ $m($p->absence_deduction) }}</td></tr>
                     <tr><td>Allowances</td><td class="r">{{ $m($p->allowances) }}</td><td>Advance / loan installment</td><td class="r">{{ $m($p->advance_deduction) }}</td></tr>
                     <tr><td>Overtime ({{ (float) $p->overtime_hours }} h)</td><td class="r">{{ $m($p->overtime_amount) }}</td><td>Other</td><td class="r">{{ $m($p->other_deduction) }}</td></tr>
-                    <tr><td>Bonus @if ($p->bonus_note)<span class="muted">— {{ $p->bonus_note }}</span>@endif</td><td class="r">{{ $m($p->bonus) }}</td><td></td><td></td></tr>
-                    <tr><th>Gross</th><th class="r">{{ $m($p->gross) }}</th><th>Total deductions</th><th class="r">{{ $m((float) $p->absence_deduction + (float) $p->advance_deduction + (float) $p->other_deduction) }}</th></tr>
+                    <tr><td>Bonus @if ($p->bonus_note)<span class="muted">— {{ $p->bonus_note }}</span>@endif</td><td class="r">{{ $m($p->bonus) }}</td>
+                        @if ((float) $p->late_deduction)<td>Late ({{ $p->late_count }} days)</td><td class="r">{{ $m($p->late_deduction) }}</td>@else<td></td><td></td>@endif</tr>
+                    @if ((float) $p->commission)<tr><td>Commission @if ($p->commission_note)<span class="muted">— {{ $p->commission_note }}</span>@endif</td><td class="r">{{ $m($p->commission) }}</td><td></td><td></td></tr>@endif
+                    <tr><th>Gross</th><th class="r">{{ $m($p->gross) }}</th><th>Total deductions</th><th class="r">{{ $m($p->deductions()) }}</th></tr>
                 </tbody>
             </table>
             <div class="net">Net pay: {{ $m($p->net) }}</div>

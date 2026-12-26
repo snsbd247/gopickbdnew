@@ -711,10 +711,11 @@ class MisReport
         $sel = implode(', ', array_map(fn ($s) => "sum(case when a.status = '$s' then 1 else 0 end) as s_$s", $cols));
         $range = [$this->from->toDateString(), $this->to->toDateString()];
         // Late in / Early out (মালিক 2026-12-24): সময় থেকে — Settings → General → HR
+        app(\App\Services\Hrm\Roster::class)->load(DB::table('employees')->pluck('id')->all(), $range[0], $range[1]);
         $times = DB::table('attendances')->whereBetween('date', $range)->get(['employee_id', 'date', 'check_in', 'check_out'])->groupBy('employee_id')
             ->map(fn ($g) => [
-                'late_in' => $g->filter(fn ($a) => \App\Services\Hrm\HrService::lateMinutes($a->check_in) > 0)->count(),
-                'early_out' => $g->filter(fn ($a) => \App\Services\Hrm\HrService::earlyMinutes($a->check_out, $a->date) > 0)->count(),
+                'late_in' => $g->filter(fn ($a) => \App\Services\Hrm\HrService::lateMinutes($a->check_in, \App\Services\Hrm\HrService::shiftOf($a->employee_id, $a->date)) > 0)->count(),
+                'early_out' => $g->filter(fn ($a) => \App\Services\Hrm\HrService::earlyMinutes($a->check_out, $a->date, \App\Services\Hrm\HrService::shiftOf($a->employee_id, $a->date)) > 0)->count(),
             ]);
         $rows = DB::table('attendances as a')->join('employees as e', 'e.id', '=', 'a.employee_id')
             ->whereBetween('a.date', $range)
