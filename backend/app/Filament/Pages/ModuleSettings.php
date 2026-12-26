@@ -33,11 +33,11 @@ class ModuleSettings extends Page implements HasForms
      * এখানে না থাকা নতুন মডিউল "Other"-এ যায়।
      */
     public const GROUPS = [
-        'Sales channels' => ['heroicon-o-shopping-bag', ['storefront', 'landing_pages', 'pos', 'store_sales', 'multivendor', 'field_sales', 'customer_app', 'offers', 'affiliate']],
+        'Sales channels' => ['heroicon-o-shopping-bag', ['storefront', 'landing_pages', 'pos', 'store_sales', 'multivendor', 'field_sales', 'customer_app', 'quotations', 'offers', 'affiliate']],
         'Orders & delivery' => ['heroicon-o-truck', ['auto_call', 'riders', 'more_couriers', 'more_gateways', 'returns']],
-        'Stock & purchasing' => ['heroicon-o-archive-box', ['inventory', 'purchases', 'serials', 'loose', 'production', 'branches', 'offline_sync']],
+        'Stock & purchasing' => ['heroicon-o-archive-box', ['inventory', 'purchases', 'purchase_orders', 'serials', 'loose', 'production', 'branches', 'offline_sync']],
         'Money & accounts' => ['heroicon-o-banknotes', ['accounting', 'expenses', 'due_book', 'vat_mushak', 'wallet', 'gift_cards', 'owner_report']],
-        'Customers & team' => ['heroicon-o-user-group', ['wholesale', 'preorder', 'helpdesk', 'hrm', 'biometric', 'visitors']],
+        'Customers & team' => ['heroicon-o-user-group', ['wholesale', 'preorder', 'helpdesk', 'feedback', 'repairs', 'hrm', 'biometric', 'visitors']],
     ];
 
     public static function canAccess(): bool

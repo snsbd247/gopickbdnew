@@ -59,6 +59,10 @@ Route::middleware(\App\Http\Middleware\EnsureSubscription::class)->group(functio
     Route::get('/admin/pos/invoice/{order}', [\App\Http\Controllers\Admin\PosPrintController::class, 'invoice'])->whereNumber('order')->name('admin.pos.invoice');
     // Sales-এর A4 ইনভয়েস (মডিউল store_sales, v1.35.0)
     Route::get('/admin/sales/invoice/{order}', [\App\Http\Controllers\Admin\SalesPrintController::class, 'invoice'])->whereNumber('order')->name('admin.sales.invoice');
+    Route::get('/admin/quotations/{id}/print', [\App\Http\Controllers\QuotationController::class, 'print'])->whereNumber('id')->name('admin.quotations.print');
+    Route::get('/admin/purchase-orders/{id}/print', [\App\Http\Controllers\PurchaseOrderController::class, 'print'])->whereNumber('id')->name('admin.purchase-orders.print');
+    Route::get('/admin/repairs/{id}/slip', [\App\Http\Controllers\RepairController::class, 'slip'])->whereNumber('id')->name('admin.repairs.slip');
+    Route::get('/admin/repairs/{id}/bill', [\App\Http\Controllers\RepairController::class, 'bill'])->whereNumber('id')->name('admin.repairs.bill');
     // v1.36.0: মানি রিসিট (MR-) / সাপ্লায়ার ভাউচার (PV-), সাপ্লায়ারকে মাল ফেরত, কাস্টমার/সাপ্লায়ারের স্টেটমেন্ট (?from&to&format=csv)
     Route::get('/admin/payments/receipt/{no}', [\App\Http\Controllers\Admin\PartyPrintController::class, 'receipt'])->where('no', '[A-Za-z0-9\-]+')->name('admin.payments.receipt');
     Route::get('/admin/purchase-returns/{id}/print', [\App\Http\Controllers\Admin\PartyPrintController::class, 'purchaseReturn'])->whereNumber('id')->name('admin.purchase-returns.print');
@@ -75,6 +79,18 @@ Route::middleware(\App\Http\Middleware\EnsureSubscription::class)->group(functio
 | /api   → routes/api.php
 | বাকি সব পাথ → React স্টোরফ্রন্ট (SPA) + সার্ভার-সাইড meta tag
 */
+// Quotation (মডিউল quotations): কাস্টমারের পাতা — দেখা, Accept / Reject
+Route::get('/q/{token}', [\App\Http\Controllers\QuotationController::class, 'show'])->where('token', '[A-Za-z0-9]{20,40}')->middleware('throttle:60,1')->name('quotation.show');
+Route::post('/q/{token}', [\App\Http\Controllers\QuotationController::class, 'answer'])->where('token', '[A-Za-z0-9]{20,40}')->middleware('throttle:10,1');
+// মেরামতের অবস্থা (মডিউল repairs)
+Route::get('/job/{token}', [\App\Http\Controllers\RepairController::class, 'show'])->where('token', '[A-Za-z0-9]{12}')->middleware('throttle:60,1');
+Route::get('/repair', [\App\Http\Controllers\RepairController::class, 'form'])->middleware('throttle:60,1');
+Route::post('/repair', [\App\Http\Controllers\RepairController::class, 'find'])->middleware('throttle:10,1');
+// সাপ্লায়ারের জন্য purchase order (মডিউল purchase_orders)
+Route::get('/po/{token}', [\App\Http\Controllers\PurchaseOrderController::class, 'show'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:60,1');
+// ডেলিভারির পর ফিডব্যাক (মডিউল feedback)
+Route::get('/r/{token}', [\App\Http\Controllers\FeedbackController::class, 'show'])->where('token', '[A-Za-z0-9]{12}')->middleware('throttle:60,1');
+Route::post('/r/{token}', [\App\Http\Controllers\FeedbackController::class, 'store'])->where('token', '[A-Za-z0-9]{12}')->middleware('throttle:10,1');
 // ছোট লিংক (Abandoned carts-এর SMS): /p/{id} → /product/{slug}
 Route::get('/p/{product}', [SpaController::class, 'shortProduct'])->whereNumber('product')->name('short.product');
 Route::get('/l/{page}', [SpaController::class, 'shortLanding'])->whereNumber('page')->name('short.landing');

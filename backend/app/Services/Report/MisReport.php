@@ -269,7 +269,7 @@ class MisReport
 
     public function salesPayment(): array
     {
-        $labels = \App\Models\OrderPayment::METHODS + ['cod' => 'Cash on delivery', 'bkash' => 'bKash'];
+        $labels = \App\Models\OrderPayment::METHODS + ['advance' => 'Repair advance', 'cod' => 'Cash on delivery', 'bkash' => 'bKash'];
         // দোকান/ম্যানুয়াল: আসলে নেয়া টাকা (order_payments); অনলাইন: অর্ডারের পেমেন্ট পদ্ধতি
         $shop = \App\Support\Branches::apply(DB::table('order_payments as op')->join('orders', 'orders.id', '=', 'op.order_id'), 'orders.branch_id')->whereNull('orders.deleted_at')
             ->whereBetween('op.created_at', [$this->from, $this->to])->whereNotIn('orders.status', self::LOST)

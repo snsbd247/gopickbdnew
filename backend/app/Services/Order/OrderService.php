@@ -56,7 +56,8 @@ class OrderService
                 online: $source === Order::SOURCE_WEBSITE,
                 warehouses: \App\Support\Branches::stockWarehouses($source, $branchId),
                 wholesale: \App\Services\Wholesale\Wholesale::forOrder($source, $phone, $meta['user_id'] ?? null),
-                offers: $source === Order::SOURCE_LANDING || ! empty($meta['price_overrides']) ? null : 'web', // ল্যান্ডিং পেজে নিজের দাম
+                offers: $source === Order::SOURCE_LANDING || ! empty($meta['price_overrides']) || ! empty($meta['quotation_id']) ? null : 'web', // ল্যান্ডিং পেজে নিজের দাম
+                extraDiscount: (float) ($meta['extra_discount'] ?? 0), // Quotation-এর কথা দেয়া ছাড় (শুধু অ্যাডমিনের CreateOrder থেকে)
             );
 
             if (! $quote['zone']) {

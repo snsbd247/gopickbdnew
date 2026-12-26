@@ -60,13 +60,18 @@ class AutoPoster
             $advance = min(round((float) $o->advance_paid, 2), $total);
             $rest = round($total - $advance, 2);
             $viaCourier = $o->shipments->isNotEmpty();
+            // মেরামতের বিল (মডিউল repairs): সার্ভিস চার্জ "Repair income"-এ, পার্টস আগের মতো Sales-এ
+            $goods = (float) $o->subtotal;
+            $service = (float) $o->items->whereNull('product_id')->sum('line_total');
+            $service = $service > 0 && $goods > 0 && \App\Models\RepairJob::where('order_id', $o->id)->exists() ? round($service - ($vatInclusive ? $vat * $service / $goods : 0), 2) : 0.0;
 
             $lines = [
                 ['account' => $this->coa->get('customer_advance'), 'debit' => $advance, 'memo' => 'Paid in advance', 'customer_id' => $o->customer_id],
                 ['account' => $this->coa->get($viaCourier ? 'courier_receivable' : 'customer_receivable'), 'debit' => $rest,
                     'memo' => $viaCourier ? 'COD to collect from courier' : 'Due from customer', 'customer_id' => $o->customer_id],
                 ['account' => $this->coa->get('sales_discount'), 'debit' => (float) $o->discount, 'memo' => $o->coupon_code ? 'Coupon '.$o->coupon_code : 'Discount'],
-                ['account' => $this->coa->get('sales'), 'credit' => round((float) $o->subtotal - ($vatInclusive ? $vat : 0), 2)],
+                ['account' => $this->coa->get('sales'), 'credit' => round($goods - ($vatInclusive ? $vat : 0) - $service, 2)],
+                ...($service > 0 ? [['account' => $this->coa->get('repair_income'), 'credit' => $service, 'memo' => 'Repair service charge']] : []),
                 ['account' => $this->coa->get('delivery_income'), 'credit' => (float) $o->delivery_charge],
                 ['account' => $this->coa->get('vat_payable'), 'credit' => $vat],
             ];
@@ -208,7 +213,8 @@ class AutoPoster
             return;
         }
         $this->safely(fn () => $this->ledger->post($p->created_at ?? now(), [
-            ['account' => $this->coa->forMethod($p->method, $p->order?->branch_id), 'debit' => (float) $p->amount, 'memo' => $p->reference],
+            // মেরামতের অগ্রিম আগেই ক্যাশে বসেছে — এখানে শুধু অগ্রিম থেকে পাওনায়
+            ['account' => $p->method === 'advance' ? $this->coa->get('customer_advance') : $this->coa->forMethod($p->method, $p->order?->branch_id), 'debit' => (float) $p->amount, 'memo' => $p->reference],
             ['account' => $this->coa->get('customer_receivable'), 'credit' => (float) $p->amount, 'customer_id' => $p->order?->customer_id],
         ], ['type' => 'auto', 'source' => $p, 'event' => 'order.payment',
             'narration' => ($p->is_due_collection ? 'Due collected' : ($p->order?->source === Order::SOURCE_STORE ? 'Sale payment' : 'POS payment')).' ('.(\App\Models\OrderPayment::METHODS[$p->method] ?? $p->method).') — order '.$p->order?->order_no]));

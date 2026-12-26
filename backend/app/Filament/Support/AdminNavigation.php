@@ -116,6 +116,9 @@ class AdminNavigation
             ]),
             NavigationGroup::make('Customers')->icon('heroicon-o-user-group')->collapsed()->items([
                 self::res(Resources\CustomerResource::class, 'Customers'),
+                self::res(Resources\QuotationResource::class, 'Quotations')
+                    ->badge(fn () => \App\Services\Quotation\Quotations::on() ? (\App\Models\Quotation::where('status', 'accepted')->count() ?: null) : null),
+                self::res(Resources\FeedbackResource::class, 'Feedback'),
                 self::res(Resources\CustomerGroupResource::class, 'Customer groups'),
                 self::page(Pages\DueBook::class, 'Due book'),
                 self::page(Pages\Ledgers\CustomerLedger::class, 'Customer ledger'),
@@ -155,6 +158,10 @@ class AdminNavigation
                     ->badge(fn () => \App\Services\Serial\Serials::on() ? (\App\Models\WarrantyClaim::whereIn('status', \App\Models\WarrantyClaim::OPEN)->count() ?: null) : null),
                 self::page(Pages\SerialReport::class, 'Serial report'),
             ]),
+            NavigationGroup::make('Service')->icon('heroicon-o-wrench-screwdriver')->collapsed()->items([
+                self::res(Resources\RepairJobResource::class, 'Repair jobs')
+                    ->badge(fn () => \App\Services\Repair\Repairs::on() ? (\App\Models\RepairJob::whereNotIn('status', \App\Models\RepairJob::CLOSED)->count() ?: null) : null),
+            ]),
             NavigationGroup::make('Returns')->icon('heroicon-o-arrow-uturn-left')->collapsed()->items([
                 self::res(Resources\ReturnRequestResource::class, 'Returns')
                     ->badge(fn () => \App\Support\Modules::enabled('returns') ? (\App\Models\ReturnRequest::whereIn('status', ['requested', 'received'])->count() ?: null) : null),
@@ -171,6 +178,8 @@ class AdminNavigation
             ]),
             NavigationGroup::make('Purchases')->icon('heroicon-o-shopping-bag')->collapsed()->items([
                 self::res(Resources\PurchaseResource::class, 'Purchases'),
+                self::res(Resources\PurchaseOrderResource::class, 'Purchase orders'),
+                self::page(Pages\ReorderSuggestions::class, 'Reorder suggestions'),
                 self::res(Resources\SupplierResource::class, 'Suppliers'),
                 self::page(Pages\Ledgers\SupplierLedger::class, 'Supplier ledger'),
             ]),

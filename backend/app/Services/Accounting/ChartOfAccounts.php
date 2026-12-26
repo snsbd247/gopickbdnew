@@ -43,6 +43,7 @@ class ChartOfAccounts
         ['4020', 'Delivery charge income', 'income', 'delivery_income', '4000', false, false],
         ['4030', 'Sales discount', 'income', 'sales_discount', '4000', false, false],
         ['4040', 'Sales returns', 'income', 'sales_returns', '4000', false, false],
+        ['4050', 'Repair income', 'income', 'repair_income', '4000', false, false], // মডিউল repairs, v1.45.0
         ['4090', 'Other income', 'income', 'other_income', '4000', false, false],
         ['5000', 'Cost of goods sold', 'expense', 'grp_cogs', null, true, false],
         ['5010', 'Cost of goods sold', 'expense', 'cogs', '5000', false, false],

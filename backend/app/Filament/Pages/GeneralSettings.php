@@ -63,6 +63,15 @@ class GeneralSettings extends Page implements HasForms
         $data['aff_hold_days'] = $settings->get($aff::HOLD_DAYS);
         $data['aff_min_payout'] = $settings->get($aff::MIN_PAYOUT);
         $data['aff_auto_approve'] = $settings->get($aff::AUTO_APPROVE) === '1';
+        $fb = \App\Services\Feedback\Feedback::class;
+        $data['fb_hours'] = $settings->get($fb::HOURS);
+        $data['fb_daily_max'] = $settings->get($fb::DAILY_MAX);
+        $data['fb_shop'] = $settings->get($fb::SHOP) === '1';
+        $data['po_days'] = $settings->get(\App\Services\Inventory\PurchaseOrders::DAYS);
+        $data['rp_terms'] = $settings->get(\App\Services\Repair\Repairs::TERMS);
+        $data['rp_ready_sms'] = (string) $settings->get(\App\Services\Repair\Repairs::READY_SMS, '1') === '1';
+        $data['qt_valid_days'] = $settings->get(\App\Services\Quotation\Quotations::VALID_DAYS);
+        $data['qt_terms'] = $settings->get(\App\Services\Quotation\Quotations::TERMS);
         $or = \App\Services\Report\OwnerReport::class;
         $data['or_time'] = $settings->get($or::TIME) ?: $or::DEFAULT_TIME;
         $data['or_phones'] = $settings->get($or::PHONES);
@@ -155,6 +164,27 @@ class GeneralSettings extends Page implements HasForms
                 Forms\Components\TextInput::make('aff_min_payout')->label('Minimum withdrawal')->numeric()->minValue(0)->prefix('৳')->placeholder('500'),
                 Forms\Components\Toggle::make('aff_auto_approve')->label('Approve new affiliates automatically')
                     ->helperText('Off: you approve each application under Marketing → Affiliates.'),
+            ]),
+            Forms\Components\Section::make('Feedback after delivery')->columns(3)->visible(fn () => \App\Services\Feedback\Feedback::on())->schema([
+                Forms\Components\TextInput::make('fb_hours')->label('Send SMS after delivery (hours)')->numeric()->integer()->minValue(1)->maxValue(240)->placeholder('24')
+                    ->helperText('Sent between 10 AM and 8 PM. One SMS per order, and at most one per customer in 7 days.'),
+                Forms\Components\TextInput::make('fb_daily_max')->label('Most SMS in one day')->numeric()->integer()->minValue(0)->maxValue(5000)->placeholder('50')
+                    ->helperText('Each SMS costs money. 0 = stop sending.'),
+                Forms\Components\Toggle::make('fb_shop')->label('Also ask after shop sales')->inline(false)->helperText('Off: only orders that are delivered.'),
+            ]),
+            Forms\Components\Section::make('Purchase orders')->columns(2)->visible(fn () => \App\Services\Inventory\PurchaseOrders::on())->schema([
+                Forms\Components\TextInput::make('po_days')->label('Days of stock to keep')->numeric()->integer()->minValue(1)->maxValue(180)->placeholder('15')
+                    ->helperText('Reorder suggestions buy enough for this many days.'),
+            ]),
+            Forms\Components\Section::make('Repairs')->columns(2)->visible(fn () => \App\Services\Repair\Repairs::on())->schema([
+                Forms\Components\Textarea::make('rp_terms')->label('Terms printed on the job card and the bill')->rows(3)->maxLength(2000)
+                    ->placeholder('e.g. Please collect your item within 30 days.'),
+                Forms\Components\Toggle::make('rp_ready_sms')->label('Send an SMS when a job is ready')->inline(false)->helperText('Staff can still turn it off for one job.'),
+            ]),
+            Forms\Components\Section::make('Quotations')->columns(3)->visible(fn () => \App\Services\Quotation\Quotations::on())->schema([
+                Forms\Components\TextInput::make('qt_valid_days')->label('Valid for (days)')->numeric()->integer()->minValue(1)->maxValue(365)->placeholder('7'),
+                Forms\Components\Textarea::make('qt_terms')->label('Terms printed on every quotation')->rows(3)->maxLength(2000)->columnSpan(2)
+                    ->placeholder('e.g. 50% advance. Delivery within 3 days. Prices may change after the date.'),
             ]),
             Forms\Components\Section::make('Owner daily report')->columns(2)->visible(fn () => \App\Services\Report\OwnerReport::on())
                 ->description('A short summary of the day. Each SMS costs money: nothing is sent until you add a phone or email.')->schema([
@@ -262,6 +292,23 @@ class GeneralSettings extends Page implements HasForms
         if (\App\Services\Wholesale\Wholesale::on()) {
             $settings->set(\App\Services\Wholesale\Wholesale::DISCOUNT, filled($state['wholesale_discount'] ?? null) ? (string) max(0, min(90, (float) $state['wholesale_discount'])) : null);
             $settings->set(\App\Services\Wholesale\Wholesale::MIN_ORDER, filled($state['wholesale_min_order'] ?? null) ? (string) max(0, (float) $state['wholesale_min_order']) : null);
+        }
+        if (\App\Services\Feedback\Feedback::on()) {
+            $fb = \App\Services\Feedback\Feedback::class;
+            $settings->set($fb::HOURS, filled($state['fb_hours'] ?? null) ? (string) max(1, min(240, (int) $state['fb_hours'])) : null);
+            $settings->set($fb::DAILY_MAX, filled($state['fb_daily_max'] ?? null) ? (string) max(0, min(5000, (int) $state['fb_daily_max'])) : null);
+            $settings->set($fb::SHOP, ! empty($state['fb_shop']) ? '1' : null);
+        }
+        if (\App\Services\Inventory\PurchaseOrders::on()) {
+            $settings->set(\App\Services\Inventory\PurchaseOrders::DAYS, filled($state['po_days'] ?? null) ? (string) max(1, min(180, (int) $state['po_days'])) : null);
+        }
+        if (\App\Services\Repair\Repairs::on()) {
+            $settings->set(\App\Services\Repair\Repairs::TERMS, filled($state['rp_terms'] ?? null) ? trim($state['rp_terms']) : null);
+            $settings->set(\App\Services\Repair\Repairs::READY_SMS, ! empty($state['rp_ready_sms']) ? '1' : '0');
+        }
+        if (\App\Services\Quotation\Quotations::on()) {
+            $settings->set(\App\Services\Quotation\Quotations::VALID_DAYS, filled($state['qt_valid_days'] ?? null) ? (string) max(1, min(365, (int) $state['qt_valid_days'])) : null);
+            $settings->set(\App\Services\Quotation\Quotations::TERMS, filled($state['qt_terms'] ?? null) ? trim($state['qt_terms']) : null);
         }
         if (\App\Services\Report\OwnerReport::on()) {
             $or = \App\Services\Report\OwnerReport::class;

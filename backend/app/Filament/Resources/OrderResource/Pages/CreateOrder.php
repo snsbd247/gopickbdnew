@@ -34,6 +34,10 @@ class CreateOrder extends CreateRecord
 
     public ?int $incompleteId = null;
 
+    /** Quotation থেকে Convert (মডিউল quotations) */
+    #[\Livewire\Attributes\Locked]
+    public ?int $quotationId = null;
+
     public function mount(): void
     {
         parent::mount();
@@ -51,6 +55,19 @@ class CreateOrder extends CreateRecord
                     'product_id' => $i['product_id'], 'variant_id' => $i['variant_id'] ?? null, 'qty' => $i['qty'] ?? 1,
                 ])->values()->all() ?: [['qty' => 1]],
             ]);
+        }
+
+        // Quotation থেকে এলে (মডিউল quotations): কাস্টমার, পণ্য, ছাড় আগে থেকে — দাম এখনকার
+        if ($qt = \App\Services\Quotation\Quotations::forConvert(request()->integer('quotation'))) {
+            $this->quotationId = $qt->id;
+            $this->form->fill([
+                'source' => Order::SOURCE_PHONE, 'phone' => $qt->phone, 'name' => $qt->name, 'address' => $qt->address,
+                'admin_note' => 'Quotation '.$qt->quote_no,
+                'items' => collect($qt->items)->map(fn ($i) => ['product_id' => $i['product_id'], 'variant_id' => $i['variant_id'] ?? null, 'qty' => $i['qty']])->values()->all(),
+            ]);
+            if ($n = app(\App\Services\Quotation\Quotations::class)->priceNotice($qt, auth()->user())) {
+                Notification::make()->title($qt->quote_no)->body($n)->warning()->persistent()->send();
+            }
         }
 
         // পুরনো অর্ডার থেকে "Reorder" (v1.18.0): কাস্টমার, ঠিকানা, পণ্য আগে থেকে — দাম এখনকার
@@ -157,6 +174,12 @@ class CreateOrder extends CreateRecord
         ]);
     }
 
+    /** Quotation-এ দেয়া ছাড় (ডাটাবেজ থেকে, ব্রাউজার থেকে নয়) */
+    private function quotationDiscount(): float
+    {
+        return $this->quotationId ? (float) \App\Models\Quotation::whereKey($this->quotationId)->where('status', '!=', \App\Models\Quotation::CONVERTED)->value('discount') : 0.0;
+    }
+
     private function customerHint(?string $phone): ?HtmlString
     {
         $phone = Phone::normalize($phone);
@@ -184,7 +207,7 @@ class CreateOrder extends CreateRecord
 
         $q = app(PriceCalculator::class)->quote($items, $get('delivery_zone_id') ? (int) $get('delivery_zone_id') : null, $get('coupon') ?: null,
             warehouses: \App\Support\Branches::stockWarehouses((string) ($get('source') ?: Order::SOURCE_PHONE)),
-            wholesale: \App\Services\Wholesale\Wholesale::forOrder((string) ($get('source') ?: Order::SOURCE_PHONE), $get('phone') ?: null, null), offers: 'web');
+            wholesale: \App\Services\Wholesale\Wholesale::forOrder((string) ($get('source') ?: Order::SOURCE_PHONE), $get('phone') ?: null, null), offers: $this->quotationId ? null : 'web', extraDiscount: $this->quotationDiscount());
         $row = fn ($l, $v, $b = false) => sprintf('<div style="display:flex;justify-content:space-between;%s"><span>%s</span><span>৳%s</span></div>', $b ? 'font-weight:700;font-size:1.1em;border-top:1px solid #ddd;padding-top:6px;margin-top:4px' : '', e($l), number_format($v, 0));
         $lines = collect($q['lines'])->map(fn ($l) => isset($l['line_total']) ? $row((! empty($l['gift']) ? '🎁 ' : '').($l['name'] ?? '').($l['variant_label'] ? ' ('.$l['variant_label'].')' : '').' × '.\App\Support\Qty::label($l['qty'], $l['unit'] ?? null), $l['line_total']) : '')->implode('');
         $lines .= collect($q['offers'] ?? [])->map(fn ($o) => '<div style="color:#14663A;font-size:.9em">Offer: '.e($o['name']).'</div>')->implode('');
@@ -211,7 +234,7 @@ class CreateOrder extends CreateRecord
                     'variant_id' => ! empty($i['variant_id']) ? (int) $i['variant_id'] : null,
                     'qty' => \App\Support\Qty::of($i['qty']),
                 ])->all(),
-            ], $data['source'], ['created_by' => auth()->id(), 'locale' => 'en']);
+            ], $data['source'], ['created_by' => auth()->id(), 'locale' => 'en', 'quotation_id' => $this->quotationId, 'extra_discount' => $this->quotationDiscount()]);
         } catch (CheckoutException $e) {
             Notification::make()->title($e->getMessage())->danger()->persistent()->send();
             throw new Halt;
@@ -221,6 +244,9 @@ class CreateOrder extends CreateRecord
             'upazila' => $data['upazila'] ?? null, 'area' => $data['area'] ?? null]);
         if ($extra) {
             $order->update($extra);
+        }
+        if ($this->quotationId) {
+            app(\App\Services\Quotation\Quotations::class)->converted($this->quotationId, $order);
         }
         if ($this->incompleteId) {
             IncompleteOrder::whereKey($this->incompleteId)->update(['status' => IncompleteOrder::CONVERTED, 'converted_order_id' => $order->id, 'contacted_by' => auth()->id()]);

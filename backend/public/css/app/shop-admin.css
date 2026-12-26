@@ -186,7 +186,7 @@
 .nr-tone-pink { background: var(--nr-tint-2); } .nr-tone-pink .nr-icon-box { background: var(--nr-tint-6); color: var(--nr-brand-3); }
 .nr-tone-green { background: #E4F5EB; } .nr-tone-green .nr-icon-box { background: #C8EBD6; color: #1E9E57; }
 .nr-tone-yellow { background: #FFF4DD; } .nr-tone-yellow .nr-icon-box { background: #FFE3A8; color: #E08A00; }
-.nr-tone-purple { background: #EFEAFB; } .nr-tone-purple .nr-icon-box { background: #DCD2F7; color: #6B45D8; }
+.nr-tone-purple, .nr-tone-violet { background: #EFEAFB; } .nr-tone-purple .nr-icon-box, .nr-tone-violet .nr-icon-box { background: #DCD2F7; color: #6B45D8; }
 .nr-tone-blue { background: #E6F1FC; } .nr-tone-blue .nr-icon-box { background: #CDE2F9; color: #2D7FE0; }
 .nr-icon-box.nr-tone-pink { background: var(--nr-tint-6); color: var(--nr-brand-3); }
 
@@ -511,7 +511,7 @@
 .nr-ol-stats.is-7 { gap: .9rem; } .nr-ol-stats.is-7 .nr-ol-stat { gap: .8rem; padding: .9rem; }
 .nr-ol-stat.t-pink { background: var(--nr-tint-2); color: var(--nr-brand-3); } .nr-ol-stat.t-pink .ic { background: var(--nr-tint-6); }
 .nr-ol-stat.t-green { background: #E5F6EB; color: #1E9E57; } .nr-ol-stat.t-green .ic { background: #C9EDD6; }
-.nr-ol-stat.t-purple { background: #EFEBFB; color: #6B45D8; } .nr-ol-stat.t-purple .ic { background: #DDD4F8; }
+.nr-ol-stat.t-purple, .nr-ol-stat.t-violet { background: #EFEBFB; color: #6B45D8; } .nr-ol-stat.t-purple .ic, .nr-ol-stat.t-violet .ic { background: #DDD4F8; }
 .nr-ol-stat.t-blue { background: #E7F1FC; color: #2D7FE0; } .nr-ol-stat.t-blue .ic { background: #CFE3FA; }
 .nr-ol-stat.t-mint { background: #E7F7EC; color: #1E9E57; } .nr-ol-stat.t-mint .ic { background: #CDEFD9; }
 .nr-ol-stat.t-red { background: #FDECEE; color: #D9363E; } .nr-ol-stat.t-red .ic { background: #FBD5D8; }
@@ -1531,3 +1531,20 @@ td .nr-fs-bar { display: inline-block; width: 70%; vertical-align: middle; margi
 .nr-mod-card .fi-fo-field-wrp-label span { font-weight: 600; }
 .nr-mod-card .fi-fo-field-wrp-helper-text { font-size: .8rem; line-height: 1.45; }
 .dark .nr-mod-card { background: rgb(var(--gray-900)); border-color: rgb(255 255 255 / .1); }
+
+/* ছবি নেই → দোকানের Main logo (wide): পুরোটা দেখাবে, কাটবে না */
+img[data-ph] { object-fit: contain !important; padding: .2rem; background: #fff !important; border: 1px solid var(--nr-tint-2, #eee); }
+
+/* Reorder suggestions (মডিউল purchase_orders): মোবাইলে প্রতিটা পণ্য একটা কার্ড */
+.nr-ro td { white-space: normal !important; }
+@media (max-width: 767px) {
+    .nr-ro thead { display: none; } .nr-ro, .nr-ro tbody { display: block; min-width: 0 !important; } .nr-ro td, .nr-ro td b { white-space: normal !important; }
+    .nr-ro tr { display: grid; grid-template-columns: 32px repeat(3, minmax(0, 1fr)); gap: .35rem .6rem; padding: .8rem 0; border-bottom: 1px solid #EEE4EA; }
+    .nr-ro td { display: block; padding: 0 !important; border: 0 !important; text-align: left !important; min-width: 0 !important; }
+    .nr-ro td.pn { grid-column: 2 / -1; }
+    .nr-ro td.st { grid-column: 2; }
+    .nr-ro td.qt { grid-column: 2; } .nr-ro td.sp { grid-column: 3 / -1; }
+    .nr-ro td.uc { display: none; }
+    .nr-ro td[data-l]::before { content: attr(data-l); display: block; font-size: .74rem; color: #8A7F86; }
+    .nr-ro td input[type=number], .nr-ro td select { width: 100% !important; margin: 0 !important; min-width: 0 !important; min-height: 44px; }
+}

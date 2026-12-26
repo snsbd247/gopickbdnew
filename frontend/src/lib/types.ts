@@ -130,6 +130,8 @@ export interface Bootstrap {
   app?: { push_key: string | null } | null
   /** ওয়েবসাইটে ওয়ারেন্টি চেক (মডিউল serials, v1.33.0) */
   warranty_check?: boolean
+  /** মেরামতের অবস্থা /repair (মডিউল repairs, v1.45.0) */
+  repair_check?: boolean
 }
 
 /** /warranty — সিরিয়াল নম্বরের ওয়ারেন্টি (কাস্টমারের তথ্য ছাড়া) */

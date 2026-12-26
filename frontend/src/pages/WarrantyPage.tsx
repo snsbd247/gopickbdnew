@@ -50,6 +50,7 @@ export default function WarrantyPage() {
           {t('warranty.submit')} →
         </button>
       </form>
+      {site?.repair_check && <a href="/repair" className="mt-4 inline-block font-semibold text-brand underline">{t('warranty.repair_link')}</a>}
 
       {w && (
         <div className={`mt-6 rounded-2xl border p-5 ${tone}`} aria-live="polite">

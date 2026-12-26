@@ -60,6 +60,8 @@ class Permissions
             'dashboard' => ['Dashboard', 'Main', null, [Pages\Dashboard::class], ['view'], [self::M => ['view'], self::O => ['view'], self::S => ['view']]],
             'orders' => ['Orders', 'Main', null, [Resources\OrderResource::class], ['view', 'create', 'edit', 'export'],
                 [self::M => ['view', 'create', 'edit', 'export'], self::O => ['view', 'create', 'edit'], self::S => ['view']]],
+            'quotations' => ['Quotations', 'Main', 'quotations', [Resources\QuotationResource::class], ['view', 'create', 'edit', 'delete', 'discount'],
+                [self::M => ['view', 'create', 'edit', 'delete', 'discount'], self::O => ['view', 'create', 'edit'], self::S => ['view']]],
             'sales' => ['Sales (shop invoices)', 'Main', 'store_sales', [Resources\SaleResource::class], ['view', 'create', 'edit', 'export', 'discount'],
                 [self::M => ['view', 'create', 'edit', 'export', 'discount'], self::O => ['view', 'create'], self::C => ['view', 'create'], self::S => ['view']]],
             'cancellations' => ['Customer cancellations', 'Main', 'storefront', [Resources\OrderCancellationResource::class], ['view', 'edit'],
@@ -81,6 +83,7 @@ class Permissions
             'dealers' => ['Dealers (wholesale)', 'Customers', 'wholesale', [Resources\DealerResource::class], ['view', 'edit'], [self::M => ['view', 'edit'], self::S => ['view']]],
             'helpdesk' => ['Helpdesk', 'Customers', 'helpdesk', [Resources\TicketResource::class], ['view', 'create', 'edit'],
                 [self::M => ['view', 'create', 'edit'], self::O => ['view', 'create', 'edit'], self::S => ['view']]],
+            'repairs' => ['Repair jobs', 'Customers', 'repairs', [Resources\RepairJobResource::class], ['view', 'create', 'edit'], [self::M => ['view', 'create', 'edit'], self::O => ['view', 'create', 'edit'], self::S => ['view']]],
             'due_book' => ['Due book', 'Customers', 'due_book', [Pages\DueBook::class], ['view', 'edit'], [self::M => ['view', 'edit'], self::S => ['view']]],
             // ---------- ইনভেন্টরি
             'stock' => ['Stock levels', 'Inventory', null, [Pages\StockLevels::class], ['view'], $all(['view'])],
@@ -125,6 +128,7 @@ class Permissions
             'abandoned_carts' => ['Abandoned carts', 'Marketing', 'storefront', [Resources\IncompleteOrderResource::class], self::VED,
                 [self::M => self::VED, self::O => self::VED, self::S => ['view']]],
             'banners' => ['Banners', 'Marketing', 'storefront', [Resources\BannerResource::class], self::CRUD, [self::M => self::CRUD]],
+            'feedback' => ['Customer feedback', 'Customers', 'feedback', [Resources\FeedbackResource::class], ['view'], [self::M => ['view'], self::O => ['view'], self::S => ['view']]],
             'reviews' => ['Reviews', 'Marketing', 'storefront', [Resources\ReviewResource::class], self::CRUD, $all(self::CRUD)],
             'app_push' => ['App & push notifications', 'Marketing', 'customer_app', [Pages\AppPush::class], ['view', 'create'], [self::M => ['view', 'create'], self::O => ['view']]],
             'newsletter' => ['Newsletter', 'Marketing', 'storefront', [Resources\NewsletterSubscriberResource::class], self::VED, [self::M => self::VED]],
@@ -139,6 +143,7 @@ class Permissions
             'my_sales' => ['My sales report (own bills only)', 'Reports', 'pos', [], ['view'], [self::C => ['view']]],
             // ---------- কেনা
             'purchases' => ['Purchases', 'Purchases', 'purchases', [Resources\PurchaseResource::class], self::CRUD, $all(self::CRUD)],
+            'purchase_orders' => ['Purchase orders & reorder', 'Purchases', 'purchase_orders', [Resources\PurchaseOrderResource::class, Pages\ReorderSuggestions::class], ['view', 'create', 'edit', 'delete'], [self::M => ['view', 'create', 'edit', 'delete'], self::S => ['view']]],
             'suppliers' => ['Suppliers & ledger', 'Purchases', 'purchases', [Resources\SupplierResource::class, Pages\Ledgers\SupplierLedger::class], self::CRUD, $all(self::CRUD)],
             // ---------- হিসাব
             'vouchers' => ['Vouchers', 'Accounting', 'accounting', [Resources\JournalEntryResource::class], self::CRUD, $all(self::CRUD)],

@@ -120,8 +120,9 @@ class OwnerReport
             $shop = (clone $orders)->whereIn('source', $shopSources);
             $n['shop'] = (float) (clone $shop)->sum('total');
             $n['shop_orders'] = (clone $shop)->count();
-            $pay = OrderPayment::query()->whereBetween('created_at', [$from, $to]);
-            $n['cash_in'] = (float) (clone $pay)->sum('amount');
+            $pay = OrderPayment::query()->where('method', '!=', 'advance')->whereBetween('created_at', [$from, $to]);
+            $n['cash_in'] = (float) (clone $pay)->sum('amount')
+                + (\App\Services\Repair\Repairs::on() ? (float) \App\Models\RepairPayment::query()->whereBetween('created_at', [$from, $to])->sum('amount') : 0); // মেরামতের অগ্রিম নেয়ার দিনে
             $n['collected'] = (float) (clone $pay)->where('is_due_collection', true)->sum('amount');
             $paidNow = (float) OrderPayment::query()->whereIn('order_id', (clone $shop)->select('id'))->where('is_due_collection', false)->sum('amount');
             $n['new_due'] = round(max(0, $n['shop'] - $paidNow), 2);

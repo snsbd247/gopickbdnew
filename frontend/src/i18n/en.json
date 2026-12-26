@@ -122,7 +122,8 @@
     "rights": "All rights reserved.",
     "cancel_order": "Cancel Order",
     "developed_by": "Developed by {{name}}",
-    "warranty": "Warranty check"
+    "warranty": "Warranty check",
+    "repair": "Repair status"
   },
   "common": {
     "loading": "Loading...",
@@ -511,6 +512,7 @@
     "period": "Warranty",
     "months_one": "{{count}} month",
     "months_other": "{{count}} months",
+    "repair_link": "Gave something for repair? Check its status",
     "claim": "Claim {{no}}: {{status}}",
     "claim_status": {
       "received": "Received",

@@ -39,6 +39,10 @@ class CreateSale extends Page implements HasForms
     /** কার্ট: rowId => ['item' => "পণ্য" বা "পণ্য-ভ্যারিয়েন্ট", 'qty' => float, 'serials' => string[]] */
     public array $cart = [];
 
+    /** Quotation থেকে Convert (মডিউল quotations) */
+    #[\Livewire\Attributes\Locked]
+    public ?int $quotationId = null;
+
     private ?array $quoteCache = null;
 
     public static function canAccess(array $parameters = []): bool
@@ -56,6 +60,27 @@ class CreateSale extends Page implements HasForms
             'cheque_date' => now()->toDateString(),
             'payments' => [['method' => 'cash', 'amount' => null, 'reference' => null]],
         ]);
+        $this->fillFromQuotation();
+    }
+
+    private function fillFromQuotation(): void
+    {
+        $qt = \App\Services\Quotation\Quotations::forConvert(request()->integer('quotation'));
+        if (! $qt) {
+            return;
+        }
+        $this->quotationId = $qt->id;
+        $this->data = array_merge($this->data ?? [], ['phone' => $qt->phone, 'name' => $qt->name, 'email' => $qt->email, 'address' => $qt->address,
+            'discount' => $qt->discount, 'note' => 'Quotation '.$qt->quote_no]);
+        foreach ($qt->items as $i) {
+            $r = $this->put($i['product_id'].(! empty($i['variant_id']) ? '-'.$i['variant_id'] : ''), (float) $i['qty']);
+            if (! $r['ok']) {
+                Notification::make()->title($i['name'].': not available any more')->warning()->persistent()->send();
+            }
+        }
+        if ($n = app(\App\Services\Quotation\Quotations::class)->priceNotice($qt, auth()->user())) {
+            Notification::make()->title($qt->quote_no)->body($n)->warning()->persistent()->send();
+        }
     }
 
     public function form(Form $form): Form
@@ -522,6 +547,9 @@ class CreateSale extends Page implements HasForms
             return;
         }
 
+        if ($this->quotationId) {
+            app(\App\Services\Quotation\Quotations::class)->converted($this->quotationId, $order);
+        }
         Notification::make()->title('Invoice '.$order->order_no.' saved')->success()->send();
         if ($print) {
             $this->js('window.open('.json_encode(route($print === 'receipt' ? 'admin.sales.receipt' : 'admin.sales.invoice', $order)).', "_blank")');

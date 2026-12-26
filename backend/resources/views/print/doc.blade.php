@@ -25,7 +25,7 @@
         .totals { width: 70mm; margin: 10px 0 0 auto; }
         .totals td { border: 0; padding: 4px 8px; }
         .totals tr:last-child td { font-weight: 700; font-size: 15px; border-top: 2px solid {{ \App\Services\Theme\ThemeColors::brand() }}; }
-        .note { margin-top: 12px; background: color-mix(in srgb, {{ \App\Services\Theme\ThemeColors::brand() }} 6%, #fff); border-radius: 6px; padding: 8px 10px; }
+        .note { margin-top: 12px; background: color-mix(in srgb, {{ \App\Services\Theme\ThemeColors::brand() }} 6%, #fff); border-radius: 6px; padding: 8px 10px; white-space: pre-line; overflow-wrap: anywhere; }
         .sign { display: flex; gap: 24px; margin-top: 60px; }
         .sign div { flex: 1; border-top: 1px solid #1F1720; text-align: center; padding-top: 4px; font-size: 12px; }
         .bar { text-align: center; margin: 16px 0; }
@@ -33,7 +33,7 @@
     </style>
 </head>
 <body>
-<div class="bar"><button onclick="window.print()">Print</button></div>
+@isset($top)@include($top)@else<div class="bar"><button onclick="window.print()">Print</button></div>@endisset
 <div class="doc">
     <div class="top">
         <div>
@@ -81,7 +81,7 @@
     <div class="sign">@foreach ($sign as $s)<div>{{ $s }}</div>@endforeach</div>
     @include('print.powered', ['gap' => '28px'])
 </div>
-@if (request()->boolean('autoprint', true))
+@if ($autoprint ?? request()->boolean('autoprint', true))
 <script>window.addEventListener('load', () => setTimeout(() => window.print(), 400));</script>
 @endif
 </body>
