@@ -319,7 +319,7 @@
             <div class="nr-low">
                 @forelse ($low as $p)
                     <a href="{{ ProductResource::getUrl('view', ['record' => $p]) }}">
-                        <img src="{{ $p->mainImage ? \Illuminate\Support\Facades\Storage::disk('public')->url($p->mainImage->path) : asset('images/logo-round.png') }}" alt="" loading="lazy">
+                        <img src="{{ $p->mainImage ? \Illuminate\Support\Facades\Storage::disk('public')->url($p->mainImage->path) : \App\Support\Brand::placeholder() }}" alt="" loading="lazy" @unless ($p->mainImage) data-ph @endunless>
                         <span class="grow">
                             <span class="name">{{ $p->name }}</span>
                             <span class="stock">Stock: {{ $p->totalStock() }}</span>

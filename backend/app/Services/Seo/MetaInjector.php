@@ -181,7 +181,7 @@ class MetaInjector
             'url' => $url,
             'name' => (string) $p->name,
             'description' => self::describe((string) ($p->short_description ?: $p->description), 500),
-            'image' => $imgs ?: [\App\Support\Brand::logoRound() ?? asset('images/logo-round.png')],
+            'image' => $imgs ?: [\App\Support\Brand::placeholder()],
             'sku' => trim((string) $p->sku) ?: (string) $p->id,
             // আসল ব্র্যান্ড না থাকলে দোকানের নাম ব্র্যান্ড হিসেবে দেখানো ভুল — তখন বাদ
             'brand' => $p->brand?->name ? ['@type' => 'Brand', 'name' => $p->brand->name] : null,
@@ -265,7 +265,7 @@ class MetaInjector
     {
         $s = $this->settings;
         $phone = self::e164($s->get('general.phone'));
-        $logo = \App\Support\Brand::logo() ?? \App\Support\Brand::logoRound() ?? asset('images/logo-round.png');
+        $logo = \App\Support\Brand::placeholder();
 
         return array_filter([
             '@context' => 'https://schema.org',

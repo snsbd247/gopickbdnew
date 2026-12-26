@@ -3,7 +3,7 @@
     $money = fn ($v) => '৳ '.\App\Services\Report\DashboardData::bdt((float) $v);
     $unit = $p->unitLabel();
     $q = fn ($v) => \App\Support\Qty::label((float) $v, $unit);
-    $img = $p->mainImage ? \Illuminate\Support\Facades\Storage::disk('public')->url($p->mainImage->path) : asset('images/logo-round.png');
+    $img = $p->mainImage ? \Illuminate\Support\Facades\Storage::disk('public')->url($p->mainImage->path) : \App\Support\Brand::placeholder();
 @endphp
 <style>
     .np-top { display: grid; grid-template-columns: 120px 1fr; gap: 18px; align-items: start; }
@@ -35,7 +35,7 @@
 
 <div>
     <div class="np-top">
-        <img src="{{ $img }}" alt="">
+        <img src="{{ $img }}" alt="" @unless ($p->mainImage) data-ph @endunless>
         <div>
             <div class="np-name nr-bn">{{ $p->name }}</div>
             <div class="np-tags">

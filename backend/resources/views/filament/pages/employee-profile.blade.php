@@ -14,7 +14,7 @@
         @if ($e->photo)
             <img src="{{ \Storage::disk('public')->url($e->photo) }}" alt="" style="width: 76px; height: 76px; border-radius: 50%; object-fit: cover">
         @else
-            <div style="width: 76px; height: 76px; border-radius: 50%; background: var(--nr-tint-2); display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700; color: var(--nr-brand-3)">{{ mb_strtoupper(mb_substr($e->name, 0, 1)) }}</div>
+            <img src="{{ \App\Support\Brand::placeholder() }}" alt="" data-ph style="width: 76px; height: 76px; border-radius: 50%; padding: 8px">
         @endif
         <div style="flex: 1 1 260px">
             <div style="font-size: 22px; font-weight: 700">{{ $e->name }}

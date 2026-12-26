@@ -255,7 +255,7 @@
                             <tr>
                                 <td>
                                     <div class="nr-od-prod">
-                                        <img src="{{ $img ? Storage::disk('public')->url($img) : asset('images/logo-round.png') }}" alt="" loading="lazy">
+                                        <img src="{{ $img ? Storage::disk('public')->url($img) : \App\Support\Brand::placeholder() }}" alt="" loading="lazy" @unless ($img) data-ph @endunless>
                                         <div>
                                             <strong class="nr-bn">{{ $it->product?->name ?: $it->product_name }}</strong>
                                             <span class="sub">@if ($it->sku)SKU: {{ $it->sku }}@endif @if ($it->variant_label)<i>|</i> Variant: <span class="nr-bn">{{ $it->variant_label }}</span>@endif</span>

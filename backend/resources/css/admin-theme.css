@@ -1531,3 +1531,6 @@ td .nr-fs-bar { display: inline-block; width: 70%; vertical-align: middle; margi
 .nr-mod-card .fi-fo-field-wrp-label span { font-weight: 600; }
 .nr-mod-card .fi-fo-field-wrp-helper-text { font-size: .8rem; line-height: 1.45; }
 .dark .nr-mod-card { background: rgb(var(--gray-900)); border-color: rgb(255 255 255 / .1); }
+
+/* ছবি নেই → দোকানের Main logo (wide): পুরোটা দেখাবে, কাটবে না */
+img[data-ph] { object-fit: contain !important; padding: .2rem; background: #fff !important; border: 1px solid var(--nr-tint-2, #eee); }

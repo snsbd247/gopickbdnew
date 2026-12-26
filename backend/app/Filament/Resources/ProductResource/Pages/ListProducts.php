@@ -90,7 +90,7 @@ class ListProducts extends ListRecords
             $table->columns([
                 Tables\Columns\Layout\Stack::make([
                     Tables\Columns\TextColumn::make('card')->html()->state(fn (Product $r) => new HtmlString(
-                        '<span class="nr-pcard"><img src="'.e($r->mainImage ? Storage::disk('public')->url($r->mainImage->path) : asset('images/logo-round.png')).'" alt="" loading="lazy">'
+                        '<span class="nr-pcard"><img src="'.e($r->mainImage ? Storage::disk('public')->url($r->mainImage->path) : \App\Support\Brand::placeholder()).'" alt="" loading="lazy"'.($r->mainImage ? '' : ' data-ph').'>'
                         .'<b class="nr-bn">'.e($r->name).'</b>'
                         .'<small>'.e($r->sku ?: '—').' · '.ProductResource::categoryPill($r).'</small>'
                         .'<span class="nr-pcard-row">'.ProductResource::priceHtml($r).'<span>'.ProductResource::stockPill((float) $r->total_stock, $r->unitLabel()).' '.ProductResource::statusPill($r, (float) $r->total_stock).'</span></span></span>')),

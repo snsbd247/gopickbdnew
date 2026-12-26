@@ -59,7 +59,7 @@
             @foreach ($o->items as $it)
                 @php($img = $it->product?->mainImage?->path)
                 <li>
-                    <img src="{{ $img ? Storage::disk('public')->url($img) : asset('images/logo-round.png') }}" alt="" loading="lazy">
+                    <img src="{{ $img ? Storage::disk('public')->url($img) : \App\Support\Brand::placeholder() }}" alt="" loading="lazy" @unless ($img) data-ph @endunless>
                     <div>
                         <strong class="nr-bn">{{ $it->product?->name ?: $it->product_name }}</strong>
                         @if ($it->variant_label)<span class="nr-bn">{{ $it->variant_label }}</span>@endif

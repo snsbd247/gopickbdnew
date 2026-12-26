@@ -66,6 +66,12 @@ class Brand
         return self::url(self::settings()->get(self::LOGO_ROUND)) ?? self::logo();
     }
 
+    /** ছবি না থাকলে যা দেখাবে: Main logo (wide) → ছোট লোগো → সাধারণ ছবি (কোনো দোকানের নয়) */
+    public static function placeholder(): string
+    {
+        return self::logo() ?? self::logoRound() ?? asset('images/placeholder.svg');
+    }
+
     public static function favicon(): string
     {
         return self::url(self::settings()->get(self::FAVICON)) ?? self::logoRound() ?? asset('favicon.ico');

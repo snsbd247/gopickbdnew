@@ -38,6 +38,23 @@ class WhiteLabelTest extends TestCase
         return $u;
     }
 
+    public function test_missing_image_shows_main_logo_not_a_fixed_file(): void
+    {
+        $s = app(SettingsRepository::class);
+        $this->assertStringEndsWith('/images/placeholder.svg', Brand::placeholder());
+
+        $s->set(Brand::LOGO_ROUND, 'branding/round.png');
+        $this->assertStringEndsWith('/storage/branding/round.png', Brand::placeholder());
+
+        $s->set(Brand::LOGO, 'branding/wide.png');
+        $this->assertStringEndsWith('/storage/branding/wide.png', Brand::placeholder());
+
+        $html = (string) \App\Filament\Support\Ui::thumb(null, 'Rahim');
+        $this->assertStringContainsString('/storage/branding/wide.png', $html);
+        $this->assertStringContainsString('data-ph', $html);
+        $this->assertStringNotContainsString('logo-round.png', $html);
+    }
+
     public function test_brand_comes_from_settings_everywhere(): void
     {
         $s = app(SettingsRepository::class);

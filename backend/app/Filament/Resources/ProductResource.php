@@ -345,7 +345,7 @@ class ProductResource extends Resource
         return [
             Tables\Columns\TextColumn::make('name')->label('Product')->html()
                 ->formatStateUsing(fn ($state, Product $r) => new HtmlString(
-                    '<span class="nr-prod-cell"><img src="'.e($r->mainImage ? \Illuminate\Support\Facades\Storage::disk('public')->url($r->mainImage->path) : asset('images/logo-round.png')).'" alt="" loading="lazy">'
+                    '<span class="nr-prod-cell"><img src="'.e($r->mainImage ? \Illuminate\Support\Facades\Storage::disk('public')->url($r->mainImage->path) : \App\Support\Brand::placeholder()).'" alt="" loading="lazy"'.($r->mainImage ? '' : ' data-ph').'>'
                     .'<span><b class="nr-bn">'.e($r->name).'</b><small class="nr-bn">'.e(static::variantSummary($r)).'</small></span></span>'))
                 ->searchable(query: fn (Builder $query, string $search) => \App\Support\ProductSearch::apply($query, $search)),
             Tables\Columns\TextColumn::make('sku')->label('SKU')->placeholder('—')->sortable(),

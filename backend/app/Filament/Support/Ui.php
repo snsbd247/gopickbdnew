@@ -20,9 +20,9 @@ class Ui
     /** ছবি + নাম + নিচে ছোট লেখা */
     public static function thumb(?string $path, string $title, ?string $sub = null, bool $bn = true): HtmlString
     {
-        $src = $path ? (str_starts_with($path, 'http') ? $path : Storage::disk('public')->url($path)) : asset('images/logo-round.png');
+        $src = $path ? (str_starts_with($path, 'http') ? $path : Storage::disk('public')->url($path)) : \App\Support\Brand::placeholder();
 
-        return new HtmlString('<span class="nr-prod-cell"><img src="'.e($src).'" alt="" loading="lazy"><span><b'.($bn ? ' class="nr-bn"' : '').'>'.e($title).'</b>'
+        return new HtmlString('<span class="nr-prod-cell"><img src="'.e($src).'" alt="" loading="lazy"'.($path ? '' : ' data-ph').'><span><b'.($bn ? ' class="nr-bn"' : '').'>'.e($title).'</b>'
             .($sub !== null && $sub !== '' ? '<small>'.e($sub).'</small>' : '').'</span></span>');
     }
 
