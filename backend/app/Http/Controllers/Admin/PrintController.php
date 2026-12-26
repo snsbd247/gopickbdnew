@@ -30,8 +30,8 @@ class PrintController extends Controller
         abort_unless(($area && \App\Support\Permissions::allows($user, $area)) || $ownPayslip, 403);
         if (in_array($type, ['payslip', 'payroll'], true)) {
             $slips = $type === 'payslip'
-                ? \App\Models\Payslip::with(['employee.designation', 'employee.department', 'run'])->whereKey($id)->get()
-                : \App\Models\Payslip::with(['employee.designation', 'employee.department', 'run'])->where('payroll_run_id', $id)->get();
+                ? \App\Models\Payslip::with(['employee.designation', 'employee.department', 'run', 'payments'])->whereKey($id)->get()
+                : \App\Models\Payslip::with(['employee.designation', 'employee.department', 'run', 'payments'])->where('payroll_run_id', $id)->get();
             abort_if($slips->isEmpty(), 404);
 
             return response()->view('print.payslips', ['slips' => $slips, 'site' => ['name' => \App\Support\Brand::name(), 'logo' => \App\Support\Brand::logo(),

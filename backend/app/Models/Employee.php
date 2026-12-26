@@ -68,6 +68,21 @@ class Employee extends Model
         return $this->hasMany(SalaryAdvance::class);
     }
 
+    public function payslips(): HasMany
+    {
+        return $this->hasMany(Payslip::class);
+    }
+
+    public function salaryPayments(): HasMany
+    {
+        return $this->hasMany(SalaryPayment::class);
+    }
+
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(StaffTask::class);
+    }
+
     public function allowances(): float
     {
         return round((float) $this->house_rent + (float) $this->medical + (float) $this->conveyance + (float) $this->other_allowance, 2);

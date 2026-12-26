@@ -41,6 +41,8 @@ Route::middleware(\App\Http\Middleware\EnsureSubscription::class)->group(functio
     Route::get('/admin/serials/print', \App\Http\Controllers\Admin\SerialLabelController::class)->name('admin.serials.print');
     Route::get('/admin/print/{type}/{id}', \App\Http\Controllers\Admin\PrintController::class)
         ->whereIn('type', ['purchase', 'expense', 'payment', 'voucher', 'payslip', 'payroll', 'mushak63'])->whereNumber('id')->name('admin.print');
+    // স্যালারি শিট (v1.43.0): A4 landscape / ?format=xlsx|csv
+    Route::get('/admin/hr/salary-sheet/{run}', \App\Http\Controllers\Admin\SalarySheetController::class)->whereNumber('run')->name('admin.salary-sheet');
 
     // গিফট কার্ড প্রিন্ট (?ids=1,2,3) — মডিউল gift_cards
     Route::get('/admin/gift-cards/print', \App\Http\Controllers\Admin\GiftCardPrintController::class)->name('admin.gift-cards.print');

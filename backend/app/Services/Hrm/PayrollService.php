@@ -9,6 +9,7 @@ use App\Models\LeaveRequest;
 use App\Models\PayrollRun;
 use App\Models\Payslip;
 use App\Models\SalaryAdvance;
+use App\Models\SalaryPayment;
 use App\Models\User;
 use App\Services\Accounting\AutoPoster;
 use App\Services\Accounting\ChartOfAccounts;
@@ -26,6 +27,8 @@ use RuntimeException;
  *   (যারা হাজিরা রাখে না তাদের বেতন কাটে না)। মাসের মাঝে যোগ দিলে যোগদানের আগের দিনগুলো অনুপস্থিত।
  * - ওভারটাইম: ঘণ্টা × (মূল বেতন ÷ ২০৮ × ২)।
  * - অগ্রিম: প্রতিটা খোলা অগ্রিমের কিস্তি (বাকির বেশি নয়)।
+ * - v1.43.0: ওভারটাইম চাইলে হাজিরা থেকে অটো; উৎসব বোনাস (বেসিক/মোট বেতনের %); প্রতিটা স্টাফকে আলাদা বা আংশিক বেতন —
+ *   সব স্লিপের টাকা দেয়া শেষ হলে মাসটা নিজে থেকে "Paid"।
  */
 class PayrollService
 {
@@ -79,6 +82,8 @@ class PayrollService
         $absent = max(0, count($wdAll) - $present - $paidLeave);
 
         $p->fill([
+            // অটো ওভারটাইম চালু থাকলে হাজিরার Out সময় থেকে (v1.43.0)
+            'overtime_hours' => HrService::overtimeAuto() ? HrService::overtimeHours($rows) : (float) $p->overtime_hours,
             'basic' => $e->basic_salary, 'allowances' => $e->allowances(), 'working_days' => count($wdAll),
             'present_days' => $present, 'paid_leave_days' => $paidLeave, 'absent_days' => $absent,
             'advance_deduction' => round((float) SalaryAdvance::where('employee_id', $e->id)->where('status', 'open')->get()
@@ -125,8 +130,8 @@ class PayrollService
         if ($p->run->status !== 'draft') {
             throw new RuntimeException('Approved payroll cannot be changed.');
         }
-        $p->fill(collect($data)->only(['overtime_hours', 'bonus', 'other_deduction', 'absent_days', 'advance_deduction', 'note'])
-            ->map(fn ($v, $k) => $k === 'note' ? $v : max(0, (float) $v))->all());
+        $p->fill(collect($data)->only(['overtime_hours', 'bonus', 'bonus_note', 'other_deduction', 'absent_days', 'advance_deduction', 'note'])
+            ->map(fn ($v, $k) => in_array($k, ['note', 'bonus_note'], true) ? ($v === '' ? null : $v) : max(0, (float) $v))->all());
         $this->compute($p)->save();
         $this->total($p->run);
 
@@ -191,27 +196,121 @@ class PayrollService
         });
     }
 
-    public function pay(PayrollRun $run, ?int $accountId = null): PayrollRun
+    /**
+     * উৎসব বোনাস (মালিক 2026-12-26): সব স্লিপে বেসিক বা মোট বেতনের % বোনাস। চাকরির মেয়াদ $minMonths-এর কম হলে বোনাস নেই।
+     * শুধু Draft মাসে; আগের বোনাসের ঘর বদলে যায়।
+     */
+    public function festivalBonus(PayrollRun $run, float $percent, string $base = 'basic', int $minMonths = 0, ?string $note = null): int
+    {
+        if ($run->status !== 'draft') {
+            throw new RuntimeException('Bonus can only be added to a draft payroll.');
+        }
+        if ($percent <= 0 || $percent > 500) {
+            throw new RuntimeException('Bonus percent must be between 1 and 500.');
+        }
+        $monthEnd = Carbon::parse($run->month.'-01')->endOfMonth();
+        $n = 0;
+        DB::transaction(function () use ($run, $percent, $base, $minMonths, $note, $monthEnd, &$n) {
+            foreach ($run->payslips()->with('employee')->get() as $p) {
+                $joined = $p->employee?->joining_date;
+                $eligible = ! $minMonths || ($joined && $joined->copy()->addMonths($minMonths)->lte($monthEnd));
+                $amount = $eligible ? round((($base === 'gross' ? (float) $p->basic + (float) $p->allowances : (float) $p->basic) * $percent / 100), 2) : 0;
+                $p->bonus = $amount;
+                $p->bonus_note = $amount > 0 ? ($note ?: 'Festival bonus').' ('.rtrim(rtrim(number_format($percent, 2), '0'), '.').'% of '.($base === 'gross' ? 'salary' : 'basic').')' : null;
+                $this->compute($p)->save();
+                $n += $amount > 0 ? 1 : 0;
+            }
+            $this->total($run);
+        });
+
+        return $n;
+    }
+
+    /**
+     * একজন স্টাফকে বেতন দেয়া (পুরো বা আংশিক) — মাস Approved হতে হবে। হিসাবে: Salaries payable ↓, ক্যাশ/ব্যাংক ↓।
+     */
+    public function payOne(Payslip $p, float $amount, array $data = [], ?User $by = null): SalaryPayment
+    {
+        $amount = round($amount, 2);
+        if ($amount <= 0) {
+            throw new RuntimeException('Enter an amount to pay.');
+        }
+
+        return DB::transaction(function () use ($p, $amount, $data, $by) {
+            $p = Payslip::with('run', 'employee')->lockForUpdate()->findOrFail($p->id);
+            if ($p->run->status === 'draft') {
+                throw new RuntimeException('Approve the payroll before paying.');
+            }
+            if ($amount > $p->due() + 0.001) {
+                throw new RuntimeException('Only '.number_format($p->due(), 2).' is due for '.$p->employee?->name.'.');
+            }
+            $accountId = ! empty($data['account_id']) ? (int) $data['account_id'] : null;
+            $pay = SalaryPayment::create([
+                'payslip_id' => $p->id, 'employee_id' => $p->employee_id, 'amount' => $amount,
+                'paid_on' => Carbon::parse($data['paid_on'] ?? now())->toDateString(),
+                'method' => array_key_exists($data['method'] ?? '', SalaryPayment::METHODS) ? $data['method'] : ($p->employee?->salary_method ?: 'cash'),
+                'account_id' => $accountId, 'reference' => $data['reference'] ?? null, 'note' => $data['note'] ?? null, 'created_by' => $by?->id,
+            ]);
+            $paid = round((float) $p->paid_amount + $amount, 2);
+            $p->update(['paid_amount' => $paid, 'paid_at' => $paid + 0.001 >= (float) $p->net ? now() : null]);
+
+            if (AutoPoster::on()) {
+                $coa = app(ChartOfAccounts::class);
+                try {
+                    app(Ledger::class)->post($pay->paid_on, [
+                        ['account' => $coa->get('salary_payable'), 'debit' => $amount],
+                        ['account' => $accountId ? Account::find($accountId) : $coa->get('cash'), 'credit' => $amount],
+                    ], ['type' => 'auto', 'source' => $pay, 'event' => 'salary.paid', 'narration' => 'Salary '.$p->run->label().' — '.$p->employee?->name]);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
+            $this->settle($p->run, $accountId);
+
+            return $pay;
+        });
+    }
+
+    /** সব স্লিপ পরিশোধ হলে মাসটা Paid */
+    private function settle(PayrollRun $run, ?int $accountId = null): void
+    {
+        $run->refresh();
+        $left = $run->payslips()->get()->sum(fn (Payslip $p) => $p->due());
+        if ($left <= 0 && $run->status !== 'paid') {
+            $run->update(['status' => 'paid', 'paid_at' => now(), 'paid_from_account_id' => $accountId ?? $run->paid_from_account_id]);
+        }
+    }
+
+    /** সবাইকে বাকি বেতন একসাথে (আগের "Mark as paid") — প্রতিটা স্টাফের আলাদা পেমেন্ট সারি */
+    public function pay(PayrollRun $run, ?int $accountId = null, array $data = [], ?User $by = null): PayrollRun
     {
         if ($run->status !== 'approved') {
             throw new RuntimeException('Approve the payroll before paying.');
         }
 
-        return DB::transaction(function () use ($run, $accountId) {
-            $run->update(['status' => 'paid', 'paid_at' => now(), 'paid_from_account_id' => $accountId]);
-            if (AutoPoster::on() && (float) $run->total_net > 0) {
-                $coa = app(ChartOfAccounts::class);
-                try {
-                    app(Ledger::class)->post(now(), [
-                        ['account' => $coa->get('salary_payable'), 'debit' => (float) $run->total_net],
-                        ['account' => $accountId ? Account::find($accountId) : $coa->get('cash'), 'credit' => (float) $run->total_net],
-                    ], ['type' => 'auto', 'source' => $run, 'event' => 'payroll.paid', 'narration' => 'Salaries paid — '.$run->label()]);
-                } catch (\Throwable $e) {
-                    report($e);
+        return DB::transaction(function () use ($run, $accountId, $data, $by) {
+            foreach ($run->payslips()->with('employee')->get() as $p) {
+                if ($p->due() > 0) {
+                    $this->payOne($p, $p->due(), ['account_id' => $accountId, 'method' => $p->employee?->salary_method] + $data, $by);
                 }
             }
+            $this->settle($run, $accountId);
 
-            return $run;
+            return $run->refresh();
         });
+    }
+
+    /** বেতন শিটের সারাংশ: মোট নিট, দেয়া, বাকি, কতজন পুরো পেয়েছে */
+    public function summary(PayrollRun $run): array
+    {
+        $slips = $run->payslips()->get();
+
+        return [
+            'net' => round((float) $slips->sum('net'), 2),
+            'paid' => round((float) $slips->sum('paid_amount'), 2),
+            'due' => round((float) $slips->sum(fn (Payslip $p) => $p->due()), 2),
+            'staff' => $slips->count(),
+            'paid_staff' => $slips->filter(fn (Payslip $p) => $p->due() <= 0)->count(),
+        ];
     }
 }

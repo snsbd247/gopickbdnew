@@ -128,6 +128,44 @@ class HrService
         return $d > self::earlyGrace() ? $d : 0;
     }
 
+    /** ওভারটাইম অটো (v1.43.0, মালিক 2026-12-26): হাজিরার Out সময় অফিস শেষের পরে হলে ঘণ্টা নিজে থেকে payroll-এ */
+    public static function overtimeAuto(): bool
+    {
+        return (bool) app(SettingsRepository::class)->get('general.overtime_auto', false);
+    }
+
+    /** অফিস শেষের পর অন্তত এত মিনিট থাকলে তবেই ওভারটাইম (ডিফল্ট ৩০) */
+    public static function overtimeMin(): int
+    {
+        $v = app(SettingsRepository::class)->get('general.overtime_min');
+
+        return $v === null || $v === '' ? 30 : max(0, (int) $v);
+    }
+
+    /** এক দিনের ওভারটাইম মিনিট: অফিস শেষের পরে যত মিনিট (ন্যূনতমের কম হলে ০) */
+    public static function overtimeMinutes(?string $out): int
+    {
+        if (! $out) {
+            return 0;
+        }
+        $d = self::minutesOf($out) - self::minutesOf(self::officeEnd());
+
+        return $d >= max(1, self::overtimeMin()) ? $d : 0;
+    }
+
+    /** হাজিরার সারিগুলো থেকে মোট ওভারটাইম ঘণ্টা (আধা ঘণ্টায় নিচে গোল) */
+    public static function overtimeHours(iterable $attendances): float
+    {
+        $min = 0;
+        foreach ($attendances as $a) {
+            if (in_array($a->status, ['present', 'late', 'half_day'], true)) {
+                $min += self::overtimeMinutes($a->check_out ? substr((string) $a->check_out, 0, 5) : null);
+            }
+        }
+
+        return floor($min / 30) / 2;
+    }
+
     /** "1 h 05 min" / "25 min" */
     public static function minutesLabel(int $m): string
     {

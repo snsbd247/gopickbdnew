@@ -106,4 +106,21 @@ class AdminBrandNameTest extends TestCase
         $s->set(Brand::ADMIN_NAME, '   ');
         $this->assertSame('Rongin Bazar', Brand::adminName());
     }
+
+    /** Main logo (wide) থাকলে মেনুতে শুধু লোগো, নাম নয়; না থাকলে শুধু নাম, গোল লোগো নয় (মালিক 2026-12-26) */
+    public function test_wide_logo_alone_or_name_alone(): void
+    {
+        $s = app(SettingsRepository::class);
+        $s->set(Brand::LOGO_ROUND, 'branding/round.png');
+        $this->actingAs($this->admin());
+        $html = $this->get('/admin')->assertOk()->getContent();
+        $this->assertSame('Rongin Bazar', $this->brandText($html));
+        $this->assertStringNotContainsString('border-radius: 999px; object-fit: cover; background: #fff', $html); // মেনুতে গোল লোগো নয়
+
+        $s->set(Brand::LOGO, 'branding/wide.png');
+        $html = $this->get('/admin')->assertOk()->getContent();
+        $this->assertStringContainsString('nr-brand-logo-only', $html);
+        $this->assertStringContainsString('branding/wide.png', $html);
+        $this->assertStringNotContainsString('<span class="nr-brand-name"', $html);
+    }
 }

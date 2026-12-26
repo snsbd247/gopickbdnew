@@ -70,6 +70,46 @@ class MyHr extends Page
             ->latest('id')->limit(12)->get();
     }
 
+    /** আমাকে দেয়া কাজ (v1.43.0): খোলা কাজ আগে, তারপর শেষ হওয়াগুলো */
+    public function tasks()
+    {
+        return \App\Models\StaffTask::with('assigner')->where('employee_id', self::me()?->id)
+            ->orderByRaw("CASE WHEN status IN ('todo','in_progress') THEN 0 ELSE 1 END")->orderByRaw('due_date IS NULL')->orderBy('due_date')->latest('id')->limit(30)->get();
+    }
+
+    private function myTask(int $id): \App\Models\StaffTask
+    {
+        return \App\Models\StaffTask::where('employee_id', self::me()?->id)->findOrFail($id);
+    }
+
+    public function setTaskStatus(int $id, string $status): void
+    {
+        if (! in_array($status, ['todo', 'in_progress', 'done'], true)) {
+            return; // বাতিল শুধু যিনি কাজ দিয়েছেন
+        }
+        try {
+            app(\App\Services\Hrm\TaskService::class)->setStatus($this->myTask($id), $status, auth()->user());
+            Notification::make()->title('Task: '.\App\Models\StaffTask::STATUSES[$status])->success()->send();
+        } catch (Throwable $e) {
+            Notification::make()->title($e->getMessage())->danger()->send();
+        }
+    }
+
+    public function taskAction(): Action
+    {
+        return Action::make('task')->label('Open')->link()
+            ->modalHeading(fn (array $arguments) => $this->myTask((int) $arguments['id'])->title)->modalWidth('4xl')
+            ->modalContent(fn (array $arguments) => view('filament.partials.staff-task-body', ['t' => $this->myTask((int) $arguments['id'])->load(['employee', 'assigner', 'events.user']), 'canEdit' => false]))
+            ->form([Forms\Components\Textarea::make('body')->label('Add a comment')->rows(2)->maxLength(2000)])
+            ->modalSubmitActionLabel('Save comment')
+            ->action(function (array $data, array $arguments) {
+                if (filled($data['body'] ?? null)) {
+                    app(\App\Services\Hrm\TaskService::class)->comment($this->myTask((int) $arguments['id']), $data['body'], auth()->user());
+                    Notification::make()->title('Comment added')->success()->send();
+                }
+            });
+    }
+
     protected function getHeaderActions(): array
     {
         return [

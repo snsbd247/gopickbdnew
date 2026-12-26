@@ -37,15 +37,17 @@ class PayrollRunResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->withCount('payslips'))
+            ->modifyQueryUsing(fn (Builder $query) => $query->withCount('payslips')->withSum('payslips as paid_sum', 'paid_amount'))
             ->defaultSort('month', 'desc')
             ->columns([
                 Tables\Columns\TextColumn::make('month')->label('Month')->formatStateUsing(fn ($state, PayrollRun $r) => $r->label())->sortable(),
                 Tables\Columns\TextColumn::make('payslips_count')->label('Staff')->alignCenter(),
                 Tables\Columns\TextColumn::make('working_days')->label('Working days')->alignCenter(),
                 Tables\Columns\TextColumn::make('total_net')->label('Net pay')->alignEnd()->formatStateUsing(fn ($state) => Ui::money($state)),
+                Tables\Columns\TextColumn::make('paid_sum')->label('Paid')->alignEnd()->formatStateUsing(fn ($state) => Ui::money($state))
+                    ->description(fn (PayrollRun $r) => $r->status === 'approved' && ($due = (float) $r->total_net - (float) $r->paid_sum) > 0 ? 'Due '.Ui::money($due) : null),
                 Tables\Columns\TextColumn::make('status')->html()->alignCenter()
-                    ->formatStateUsing(fn ($state) => Ui::pill(PayrollRun::STATUSES[$state] ?? $state, self::tone($state))),
+                    ->formatStateUsing(fn ($state, PayrollRun $r) => Ui::pill($state === 'approved' && (float) $r->paid_sum > 0 ? 'Partly paid' : (PayrollRun::STATUSES[$state] ?? $state), self::tone($state))),
             ])
             ->actions([
                 Tables\Actions\Action::make('open')->iconButton()->icon('heroicon-o-eye')->color('gray')->tooltip('Open')

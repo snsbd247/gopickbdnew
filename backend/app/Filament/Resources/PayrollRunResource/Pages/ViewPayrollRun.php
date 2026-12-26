@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\PayrollRunResource\Pages;
 
 use App\Filament\Resources\PayrollRunResource;
+use App\Filament\Support\Ui;
 use App\Models\Account;
 use App\Models\Payslip;
 use App\Services\Hrm\PayrollService;
@@ -65,14 +66,59 @@ class ViewPayrollRun extends Page
         }
     }
 
+    /** একজনকে বেতন (পুরো বা আংশিক) — সারির "Pay" বাটন */
+    public function payOneAction(): Action
+    {
+        $slip = fn (array $arguments) => Payslip::with('employee')->where('payroll_run_id', $this->record->id)->find((int) ($arguments['payslip'] ?? 0));
+
+        return Action::make('payOne')->label('Pay')->color('success')->icon('heroicon-o-banknotes')
+            ->modalHeading(fn (array $arguments) => 'Pay '.($slip($arguments)?->employee?->name ?? 'salary'))
+            ->modalDescription(fn (array $arguments) => ($p = $slip($arguments)) ? 'Net '.Ui::money($p->net).' · paid '.Ui::money($p->paid_amount).' · due '.Ui::money($p->due()) : null)
+            ->fillForm(fn (array $arguments) => ['amount' => $slip($arguments)?->due(), 'method' => $slip($arguments)?->employee?->salary_method ?: 'cash', 'paid_on' => now()->toDateString()])
+            ->form([
+                Forms\Components\Grid::make(2)->schema([
+                    Forms\Components\TextInput::make('amount')->label('Amount')->numeric()->minValue(1)->required()->prefix('৳'),
+                    Forms\Components\DatePicker::make('paid_on')->label('Paid on')->required()->native(false)->maxDate(now()),
+                    Forms\Components\Select::make('method')->label('Paid by')->options(\App\Models\SalaryPayment::METHODS)->required(),
+                    Forms\Components\Select::make('account_id')->label('Paid from')->options(fn () => Account::cashBankOptions())
+                        ->visible(fn () => \App\Support\Modules::enabled('accounting')),
+                ]),
+                Forms\Components\TextInput::make('reference')->label('bKash TrxID / cheque no.')->maxLength(100),
+                Forms\Components\TextInput::make('note')->maxLength(255),
+            ])
+            ->action(function (array $data, array $arguments) use ($slip) {
+                $p = $slip($arguments);
+                abort_unless($p, 404);
+                $this->run(fn ($s) => $s->payOne($p, (float) $data['amount'], $data, auth()->user()), 'Payment saved');
+            });
+    }
+
     protected function getHeaderActions(): array
     {
         $r = $this->record;
 
         return [
             Action::make('back')->label('All payrolls')->color('gray')->url(PayrollRunResource::getUrl()),
-            Action::make('print')->label('Print payslips')->icon('heroicon-o-printer')->color('gray')
-                ->url(route('admin.print', ['type' => 'payroll', 'id' => $r->id]), shouldOpenInNewTab: true),
+            \Filament\Actions\ActionGroup::make([
+                Action::make('sheet')->label('Salary sheet (A4)')->icon('heroicon-o-table-cells')
+                    ->url(route('admin.salary-sheet', ['run' => $r->id]), shouldOpenInNewTab: true),
+                Action::make('sheetXlsx')->label('Salary sheet (Excel)')->icon('heroicon-o-arrow-down-tray')
+                    ->url(route('admin.salary-sheet', ['run' => $r->id, 'format' => 'xlsx'])),
+                Action::make('print')->label('All payslips')->icon('heroicon-o-printer')
+                    ->url(route('admin.print', ['type' => 'payroll', 'id' => $r->id]), shouldOpenInNewTab: true),
+            ])->label('Print / Excel')->icon('heroicon-o-printer')->color('gray')->button(),
+            Action::make('bonus')->label('Festival bonus')->icon('heroicon-o-gift')->color('gray')->visible($r->status === 'draft')
+                ->modalDescription('Adds the bonus to every payslip of this month. It replaces any bonus already typed in.')
+                ->form([
+                    Forms\Components\TextInput::make('note')->label('Bonus name')->placeholder('Eid-ul-Fitr bonus')->maxLength(60),
+                    Forms\Components\Grid::make(2)->schema([
+                        Forms\Components\TextInput::make('percent')->label('Percent')->numeric()->minValue(1)->maxValue(500)->required()->suffix('%')->default(50),
+                        Forms\Components\Select::make('base')->label('Of')->options(['basic' => 'Basic salary', 'gross' => 'Basic + allowances'])->default('basic')->required(),
+                    ]),
+                    Forms\Components\TextInput::make('min_months')->label('Only staff who joined at least … months ago')->numeric()->integer()->minValue(0)->maxValue(120)->default(0)
+                        ->helperText('0 = everyone gets it.'),
+                ])
+                ->action(fn (array $data) => $this->run(fn ($s) => $s->festivalBonus($this->record, (float) $data['percent'], $data['base'], (int) ($data['min_months'] ?? 0), $data['note'] ?? null), 'Bonus added')),
             Action::make('rebuild')->label('Rebuild')->icon('heroicon-o-arrow-path')->color('gray')->visible($r->status === 'draft')
                 ->requiresConfirmation()->modalDescription('Rebuilds from the latest attendance, leave and salaries. Your overtime/bonus entries are cleared.')
                 ->action(function () {
@@ -86,10 +132,15 @@ class ViewPayrollRun extends Page
             Action::make('approve')->label('Approve')->icon('heroicon-o-check')->color('success')->visible($r->status === 'draft')
                 ->requiresConfirmation()->modalDescription('Locks the payslips, takes advance installments and books the salary cost.')
                 ->action(fn () => $this->run(fn ($s) => $s->approve($this->record), 'Payroll approved')),
-            Action::make('pay')->label('Mark as paid')->icon('heroicon-o-banknotes')->color('success')->visible($r->status === 'approved')
-                ->form([Forms\Components\Select::make('account_id')->label('Paid from')->options(fn () => Account::cashBankOptions())
-                    ->visible(fn () => \App\Support\Modules::enabled('accounting'))])
-                ->action(fn (array $data) => $this->run(fn ($s) => $s->pay($this->record, ! empty($data['account_id']) ? (int) $data['account_id'] : null), 'Payroll marked as paid')),
+            Action::make('pay')->label('Pay everyone')->icon('heroicon-o-banknotes')->color('success')->visible($r->status === 'approved')
+                ->modalDescription('Pays what is still due to every staff member. To pay one person or part of a salary, use Pay on their row.')
+                ->form([
+                    Forms\Components\DatePicker::make('paid_on')->label('Paid on')->default(now())->required()->native(false)->maxDate(now()),
+                    Forms\Components\Select::make('account_id')->label('Paid from')->options(fn () => Account::cashBankOptions())
+                        ->visible(fn () => \App\Support\Modules::enabled('accounting')),
+                ])
+                ->action(fn (array $data) => $this->run(fn ($s) => $s->pay($this->record, ! empty($data['account_id']) ? (int) $data['account_id'] : null,
+                    ['paid_on' => $data['paid_on'] ?? null], auth()->user()), 'Salaries paid')),
         ];
     }
 }

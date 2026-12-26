@@ -219,6 +219,8 @@ class AdminNavigation
                 self::res(Resources\AttendanceDeviceResource::class, 'Attendance machines'),
                 self::res(Resources\LeaveRequestResource::class, 'Leave')
                     ->badge(fn () => \App\Support\Modules::enabled('hrm') ? (\App\Models\LeaveRequest::where('status', 'pending')->count() ?: null) : null),
+                self::res(Resources\StaffTaskResource::class, 'Tasks')
+                    ->badge(fn () => \App\Support\Modules::enabled('hrm') ? (\App\Models\StaffTask::overdue()->count() ?: null) : null, 'danger'),
                 self::res(Resources\PayrollRunResource::class, 'Payroll'),
                 self::res(Resources\SalaryAdvanceResource::class, 'Salary advances'),
                 self::res(Resources\HolidayResource::class, 'Holidays'),

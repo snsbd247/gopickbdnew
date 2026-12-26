@@ -91,6 +91,7 @@ class EmployeeResource extends Resource
         return $table
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['department', 'designation', 'user']))
             ->defaultSort('employee_code')
+            ->recordUrl(fn (Employee $r) => self::getUrl('view', ['record' => $r]))
             ->columns([
                 \App\Filament\Support\BranchField::column(),
                 Tables\Columns\TextColumn::make('name')->searchable()->html()
@@ -104,6 +105,8 @@ class EmployeeResource extends Resource
                         .($r->user ? ' '.Ui::pill('Login', 'blue')->toHtml() : '')),
             ])
             ->actions([
+                Tables\Actions\Action::make('profile')->iconButton()->icon('heroicon-o-identification')->color('gray')->tooltip('Profile')
+                    ->url(fn (Employee $r) => self::getUrl('view', ['record' => $r])),
                 Tables\Actions\EditAction::make()->iconButton()->tooltip('Edit'),
                 Tables\Actions\Action::make('advance')->iconButton()->icon('heroicon-o-banknotes')->color('gray')->tooltip('Give salary advance')
                     ->visible(fn (Employee $r) => $r->status === 'active')
@@ -134,6 +137,7 @@ class EmployeeResource extends Resource
         return [
             'index' => Pages\ListEmployees::route('/'),
             'create' => Pages\CreateEmployee::route('/create'),
+            'view' => Pages\ViewEmployee::route('/{record}'),
             'edit' => Pages\EditEmployee::route('/{record}/edit'),
         ];
     }

@@ -42,7 +42,7 @@
                 <div><b>Name:</b> {{ $e?->name }}</div><div><b>Employee ID:</b> {{ $e?->employee_code }}</div>
                 <div><b>Designation:</b> {{ $e?->designation?->name ?? '—' }}</div><div><b>Department:</b> {{ $e?->department?->name ?? '—' }}</div>
                 <div><b>Working days:</b> {{ $p->working_days }}</div><div><b>Present:</b> {{ (float) $p->present_days }} · <b>Paid leave:</b> {{ (float) $p->paid_leave_days }} · <b>Absent:</b> {{ (float) $p->absent_days }}</div>
-                <div><b>Paid by:</b> {{ ucfirst($e?->salary_method ?? 'cash') }} {{ $e?->salary_account }}</div><div><b>Status:</b> {{ ucfirst($p->run->status) }}</div>
+                <div><b>Paid by:</b> {{ ucfirst($e?->salary_method ?? 'cash') }} {{ $e?->salary_account }}</div><div><b>Status:</b> {{ \App\Models\Payslip::PAY_STATES[$p->payState()][0] }}</div>
             </div>
             <table>
                 <thead><tr><th>Earnings</th><th class="r">Amount</th><th>Deductions</th><th class="r">Amount</th></tr></thead>
@@ -50,11 +50,22 @@
                     <tr><td>Basic salary</td><td class="r">{{ $m($p->basic) }}</td><td>Absence ({{ (float) $p->absent_days }} days)</td><td class="r">{{ $m($p->absence_deduction) }}</td></tr>
                     <tr><td>Allowances</td><td class="r">{{ $m($p->allowances) }}</td><td>Advance / loan installment</td><td class="r">{{ $m($p->advance_deduction) }}</td></tr>
                     <tr><td>Overtime ({{ (float) $p->overtime_hours }} h)</td><td class="r">{{ $m($p->overtime_amount) }}</td><td>Other</td><td class="r">{{ $m($p->other_deduction) }}</td></tr>
-                    <tr><td>Bonus</td><td class="r">{{ $m($p->bonus) }}</td><td></td><td></td></tr>
+                    <tr><td>Bonus @if ($p->bonus_note)<span class="muted">— {{ $p->bonus_note }}</span>@endif</td><td class="r">{{ $m($p->bonus) }}</td><td></td><td></td></tr>
                     <tr><th>Gross</th><th class="r">{{ $m($p->gross) }}</th><th>Total deductions</th><th class="r">{{ $m((float) $p->absence_deduction + (float) $p->advance_deduction + (float) $p->other_deduction) }}</th></tr>
                 </tbody>
             </table>
             <div class="net">Net pay: {{ $m($p->net) }}</div>
+            @if ($p->payments->isNotEmpty())
+                <table>
+                    <thead><tr><th>Paid on</th><th>Paid by</th><th>Reference</th><th class="r">Amount</th></tr></thead>
+                    <tbody>
+                        @foreach ($p->payments as $pay)
+                            <tr><td>{{ $pay->paid_on->format('d M Y') }}</td><td>{{ \App\Models\SalaryPayment::METHODS[$pay->method] ?? $pay->method }}</td><td>{{ $pay->reference ?: '—' }}</td><td class="r">{{ $m($pay->amount) }}</td></tr>
+                        @endforeach
+                        <tr><th colspan="3">Paid {{ $p->due() > 0 ? '· still due '.$m($p->due()) : 'in full' }}</th><th class="r">{{ $m($p->paid_amount) }}</th></tr>
+                    </tbody>
+                </table>
+            @endif
             @if ($p->note)<p><b>Note:</b> {{ $p->note }}</p>@endif
             <div class="sign"><div>Prepared by</div><div>Approved by</div><div>Received by</div></div>
             @include('print.powered', ['gap' => '24px'])

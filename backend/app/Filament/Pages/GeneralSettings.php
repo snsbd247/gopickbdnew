@@ -27,7 +27,7 @@ class GeneralSettings extends Page implements HasForms
     private const FIELDS = [
         'site_name', 'tagline_en', 'phone', 'whatsapp_number', 'email',
         'address_en', 'facebook_url', 'messenger_url', 'instagram_url',
-        'youtube_url', 'tiktok_url', 'about_en', 'returns_window', 'cashback_percent', 'points_taka_per_point', 'points_min_convert', 'weekly_off', 'office_start', 'office_end', 'late_grace', 'early_grace',
+        'youtube_url', 'tiktok_url', 'about_en', 'returns_window', 'cashback_percent', 'points_taka_per_point', 'points_min_convert', 'weekly_off', 'office_start', 'office_end', 'late_grace', 'early_grace', 'overtime_auto', 'overtime_min',
     ];
 
     /** ফর্মের key → ব্র্যান্ড ছবির settings key (ফেজ ৯ — White-label) */
@@ -88,7 +88,8 @@ class GeneralSettings extends Page implements HasForms
                     Forms\Components\FileUpload::make('favicon')->label('Browser icon (favicon)')->image()->disk('public')->directory('branding')->maxSize(512)
                         ->helperText(fn () => self::currentHint(Brand::FAVICON, 'Square PNG, 64×64 or larger.')),
                     // লোগোর পাশের নাম কোডে লেখা থাকবে না: ডিফল্ট কোম্পানির নাম, চাইলে কাস্টম নাম (মালিক 2026-12-23)
-                    Forms\Components\Radio::make('admin_brand')->label('Name next to the logo in the admin menu')
+                    Forms\Components\Radio::make('admin_brand')->label('Name at the top of the admin menu')
+                        ->helperText('Shown only when no main (wide) logo is uploaded — with a logo, the menu shows just the logo.')
                         ->options(fn (Forms\Get $get) => [
                             'company' => 'Company name'.(filled($get('site_name')) ? ' ('.$get('site_name').')' : ''),
                             'custom' => 'Custom name',
@@ -168,6 +169,10 @@ class GeneralSettings extends Page implements HasForms
                     ->helperText('Checking in later than office start + these minutes = Late in.'),
                 Forms\Components\TextInput::make('early_grace')->label('Early out before (minutes)')->numeric()->integer()->minValue(0)->maxValue(240)->placeholder('0')
                     ->helperText('Leaving more than these minutes before office end = Early out.'),
+                Forms\Components\Toggle::make('overtime_auto')->label('Overtime from attendance')->inline(false)
+                    ->helperText('Payroll counts the time staff stay after office end as overtime (rate: basic ÷ 208 × 2 per hour).'),
+                Forms\Components\TextInput::make('overtime_min')->label('Count overtime after (minutes)')->numeric()->integer()->minValue(0)->maxValue(240)->placeholder('30')
+                    ->helperText('Staying less than this after office end is not overtime. Hours are rounded down to the half hour.'),
             ]),
             Forms\Components\Section::make('Footer text')->schema([
                 Forms\Components\Textarea::make('about_en')->label('About the shop')->rows(2)->maxLength(300),

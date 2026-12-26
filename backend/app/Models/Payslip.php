@@ -12,13 +12,15 @@ class Payslip extends Model
 
     protected $fillable = [
         'payroll_run_id', 'employee_id', 'basic', 'allowances', 'working_days', 'present_days', 'paid_leave_days', 'absent_days',
-        'overtime_hours', 'overtime_amount', 'bonus', 'absence_deduction', 'advance_deduction', 'other_deduction', 'gross', 'net', 'note',
+        'overtime_hours', 'overtime_amount', 'bonus', 'bonus_note', 'absence_deduction', 'advance_deduction', 'other_deduction', 'gross', 'net', 'note',
+        'paid_amount', 'paid_at',
     ];
 
     protected $casts = [
         'basic' => 'decimal:2', 'allowances' => 'decimal:2', 'present_days' => 'decimal:1', 'paid_leave_days' => 'decimal:1', 'absent_days' => 'decimal:1',
         'overtime_hours' => 'decimal:2', 'overtime_amount' => 'decimal:2', 'bonus' => 'decimal:2', 'absence_deduction' => 'decimal:2',
         'advance_deduction' => 'decimal:2', 'other_deduction' => 'decimal:2', 'gross' => 'decimal:2', 'net' => 'decimal:2',
+        'paid_amount' => 'decimal:2', 'paid_at' => 'datetime',
     ];
 
     public function run(): BelongsTo
@@ -30,4 +32,30 @@ class Payslip extends Model
     {
         return $this->belongsTo(Employee::class);
     }
+
+    public function payments(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(SalaryPayment::class)->orderBy('paid_on')->orderBy('id');
+    }
+
+    /** বাকি বেতন (v1.43.0) */
+    public function due(): float
+    {
+        return round(max(0, (float) $this->net - (float) $this->paid_amount), 2);
+    }
+
+    /** paid / partly / due / draft */
+    public function payState(): string
+    {
+        if (($this->run?->status ?? 'draft') === 'draft') {
+            return 'draft';
+        }
+        if ($this->due() <= 0) {
+            return 'paid';
+        }
+
+        return (float) $this->paid_amount > 0 ? 'partly' : 'due';
+    }
+
+    public const PAY_STATES = ['draft' => ['Draft', 'gray'], 'due' => ['Due', 'amber'], 'partly' => ['Partly paid', 'blue'], 'paid' => ['Paid', 'green']];
 }
