@@ -42,6 +42,10 @@
 
 ## লগ
 
+### 2026-12-26 — erp সার্ভারে cron-এর কমান্ড চলছিল না (সার্ভার ফিক্স, কোড বদল নেই) ✅
+- সমস্যা: হাজিরা মেশিন বারবার Offline, "Read now" চাপলে তবেই Online। কারণ: erp-এর CLI PHP wrapper extension দিত `-d` ফ্ল্যাগে; `schedule:run` যে কমান্ড আলাদা প্রসেসে চালায় (queue:work, biometric:pull, backup:run), সেগুলো খালি PHP পেত → `mb_split` নেই → ক্র্যাশ। `Schedule::call` (heartbeat) চলত বলে বোঝা যায়নি।
+- ফিক্স: extension এখন সার্ভারের ini ফাইলে, wrapper শুধু `PHP_INI_SCAN_DIR` সেট করে (child প্রসেসও পায়)। যাচাই: ৫ মিনিটের অটো-রিড নিজে চলেছে, queue খালি, failed 0। বাকি ৩ সাইটে wrapper নেই, প্রভাব নেই।
+
 ### 2026-12-26 — ছবি না থাকলে দোকানের লোগো (v1.43.1, ফেজ ১৪) ✅
 - `Brand::placeholder()` = Main logo (wide) → ছোট লোগো → `public/images/placeholder.svg` (নিরপেক্ষ)। `Ui::thumb`, প্রোডাক্ট তালিকা/কার্ড/সামারি, ড্যাশবোর্ড, অর্ডার quick view/view, স্টাফ প্রোফাইল, MetaInjector — সব `asset('images/logo-round.png')` বদলানো। এমন ছবিতে `data-ph` → CSS `object-fit: contain` (লোগো কাটে না)।
 - টেস্ট: WhiteLabelTest-এ `test_missing_image_shows_main_logo_not_a_fixed_file`।
