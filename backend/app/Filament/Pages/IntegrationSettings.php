@@ -33,6 +33,8 @@ class IntegrationSettings extends Page implements HasForms
         'payment.bkash.app_key', 'payment.bkash.app_secret', 'payment.bkash.username', 'payment.bkash.password',
         'sms.bulksmsbd.api_key', 'sms.greenweb.token',
         'whatsapp.access_token', 'whatsapp.verify_token', 'whatsapp.app_secret',
+        'social.page_token', 'social.verify_token', 'social.app_secret', // মডিউল social_inbox (v1.48.0)
+        'ai.api_key', // মডিউল ai_assistant (v1.48.0)
         'courier.pathao.client_id', 'courier.pathao.client_secret', 'courier.pathao.username', 'courier.pathao.password',
         'courier.steadfast.api_key', 'courier.steadfast.secret_key', 'courier.steadfast.webhook_token', 'courier.pathao.webhook_secret',
         'marketing.capi_token',
@@ -46,7 +48,8 @@ class IntegrationSettings extends Page implements HasForms
     private const PLAIN = [
         'payment.bkash.enabled', 'payment.bkash.mode',
         'sms.primary', 'sms.backup', 'sms.bulksmsbd.sender_id',
-        'whatsapp.enabled', 'whatsapp.phone_number_id', 'whatsapp.language.en',
+        'whatsapp.enabled', 'whatsapp.phone_number_id', 'whatsapp.language.en', 'social.human_agent',
+        'ai.model', 'ai.monthly_requests', 'ai.monthly_usd',
         'courier.default', 'courier.pathao.mode', 'courier.pathao.store_id', 'courier.pathao.integration_secret',
         'fraud.enabled', 'fraud.threshold', 'fraud.min_parcels', 'fraud.action_hold', 'fraud.action_advance',
         'marketing.pixel_id', 'marketing.capi_test_code', 'marketing.purchase_on', 'marketing.exclude_risky', 'marketing.gtm_id', 'marketing.ga4_id',
@@ -82,6 +85,10 @@ class IntegrationSettings extends Page implements HasForms
         foreach (array_keys(MessageTemplate::EVENTS) as $e) {
             $fill[self::field('notify.'.$e)] = $s->get('notify.'.$e) ?? in_array($e, \App\Services\Notification\NotificationService::DEFAULT_ON, true);
         }
+        $fill[self::field('social.human_agent')] = $s->get('social.human_agent') === '1';
+        $fill[self::field('ai.model')] ??= \App\Services\Ai\AiClient::DEFAULT_MODEL;
+        $fill[self::field('ai.monthly_requests')] ??= \App\Services\Ai\AiClient::DEFAULT_REQUESTS;
+        $fill[self::field('ai.monthly_usd')] ??= \App\Services\Ai\AiClient::DEFAULT_USD;
         $fill[self::field('seo.indexnow')] = $s->get('seo.indexnow', '1') !== '0';
         $fill[self::field('payment.bkash.mode')] ??= 'sandbox';
         $fill[self::field('courier.default')] ??= 'pathao';
@@ -151,6 +158,8 @@ class IntegrationSettings extends Page implements HasForms
                     $this->secret('whatsapp.app_secret', 'App secret (signature check)'),
                     Forms\Components\TextInput::make($f('whatsapp.language.en'))->label('Template language')->placeholder('en'),
                 ]),
+            ...$this->socialSection($f),
+            ...$this->aiSection($f),
             Forms\Components\Section::make('Couriers')
                 ->description(new HtmlString('Default courier is Pathao; an order is sent only when you press the button. Steadfast webhook URL: <code>'.e(url('/api/webhooks/steadfast')).'</code> (Authorization: Bearer &lt;webhook token&gt;)<br>Pathao webhook URL: <code>'.e(url('/api/webhooks/pathao')).'</code> (use the same webhook secret in the Pathao panel)'))
                 ->columns(2)->schema([
@@ -264,6 +273,13 @@ class IntegrationSettings extends Page implements HasForms
     protected function getHeaderActions(): array
     {
         return [
+            \Filament\Actions\Action::make('connectSocial')->label('Connect Facebook page')->icon('heroicon-o-link')->color('gray')
+                ->visible(fn () => \App\Services\Social\SocialInbox::on() && filled(app(SettingsRepository::class)->get('social.page_token')))
+                ->requiresConfirmation()->modalDescription('Checks the saved page access token, finds the Page and its Instagram account, and asks Facebook to send new messages here.')
+                ->action(function () {
+                    \App\Jobs\ConnectSocialPage::dispatch(auth()->id());
+                    Notification::make()->title('Connecting… the result comes to your bell in a minute')->success()->send();
+                }),
             \Filament\Actions\Action::make('refreshPathaoLocations')->label('Refresh Pathao locations')->icon('heroicon-o-arrow-path')->color('gray')
                 ->visible(fn () => app(\App\Services\Courier\PathaoDriver::class)->configured())
                 ->requiresConfirmation()->modalDescription('Reloads the Pathao district and area lists (may take a few minutes). Use it if the lists in Create Shipment look wrong or old.')
@@ -271,6 +287,57 @@ class IntegrationSettings extends Page implements HasForms
                     \App\Jobs\RefreshPathaoLocations::dispatch();
                     Notification::make()->title('Pathao locations will refresh in the background')->success()->send();
                 }),
+        ];
+    }
+
+    /** মডিউল social_inbox: Facebook Page + Instagram (WhatsApp-এর key উপরের অংশে) */
+    private function socialSection(\Closure $f): array
+    {
+        if (! \App\Services\Social\SocialInbox::on()) {
+            return [];
+        }
+        $s = app(SettingsRepository::class);
+        $state = match (true) {
+            filled($s->get('social.connect_error')) => '<b style="color:#B3261E">Not connected:</b> '.e($s->get('social.connect_error')),
+            filled($s->get('social.page_id')) => '<b style="color:#14663A">Connected:</b> '.e($s->get('social.page_name')).($s->get('social.instagram_name') ? ' · Instagram @'.e($s->get('social.instagram_name')) : ' · no Instagram account linked'),
+            default => 'Not connected yet. Fill in the keys, save, then press "Connect Facebook page" at the top.',
+        };
+
+        return [
+            Forms\Components\Section::make('Social inbox: Facebook Page & Instagram')->columns(2)->collapsible()
+                ->description(new HtmlString('Meta must approve your app first (pages_messaging, instagram_manage_messages). In the Meta app, set this webhook for Page and Instagram: <code>'.e(url('/api/webhooks/meta')).'</code> with the fields messages, messaging_postbacks, message_echoes, message_deliveries, message_reads. '
+                    .'For WhatsApp messages, add the field <code>messages</code> to the WhatsApp webhook above.'))
+                ->schema([
+                    Forms\Components\Placeholder::make('social_state')->hiddenLabel()->columnSpanFull()->content(new HtmlString($state)),
+                    $this->secret('social.page_token', 'Page access token (long-lived)'),
+                    $this->secret('social.app_secret', 'App secret (signature check)'),
+                    $this->secret('social.verify_token', 'Webhook verify token (any word you choose)'),
+                    Forms\Components\Toggle::make($f('social.human_agent'))->label('Reply for up to 7 days (Human Agent)')->inline(false)
+                        ->helperText('Turn on only after Meta has approved "Human Agent" for your app. Not for WhatsApp.'),
+                ]),
+        ];
+    }
+
+    /** মডিউল ai_assistant: Claude API key, মডেল, মাসের সীমা */
+    private function aiSection(\Closure $f): array
+    {
+        if (! \App\Services\Ai\AiClient::on()) {
+            return [];
+        }
+        $u = app(\App\Services\Ai\AiClient::class)->usage();
+
+        return [
+            Forms\Components\Section::make('AI assistant (Claude)')->columns(2)->collapsible()
+                ->description('Create a key and add credit at platform.claude.com. When someone uses the AI, the question, the product text, the customer conversation or the report it needs goes to Anthropic. Mobile numbers are hidden first.')
+                ->schema([
+                    Forms\Components\Placeholder::make('ai_state')->hiddenLabel()->columnSpanFull()->content('This month: '.number_format($u['requests']).' requests, about $'.number_format($u['usd'], 2).'. Your bill at Anthropic is the exact amount.'),
+                    $this->secret('ai.api_key', 'API key'),
+                    Forms\Components\Select::make($f('ai.model'))->label('Model')->selectablePlaceholder(false)->options(array_map(fn ($m) => $m[0], \App\Services\Ai\AiClient::MODELS)),
+                    Forms\Components\TextInput::make($f('ai.monthly_requests'))->label('Most requests per month')->numeric()->integer()->minValue(0)->maxValue(100000)->required()
+                        ->helperText('One question can take several requests. 0 stops the AI.'),
+                    Forms\Components\TextInput::make($f('ai.monthly_usd'))->label('Most cost per month')->prefix('$')->numeric()->minValue(0)->maxValue(10000)->required()
+                        ->helperText('Set a limit in your Anthropic account too.'),
+                ]),
         ];
     }
 
@@ -355,7 +422,10 @@ class IntegrationSettings extends Page implements HasForms
         $state = $this->form->getState();
 
         foreach (self::PLAIN as $k) {
-            $v = $state[self::field($k)] ?? null;
+            if (! array_key_exists(self::field($k), $state)) {
+                continue; // বন্ধ মডিউলের লুকানো ঘর: আগের সেটিং মুছে যাবে না (v1.48.0)
+            }
+            $v = $state[self::field($k)];
             $s->set($k, is_bool($v) ? ($v ? '1' : '0') : $v);
         }
         foreach (self::SECRETS as $k) {

@@ -14,7 +14,7 @@ use RuntimeException;
  */
 class ConversionsApi
 {
-    public const GRAPH = 'https://graph.facebook.com/v21.0';
+    public const GRAPH = \App\Support\Meta::GRAPH;
 
     /** কখন Purchase পাঠানো হবে */
     public const ON_PLACED = 'placed';

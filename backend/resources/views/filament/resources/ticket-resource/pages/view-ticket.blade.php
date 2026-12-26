@@ -32,6 +32,7 @@
                     <div class="row">
                         <label class="sms"><input type="checkbox" wire:model="sms"> Also tell the customer by SMS</label>
                         <span class="btns">
+                            @if ($this->canSuggest())<x-filament::button color="gray" type="button" icon="heroicon-o-sparkles" wire:click="suggest" wire:target="suggest" wire:loading.attr="disabled">Suggest reply</x-filament::button>@endif
                             <x-filament::button color="gray" wire:click="send('note')" type="button">Internal note</x-filament::button>
                             <x-filament::button color="success" wire:click="send('solve')" type="button">Reply &amp; solve</x-filament::button>
                             <x-filament::button type="submit">Reply</x-filament::button>

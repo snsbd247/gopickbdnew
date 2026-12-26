@@ -85,6 +85,7 @@ class AdminNavigation
                 // শুধু নিজের বিক্রি দেখার পার্মিশন (যেমন Cashier) — MIS-এর পুরো তালিকার বদলে এক লাইন
                 self::page(Pages\MisReports::class, 'My sales report', 'heroicon-o-chart-bar', 2, Pages\MisReports::getUrl(['cat' => 'sales']))
                     ->visible(fn () => Pages\MisReports::canAccess() && Pages\MisReports::ownOnly()),
+                self::page(Pages\AiAssistantPage::class, 'AI assistant', 'heroicon-o-sparkles', 3),
             ]),
             // খোলা থাকে (collapsed নয়) — Orders-এর Pending সংখ্যা সবসময় চোখে পড়ে (মালিকের নির্দেশ 2026-12-15)
             // অনলাইন স্টোর বন্ধ থাকলে পুরো গ্রুপ লুকানো (মালিক 2026-12-24) — দোকানের বিক্রি "Shop sales"-এ;
@@ -115,6 +116,8 @@ class AdminNavigation
                 self::page(Pages\Pos\PosSettings::class, 'POS settings'),
             ]),
             NavigationGroup::make('Customers')->icon('heroicon-o-user-group')->collapsed()->items([
+                self::page(Pages\SocialInboxPage::class, 'Social inbox')
+                    ->badge(fn () => \App\Services\Social\SocialInbox::on() ? (\App\Services\Social\SocialInbox::unreadCount() ?: null) : null),
                 self::res(Resources\CustomerResource::class, 'Customers'),
                 self::res(Resources\QuotationResource::class, 'Quotations')
                     ->badge(fn () => \App\Services\Quotation\Quotations::on() ? (\App\Models\Quotation::where('status', 'accepted')->count() ?: null) : null),

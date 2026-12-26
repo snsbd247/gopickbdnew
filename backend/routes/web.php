@@ -63,6 +63,7 @@ Route::middleware(\App\Http\Middleware\EnsureSubscription::class)->group(functio
     Route::get('/admin/purchase-orders/{id}/print', [\App\Http\Controllers\PurchaseOrderController::class, 'print'])->whereNumber('id')->name('admin.purchase-orders.print');
     Route::get('/admin/repairs/{id}/slip', [\App\Http\Controllers\RepairController::class, 'slip'])->whereNumber('id')->name('admin.repairs.slip');
     Route::get('/admin/repairs/{id}/bill', [\App\Http\Controllers\RepairController::class, 'bill'])->whereNumber('id')->name('admin.repairs.bill');
+    Route::get('/admin/inbox/file/{message}/{i}', \App\Http\Controllers\Admin\SocialMediaController::class)->whereNumber(['message', 'i'])->name('admin.inbox.file'); // v1.48.0
     Route::get('/admin/fixed-assets/register', \App\Http\Controllers\Admin\AssetRegisterController::class)->name('admin.assets.register'); // ?on=&format=xlsx (v1.46.0)
     // v1.36.0: মানি রিসিট (MR-) / সাপ্লায়ার ভাউচার (PV-), সাপ্লায়ারকে মাল ফেরত, কাস্টমার/সাপ্লায়ারের স্টেটমেন্ট (?from&to&format=csv)
     Route::get('/admin/payments/receipt/{no}', [\App\Http\Controllers\Admin\PartyPrintController::class, 'receipt'])->where('no', '[A-Za-z0-9\-]+')->name('admin.payments.receipt');

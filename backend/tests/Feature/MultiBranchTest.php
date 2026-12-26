@@ -218,7 +218,7 @@ class MultiBranchTest extends TestCase
         $this->assertNotNull(Modules::validate(['branches' => false, 'storefront' => true]));
         $this->assertNull(Modules::validate(['branches' => true, 'storefront' => true]));
         $this->assertTrue(Modules::isBuilt('offline_sync')); // v1.20.0-এ তৈরি, ডিফল্টে বন্ধ
-        $this->assertFalse(Modules::isBuilt('social_inbox')); // আসন্ন মডিউল (Meta-র অনুমোদন লাগে)
+        $this->assertTrue(Modules::isBuilt('social_inbox')); // v1.48.0
         $this->assertFalse(Modules::enabled('offline_sync'));
     }
 }

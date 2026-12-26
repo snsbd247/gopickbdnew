@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Http;
  */
 class WhatsAppClient
 {
-    public const GRAPH = 'https://graph.facebook.com/v21.0';
+    public const GRAPH = \App\Support\Meta::GRAPH;
 
     /** এই error code মানে নম্বরে WhatsApp নেই / মেসেজ পৌঁছানো সম্ভব না */
     public const NOT_ON_WHATSAPP_CODES = [131026];

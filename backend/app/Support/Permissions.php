@@ -83,6 +83,8 @@ class Permissions
             'dealers' => ['Dealers (wholesale)', 'Customers', 'wholesale', [Resources\DealerResource::class], ['view', 'edit'], [self::M => ['view', 'edit'], self::S => ['view']]],
             'helpdesk' => ['Helpdesk', 'Customers', 'helpdesk', [Resources\TicketResource::class], ['view', 'create', 'edit'],
                 [self::M => ['view', 'create', 'edit'], self::O => ['view', 'create', 'edit'], self::S => ['view']]],
+            'social_inbox' => ['Social inbox (Facebook, Instagram, WhatsApp)', 'Customers', 'social_inbox', [Pages\SocialInboxPage::class], ['view', 'edit', 'delete'],
+                [self::M => ['view', 'edit', 'delete'], self::O => ['view', 'edit'], self::S => ['view']]],
             'repairs' => ['Repair jobs', 'Customers', 'repairs', [Resources\RepairJobResource::class], ['view', 'create', 'edit'], [self::M => ['view', 'create', 'edit'], self::O => ['view', 'create', 'edit'], self::S => ['view']]],
             'due_book' => ['Due book', 'Customers', 'due_book', [Pages\DueBook::class], ['view', 'edit'], [self::M => ['view', 'edit'], self::S => ['view']]],
             // ---------- ইনভেন্টরি
@@ -140,6 +142,7 @@ class Permissions
             'reports' => ['Sales & profit', 'Reports', null, [Pages\Reports::class], ['view'], $all(['view'])],
             'visitors' => ['Visitors', 'Reports', 'visitors', [Pages\Visitors::class], ['view'], $all(['view'])],
             'mis' => ['MIS reports (all)', 'Reports', null, [Pages\MisReports::class], ['view'], $all(['view'])],
+            'ai_assistant' => ['AI assistant (ask about the shop)', 'Reports', 'ai_assistant', [Pages\AiAssistantPage::class], ['view'], [self::M => ['view']]],
             'my_sales' => ['My sales report (own bills only)', 'Reports', 'pos', [], ['view'], [self::C => ['view']]],
             // ---------- কেনা
             'purchases' => ['Purchases', 'Purchases', 'purchases', [Resources\PurchaseResource::class], self::CRUD, $all(self::CRUD)],

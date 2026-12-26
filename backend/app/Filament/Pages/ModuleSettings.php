@@ -37,7 +37,7 @@ class ModuleSettings extends Page implements HasForms
         'Orders & delivery' => ['heroicon-o-truck', ['auto_call', 'riders', 'more_couriers', 'more_gateways', 'returns']],
         'Stock & purchasing' => ['heroicon-o-archive-box', ['inventory', 'purchases', 'purchase_orders', 'serials', 'loose', 'production', 'branches', 'offline_sync']],
         'Money & accounts' => ['heroicon-o-banknotes', ['accounting', 'fixed_assets', 'bank_recon', 'expenses', 'due_book', 'vat_mushak', 'wallet', 'gift_cards', 'owner_report']],
-        'Customers & team' => ['heroicon-o-user-group', ['wholesale', 'preorder', 'helpdesk', 'feedback', 'repairs', 'hrm', 'biometric', 'visitors']],
+        'Customers & team' => ['heroicon-o-user-group', ['social_inbox', 'ai_assistant', 'wholesale', 'preorder', 'helpdesk', 'feedback', 'repairs', 'hrm', 'biometric', 'visitors']],
     ];
 
     public static function canAccess(): bool

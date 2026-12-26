@@ -124,6 +124,9 @@ Route::match(['get', 'post'], 'webhooks/auto-call', \App\Http\Controllers\Webhoo
 // WhatsApp webhook (Meta) — ফেজ ৫ (রেট লিমিট গ্রুপের বাইরে)
 Route::get('webhooks/whatsapp', [\App\Http\Controllers\Webhook\WhatsAppWebhookController::class, 'verify']);
 Route::post('webhooks/whatsapp', [\App\Http\Controllers\Webhook\WhatsAppWebhookController::class, 'handle']);
+// Facebook Page + Instagram-এর মেসেজ (মডিউল social_inbox, v1.48.0)
+Route::get('webhooks/meta', [\App\Http\Controllers\Webhook\MetaWebhookController::class, 'verify']);
+Route::post('webhooks/meta', [\App\Http\Controllers\Webhook\MetaWebhookController::class, 'handle']);
 
 // অফলাইন সিংক (plan.md §১৪.ছ) — শাখার কম্পিউটার ↔ এই সাইট। pair ছাড়া সব রুটে device token।
 Route::prefix('sync')->middleware('module:offline_sync')->group(function () {

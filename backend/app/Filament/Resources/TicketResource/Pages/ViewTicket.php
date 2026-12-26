@@ -4,6 +4,7 @@ namespace App\Filament\Resources\TicketResource\Pages;
 
 use App\Filament\Resources\TicketResource;
 use App\Models\Ticket;
+use App\Models\TicketMessage;
 use App\Models\User;
 use App\Services\Helpdesk\Helpdesk;
 use App\Support\Permissions;
@@ -16,6 +17,8 @@ use RuntimeException;
 /** টিকিটের কথোপকথন: উত্তর / ভেতরের নোট, Solved, কাকে দেয়া, স্ট্যাটাস */
 class ViewTicket extends ViewRecord
 {
+    use \App\Filament\Support\SuggestsReply;
+
     protected static string $resource = TicketResource::class;
     protected static string $view = 'filament.resources.ticket-resource.pages.view-ticket';
 
@@ -31,6 +34,15 @@ class ViewTicket extends ViewRecord
     public function canEdit(): bool
     {
         return Permissions::can('helpdesk', 'edit');
+    }
+
+    protected function suggestContext(): ?array
+    {
+        $t = $this->record;
+        $lines = $t->messages()->whereIn('author', [TicketMessage::CUSTOMER, TicketMessage::STAFF])->orderBy('id')->get()
+            ->map(fn (TicketMessage $m) => [$m->author === TicketMessage::CUSTOMER ? 'customer' : 'shop', (string) $m->body]);
+
+        return ['the support ticket "'.$t->subject.'"', $lines->values()->all(), $t->phone];
     }
 
     /** $mode: reply | solve | note */

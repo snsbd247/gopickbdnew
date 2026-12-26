@@ -38,6 +38,10 @@ class CreateOrder extends CreateRecord
     #[\Livewire\Attributes\Locked]
     public ?int $quotationId = null;
 
+    /** Social inbox থেকে (মডিউল social_inbox) */
+    #[\Livewire\Attributes\Locked]
+    public ?int $inboxId = null;
+
     public function mount(): void
     {
         parent::mount();
@@ -68,6 +72,18 @@ class CreateOrder extends CreateRecord
             if ($n = app(\App\Services\Quotation\Quotations::class)->priceNotice($qt, auth()->user())) {
                 Notification::make()->title($qt->quote_no)->body($n)->warning()->persistent()->send();
             }
+        }
+
+        // Social inbox থেকে এলে: চ্যানেল, নাম, ফোন; পুরনো কাস্টমার হলে ঠিকানাও (v1.48.0)
+        if ($conv = \App\Services\Social\SocialInbox::forOrder(request()->integer('inbox'))) {
+            $this->inboxId = $conv->id;
+            $last = $conv->phone ? Order::where('phone', $conv->phone)->latest('id')->first() : null;
+            $this->form->fill([
+                'source' => $conv->channel === \App\Models\SocialConversation::WHATSAPP ? Order::SOURCE_WHATSAPP : Order::SOURCE_FACEBOOK,
+                'phone' => $conv->phone, 'name' => $conv->customer?->name ?? $conv->name, 'address' => $last?->address, 'delivery_zone_id' => $last?->delivery_zone_id,
+                'admin_note' => 'From '.\App\Models\SocialConversation::CHANNELS[$conv->channel].' inbox',
+                'items' => [['qty' => 1]],
+            ]);
         }
 
         // পুরনো অর্ডার থেকে "Reorder" (v1.18.0): কাস্টমার, ঠিকানা, পণ্য আগে থেকে — দাম এখনকার
@@ -247,6 +263,9 @@ class CreateOrder extends CreateRecord
         }
         if ($this->quotationId) {
             app(\App\Services\Quotation\Quotations::class)->converted($this->quotationId, $order);
+        }
+        if ($this->inboxId) {
+            app(\App\Services\Social\SocialInbox::class)->orderMade($this->inboxId, $order, auth()->user());
         }
         if ($this->incompleteId) {
             IncompleteOrder::whereKey($this->incompleteId)->update(['status' => IncompleteOrder::CONVERTED, 'converted_order_id' => $order->id, 'contacted_by' => auth()->id()]);

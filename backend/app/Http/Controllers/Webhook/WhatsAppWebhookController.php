@@ -8,11 +8,12 @@ use App\Models\NotificationLog;
 use App\Services\Notification\NotificationService;
 use App\Services\Notification\WhatsAppClient;
 use App\Services\Settings\SettingsRepository;
+use App\Services\Social\SocialInbox;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * Meta WhatsApp webhook: মেসেজের ডেলিভারি স্ট্যাটাস।
+ * Meta WhatsApp webhook: মেসেজের ডেলিভারি স্ট্যাটাস, আর Social inbox চালু থাকলে কাস্টমারের মেসেজ।
  * GET = যাচাই (verify token), POST = স্ট্যাটাস (X-Hub-Signature-256 যাচাই)।
  */
 class WhatsAppWebhookController extends Controller
@@ -43,6 +44,10 @@ class WhatsAppWebhookController extends Controller
 
         foreach ((array) $request->input('entry', []) as $entry) {
             foreach ((array) ($entry['changes'] ?? []) as $change) {
+                // Social inbox (v1.48.0): কাস্টমারের মেসেজ আর আমাদের উত্তরের অবস্থা
+                if (SocialInbox::on() && is_array($change['value'] ?? null)) {
+                    app(SocialInbox::class)->ingestWhatsApp($change['value']);
+                }
                 foreach ((array) ($change['value']['statuses'] ?? []) as $st) {
                     $log = NotificationLog::where('provider_message_id', $st['id'] ?? '')->where('channel', 'whatsapp')->first();
                     if (! $log) {

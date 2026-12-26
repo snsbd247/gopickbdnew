@@ -55,6 +55,7 @@ class ProductResource extends Resource
                             ->dehydrateStateUsing(fn ($state) => filled($state) ? trim($state) : null)
                             ->helperText('Code printed on the pack (EAN-13/UPC). Click here and scan it. Empty = SKU is used.'),
                     ]),
+                    \App\Filament\Support\ProductWriter::make(),
                     Bilingual::textarea('short_description', 'Short description', rows: 2),
                     Bilingual::rich('description', 'Description'),
                 ]),

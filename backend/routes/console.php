@@ -53,6 +53,8 @@ Schedule::call(function () {
         ->whereNotIn('id', \Illuminate\Support\Facades\DB::table('orders')->whereNotNull('fraud_check_id')->select('fraud_check_id'))->delete();
 })->daily()->name('prune-logs');
 Schedule::command('queue:prune-failed --hours=720')->daily();
+// Social inbox: ১৮০ দিনের পুরনো ছবি/ফাইল (হোস্টিংয়ের জায়গা)
+Schedule::call(fn () => app(\App\Services\Social\SocialInbox::class)->pruneMedia())->dailyAt('04:10')->name('social-prune')->when($cloudOnly);
 
 // মাল্টি-ভেন্ডর (ফেজ ১৫): হোল্ডের দিন পার হওয়া আয় ভেন্ডরের ওয়ালেটে
 Schedule::command('marketplace:settle')->dailyAt('02:30')->withoutOverlapping()->when($cloudOnly);
