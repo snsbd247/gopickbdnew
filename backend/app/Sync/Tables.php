@@ -81,7 +81,8 @@ class Tables
 
     /** শাখার PC-তে লেখা যাবে না (টাকার ব্যালান্স — অফলাইনে দুবার খরচ ঠেকাতে) */
     public const ONLINE_ONLY = ['wallets', 'wallet_transactions', 'shipments', 'payments', 'vendor_payouts', 'gift_cards', 'subscriptions', 'tickets', 'ticket_messages', 'rider_deposits', 'production_runs', 'production_run_items', 'push_subscriptions', 'push_campaigns', 'push_messages', 'sr_routes', 'sr_route_customers', 'sr_visits', 'sr_targets', 'warranty_claims', 'affiliates', 'affiliate_referrals', 'affiliate_payouts', 'offers', 'quotations', 'order_feedback', 'purchase_orders', 'purchase_order_items', 'purchase_order_receipts',
-        'repair_jobs', 'repair_parts', 'repair_payments', 'repair_events'];
+        'repair_jobs', 'repair_parts', 'repair_payments', 'repair_events',
+        'fixed_assets', 'fixed_asset_depreciations', 'fixed_asset_payments', 'bank_statements', 'bank_statement_lines', 'bank_line_matches'];
 
     /** apply-এর ক্রম (মা আগে, সন্তান পরে) */
     public const ORDER = [

@@ -48,6 +48,14 @@ class PartyLedger
             }
         }
 
+        // বাকিতে কেনা সম্পদ (মডিউল fixed_assets, v1.46.0) — স্টকের পারচেজ নয়, দাম আলাদা দেয়া হয়
+        foreach (\App\Models\FixedAsset::where('supplier_id', $s->id)->with('payments.account:id,name')->get() as $fa) {
+            $rows->push($this->row($fa->purchase_date, 'Asset '.$fa->asset_no.' — '.$fa->name, $fa->asset_no, 0, $fa->cost, $fa->id));
+            foreach ($fa->payments as $fp) {
+                $rows->push($this->row($fp->paid_on, 'Payment for asset'.($fp->account ? ' — '.$fp->account->name : '').($fp->reference ? ' ('.$fp->reference.')' : ''), $fa->asset_no, $fp->amount, 0, $fp->id));
+            }
+        }
+
         // সাপ্লায়ারের ক্ষেত্রে ব্যালান্স = Credit − Debit (আমাদের দেনা)
         return $this->build($rows, $from, $to, fn ($r) => $r->credit - $r->debit);
     }

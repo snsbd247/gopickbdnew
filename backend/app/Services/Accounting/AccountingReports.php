@@ -110,11 +110,14 @@ class AccountingReports
     /** সাপ্লায়ারের কাছে দেনা — Received পারচেজের বাকি, কত দিনের পুরোনো */
     public function payableAging(): Collection
     {
-        return Purchase::with('supplier')->where('status', Purchase::RECEIVED)->whereRaw(Purchase::DUE_SQL.' > 0.009')->get()
+        // বাকিতে কেনা সম্পদও দেনা (মডিউল fixed_assets, v1.46.0)
+        $assets = \App\Models\FixedAsset::with('supplier')->where('bought_with', \App\Models\FixedAsset::SUPPLIER)->whereRaw('cost - supplier_paid > 0.009')->get();
+
+        return Purchase::with('supplier')->where('status', Purchase::RECEIVED)->whereRaw(Purchase::DUE_SQL.' > 0.009')->get()->toBase()->concat($assets)
             ->groupBy('supplier_id')->map(function ($ps) {
                 $b = [0.0, 0.0, 0.0, 0.0];
                 foreach ($ps as $p) {
-                    $b[self::bucket($p->received_at)] += $p->due();
+                    $b[self::bucket($p->received_at ?? $p->purchase_date)] += $p->due();
                 }
 
                 return (object) ['name' => $ps->first()->supplier?->name ?? '—', 'buckets' => array_map(fn ($v) => round($v, 2), $b), 'total' => round(array_sum($b), 2)];

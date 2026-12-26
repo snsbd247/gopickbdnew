@@ -26,6 +26,7 @@ Schedule::command('orders:cancel-unpaid --hours=2')->hourly()->withoutOverlappin
 Schedule::command('subscriptions:run')->dailyAt('07:00')->withoutOverlapping()->when($cloudOnly); // Subscription: নিয়মিত অর্ডার (v1.25.0)
 Schedule::command('owner-report:send')->everyFiveMinutes()->withoutOverlapping()->when($cloudOnly); // মালিকের দৈনিক রিপোর্ট (v1.44.0)
 Schedule::command('feedback:send')->everyFifteenMinutes()->withoutOverlapping()->when($cloudOnly); // ডেলিভারির পর ফিডব্যাক (v1.45.0)
+Schedule::command('assets:depreciate')->dailyAt('01:40')->withoutOverlapping()->when($cloudOnly); // Fixed assets: শেষ হওয়া মাসের অবচয়; রোজ চলে, তাই ১ তারিখ বাদ পড়লেও পরে বসে (v1.46.0)
 Schedule::command('due:remind')->dailyAt('10:30')->withoutOverlapping()->when($cloudOnly); // Due book: বাকির SMS (v1.23.0)
 Schedule::command('autocall:run')->everyMinute()->withoutOverlapping(5)->when($cloudOnly);
 Schedule::command('affiliate:release')->dailyAt('02:15')->withoutOverlapping()->when($cloudOnly); // Affiliate: ফেরতের সময় পার হওয়া কমিশন → তোলা যায়

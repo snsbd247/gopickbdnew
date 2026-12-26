@@ -190,6 +190,8 @@ class AdminNavigation
                 self::res(Resources\ExpenseCategoryResource::class, 'Expense categories'),
                 self::res(Resources\JournalEntryResource::class, 'Vouchers'),
                 self::res(Resources\AccountResource::class, 'Chart of accounts'),
+                self::res(Resources\FixedAssetResource::class, 'Fixed assets'),
+                self::page(Pages\BankReconciliation::class, 'Bank reconciliation'),
                 self::page(Pages\AccountingReports::class, 'Accounting reports'),
                 self::page(Pages\VatMushak::class, 'VAT Mushak'),
                 self::page(Pages\OpeningBalances::class, 'Opening balances'),

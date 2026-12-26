@@ -24,6 +24,9 @@ class ChartOfAccounts
         ['1110', 'Customer receivable', 'asset', 'customer_receivable', '1000', false, false],
         ['1200', 'Inventory', 'asset', 'inventory', '1000', false, false],
         ['1300', 'Staff advances & loans', 'asset', 'staff_advance', '1000', false, false],
+        // Fixed assets (v1.46.0): অবচয় জমে আলাদা হিসাবে (ক্রেডিট ব্যালান্স — balance sheet-এ সম্পদ থেকে বাদ)
+        ['1500', 'Fixed assets', 'asset', 'fixed_assets', '1000', false, false],
+        ['1510', 'Accumulated depreciation', 'asset', 'accumulated_depreciation', '1000', false, false],
         ['2000', 'Liabilities', 'liability', 'grp_liabilities', null, true, false],
         ['2010', 'Supplier payable', 'liability', 'supplier_payable', '2000', false, false],
         ['2020', 'Customer advances (prepaid orders)', 'liability', 'customer_advance', '2000', false, false],
@@ -44,6 +47,8 @@ class ChartOfAccounts
         ['4030', 'Sales discount', 'income', 'sales_discount', '4000', false, false],
         ['4040', 'Sales returns', 'income', 'sales_returns', '4000', false, false],
         ['4050', 'Repair income', 'income', 'repair_income', '4000', false, false], // মডিউল repairs, v1.45.0
+        ['4060', 'Bank interest', 'income', 'bank_interest', '4000', false, false], // bank_recon, v1.46.0
+        ['4070', 'Gain on asset sale', 'income', 'asset_gain', '4000', false, false],
         ['4090', 'Other income', 'income', 'other_income', '4000', false, false],
         ['5000', 'Cost of goods sold', 'expense', 'grp_cogs', null, true, false],
         ['5010', 'Cost of goods sold', 'expense', 'cogs', '5000', false, false],
@@ -59,6 +64,9 @@ class ChartOfAccounts
         ['6050', 'Cash over / short', 'expense', 'cash_over_short', '6000', false, false],
         // Affiliate / reseller কমিশন (মডিউল affiliate, v1.44.0)
         ['6060', 'Affiliate commission', 'expense', 'affiliate_commission', '6000', false, false],
+        ['6070', 'Bank charges', 'expense', 'bank_charges', '6000', false, false],
+        ['6080', 'Depreciation', 'expense', 'depreciation', '6000', false, false],
+        ['6090', 'Loss on asset sale or write-off', 'expense', 'asset_loss', '6000', false, false],
     ];
 
     /**
