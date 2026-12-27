@@ -276,21 +276,27 @@ class Repairs
 
     private function makeOrder(RepairJob $job, array $b, float $advance, float $paid, float $due, string $method, ?string $ref, User $by): Order
     {
-        $c = Customer::firstOrCreate(['phone' => $job->phone], ['name' => $job->name, 'address' => $job->address]);
+        $firm = $job->card?->contract?->customer; // কোম্পানির চুক্তির গাড়ি (মডিউল contracts): বিল কোম্পানির নামে
+        $c = $firm ?? Customer::firstOrCreate(['phone' => $job->phone], ['name' => $job->name, 'address' => $job->address]);
         $wh = Warehouse::withoutGlobalScope('branch')->findOrFail($job->warehouse_id ?: $this->stock->defaultWarehouse()->id);
         $o = Order::create([
             'order_no' => StoreSales::nextInvoiceNo($wh->branch_id), 'branch_id' => $wh->branch_id, 'customer_id' => $c->id, 'source' => Order::SOURCE_STORE, 'warehouse_id' => $wh->id,
-            'created_by' => $by->id, 'assigned_to' => $by->id, 'name' => $job->name, 'phone' => $job->phone, 'address' => $job->address ?: 'In-store — '.$wh->name,
+            'created_by' => $by->id, 'assigned_to' => $by->id, 'name' => $firm->name ?? $job->name, 'phone' => $firm->phone ?? $job->phone, 'address' => ($firm ? $firm->address : $job->address) ?: 'In-store — '.$wh->name,
             'subtotal' => round($b['parts'] + $b['service'], 2), 'delivery_charge' => 0, 'discount' => $b['discount'], 'vat_amount' => $b['vat'], 'total' => $b['total'], 'advance_paid' => 0, 'cod_amount' => 0,
             'payment_method' => 'pos', 'payment_status' => $due <= 0 ? 'paid' : ($advance + $paid > 0 ? 'partial' : 'unpaid'), 'status' => Order::PENDING,
-            'customer_note' => 'Repair '.$job->job_no.' — '.$job->device(), 'locale' => app()->getLocale(),
+            'customer_note' => mb_substr('Repair '.$job->job_no.' — '.(($plate = $job->card?->vehicle?->plate) ? $plate.', ' : '').$job->device().($firm ? ', brought by '.$job->name : ''), 0, 500), 'locale' => app()->getLocale(),
         ]);
         foreach ($job->parts as $p) {
             $o->items()->create(['product_id' => $p->product_id, 'product_variant_id' => $p->product_variant_id, 'product_name' => $p->name, 'unit_price' => $p->unit_price, 'unit_cost' => $p->unit_cost,
                 'qty' => $p->qty, 'unit' => $p->unit, 'line_total' => $p->total()]);
             $this->putBack($job, $p); // "repair" হিসেবে কাটা স্টক ফিরিয়ে নিচে বিক্রি হিসেবে কাটা — রিপোর্ট আর ফেরত আগের নিয়মে চলে
         }
-        if ($b['service'] > 0) {
+        $works = $job->works; // গাড়ির কার্ড: প্রতিটা কাজ আলাদা লাইন; বাইরে করালে তার খরচ unit_cost-এ
+        if ($works->isNotEmpty() && abs(round($works->sum('price'), 2) - $b['service']) < 0.01) {
+            foreach ($works as $w) {
+                $o->items()->create(['product_name' => $w->name, 'unit_price' => $w->price, 'unit_cost' => (float) $w->outside_cost, 'qty' => 1, 'line_total' => $w->price]);
+            }
+        } elseif ($b['service'] > 0) {
             $o->items()->create(['product_name' => 'Service charge — '.$job->device(), 'unit_price' => $b['service'], 'unit_cost' => 0, 'qty' => 1, 'line_total' => $b['service']]);
         }
         $this->stock->sellOrder($o->load('items'));

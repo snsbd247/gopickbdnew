@@ -6,6 +6,7 @@ use App\Models\CommissionRule;
 use App\Models\Employee;
 use App\Models\Order;
 use App\Models\ReturnRequest;
+use App\Services\Garage\Garage;
 use App\Services\Settings\SettingsRepository;
 use App\Support\Modules;
 use App\Sync\Node;
@@ -22,9 +23,16 @@ class Commissions
 {
     public const SETTING = 'general.commission_on';
 
-    public static function on(): bool
+    /** বিক্রির কমিশন (নিয়মগুলো) চালু কিনা */
+    public static function salesOn(): bool
     {
         return Modules::enabled('hrm') && ! Node::isLocal() && (bool) app(SettingsRepository::class)->get(self::SETTING);
+    }
+
+    /** বিক্রির কমিশন, অথবা গ্যারেজের মিস্ত্রির কমিশন (v1.50.0) */
+    public static function on(): bool
+    {
+        return self::salesOn() || (Modules::enabled('hrm') && ! Node::isLocal() && Garage::commissionOn());
     }
 
     /**
@@ -85,7 +93,8 @@ class Commissions
     public function month(string $month, ?iterable $employees = null): array
     {
         $employees = collect($employees ?? Employee::where('status', 'active')->whereNotNull('user_id')->orderBy('name')->get())->filter(fn ($e) => $e->user_id);
-        $rules = CommissionRule::where('is_active', true)->orderBy('id')->get();
+        $rules = self::salesOn() ? CommissionRule::where('is_active', true)->orderBy('id')->get() : collect();
+        $garage = Garage::commissions($employees->pluck('user_id')->map(fn ($v) => (int) $v)->all(), $month);
         $sales = $this->sales($employees->pluck('user_id')->map(fn ($v) => (int) $v)->all(), $month);
         $out = [];
         foreach ($employees as $e) {
@@ -96,6 +105,10 @@ class Commissions
                 if ($r->covers($e->id) && ($amount = $r->amountFor($net($r->sourceKeys()))) > 0) {
                     $lines[] = [$r->name, $amount];
                 }
+            }
+            $g = $garage[(int) $e->user_id] ?? null; // মিস্ত্রি: শেষ করা কাজের মজুরির %
+            if ($g && $g['amount'] > 0) {
+                $lines[] = ['Garage work ('.$g['works'].', labour '.number_format($g['labour']).')', $g['amount']];
             }
             $out[$e->id] = [
                 'employee' => $e,
@@ -114,7 +127,7 @@ class Commissions
         if (! $row['lines']) {
             return null;
         }
-        $s = 'Sales '.number_format($row['net']).': '.collect($row['lines'])->map(fn ($l) => $l[0].' '.number_format($l[1], 2))->implode(' + ');
+        $s = ($row['net'] != 0 ? 'Sales '.number_format($row['net']).': ' : '').collect($row['lines'])->map(fn ($l) => $l[0].' '.number_format($l[1], 2))->implode(' + ');
 
         return mb_substr($s, 0, 200);
     }

@@ -58,7 +58,7 @@ class RepairController extends Controller
     {
         abort_unless(Repairs::on(), 404);
 
-        return $this->page(RepairJob::where('token', $token)->with('parts', 'payments', 'events')->firstOrFail());
+        return $this->page(RepairJob::where('token', $token)->with('parts', 'payments', 'events', 'card.vehicle', 'works')->firstOrFail());
     }
 
     public function form(): Response
@@ -81,7 +81,9 @@ class RepairController extends Controller
 
     private function page(?RepairJob $j): Response
     {
-        return response()->view('repair-status', ['j' => $j, 'bill' => $j?->isOpen() ? app(Repairs::class)->bill($j) : null])
+        $ask = $j?->card && $j->isOpen() ? $j->approvals()->where('status', 'waiting')->first() : null; // গ্যারেজ: উত্তরের অপেক্ষায় থাকা এস্টিমেট
+
+        return response()->view('repair-status', ['j' => $j, 'ask' => $ask, 'bill' => $j?->isOpen() ? app(Repairs::class)->bill($j) : null])
             ->header('X-Robots-Tag', 'noindex, nofollow')->header('Cache-Control', 'no-store, private');
     }
 

@@ -54,6 +54,11 @@ class BusinessModesTest extends TestCase
             $this->mode($mode);
             $this->assertSame($mode, Modules::currentMode(), $mode);
         }
+        // বিশেষ ব্যবসার মডিউল (Garage) অন্য ধরনে গেলে বন্ধ হয়
+        $this->mode('garage');
+        $this->assertTrue(Modules::enabled('garage'));
+        $this->mode('pos');
+        $this->assertFalse(Modules::enabled('garage'));
 
         // দুটোই বন্ধ করা যায় না
         $this->assertNotNull(Modules::validate(['storefront' => false, 'pos' => false]));
@@ -154,5 +159,6 @@ class BusinessModesTest extends TestCase
         ])->assertSuccessful();
         $this->assertSame('pos', Modules::currentMode());
         $this->assertTrue(Modules::enabled('accounting'));
+        $this->assertFalse(Modules::enabled('garage'));
     }
 }

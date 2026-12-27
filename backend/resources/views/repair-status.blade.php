@@ -43,16 +43,31 @@
         </form>
     @else
         <div class="card">
-            <h1>{{ $j->device() }}</h1>
-            <p class="muted">Job {{ $j->job_no }} · received {{ $j->created_at->format('d M Y') }}</p>
-            <p class="state">{{ $states[$j->status][2] }}</p>
+            <h1>{{ $j->card ? $j->card->vehicle->plate : $j->device() }}</h1>
+            @if ($j->card)<p>{{ $j->card->vehicle->title() }}</p>@endif
+            <p class="muted">{{ $j->card ? 'Job card' : 'Job' }} {{ $j->job_no }} · received {{ $j->created_at->format('d M Y') }}</p>
+            <p class="state">{{ $j->card ? (['received' => 'We have your vehicle', 'diagnosing' => 'We are checking your vehicle', 'repairing' => 'Work is going on', 'delivered' => $j->card->gate_pass_no ? 'Delivered' : 'Bill is ready'][$j->status] ?? $states[$j->status][2]) : $states[$j->status][2] }}</p>
             @if ($j->isOpen() && $j->status !== 'ready' && $j->promised_on)<p class="muted">Expected by {{ $j->promised_on->format('d M Y') }}</p>@endif
         </div>
-        @if ($bill && ($j->estimate || $bill['total'] > 0 || $j->advance() > 0))
+        @if (session('msg'))<p class="card" role="status" style="font-weight:600">{{ session('msg') }}</p>@endif
+        @if ($ask)
+            <form method="post" action="{{ url('/job/'.$j->token) }}" class="card">
+                @csrf
+                <input type="hidden" name="approval" value="{{ $ask->id }}">
+                <h2>Please check this estimate</h2>
+                <ul>@foreach ($ask->lines as $l)<li><span>{{ $l['name'] }}@if (! empty($l['qty'])) <span class="muted">× {{ $l['qty'] }}</span>@endif</span><b>৳{{ number_format($l['amount'], 2) }}</b></li>@endforeach
+                    <li><b>Total</b><b>৳{{ number_format($ask->total, 2) }}</b></li></ul>
+                <p class="muted">Work starts after you approve. If something more is needed, we will ask you again.</p>
+                <button name="answer" value="approve">Approve</button>
+                <label for="note">If you do not agree, tell us why</label><input id="note" name="note" maxlength="500">
+                <button name="answer" value="reject" style="background:#fff;color:#B3261E;border:1px solid #E5B9B5">Reject</button>
+            </form>
+        @endif
+        @if ($bill && (($j->estimate && ! $ask) || ($j->status === 'ready' && $bill['total'] > 0) || $j->advance() > 0))
             <div class="card"><dl>
                 @if ($j->status === 'ready' && $bill['total'] > 0)
                     <dt>Bill</dt><dd>৳{{ number_format($bill['total'], 2) }}</dd>
-                @elseif ($j->estimate)
+                @elseif ($j->estimate && ! $ask)
                     <dt>Estimated cost</dt><dd>৳{{ number_format($j->estimate, 2) }}</dd>
                 @endif
                 @if ($j->advance() > 0)<dt>Advance paid</dt><dd>৳{{ number_format($j->advance(), 2) }}</dd>@endif

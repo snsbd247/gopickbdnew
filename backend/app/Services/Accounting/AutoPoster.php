@@ -63,7 +63,7 @@ class AutoPoster
             // মেরামতের বিল (মডিউল repairs): সার্ভিস চার্জ "Repair income"-এ, পার্টস আগের মতো Sales-এ
             $goods = (float) $o->subtotal;
             $service = (float) $o->items->whereNull('product_id')->sum('line_total');
-            $service = $service > 0 && $goods > 0 && \App\Models\RepairJob::where('order_id', $o->id)->exists() ? round($service - ($vatInclusive ? $vat * $service / $goods : 0), 2) : 0.0;
+            $service = $service > 0 && $goods > 0 && ($o->service_kind || \App\Models\RepairJob::where('order_id', $o->id)->exists()) ? round($service - ($vatInclusive ? $vat * $service / $goods : 0), 2) : 0.0;
 
             $lines = [
                 ['account' => $this->coa->get('customer_advance'), 'debit' => $advance, 'memo' => 'Paid in advance', 'customer_id' => $o->customer_id],
@@ -71,7 +71,7 @@ class AutoPoster
                     'memo' => $viaCourier ? 'COD to collect from courier' : 'Due from customer', 'customer_id' => $o->customer_id],
                 ['account' => $this->coa->get('sales_discount'), 'debit' => (float) $o->discount, 'memo' => $o->coupon_code ? 'Coupon '.$o->coupon_code : 'Discount'],
                 ['account' => $this->coa->get('sales'), 'credit' => round($goods - ($vatInclusive ? $vat : 0) - $service, 2)],
-                ...($service > 0 ? [['account' => $this->coa->get('repair_income'), 'credit' => $service, 'memo' => 'Repair service charge']] : []),
+                ...($service > 0 ? [['account' => $this->coa->get($o->service_kind ? 'service_income' : 'repair_income'), 'credit' => $service, 'memo' => $o->service_kind ? (\App\Services\Sales\ServiceBill::KINDS[$o->service_kind] ?? 'Service') : 'Repair service charge']] : []),
                 ['account' => $this->coa->get('delivery_income'), 'credit' => (float) $o->delivery_charge],
                 ['account' => $this->coa->get('vat_payable'), 'credit' => $vat],
             ];
@@ -204,6 +204,15 @@ class AutoPoster
             ['account' => $this->coa->get('inventory'), 'debit' => (float) $p->total, 'memo' => $p->purchase_no],
             ['account' => $this->coa->get('supplier_payable'), 'credit' => (float) $p->total, 'supplier_id' => $p->supplier_id],
         ], ['type' => 'auto', 'source' => $p, 'event' => 'purchase.received', 'narration' => 'Purchase '.$p->purchase_no.' received — '.$p->supplier?->name]));
+    }
+
+    /** গ্যারেজ: বাইরে করানো কাজের কার্ড বাতিল — সাপ্লায়ারের দেনা থাকে, খরচটা ক্ষতি (বিলে COGS হওয়ার কথা ছিল) */
+    public function outsideWorkLost(\App\Models\RepairJob $job, float $cost): void
+    {
+        $this->safely(fn () => $this->ledger->post(now(), [
+            ['account' => $this->coa->get('damage_loss'), 'debit' => $cost, 'memo' => $job->job_no],
+            ['account' => $this->coa->get('inventory'), 'credit' => $cost],
+        ], ['type' => 'auto', 'source' => $job, 'event' => 'garage.outside_lost', 'narration' => 'Outside work of cancelled job '.$job->job_no]));
     }
 
     /** POS/ম্যানুয়াল টাকা পাওয়া: Cash/Bank/বিকাশ/নগদ ← Customer receivable (ওয়ালেটের এন্ট্রি WalletService নিজে দেয়) */

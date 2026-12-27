@@ -81,6 +81,12 @@ class Product extends Model
         return $this->hasMany(ProductLocation::class);
     }
 
+    /** কোন গাড়িতে লাগে (মডিউল garage) */
+    public function fitments(): HasMany
+    {
+        return $this->hasMany(ProductFitment::class);
+    }
+
     public function variants(): HasMany
     {
         return $this->hasMany(ProductVariant::class)->orderBy('sort');

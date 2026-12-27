@@ -37,7 +37,7 @@ class ModuleSettings extends Page implements HasForms
         'Orders & delivery' => ['heroicon-o-truck', ['auto_call', 'riders', 'more_couriers', 'more_gateways', 'returns']],
         'Stock & purchasing' => ['heroicon-o-archive-box', ['inventory', 'locations', 'purchases', 'purchase_orders', 'serials', 'loose', 'production', 'branches', 'offline_sync']],
         'Money & accounts' => ['heroicon-o-banknotes', ['accounting', 'fixed_assets', 'bank_recon', 'expenses', 'due_book', 'vat_mushak', 'wallet', 'gift_cards', 'owner_report']],
-        'Customers & team' => ['heroicon-o-user-group', ['social_inbox', 'ai_assistant', 'wholesale', 'preorder', 'helpdesk', 'feedback', 'repairs', 'hrm', 'biometric', 'visitors']],
+        'Customers & team' => ['heroicon-o-user-group', ['social_inbox', 'ai_assistant', 'wholesale', 'preorder', 'helpdesk', 'feedback', 'appointments', 'contracts', 'repairs', 'garage', 'hrm', 'biometric', 'visitors']],
     ];
 
     public static function canAccess(): bool
@@ -62,7 +62,7 @@ class ModuleSettings extends Page implements HasForms
 
                 continue;
             }
-            if (in_array($key, Modules::MODE_KEYS, true)) {
+            if (in_array($key, Modules::MODE_KEYS, true) || collect(Modules::MODES)->contains(fn ($m) => in_array($key, $m[2] ?? [], true))) {
                 // সুইচ বদলালে "ব্যবসার ধরন" মিলিয়ে নেয়
                 $toggle->live()->afterStateUpdated(fn (Get $get, Set $set) => $set('business_mode', Modules::currentMode($this->modeStates($get))));
             }
@@ -122,7 +122,7 @@ class ModuleSettings extends Page implements HasForms
 
     private function modeStates(Get $get): array
     {
-        return collect(Modules::MODE_KEYS)->mapWithKeys(fn ($k) => [$k => (bool) $get($k)])->all();
+        return collect(Modules::ALL)->map(fn ($m, $k) => (bool) $get($k))->all();
     }
 
     public function save(): void

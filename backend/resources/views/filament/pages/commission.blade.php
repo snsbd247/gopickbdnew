@@ -7,6 +7,7 @@
     $label = \Illuminate\Support\Carbon::parse($month.'-01')->format('F Y');
 @endphp
 <x-filament-panels::page>
+    @if (\App\Services\Hrm\Commissions::salesOn())
     <div class="nr-card">
         <div class="nr-card-head"><h3>Rules</h3><span class="muted">Every rule that covers a person is added together</span></div>
         @if ($rules->isEmpty())
@@ -29,6 +30,7 @@
             </table>
         @endif
     </div>
+    @endif
 
     <div class="nr-card">
         <div class="nr-card-head nr-rt-bar">

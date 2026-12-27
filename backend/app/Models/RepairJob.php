@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /** মেরামতের জব কার্ড (মডিউল repairs, v1.45.0) */
 class RepairJob extends Model
@@ -66,6 +67,34 @@ class RepairJob extends Model
     public function events(): HasMany
     {
         return $this->hasMany(RepairEvent::class)->orderByDesc('id');
+    }
+
+    // ---------- গাড়ির কার্ড (মডিউল garage) ----------
+
+    public function card(): HasOne
+    {
+        return $this->hasOne(GarageCard::class);
+    }
+
+    public function works(): HasMany
+    {
+        return $this->hasMany(GarageWork::class)->orderBy('id');
+    }
+
+    public function garageParts(): HasMany
+    {
+        return $this->hasMany(GaragePart::class)->orderBy('id');
+    }
+
+    /** নতুনটা আগে */
+    public function approvals(): HasMany
+    {
+        return $this->hasMany(GarageApproval::class)->orderByDesc('id');
+    }
+
+    public function photos(): HasMany
+    {
+        return $this->hasMany(GaragePhoto::class)->orderBy('id');
     }
 
     public function isOpen(): bool

@@ -30,14 +30,20 @@ class ListRepairJobs extends ListRecords
     public function nrCards(): array
     {
         $month = Order::withoutGlobalScope('branch')->whereNotIn('status', [Order::CANCELLED, Order::RETURNED])->where('delivered_at', '>=', now()->startOfMonth())
-            ->whereIn('id', RepairJob::whereNotNull('order_id')->select('order_id'))->sum('total');
+            ->whereIn('id', self::noVehicles(RepairJob::whereNotNull('order_id'))->select('order_id'))->sum('total');
 
         return [
-            ['In the shop', $this->nrScope(RepairJob::query(), 'open')->count(), 'blue', 'heroicon-o-wrench-screwdriver', 'open'],
-            ['Ready', RepairJob::where('status', RepairJob::READY)->count(), 'green', 'heroicon-o-check-circle', RepairJob::READY],
-            ['Late', $this->nrScope(RepairJob::query(), 'late')->count(), 'red', 'heroicon-o-clock', 'late'],
+            ['In the shop', $this->nrScope(self::noVehicles(RepairJob::query()), 'open')->count(), 'blue', 'heroicon-o-wrench-screwdriver', 'open'],
+            ['Ready', self::noVehicles(RepairJob::where('status', RepairJob::READY))->count(), 'green', 'heroicon-o-check-circle', RepairJob::READY],
+            ['Late', $this->nrScope(self::noVehicles(RepairJob::query()), 'late')->count(), 'red', 'heroicon-o-clock', 'late'],
             ['Billed (month)', Ui::money((float) $month), 'pink', 'heroicon-o-banknotes', RepairJob::DELIVERED],
         ];
+    }
+
+    /** গ্যারেজ চালু থাকলে গাড়ির কার্ড শুধু "Job cards"-এ */
+    private static function noVehicles(Builder $q): Builder
+    {
+        return \App\Services\Garage\Garage::on() ? $q->whereDoesntHave('card') : $q;
     }
 
     public function nrScope(Builder $q, string $card): Builder
@@ -56,7 +62,7 @@ class ListRepairJobs extends ListRecords
 
     public function nrApply(Builder $q): Builder
     {
-        $q->with(['technician:id,name', 'order:id,order_no']);
+        self::noVehicles($q)->with(['technician:id,name', 'order:id,order_no']);
         if ($s = $this->fv('state')) {
             $q->where('status', $s);
         }

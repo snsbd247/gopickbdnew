@@ -35,6 +35,12 @@ class ProductPicker
         return [(int) $pid, $vid ? (int) $vid : null];
     }
 
+    /** একটা পণ্যের সব লাইন (ভ্যারিয়েন্টসহ): key => লেখা */
+    public static function linesOf(Product $p, bool $price = true): array
+    {
+        return self::options(collect([$p]), $price);
+    }
+
     private static function options($products, bool $price = true): array
     {
         $out = [];

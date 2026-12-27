@@ -42,7 +42,7 @@ class AppInstall extends Command
         {--admin-password= : First admin password (min 8)}
         {--owner-email= : Platform owner email (you)}
         {--developer-email= : Developer email (modules, subscription; default = platform owner)}
-        {--mode= : Business type: online, pos, online_pos, marketplace, all (sets Online store / POS / Multi-vendor / Landing pages)}
+        {--mode= : Business type: online, pos, online_pos, marketplace, all, garage (sets Online store / POS / Multi-vendor / Landing pages)}
         {--modules= : Comma separated module keys to switch on (default: all built modules)}
         {--demo : Add demo products}
         {--force : Run even if already installed}';
@@ -123,11 +123,12 @@ class AppInstall extends Command
 
         // ৬. মডিউল
         $built = array_keys(array_filter(Modules::ALL, fn ($m) => $m[3] === null));
+        $usual = array_values(array_diff($built, Modules::INDUSTRY)); // Garage-এর মতো বিশেষ ব্যবসার মডিউল শুধু সেই ধরন বাছলে
         $chosen = $this->option('modules') !== null
             ? array_values(array_intersect($built, array_map('trim', explode(',', (string) $this->option('modules')))))
             : ($this->input->isInteractive()
-                ? multiselect('Modules to switch on', collect($built)->mapWithKeys(fn ($k) => [$k => Modules::ALL[$k][0]])->all(), default: $built)
-                : $built);
+                ? multiselect('Modules to switch on', collect($built)->mapWithKeys(fn ($k) => [$k => Modules::ALL[$k][0]])->all(), default: $usual)
+                : $usual);
         $states = collect($built)->mapWithKeys(fn ($k) => [$k => in_array($k, $chosen, true)])->all();
 
         // ব্যবসার ধরন (plan.md §১৪.গ): Online store / POS / Multi-vendor / Landing pages একসাথে বসে

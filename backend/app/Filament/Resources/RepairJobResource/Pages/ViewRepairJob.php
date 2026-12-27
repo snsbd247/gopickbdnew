@@ -23,6 +23,19 @@ class ViewRepairJob extends ViewRecord
     protected static string $resource = RepairJobResource::class;
     protected static string $view = 'filament.resources.repair-job-resource.pages.view-repair-job';
 
+    public function mount(int|string $record): void
+    {
+        parent::mount($record);
+        if ($this->record->card && \App\Services\Garage\Garage::on()) { // গাড়ির কার্ডের নিয়ম (অনুমতি, শেষ চেক, গেট পাস) এড়ানো যাবে না
+            $this->redirect(\App\Filament\Resources\GarageJobResource::getUrl('view', ['record' => $this->record->id]));
+        }
+    }
+
+    public function canWorkHere(): bool
+    {
+        return ! ($this->record->card && \App\Services\Garage\Garage::on());
+    }
+
     public function getTitle(): string
     {
         return $this->record->job_no.' — '.$this->record->device();
@@ -30,7 +43,7 @@ class ViewRepairJob extends ViewRecord
 
     public function canWork(): bool
     {
-        return $this->record->isOpen() && Permissions::can('repairs', 'edit');
+        return $this->canWorkHere() && $this->record->isOpen() && Permissions::can('repairs', 'edit');
     }
 
     public function bill(): array

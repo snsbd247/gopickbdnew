@@ -71,6 +71,10 @@ Route::middleware([\App\Http\Middleware\EnsureSubscription::class, \App\Http\Mid
     Route::get('/admin/purchase-orders/{id}/print', [\App\Http\Controllers\PurchaseOrderController::class, 'print'])->whereNumber('id')->name('admin.purchase-orders.print');
     Route::get('/admin/repairs/{id}/slip', [\App\Http\Controllers\RepairController::class, 'slip'])->whereNumber('id')->name('admin.repairs.slip');
     Route::get('/admin/repairs/{id}/bill', [\App\Http\Controllers\RepairController::class, 'bill'])->whereNumber('id')->name('admin.repairs.bill');
+    Route::get('/admin/garage/cards/{id}/print/{what}', [\App\Http\Controllers\GarageController::class, 'print'])->whereNumber('id')->whereIn('what', ['card', 'workshop', 'estimate', 'bill', 'gate'])->name('admin.garage.print'); // v1.50.0
+    Route::get('/admin/garage/photos/{id}', [\App\Http\Controllers\GarageController::class, 'photo'])->whereNumber('id')->name('admin.garage.photo');
+    Route::get('/admin/contracts/{id}/print', [\App\Http\Controllers\Admin\ContractPrintController::class, 'contract'])->whereNumber('id')->name('admin.contracts.print');
+    Route::get('/admin/contracts/bills/{id}/print', [\App\Http\Controllers\Admin\ContractPrintController::class, 'bill'])->whereNumber('id')->name('admin.contracts.bill');
     Route::get('/admin/inbox/file/{message}/{i}', \App\Http\Controllers\Admin\SocialMediaController::class)->whereNumber(['message', 'i'])->name('admin.inbox.file'); // v1.48.0
     Route::get('/admin/fixed-assets/register', \App\Http\Controllers\Admin\AssetRegisterController::class)->name('admin.assets.register'); // ?on=&format=xlsx (v1.46.0)
     // v1.36.0: মানি রিসিট (MR-) / সাপ্লায়ার ভাউচার (PV-), সাপ্লায়ারকে মাল ফেরত, কাস্টমার/সাপ্লায়ারের স্টেটমেন্ট (?from&to&format=csv)
@@ -94,6 +98,14 @@ Route::get('/q/{token}', [\App\Http\Controllers\QuotationController::class, 'sho
 Route::post('/q/{token}', [\App\Http\Controllers\QuotationController::class, 'answer'])->where('token', '[A-Za-z0-9]{20,40}')->middleware('throttle:10,1');
 // মেরামতের অবস্থা (মডিউল repairs)
 Route::get('/job/{token}', [\App\Http\Controllers\RepairController::class, 'show'])->where('token', '[A-Za-z0-9]{12}')->middleware('throttle:60,1');
+Route::post('/job/{token}', [\App\Http\Controllers\GarageController::class, 'answer'])->where('token', '[A-Za-z0-9]{12}')->middleware('throttle:10,1,job-answer'); // গ্যারেজ: এস্টিমেটের উত্তর
+// অ্যাপয়েন্টমেন্ট বুকিং (মডিউল appointments, v1.50.0)
+Route::get('/book', [\App\Http\Controllers\BookingController::class, 'form'])->middleware('throttle:60,1');
+Route::post('/book', [\App\Http\Controllers\BookingController::class, 'store'])->middleware(['throttle:10,1,book', 'throttle:40,60,book-hour']); // আলাদা prefix: পাতা দেখার গোনা আর পাঠানোর গোনা যেন না মেশে
+Route::get('/book/verify', [\App\Http\Controllers\BookingController::class, 'code'])->middleware('throttle:60,1');
+Route::post('/book/verify', [\App\Http\Controllers\BookingController::class, 'verify'])->middleware('throttle:10,1,book-verify');
+Route::get('/a/{token}', [\App\Http\Controllers\BookingController::class, 'show'])->where('token', '[A-Za-z0-9]{12}')->middleware('throttle:60,1');
+Route::post('/a/{token}', [\App\Http\Controllers\BookingController::class, 'cancel'])->where('token', '[A-Za-z0-9]{12}')->middleware('throttle:10,1,book-cancel');
 Route::get('/repair', [\App\Http\Controllers\RepairController::class, 'form'])->middleware('throttle:60,1');
 Route::post('/repair', [\App\Http\Controllers\RepairController::class, 'find'])->middleware('throttle:10,1');
 // সাপ্লায়ারের জন্য purchase order (মডিউল purchase_orders)

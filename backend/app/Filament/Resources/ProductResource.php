@@ -116,6 +116,16 @@ class ProductResource extends Resource
                             ]),
                     ]),
 
+                // পার্টস কোন গাড়ির (মডিউল garage) — জব কার্ডে মানানসই পার্টস আগে আসে
+                Forms\Components\Section::make('Fits these vehicles')->collapsed()->visible(fn () => \App\Services\Garage\Garage::on())
+                    ->description('For parts. On a job card, parts that fit the vehicle are shown first. Leave empty for things that fit all.')->schema([
+                        Forms\Components\Repeater::make('fitments')->relationship()->hiddenLabel()->columns(4)->defaultItems(0)->addActionLabel('Add vehicle')->schema([
+                            Forms\Components\TextInput::make('brand')->required()->maxLength(80)->placeholder('Toyota')->datalist(fn () => \App\Models\Vehicle::whereNotNull('brand')->distinct()->orderBy('brand')->limit(60)->pluck('brand')->all()),
+                            Forms\Components\TextInput::make('model')->maxLength(120)->placeholder('All models'),
+                            Forms\Components\TextInput::make('year_from')->integer()->minValue(1950)->maxValue(2100)->placeholder('Any'),
+                            Forms\Components\TextInput::make('year_to')->integer()->minValue(1950)->maxValue(2100)->placeholder('Any'),
+                        ]),
+                    ]),
                 Forms\Components\Section::make('SEO')->collapsed()->schema([
                     Bilingual::text('seo_title', 'SEO title'),
                     Bilingual::textarea('seo_description', 'SEO description', rows: 2),

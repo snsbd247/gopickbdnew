@@ -28,6 +28,7 @@ class Permissions
         'delete' => 'Delete',
         'export' => 'Export',
         'discount' => 'Any discount',
+        'release' => 'Release on due',
     ];
 
     private const CRUD = ['view', 'create', 'edit', 'delete'];
@@ -46,6 +47,8 @@ class Permissions
     private const R = User::ROLE_RIDER;
 
     private const SR = User::ROLE_SR;
+
+    private const ME = User::ROLE_MECHANIC;
 
     /**
      * key => [লেবেল, মেন্যু গ্রুপ, মডিউল (null = সবসময়), ক্লাসগুলো, কাজগুলো, [রোল => কোন কাজগুলো ডিফল্টে]]
@@ -86,6 +89,14 @@ class Permissions
             'social_inbox' => ['Social inbox (Facebook, Instagram, WhatsApp)', 'Customers', 'social_inbox', [Pages\SocialInboxPage::class], ['view', 'edit', 'delete'],
                 [self::M => ['view', 'edit', 'delete'], self::O => ['view', 'edit'], self::S => ['view']]],
             'repairs' => ['Repair jobs', 'Customers', 'repairs', [Resources\RepairJobResource::class], ['view', 'create', 'edit'], [self::M => ['view', 'create', 'edit'], self::O => ['view', 'create', 'edit'], self::S => ['view']]],
+            'garage' => ['Garage: job cards, vehicles, work board', 'Garage', 'garage', [Resources\GarageJobResource::class, Resources\VehicleResource::class, Pages\Garage\WorkBoard::class], ['view', 'create', 'edit', 'release'],
+                [self::M => ['view', 'create', 'edit', 'release'], self::O => ['view', 'create', 'edit'], self::S => ['view']]],
+            'garage_my_work' => ['My work (mechanic\'s own work, no prices)', 'Garage', 'garage', [Pages\Garage\MyWork::class], ['view'], [self::ME => ['view'], self::M => ['view']]],
+            'garage_setup' => ['Work list, packages, garage settings', 'Garage', 'garage', [Resources\GarageServiceResource::class, Resources\GaragePackageResource::class, Pages\Garage\GarageSettings::class], self::CRUD, [self::M => self::CRUD, self::O => ['view']]],
+            'garage_report' => ['Garage report (income and profit)', 'Garage', 'garage', [Pages\Garage\GarageReport::class], ['view'], $all(['view'])],
+            'appointments' => ['Appointments', 'Customers', 'appointments', [Resources\AppointmentResource::class], ['view', 'create', 'edit'], [self::M => ['view', 'create', 'edit'], self::O => ['view', 'create', 'edit'], self::S => ['view']]],
+            'appointment_setup' => ['Booking services and settings', 'Customers', 'appointments', [Resources\AppointmentServiceResource::class, Pages\Appointments\AppointmentSettings::class], self::CRUD, [self::M => self::CRUD, self::O => ['view']]],
+            'contracts' => ['Service contracts and their bills', 'Customers', 'contracts', [Resources\ContractResource::class], self::CRUD, [self::M => self::CRUD, self::S => ['view']]],
             'due_book' => ['Due book', 'Customers', 'due_book', [Pages\DueBook::class], ['view', 'edit'], [self::M => ['view', 'edit'], self::S => ['view']]],
             // ---------- ইনভেন্টরি
             'stock' => ['Stock levels', 'Inventory', null, [Pages\StockLevels::class], ['view'], $all(['view'])],
@@ -372,7 +383,7 @@ class Permissions
             return;
         }
         $roles = [];
-        foreach ([User::ROLE_SUPER_ADMIN, User::ROLE_MANAGER, User::ROLE_ORDER_STAFF, User::ROLE_CASHIER, User::ROLE_SHAREHOLDER, User::ROLE_RIDER, User::ROLE_SR] as $r) {
+        foreach ([User::ROLE_SUPER_ADMIN, User::ROLE_MANAGER, User::ROLE_ORDER_STAFF, User::ROLE_CASHIER, User::ROLE_SHAREHOLDER, User::ROLE_RIDER, User::ROLE_SR, User::ROLE_MECHANIC] as $r) {
             $roles[$r] = Role::findOrCreate($r, 'web');
         }
         $now = now();

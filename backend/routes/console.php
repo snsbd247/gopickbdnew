@@ -28,6 +28,9 @@ Schedule::command('owner-report:send')->everyFiveMinutes()->withoutOverlapping()
 Schedule::command('feedback:send')->everyFifteenMinutes()->withoutOverlapping()->when($cloudOnly); // ডেলিভারির পর ফিডব্যাক (v1.45.0)
 Schedule::command('assets:depreciate')->dailyAt('01:40')->withoutOverlapping()->when($cloudOnly); // Fixed assets: শেষ হওয়া মাসের অবচয়; রোজ চলে, তাই ১ তারিখ বাদ পড়লেও পরে বসে (v1.46.0)
 Schedule::command('due:remind')->dailyAt('10:30')->withoutOverlapping()->when($cloudOnly); // Due book: বাকির SMS (v1.23.0)
+Schedule::command('garage:remind')->dailyAt('11:00')->withoutOverlapping()->when($cloudOnly); // গাড়ির সার্ভিস আর কাগজের রিমাইন্ডার (v1.50.0)
+Schedule::command('appointments:remind')->everyFifteenMinutes()->withoutOverlapping()->when($cloudOnly); // অ্যাপয়েন্টমেন্টের রিমাইন্ডার (v1.50.0)
+Schedule::command('contracts:bill')->dailyAt('06:30')->withoutOverlapping()->when($cloudOnly); // চুক্তির নিয়মিত বিল; রোজ চলে, বাদ পড়লে পরদিন বসে (v1.50.0)
 Schedule::command('autocall:run')->everyMinute()->withoutOverlapping(5)->when($cloudOnly);
 Schedule::command('affiliate:release')->dailyAt('02:15')->withoutOverlapping()->when($cloudOnly); // Affiliate: ফেরতের সময় পার হওয়া কমিশন → তোলা যায়
 Schedule::command('biometric:pull')->everyFiveMinutes()->withoutOverlapping()->when($cloudOnly); // হাজিরা মেশিন (pull) — queue job

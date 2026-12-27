@@ -48,7 +48,7 @@ class AdminNavigation
      */
     public static function homeUrl(): ?string
     {
-        foreach ([Pages\Pos\PointOfSale::class, Resources\OrderResource::class, Pages\Rider\MyDeliveries::class, Pages\Field\MyRoute::class, Resources\ProductResource::class, Pages\MisReports::class, Pages\Reports::class, Pages\StockLevels::class] as $c) {
+        foreach ([Pages\Pos\PointOfSale::class, Resources\OrderResource::class, Pages\Rider\MyDeliveries::class, Pages\Field\MyRoute::class, Resources\GarageJobResource::class, Pages\Garage\MyWork::class, Resources\ProductResource::class, Pages\MisReports::class, Pages\Reports::class, Pages\StockLevels::class] as $c) {
             if (! SalesChannels::blocked($c) && $c::canAccess()) {
                 return $c === Pages\MisReports::class && Pages\MisReports::ownOnly() ? Pages\MisReports::getUrl(['cat' => 'sales']) : $c::getUrl();
             }
@@ -163,9 +163,31 @@ class AdminNavigation
                     ->badge(fn () => \App\Services\Serial\Serials::on() ? (\App\Models\WarrantyClaim::whereIn('status', \App\Models\WarrantyClaim::OPEN)->count() ?: null) : null),
                 self::page(Pages\SerialReport::class, 'Serial report'),
             ]),
+            NavigationGroup::make('Bookings')->icon('heroicon-o-calendar-days')->items([
+                self::res(Resources\AppointmentResource::class, 'Appointments')
+                    ->badge(fn () => \App\Services\Appointments\Appointments::on() ? (\App\Models\Appointment::where('status', 'booked')->where('starts_at', '>=', now())->count() ?: null) : null),
+                self::res(Resources\AppointmentServiceResource::class, 'Booking services'),
+                self::page(Pages\Appointments\AppointmentSettings::class, 'Booking settings'),
+                self::res(Resources\ContractResource::class, 'Contracts'),
+            ]),
+            NavigationGroup::make('Garage')->icon('heroicon-o-truck')->items([
+                self::res(Resources\GarageJobResource::class, 'New job card', url: Resources\GarageJobResource::getUrl('create'))
+                    ->visible(fn () => Resources\GarageJobResource::canAccess() && Resources\GarageJobResource::canCreate()),
+                self::res(Resources\GarageJobResource::class, 'Job cards')
+                    ->isActiveWhen(fn () => request()->routeIs(Resources\GarageJobResource::getRouteBaseName().'.index', Resources\GarageJobResource::getRouteBaseName().'.view'))
+                    ->badge(fn () => \App\Services\Garage\Garage::on() ? (\App\Models\GarageJob::whereNotIn('status', \App\Models\RepairJob::CLOSED)->count() ?: null) : null),
+                self::page(Pages\Garage\WorkBoard::class, 'Work board'),
+                self::page(Pages\Garage\MyWork::class, 'My work')
+                    ->badge(fn () => \App\Services\Garage\Garage::on() && auth()->id() ? (\App\Services\Garage\Garage::worksOf((int) auth()->id())->where('status', '!=', 'done')->count() ?: null) : null),
+                self::res(Resources\VehicleResource::class, 'Vehicles'),
+                self::res(Resources\GarageServiceResource::class, 'Work list'),
+                self::res(Resources\GaragePackageResource::class, 'Packages'),
+                self::page(Pages\Garage\GarageReport::class, 'Garage report'),
+                self::page(Pages\Garage\GarageSettings::class, 'Garage settings'),
+            ]),
             NavigationGroup::make('Service')->icon('heroicon-o-wrench-screwdriver')->collapsed()->items([
                 self::res(Resources\RepairJobResource::class, 'Repair jobs')
-                    ->badge(fn () => \App\Services\Repair\Repairs::on() ? (\App\Models\RepairJob::whereNotIn('status', \App\Models\RepairJob::CLOSED)->count() ?: null) : null),
+                    ->badge(fn () => \App\Services\Repair\Repairs::on() ? (\App\Models\RepairJob::whereNotIn('status', \App\Models\RepairJob::CLOSED)->when(\App\Services\Garage\Garage::on(), fn ($q) => $q->whereDoesntHave('card'))->count() ?: null) : null),
             ]),
             NavigationGroup::make('Returns')->icon('heroicon-o-arrow-uturn-left')->collapsed()->items([
                 self::res(Resources\ReturnRequestResource::class, 'Returns')

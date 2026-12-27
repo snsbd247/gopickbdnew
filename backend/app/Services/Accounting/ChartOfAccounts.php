@@ -49,6 +49,7 @@ class ChartOfAccounts
         ['4050', 'Repair income', 'income', 'repair_income', '4000', false, false], // মডিউল repairs, v1.45.0
         ['4060', 'Bank interest', 'income', 'bank_interest', '4000', false, false], // bank_recon, v1.46.0
         ['4070', 'Gain on asset sale', 'income', 'asset_gain', '4000', false, false],
+        ['4055', 'Service income', 'income', 'service_income', '4000', false, false], // পণ্য ছাড়া বিল: contract, membership, rental (v1.50.0)
         ['4090', 'Other income', 'income', 'other_income', '4000', false, false],
         ['5000', 'Cost of goods sold', 'expense', 'grp_cogs', null, true, false],
         ['5010', 'Cost of goods sold', 'expense', 'cogs', '5000', false, false],

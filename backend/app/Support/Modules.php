@@ -53,6 +53,9 @@ class Modules
         'feedback' => ['Feedback after delivery', 'Some hours after an order is delivered the customer gets one SMS with a short link: 1–5 stars, a comment and a review of each product (reviews wait for your approval). A bad rating rings the staff bell and opens a Helpdesk ticket. Daily SMS limit in Settings → General.', false, null],
         'purchase_orders' => ['Purchase orders & reorder', 'Write an order to a supplier, print it or send the link by SMS, then receive what comes (part by part) — each receipt makes a normal purchase. Reorder suggestions work out how much to buy from the last 30 days of sales. Needs the Purchase & suppliers module.', false, null],
         'repairs' => ['Repair / service center', 'Job cards for things customers give for repair: slip, technician, status, parts taken from stock, advance, bill with service charge, due in the Due book. The customer gets an SMS when it is ready and can check the status online.', false, null],
+        'garage' => ['Vehicle garage / workshop', 'For cars and motorcycles. A job card opens first with only the number plate, mobile and problem; then check-in (km, fuel, items, photos), inspection, estimate that the customer approves from an SMS link, work for each mechanic, final check, bill (parts and labour separate) and gate pass. Vehicle history, service reminders, packages, mechanic commission, outside work and profit report. Needs Repair / service center.', false, null],
+        'appointments' => ['Appointment booking', 'Customers book a service, day and time on your own booking page (their mobile number is checked with an SMS code), or staff write it down. Working hours, breaks, closed days and staff leave are followed and the same time is never given twice. SMS reminder, cancel link, and in a garage one click opens the job card.', false, null],
+        'contracts' => ['Service contracts & monthly bills', 'Yearly or monthly service contracts (AMC): the bill is made by itself every month, 3 months, 6 months or year and goes to the Due book. Warning 30 days before a contract ends. For a garage: all job cards of a company\'s vehicles on one monthly bill.', false, null],
         'fixed_assets' => ['Fixed assets & depreciation', 'A register of what the business owns: furniture, computers, vehicles, machines — price, who has it, how many years it lasts. Depreciation goes to the books by itself every month; selling or writing off an item books the gain or loss. Asset register to print or Excel. Needs the Accounting module.', false, null],
         'bank_recon' => ['Bank reconciliation', 'Upload the bank (or bKash/Nagad) statement as CSV or Excel. Lines with the same amount within 3 days match your books automatically; match the rest by hand or book bank charges and interest with one click. See what is missing on either side. Needs the Accounting module.', false, null],
         'social_inbox' => ['Social inbox', 'Messages from your Facebook Page, Instagram and WhatsApp in one place: reply, saved replies, give a conversation to a staff member, find the customer by phone number and create the order from there. Needs a Meta (Facebook) app that Meta has approved for messages; keys in Settings → Payment & messaging.', false, null],
@@ -63,7 +66,8 @@ class Modules
 
     /**
      * ব্যবসার ধরন (plan.md §১৪.গ): এক ক্লিকে এই ৪টা সুইচ বসে। বাকি মডিউল (হিসাব, স্টক...) বদলায় না।
-     * key => [নাম, [storefront, pos, multivendor, landing_pages]]
+     * key => [নাম, [storefront, pos, multivendor, landing_pages], (থাকলে) সাথে আর যেগুলো চালু হয়]
+     * তৃতীয় ঘরের মডিউলগুলো শুধু চালু করে; বন্ধ হয় শুধু অন্য ধরনের INDUSTRY মডিউল (v1.50.0, plan.md §১৪.ঠ)।
      */
     public const MODES = [
         'online' => ['Online store only', [true, false, false, true]],
@@ -71,9 +75,13 @@ class Modules
         'online_pos' => ['Online store + shop (POS)', [true, true, false, true]],
         'marketplace' => ['Marketplace (online + vendors)', [true, false, true, true]],
         'all' => ['Everything together', [true, true, true, true]],
+        'garage' => ['Vehicle garage / workshop', [false, true, false, false], ['repairs', 'garage', 'store_sales', 'inventory', 'locations', 'purchases', 'purchase_orders', 'serials', 'accounting', 'expenses', 'due_book', 'hrm', 'owner_report']],
     ];
 
     public const MODE_KEYS = ['storefront', 'pos', 'multivendor', 'landing_pages'];
+
+    /** এক ধরনের ব্যবসার নিজের মডিউল: অন্য ধরন বাছলে (বা ধরন না বলে ইনস্টল করলে) বন্ধ থাকে; ডেটা মোছে না */
+    public const INDUSTRY = ['garage'];
 
     /** নির্ভরতা: key => [কোন মডিউল লাগে (যেকোনো একটা), কারণ] */
     public const NEEDS = [
@@ -86,6 +94,7 @@ class Modules
         'biometric' => [['hrm'], 'Needs HRM: punches become employee attendance.'],
         'gift_cards' => [['wallet'], 'Needs Wallet: the card amount goes to the customer\'s wallet.'],
         'offline_sync' => [['branches'], 'Needs Multi-branch: each computer works for one branch.'],
+        'garage' => [['repairs'], 'Needs Repair / service center: vehicle job cards use its stock, advance and bill.'],
         'locations' => [['inventory'], 'Needs Inventory (multi-warehouse): shelves belong to a warehouse.'],
         'branches' => [['inventory'], 'Needs Inventory (multi-warehouse): each branch keeps stock in its own warehouses.'],
     ];
@@ -93,15 +102,18 @@ class Modules
     /** ধরনের সুইচগুলো => [key => bool] */
     public static function modeStates(string $mode): array
     {
-        return array_combine(self::MODE_KEYS, self::MODES[$mode][1]);
+        return array_combine(self::MODE_KEYS, self::MODES[$mode][1]) + array_fill_keys(self::MODES[$mode][2] ?? [], true)
+            + array_fill_keys(self::INDUSTRY, false);
     }
 
     /** এখনকার অবস্থা কোন ধরনের সাথে মেলে; না মিললে 'custom' */
     public static function currentMode(?array $states = null): string
     {
         $states ??= self::states();
-        foreach (self::MODES as $key => $_) {
-            if (array_intersect_key($states, array_flip(self::MODE_KEYS)) == self::modeStates($key)) {
+        // বাড়তি মডিউলওয়ালা ধরন (Garage...) আগে — নইলে "Shop only"-ও মিলে যেত
+        foreach (collect(self::MODES)->sortByDesc(fn ($m) => count($m[2] ?? []))->keys() as $key) {
+            $want = self::modeStates($key);
+            if (array_intersect_key($states, $want) == $want) {
                 return $key;
             }
         }
