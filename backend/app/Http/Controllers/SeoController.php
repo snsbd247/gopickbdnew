@@ -136,7 +136,7 @@ Disallow: /
             foreach ($urls as [$path, $mod, $imgs]) {
                 $en = $base.$path;
                 // প্রোডাক্ট/ক্যাটাগরির ছবি — Google Images-এ খুঁজে পেতে
-                $images = collect($imgs)->map(fn ($x) => '<image:image><image:loc>'.$e(Storage::disk('public')->url($x)).'</image:loc></image:image>')->implode('');
+                $images = collect($imgs)->map(fn ($x) => '<image:image><image:loc>'.$e(Storage::disk('public')->url(\App\Services\Media\ImageOptimizer::shareable($x))).'</image:loc></image:image>')->implode('');
                 foreach ([$en] as $loc) {
                     $out .= '  <url><loc>'.$e($loc).'</loc>'
                         .($mod ? '<lastmod>'.$mod->toAtomString().'</lastmod>' : '')
@@ -169,7 +169,7 @@ Disallow: /
             Product::visible()->with(['images', 'brand:id,name', 'category:id,name', 'variants:id,product_id,stock'])
                 ->chunkById(200, function ($products) use ($out, $base, $site) {
                     foreach ($products as $p) {
-                        $imgs = $p->images->pluck('path')->map(fn ($x) => Storage::disk('public')->url($x))->values();
+                        $imgs = $p->images->pluck('path')->map(fn ($x) => Storage::disk('public')->url(\App\Services\Media\ImageOptimizer::shareable($x)))->values();
                         if ($imgs->isEmpty()) {
                             continue; // ছবি ছাড়া Facebook আইটেম গ্রহণ করে না
                         }

@@ -77,7 +77,7 @@ class MetaInjector
                 $meta['title'] = $this->title((string) ($p->seo_title ?: $p->name), $site);
                 $meta['description'] = self::describe((string) ($p->seo_description ?: $p->short_description ?: $p->description)) ?: $meta['description'];
                 $img = $p->og_image ?: $p->mainImage?->path;
-                $meta['image'] = $img ? Storage::disk('public')->url($img) : $meta['image'];
+                $meta['image'] = $img ? Storage::disk('public')->url(\App\Services\Media\ImageOptimizer::shareable($img)) : $meta['image'];
                 $meta['type'] = 'product';
                 $meta['jsonld'][] = $this->productSchema($p, $url, $base);
                 $crumbs = array_values(array_filter([
@@ -92,7 +92,7 @@ class MetaInjector
             if ($c) {
                 $meta['title'] = $this->title((string) ($c->seo_title ?: $c->name), $site);
                 $meta['description'] = self::describe((string) ($c->seo_description ?: '')) ?: $meta['description'];
-                $meta['image'] = $c->image ? Storage::disk('public')->url($c->image) : $meta['image'];
+                $meta['image'] = $c->image ? Storage::disk('public')->url(\App\Services\Media\ImageOptimizer::shareable($c->image)) : $meta['image'];
                 $meta['jsonld'][] = $this->collectionSchema($meta['title'], $url, Product::visible()->whereIn('category_id', $c->selfAndChildIds()), $lang, $base);
                 $crumbs = [[(string) $c->name, $url]];
             } else {
@@ -105,7 +105,7 @@ class MetaInjector
                 $meta['title'] = $lp->seo_title ?: ($lp->product?->name ?: $lp->title);
                 $meta['description'] = self::describe((string) ($lp->seo_description ?: '')) ?: $meta['description'];
                 $img = $lp->og_image ?: $lp->product?->mainImage?->path;
-                $meta['image'] = $img ? Storage::disk('public')->url($img) : $meta['image'];
+                $meta['image'] = $img ? Storage::disk('public')->url(\App\Services\Media\ImageOptimizer::shareable($img)) : $meta['image'];
                 $meta['type'] = 'product';
             } else {
                 $meta['status'] = 404;
@@ -173,7 +173,7 @@ class MetaInjector
     /** Google-এর Product rich result (দাম, স্টক, রেটিং) — শুধু সাইটে থাকা তথ্য */
     private function productSchema(Product $p, string $url, string $base): array
     {
-        $imgs = $p->images->pluck('path')->map(fn ($x) => Storage::disk('public')->url($x))->values()->all();
+        $imgs = $p->images->pluck('path')->map(fn ($x) => Storage::disk('public')->url(\App\Services\Media\ImageOptimizer::shareable($x)))->values()->all();
         $ld = array_filter([
             '@context' => 'https://schema.org',
             '@type' => 'Product',

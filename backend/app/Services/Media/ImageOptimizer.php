@@ -48,6 +48,33 @@ class ImageOptimizer
     /** @return string|null সেভ করা পাথ, অথবা null (তখন সাধারণভাবে সেভ করতে হবে) */
     public function storeAsWebp(string $contents, string $mime, string $disk, ?string $directory, string $visibility = 'public'): ?string
     {
+        $webp = $this->encode($contents, $mime);
+        if ($webp === null) {
+            return null;
+        }
+        try {
+            $path = trim(($directory ? $directory.'/' : '').Str::ulid().'.webp', '/');
+
+            return Storage::disk($disk)->put($path, $webp, $visibility) ? $path : null;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Facebook ফিড, শেয়ারের ছবি আর Google-এর জন্য: `media:webp` যে ছবি বদলেছে (x.jpg.webp) তার আসল JPG/PNG।
+     * সেগুলোর পুরনো লিংক একই থাকে, আর যে অ্যাপ WebP নেয় না সেও ছবি পায়।
+     */
+    public static function shareable(string $path): string
+    {
+        $orig = preg_replace('/(\.(?:jpe?g|png))\.webp$/i', '$1', $path);
+
+        return $orig !== $path && Storage::disk('public')->exists($orig) ? $orig : $path;
+    }
+
+    /** ছোট করা, সোজা করা WebP-র বাইট; না পারলে null */
+    public function encode(string $contents, string $mime): ?string
+    {
         if (! in_array($mime, ['image/jpeg', 'image/png'], true) || ! self::supported()) {
             return null;
         }
@@ -84,13 +111,8 @@ class ImageOptimizer
             $ok = imagewebp($src, null, self::QUALITY);
             $webp = ob_get_clean();
             imagedestroy($src);
-            if (! $ok || ! $webp) {
-                return null;
-            }
 
-            $path = trim(($directory ? $directory.'/' : '').Str::ulid().'.webp', '/');
-
-            return Storage::disk($disk)->put($path, $webp, $visibility) ? $path : null;
+            return $ok && $webp ? $webp : null;
         } catch (Throwable) {
             return null;
         }
