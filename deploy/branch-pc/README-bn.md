@@ -58,6 +58,7 @@
 |---|---|
 | "This is changed on the main (online) site only" | পণ্য/দাম/সেটিং মূল সাইটে বদলান |
 | "Branch … works on its own computer" (মূল সাইটে) | কাজটা ওই শাখার কম্পিউটারে করুন |
+| শাখার পেজ খোলে না বা পুরনো ভার্সন দেখায় | PowerShell-এ `stop-server.ps1 -AppDir D:\shop\backend -Port 8080` চালান; এক মিনিটের মধ্যে সার্ভার নিজে আবার চালু হয় |
 | "Version mismatch" / অনেকক্ষণ Offline | মূল সাইট আপডেট হয়েছে। শাখায় `update.ps1 -Zip নতুন.zip` চালান |
 | "Couriers, SMS, bKash … main site only" | এগুলো মূল সাইট থেকে করুন |
 | Settings → Offline sync → **Sync issues**-এ কিছু দেখাচ্ছে | মেলানো যায়নি এমন জিনিস। দেখে **Mark solved** চাপুন, দরকারে আমাদের জানান |

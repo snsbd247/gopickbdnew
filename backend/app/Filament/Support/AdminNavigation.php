@@ -54,7 +54,20 @@ class AdminNavigation
             }
         }
 
-        return null;
+        // বাকি সব রোল (যেমন শুধু HR বা শুধু Purchases): মেনুর প্রথম লাইন যেটা সে খুলতে পারে (v1.53.0; আগে নিজের প্রোফাইলে যেত)
+        $later = null;
+        foreach (self::build(new NavigationBuilder)->getNavigation() as $group) {
+            foreach ($group->getItems() as $item) {
+                if ($item->isVisible() && ($url = $item->getUrl())) {
+                    if ($item->getLabel() !== 'My HR') {
+                        return $url;
+                    }
+                    $later ??= $url; // নিজের হাজিরা/ছুটির পেজ সবার থাকে — কাজের মেনু থাকলে সেটাই আগে
+                }
+            }
+        }
+
+        return $later;
     }
 
     /** MIS Reports⌄: প্রতিটা বিভাগ এক লাইন (Summary, Sales, Stock, ...) */

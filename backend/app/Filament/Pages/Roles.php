@@ -14,7 +14,8 @@ use Spatie\Permission\PermissionRegistrar;
 /**
  * Staff & Roles → Roles & permissions (মালিকের অনুরোধ 2026-12-04)।
  * Super Admin নতুন রোল বানায় আর প্রতিটা মেন্যুর জন্য টিক দেয়: View / Add / Edit / Delete / Export।
- * Super Admin রোল লক (সব পারে)। Shareholder শুধু দেখার — শুধু View টিক দেয়া যায়।
+ * Super Admin রোল লক (সব পারে)। Shareholder শুধু দেখার — শুধু দেখার টিক দেয়া যায় (Permissions::VIEW_ONLY)।
+ * গ্রুপ আর ক্রম সাইডবারের মতো; গ্রুপ ধরে Nothing / View / Everything এক চাপে (v1.53.0)।
  */
 class Roles extends Page
 {
@@ -46,6 +47,9 @@ class Roles extends Page
 
     public string $newRole = '';
 
+    /** নতুন রোল কোন রোলের টিক দিয়ে শুরু হবে ('' = খালি) */
+    public string $newFrom = '';
+
     public static function canAccess(): bool
     {
         return (bool) auth()->user()?->isSuperAdmin();
@@ -53,6 +57,10 @@ class Roles extends Page
 
     public static function label(string $role): string
     {
+        if ($role === User::ROLE_SR) {
+            return 'SR'; // সংক্ষেপ, "Sr" নয়
+        }
+
         return in_array($role, self::BUILT_IN, true) ? (string) str($role)->replace('_', ' ')->title() : $role;
     }
 
@@ -73,15 +81,72 @@ class Roles extends Page
         $this->loadGrants();
     }
 
+    /** তালিকা থেকে রোল বাছা। মেথড, কারণ $set দিলে না-সেভ করা টিকগুলো নতুন রোলের উপর বসে যেত */
+    public function pick(string $role): void
+    {
+        abort_unless(self::canAccess(), 403);
+        $this->role = $role;
+        $this->updatedRole();
+    }
+
     private function loadGrants(): void
     {
-        $role = Role::findByName($this->role, 'web');
-        $grants = [];
-        foreach ($role->permissions()->pluck('name') as $n) {
-            [$k, $a] = array_pad(explode('.', $n, 2), 2, '');
-            $grants[$k][$a] = true;
+        $this->grants = $this->grantsOf(Role::findByName($this->role, 'web')->permissions()->pluck('name')->all());
+        $this->dispatch('roles-clean');
+    }
+
+    /**
+     * @param  array<int, string>  $names  ['orders.view', ...]
+     * @return array<string, array<string, bool>> সব চালু এরিয়ার সব ঘর (খালিগুলো false) — ব্রাউজারে গোনা আর টিক দেয়ার জন্য
+     */
+    private function grantsOf(array $names): array
+    {
+        $on = array_flip($names);
+        $out = [];
+        foreach (Permissions::activeAreas() as $key => [, , , , $abilities]) {
+            foreach ($abilities as $a) {
+                $out[$key][$a] = isset($on["$key.$a"]) && $this->tickable($a);
+            }
         }
-        $this->grants = $grants;
+
+        return $out;
+    }
+
+    /** এই রোলে এই ঘরে টিক দেয়া যায়? (Shareholder শুধু দেখে) */
+    public function tickable(string $ability): bool
+    {
+        return ! $this->viewOnly() || in_array($ability, Permissions::VIEW_ONLY, true);
+    }
+
+    /** অন্য রোলের টিক এখানে বসায়; Save না চাপা পর্যন্ত কিছু বদলায় না */
+    public function copyFrom(string $from): void
+    {
+        abort_unless(self::canAccess(), 403);
+        $src = Role::where('name', $from)->where('guard_name', 'web')->first();
+        if ($this->locked() || ! $src || Permissions::isLocked($from) || $from === $this->role) {
+            return;
+        }
+        $this->grants = $this->grantsOf($src->permissions()->pluck('name')->all());
+        $this->dispatch('roles-dirty');
+        Notification::make()->title('Ticks of '.self::label($from).' copied. Press Save to keep them.')->info()->send();
+    }
+
+    /** তৈরি থাকা রোলের শুরুর টিক ফিরিয়ে আনে (Save চাপলে বসে) */
+    public function useDefaults(): void
+    {
+        abort_unless(self::canAccess(), 403);
+        if ($this->locked() || ! in_array($this->role, self::BUILT_IN, true)) {
+            return;
+        }
+        $names = [];
+        foreach (Permissions::areas() as $key => $a) {
+            foreach ($a[5][$this->role] ?? [] as $ab) {
+                $names[] = "$key.$ab";
+            }
+        }
+        $this->grants = $this->grantsOf($names);
+        $this->dispatch('roles-dirty');
+        Notification::make()->title('Standard ticks are back. Press Save to keep them.')->info()->send();
     }
 
     /** @return array<int, array{name:string,label:string,users:int,built_in:bool,description:?string}> */
@@ -99,7 +164,7 @@ class Roles extends Page
             ->values()->all();
     }
 
-    /** মেন্যু গ্রুপ => [key => [label, abilities]] — শুধু চালু মডিউলের */
+    /** মেন্যু গ্রুপ => [key => [label, abilities]] — শুধু চালু মডিউলের, সাইডবারের ক্রমে */
     public function matrix(): array
     {
         $out = [];
@@ -120,20 +185,6 @@ class Roles extends Page
         return $this->role === User::ROLE_SHAREHOLDER;
     }
 
-    /** একটা সারির সব টিক দেয়া/তোলা */
-    public function toggleRow(string $key): void
-    {
-        $area = Permissions::areas()[$key] ?? null;
-        if (! $area || $this->locked()) {
-            return;
-        }
-        $abilities = $this->viewOnly() ? ['view'] : $area[4];
-        $allOn = collect($abilities)->every(fn ($a) => ! empty($this->grants[$key][$a]));
-        foreach ($abilities as $a) {
-            $this->grants[$key][$a] = ! $allOn;
-        }
-    }
-
     public function save(): void
     {
         abort_unless(self::canAccess(), 403);
@@ -144,10 +195,13 @@ class Roles extends Page
         $active = Permissions::activeAreas();
         $names = [];
         foreach ($active as $key => [, , , , $abilities]) {
-            foreach ($abilities as $a) {
-                if (! empty($this->grants[$key][$a]) && (! $this->viewOnly() || $a === 'view')) {
-                    $names[] = "$key.$a";
-                }
+            $on = array_filter($abilities, fn ($a) => ! empty($this->grants[$key][$a]) && $this->tickable($a));
+            // দেখতে না পারলে বাকি কাজও করা যায় না, তাই যেকোনো টিকের সাথে View থাকে (v1.53.0)
+            if ($on && in_array('view', $abilities, true)) {
+                $on[] = 'view';
+            }
+            foreach (array_unique($on) as $a) {
+                $names[] = "$key.$a";
             }
         }
         // বন্ধ মডিউলের টিক যেমন ছিল তেমন থাকে (মডিউল আবার চালু হলে ফিরে আসে)
@@ -193,12 +247,16 @@ class Roles extends Page
 
             return;
         }
-        Role::create(['name' => $name, 'guard_name' => 'web']);
+        $role = Role::create(['name' => $name, 'guard_name' => 'web']);
+        $from = $this->newFrom !== '' && ! Permissions::isLocked($this->newFrom) ? Role::where('name', $this->newFrom)->where('guard_name', 'web')->first() : null;
+        if ($from) {
+            $role->syncPermissions($from->permissions);
+        }
         app(PermissionRegistrar::class)->forgetCachedPermissions();
-        $this->newRole = '';
+        $this->newRole = $this->newFrom = '';
         $this->role = $name;
         $this->loadGrants();
-        Notification::make()->title('Role created. Now tick what it can do and press Save.')->success()->send();
+        Notification::make()->title($from ? 'Role created with the ticks of '.self::label($from->name).'. Change what you need and press Save.' : 'Role created. Now tick what it can do and press Save.')->success()->send();
     }
 
     public function deleteRole(): void

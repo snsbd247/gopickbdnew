@@ -29,8 +29,26 @@ class Permissions
         'export' => 'Export',
         'discount' => 'Any discount',
         'release' => 'Release on due',
-        'all' => "Everyone's",
+        'all' => "See everyone's",
     ];
+
+    /** রোলের পেজে নামের নিচে ছোট নোট: শুধু যেখানে টিকের মানে নাম দেখে বোঝা যায় না */
+    public const NOTES = [
+        'pos' => 'Any discount: no limit on the discount they give.',
+        'pos_settings' => 'View = open and change.',
+        'settings' => 'View = open and change.',
+        'crm' => 'Without "See everyone\'s" they see only their own leads.',
+        'emi' => 'EMI settings need Edit.',
+        'garage' => 'Release on due: give the vehicle back before the bill is fully paid.',
+        'garage_setup' => 'Garage settings need Edit.',
+        'appointment_setup' => 'Booking settings need Edit.',
+        'pharmacy_setup' => 'Settings need Edit; importing also needs Products: Add.',
+        'purchase_orders' => 'Reorder suggestions need Add.',
+        'bank_recon' => 'With several branches also tick "See all branches".',
+    ];
+
+    /** শুধু-দেখার রোলে (Shareholder) যে টিক দেয়া যায়: "সবারটা দেখা"-ও দেখাই */
+    public const VIEW_ONLY = ['view', 'all'];
 
     private const CRUD = ['view', 'create', 'edit', 'delete'];
 
@@ -52,6 +70,7 @@ class Permissions
     private const ME = User::ROLE_MECHANIC;
 
     /**
+     * গ্রুপ আর ক্রম সাইডবারের (AdminNavigation) মতো — রোলের পেজে খুঁজে পেতে সহজ (v1.53.0; টেস্ট মিলিয়ে দেখে)।
      * key => [লেবেল, মেন্যু গ্রুপ, মডিউল (null = সবসময়), ক্লাসগুলো, কাজগুলো, [রোল => কোন কাজগুলো ডিফল্টে]]
      * ডিফল্টগুলো পুরনো (কোডে বাঁধা) রোলের সাথে হুবহু মেলে — কারো অ্যাক্সেস হঠাৎ বদলায় না।
      */
@@ -60,156 +79,161 @@ class Permissions
         $all = fn (array $a) => [self::M => $a, self::S => ['view']];
 
         return [
-            // ---------- প্রধান
-            'dashboard' => ['Dashboard', 'Main', null, [Pages\Dashboard::class], ['view'], [self::M => ['view'], self::O => ['view'], self::S => ['view']]],
-            'orders' => ['Orders', 'Main', null, [Resources\OrderResource::class], ['view', 'create', 'edit', 'export'],
+            // ---------- General (সবার উপরে)
+            'dashboard' => ['Dashboard', 'General', null, [Pages\Dashboard::class], ['view'], [self::M => ['view'], self::O => ['view'], self::S => ['view']]],
+            'ai_assistant' => ['AI assistant (ask about the shop)', 'General', 'ai_assistant', [Pages\AiAssistantPage::class], ['view'], [self::M => ['view']]],
+            // ---------- Online orders
+            'orders' => ['Orders', 'Online orders', null, [Resources\OrderResource::class], ['view', 'create', 'edit', 'export'],
                 [self::M => ['view', 'create', 'edit', 'export'], self::O => ['view', 'create', 'edit'], self::S => ['view']]],
-            'quotations' => ['Quotations', 'Main', 'quotations', [Resources\QuotationResource::class], ['view', 'create', 'edit', 'delete', 'discount'],
-                [self::M => ['view', 'create', 'edit', 'delete', 'discount'], self::O => ['view', 'create', 'edit'], self::S => ['view']]],
-            'sales' => ['Sales (shop invoices)', 'Main', 'store_sales', [Resources\SaleResource::class], ['view', 'create', 'edit', 'export', 'discount'],
-                [self::M => ['view', 'create', 'edit', 'export', 'discount'], self::O => ['view', 'create'], self::C => ['view', 'create'], self::S => ['view']]],
-            'cancellations' => ['Customer cancellations', 'Main', 'storefront', [Resources\OrderCancellationResource::class], ['view', 'edit'],
+            'cancellations' => ['Customer cancellations', 'Online orders', 'storefront', [Resources\OrderCancellationResource::class], ['view', 'edit'],
                 [self::M => ['view', 'edit'], self::O => ['view', 'edit'], self::S => ['view']]],
-            'subscriptions' => ['Subscriptions', 'Main', 'preorder', [Resources\SubscriptionResource::class], ['view', 'create', 'edit'],
+            'abandoned_carts' => ['Abandoned carts', 'Online orders', 'storefront', [Resources\IncompleteOrderResource::class], self::VED,
+                [self::M => self::VED, self::O => self::VED, self::S => ['view']]],
+            'subscriptions' => ['Subscriptions', 'Online orders', 'preorder', [Resources\SubscriptionResource::class], ['view', 'create', 'edit'],
                 [self::M => ['view', 'create', 'edit'], self::O => ['view', 'create', 'edit'], self::S => ['view']]],
-            'products' => ['Products', 'Main', null, [Resources\ProductResource::class], self::CRUD, $all(self::CRUD)],
-            'categories' => ['Categories', 'Main', null, [Resources\CategoryResource::class], self::CRUD, $all(self::CRUD)],
-            'landing_pages' => ['Landing pages', 'Main', 'landing_pages', [Resources\LandingPageResource::class], self::CRUD, $all(self::CRUD)],
-            // ---------- POS
-            'pos' => ['Sell (POS)', 'POS', 'pos', [Pages\Pos\PointOfSale::class], ['view', 'discount'], [self::M => ['view', 'discount'], self::C => ['view']]],
-            'pos_shifts' => ['Shifts (all cashiers)', 'POS', 'pos', [Resources\PosSessionResource::class], self::VED, $all(self::VED)],
-            'pos_report' => ['POS report', 'POS', 'pos', [Pages\Pos\PosReport::class], ['view'], $all(['view'])],
-            'pos_counters' => ['Counters', 'POS', 'pos', [Resources\PosTerminalResource::class], self::CRUD, [self::M => self::CRUD]],
-            'pos_settings' => ['POS settings', 'POS', 'pos', [Pages\Pos\PosSettings::class], ['view'], [self::M => ['view']]],
-            // ---------- কাস্টমার
+            // ---------- Shop sales (POS আর দোকানের ইনভয়েস)
+            'sales' => ['Sales (shop invoices)', 'Shop sales', 'store_sales', [Resources\SaleResource::class], ['view', 'create', 'edit', 'export', 'discount'],
+                [self::M => ['view', 'create', 'edit', 'export', 'discount'], self::O => ['view', 'create'], self::C => ['view', 'create'], self::S => ['view']]],
+            'pos' => ['Sell (POS)', 'Shop sales', 'pos', [Pages\Pos\PointOfSale::class], ['view', 'discount'], [self::M => ['view', 'discount'], self::C => ['view']]],
+            'pos_shifts' => ['Shifts (all cashiers)', 'Shop sales', 'pos', [Resources\PosSessionResource::class], self::VED, $all(self::VED)],
+            'pos_report' => ['POS report', 'Shop sales', 'pos', [Pages\Pos\PosReport::class], ['view'], $all(['view'])],
+            'my_sales' => ['My sales report (own bills only)', 'Shop sales', 'pos', [], ['view'], [self::C => ['view']]],
+            'pos_counters' => ['Counters', 'Shop sales', 'pos', [Resources\PosTerminalResource::class], self::CRUD, [self::M => self::CRUD]],
+            'pos_settings' => ['POS settings', 'Shop sales', 'pos', [Pages\Pos\PosSettings::class], ['view'], [self::M => ['view']]],
+            // ---------- Customers
+            'social_inbox' => ['Social inbox (Facebook, Instagram, WhatsApp)', 'Customers', 'social_inbox', [Pages\SocialInboxPage::class], ['view', 'edit', 'delete'],
+                [self::M => ['view', 'edit', 'delete'], self::O => ['view', 'edit'], self::S => ['view']]],
+            'crm' => ['Leads (possible customers)', 'Customers', 'crm', [Resources\LeadResource::class], ['view', 'create', 'edit', 'delete', 'all'], [self::M => ['view', 'create', 'edit', 'delete', 'all'], self::O => ['view', 'create', 'edit'], self::S => ['view', 'all']]],
             'customers' => ['Customers & ledger', 'Customers', null, [Resources\CustomerResource::class, Pages\Ledgers\CustomerLedger::class], ['view', 'edit', 'delete', 'export'],
                 [self::M => ['view', 'edit', 'delete', 'export'], self::O => ['view', 'edit'], self::S => ['view']]],
+            'quotations' => ['Quotations', 'Customers', 'quotations', [Resources\QuotationResource::class], ['view', 'create', 'edit', 'delete', 'discount'],
+                [self::M => ['view', 'create', 'edit', 'delete', 'discount'], self::O => ['view', 'create', 'edit'], self::S => ['view']]],
+            'feedback' => ['Customer feedback', 'Customers', 'feedback', [Resources\FeedbackResource::class], ['view'], [self::M => ['view'], self::O => ['view'], self::S => ['view']]],
+            'members' => ['Members and their cards', 'Customers', 'membership', [Resources\MemberResource::class], ['view', 'create', 'edit', 'delete'], [self::M => ['view', 'create', 'edit', 'delete'], self::O => ['view', 'create'], self::S => ['view'], self::C => ['view', 'create']]],
+            'member_tiers' => ['Member tiers and their discount', 'Customers', 'membership', [Resources\MemberTierResource::class], self::CRUD, [self::M => self::CRUD, self::S => ['view']]],
+            'due_book' => ['Due book', 'Customers', 'due_book', [Pages\DueBook::class], ['view', 'edit'], [self::M => ['view', 'edit'], self::S => ['view']]],
+            'emi' => ['EMI (sale on instalments)', 'Customers', 'emi', [Resources\EmiPlanResource::class, Pages\Emi\EmiSettings::class], ['view', 'create', 'edit', 'delete'], [self::M => ['view', 'create', 'edit', 'delete'], self::O => ['view', 'create'], self::S => ['view']]],
+            'wallets' => ['Customer wallets', 'Customers', 'wallet', [Resources\WalletResource::class], ['view', 'edit'], $all(['view', 'edit'])],
             'dealers' => ['Dealers (wholesale)', 'Customers', 'wholesale', [Resources\DealerResource::class], ['view', 'edit'], [self::M => ['view', 'edit'], self::S => ['view']]],
             'helpdesk' => ['Helpdesk', 'Customers', 'helpdesk', [Resources\TicketResource::class], ['view', 'create', 'edit'],
                 [self::M => ['view', 'create', 'edit'], self::O => ['view', 'create', 'edit'], self::S => ['view']]],
-            'social_inbox' => ['Social inbox (Facebook, Instagram, WhatsApp)', 'Customers', 'social_inbox', [Pages\SocialInboxPage::class], ['view', 'edit', 'delete'],
-                [self::M => ['view', 'edit', 'delete'], self::O => ['view', 'edit'], self::S => ['view']]],
-            'repairs' => ['Repair jobs', 'Customers', 'repairs', [Resources\RepairJobResource::class], ['view', 'create', 'edit'], [self::M => ['view', 'create', 'edit'], self::O => ['view', 'create', 'edit'], self::S => ['view']]],
-            'garage' => ['Garage: job cards, vehicles, work board', 'Garage', 'garage', [Resources\GarageJobResource::class, Resources\VehicleResource::class, Pages\Garage\WorkBoard::class], ['view', 'create', 'edit', 'release'],
-                [self::M => ['view', 'create', 'edit', 'release'], self::O => ['view', 'create', 'edit'], self::S => ['view']]],
-            'garage_my_work' => ['My work (mechanic\'s own work, no prices)', 'Garage', 'garage', [Pages\Garage\MyWork::class], ['view'], [self::ME => ['view'], self::M => ['view']]],
-            'garage_setup' => ['Work list, packages, garage settings', 'Garage', 'garage', [Resources\GarageServiceResource::class, Resources\GaragePackageResource::class, Pages\Garage\GarageSettings::class], self::CRUD, [self::M => self::CRUD, self::O => ['view']]],
-            'garage_report' => ['Garage report (income and profit)', 'Garage', 'garage', [Pages\Garage\GarageReport::class], ['view'], $all(['view'])],
-            'crm' => ['Leads (possible customers)', 'Customers', 'crm', [Resources\LeadResource::class], ['view', 'create', 'edit', 'delete', 'all'], [self::M => ['view', 'create', 'edit', 'delete', 'all'], self::O => ['view', 'create', 'edit'], self::S => ['view', 'all']]],
-            'rentals' => ['Rentals and calendar', 'Customers', 'rentals', [Resources\RentalResource::class, Pages\Rentals\RentalCalendar::class], self::CRUD, [self::M => self::CRUD, self::O => ['view', 'create', 'edit'], self::S => ['view']]],
-            'rental_items' => ['Rental items and prices', 'Customers', 'rentals', [Resources\RentalItemResource::class], self::CRUD, [self::M => self::CRUD, self::O => ['view'], self::S => ['view']]],
-            'appointments' => ['Appointments', 'Customers', 'appointments', [Resources\AppointmentResource::class], ['view', 'create', 'edit'], [self::M => ['view', 'create', 'edit'], self::O => ['view', 'create', 'edit'], self::S => ['view']]],
-            'appointment_setup' => ['Booking services and settings', 'Customers', 'appointments', [Resources\AppointmentServiceResource::class, Pages\Appointments\AppointmentSettings::class], self::CRUD, [self::M => self::CRUD, self::O => ['view']]],
-            'contracts' => ['Service contracts and their bills', 'Customers', 'contracts', [Resources\ContractResource::class], self::CRUD, [self::M => self::CRUD, self::S => ['view']]],
+            // ---------- Field sales
+            'my_route' => ['My route (SR\'s own shops & orders)', 'Field sales', 'field_sales', [Pages\Field\MyRoute::class], ['view'], [self::SR => ['view']]],
+            'sr_routes' => ['SR routes', 'Field sales', 'field_sales', [Resources\SrRouteResource::class], self::CRUD, [self::M => self::CRUD, self::S => ['view']]],
+            'field_sales' => ['Field sales report, targets & settings', 'Field sales', 'field_sales', [Pages\FieldSalesReport::class], ['view', 'edit'], [self::M => ['view', 'edit'], self::S => ['view']]],
+            // ---------- Products
+            'products' => ['Products', 'Products', null, [Resources\ProductResource::class], self::CRUD, $all(self::CRUD)],
+            'categories' => ['Categories', 'Products', null, [Resources\CategoryResource::class], self::CRUD, $all(self::CRUD)],
+            'brands' => ['Brands', 'Products', null, [Resources\BrandResource::class], self::CRUD, $all(self::CRUD)],
+            'landing_pages' => ['Landing pages', 'Products', 'landing_pages', [Resources\LandingPageResource::class], self::CRUD, $all(self::CRUD)],
+            // ---------- Inventory
+            'find_product' => ['Find product (which shelf)', 'Inventory', 'locations', [Pages\FindProduct::class], ['view'], $all(['view']) + [self::C => ['view']]],
+            'stock' => ['Stock levels', 'Inventory', null, [Pages\StockLevels::class], ['view'], $all(['view'])],
+            'stock_movements' => ['Stock movements', 'Inventory', 'inventory', [Resources\StockMovementResource::class], self::VED, $all(self::VED)],
+            'transfers' => ['Transfers', 'Inventory', 'inventory', [Resources\StockTransferResource::class], self::CRUD, $all(self::CRUD)],
+            'stock_counts' => ['Stock counts', 'Inventory', 'inventory', [Resources\StockCountResource::class], self::CRUD, $all(self::CRUD)],
+            'locations' => ['Rooms, racks & shelves (set up and place products)', 'Inventory', 'locations', [Resources\StockLocationResource::class], self::CRUD, [self::M => self::CRUD, self::O => ['view', 'edit'], self::S => ['view']]],
+            'batches' => ['Batches & expiry', 'Inventory', 'inventory', [Resources\ProductBatchResource::class], self::VED, $all(self::VED)],
+            'production' => ['Production (make products)', 'Inventory', 'production', [Resources\ProductionRunResource::class], ['view', 'create'], [self::M => ['view', 'create'], self::S => ['view']]],
+            'warehouses' => ['Warehouses', 'Inventory', 'inventory', [Resources\WarehouseResource::class], self::CRUD, $all(self::CRUD)],
+            'branches' => ['Branches', 'Inventory', 'branches', [Resources\BranchResource::class], ['view', 'create', 'edit'], [self::M => ['view', 'create', 'edit'], self::S => ['view']]],
+            'all_branches' => ['See all branches (others see only their own)', 'Inventory', 'branches', [], ['view'], [self::M => ['view'], self::S => ['view']]],
+            // ---------- Serial & warranty
+            'serials' => ['Serial numbers & serial report', 'Serial & warranty', 'serials', [Resources\ProductSerialResource::class, Pages\SerialReport::class], self::VED,
+                [self::M => self::VED, self::O => ['view', 'edit'], self::S => ['view'], self::C => ['view']]],
+            'warranty' => ['Warranty check & claims', 'Serial & warranty', 'serials', [Pages\WarrantyCheck::class, Resources\WarrantyClaimResource::class], ['view', 'create', 'edit'],
+                [self::M => ['view', 'create', 'edit'], self::O => ['view', 'create', 'edit'], self::S => ['view'], self::C => ['view', 'create']]],
+            // ---------- Bookings
+            'appointments' => ['Appointments', 'Bookings', 'appointments', [Resources\AppointmentResource::class], ['view', 'create', 'edit'], [self::M => ['view', 'create', 'edit'], self::O => ['view', 'create', 'edit'], self::S => ['view']]],
+            'appointment_setup' => ['Booking services and settings', 'Bookings', 'appointments', [Resources\AppointmentServiceResource::class, Pages\Appointments\AppointmentSettings::class], self::CRUD, [self::M => self::CRUD, self::O => ['view']]],
+            'contracts' => ['Service contracts and their bills', 'Bookings', 'contracts', [Resources\ContractResource::class], self::CRUD, [self::M => self::CRUD, self::S => ['view']]],
+            'rentals' => ['Rentals and calendar', 'Bookings', 'rentals', [Resources\RentalResource::class, Pages\Rentals\RentalCalendar::class], self::CRUD, [self::M => self::CRUD, self::O => ['view', 'create', 'edit'], self::S => ['view']]],
+            'rental_items' => ['Rental items and prices', 'Bookings', 'rentals', [Resources\RentalItemResource::class], self::CRUD, [self::M => self::CRUD, self::O => ['view'], self::S => ['view']]],
+            // ---------- Pharmacy
             'pharmacy_returns' => ['Medicine expiry & returns to the company', 'Pharmacy', 'pharmacy', [Pages\Pharmacy\ExpiryReturn::class, Resources\CompanyReturnResource::class], ['view', 'create', 'edit'], [self::M => ['view', 'create', 'edit'], self::S => ['view']]],
             'prescriptions' => ['Prescription register', 'Pharmacy', 'pharmacy', [Resources\PrescriptionResource::class], ['view'], [self::M => ['view'], self::C => ['view']]],
             'refills' => ['Regular patients and refill reminders', 'Pharmacy', 'pharmacy', [Resources\RefillResource::class], self::CRUD, [self::M => self::CRUD, self::C => ['view', 'create', 'edit']]],
-            'pharmacy_setup' => ['Import medicines, pharmacy settings', 'Pharmacy', 'pharmacy', [Pages\Pharmacy\ImportMedicines::class, Pages\Pharmacy\PharmacySettings::class], ['view', 'edit'], [self::M => ['view', 'edit']]],
             'pharmacy_report' => ['Pharmacy report (sale, profit, expiry loss)', 'Pharmacy', 'pharmacy', [Pages\Pharmacy\PharmacyReport::class], ['view'], $all(['view'])],
-            'due_book' => ['Due book', 'Customers', 'due_book', [Pages\DueBook::class], ['view', 'edit'], [self::M => ['view', 'edit'], self::S => ['view']]],
-            'emi' => ['EMI (sale on instalments)', 'Customers', 'emi', [Resources\EmiPlanResource::class, Pages\Emi\EmiSettings::class], ['view', 'create', 'edit', 'delete'], [self::M => ['view', 'create', 'edit', 'delete'], self::O => ['view', 'create'], self::S => ['view']]],
-            'members' => ['Members and their cards', 'Customers', 'membership', [Resources\MemberResource::class], ['view', 'create', 'edit', 'delete'], [self::M => ['view', 'create', 'edit', 'delete'], self::O => ['view', 'create'], self::S => ['view'], self::C => ['view', 'create']]],
-            'member_tiers' => ['Member tiers and their discount', 'Customers', 'membership', [Resources\MemberTierResource::class], self::CRUD, [self::M => self::CRUD, self::S => ['view']]],
-            // ---------- ইনভেন্টরি
-            'stock' => ['Stock levels', 'Inventory', null, [Pages\StockLevels::class], ['view'], $all(['view'])],
-            'stock_movements' => ['Stock movements', 'Inventory', 'inventory', [Resources\StockMovementResource::class], self::VED, $all(self::VED)],
-            'warehouses' => ['Warehouses', 'Inventory', 'inventory', [Resources\WarehouseResource::class], self::CRUD, $all(self::CRUD)],
-            // ---------- শাখা (Multi-branch)
-            'branches' => ['Branches', 'Branches', 'branches', [Resources\BranchResource::class], ['view', 'create', 'edit'], [self::M => ['view', 'create', 'edit'], self::S => ['view']]],
-            'all_branches' => ['See all branches (others see only their own)', 'Branches', 'branches', [], ['view'], [self::M => ['view'], self::S => ['view']]],
-            'transfers' => ['Transfers', 'Inventory', 'inventory', [Resources\StockTransferResource::class], self::CRUD, $all(self::CRUD)],
-            'stock_counts' => ['Stock counts', 'Inventory', 'inventory', [Resources\StockCountResource::class], self::CRUD, $all(self::CRUD)],
-            'batches' => ['Batches & expiry', 'Inventory', 'inventory', [Resources\ProductBatchResource::class], self::VED, $all(self::VED)],
-            'locations' => ['Rooms, racks & shelves (set up and place products)', 'Inventory', 'locations', [Resources\StockLocationResource::class], self::CRUD, [self::M => self::CRUD, self::O => ['view', 'edit'], self::S => ['view']]],
-            'find_product' => ['Find product (which shelf)', 'Inventory', 'locations', [Pages\FindProduct::class], ['view'], $all(['view']) + [self::C => ['view']]],
-            'serials' => ['Serial numbers & serial report', 'Inventory', 'serials', [Resources\ProductSerialResource::class, Pages\SerialReport::class], self::VED,
-                [self::M => self::VED, self::O => ['view', 'edit'], self::S => ['view'], self::C => ['view']]],
-            'warranty' => ['Warranty check & claims', 'Inventory', 'serials', [Pages\WarrantyCheck::class, Resources\WarrantyClaimResource::class], ['view', 'create', 'edit'],
-                [self::M => ['view', 'create', 'edit'], self::O => ['view', 'create', 'edit'], self::S => ['view'], self::C => ['view', 'create']]],
-            'production' => ['Production (make products)', 'Inventory', 'production', [Resources\ProductionRunResource::class], ['view', 'create'], [self::M => ['view', 'create'], self::S => ['view']]],
-            'brands' => ['Brands', 'Inventory', null, [Resources\BrandResource::class], self::CRUD, $all(self::CRUD)],
-            // ---------- রিটার্ন
+            'pharmacy_setup' => ['Import medicines, pharmacy settings', 'Pharmacy', 'pharmacy', [Pages\Pharmacy\ImportMedicines::class, Pages\Pharmacy\PharmacySettings::class], ['view', 'edit'], [self::M => ['view', 'edit']]],
+            // ---------- Garage
+            'garage' => ['Garage: job cards, vehicles, work board', 'Garage', 'garage', [Resources\GarageJobResource::class, Resources\VehicleResource::class, Pages\Garage\WorkBoard::class], ['view', 'create', 'edit', 'release'],
+                [self::M => ['view', 'create', 'edit', 'release'], self::O => ['view', 'create', 'edit'], self::S => ['view']]],
+            'garage_my_work' => ['My work (mechanic\'s own work, no prices)', 'Garage', 'garage', [Pages\Garage\MyWork::class], ['view'], [self::ME => ['view'], self::M => ['view']]],
+            'garage_report' => ['Garage report (income and profit)', 'Garage', 'garage', [Pages\Garage\GarageReport::class], ['view'], $all(['view'])],
+            'garage_setup' => ['Work list, packages, garage settings', 'Garage', 'garage', [Resources\GarageServiceResource::class, Resources\GaragePackageResource::class, Pages\Garage\GarageSettings::class], self::CRUD, [self::M => self::CRUD, self::O => ['view']]],
+            // ---------- Service
+            'repairs' => ['Repair jobs', 'Service', 'repairs', [Resources\RepairJobResource::class], ['view', 'create', 'edit'], [self::M => ['view', 'create', 'edit'], self::O => ['view', 'create', 'edit'], self::S => ['view']]],
+            // ---------- Returns
             'returns' => ['Returns', 'Returns', 'returns', [Resources\ReturnRequestResource::class], self::CRUD, $all(self::CRUD)],
             'damage' => ['Damaged stock', 'Returns', 'returns', [Resources\DamageRecordResource::class], self::CRUD, $all(self::CRUD)],
             'returns_report' => ['Returns report', 'Returns', 'returns', [Pages\ReturnsReport::class], ['view'], $all(['view'])],
-            // ---------- কুরিয়ার ও পেমেন্ট
-            'shipments' => ['Shipments & COD', 'Couriers', 'storefront', [Resources\ShipmentResource::class], self::VED,
+            // ---------- Delivery
+            'shipments' => ['Shipments & COD', 'Delivery', 'storefront', [Resources\ShipmentResource::class], self::VED,
                 [self::M => self::VED, self::O => self::VED, self::S => ['view']]],
-            'riders' => ['Riders & cash from riders', 'Couriers', 'riders', [Resources\RiderResource::class], ['view', 'edit'],
+            'riders' => ['Riders & cash from riders', 'Delivery', 'riders', [Resources\RiderResource::class], ['view', 'edit'],
                 [self::M => ['view', 'edit'], self::O => ['view', 'edit'], self::S => ['view']]],
-            'my_deliveries' => ['My deliveries (rider\'s own parcels)', 'Couriers', 'riders', [Pages\Rider\MyDeliveries::class], ['view'], [self::R => ['view']]],
-            // ---------- ফিল্ড সেলস (v1.32.0)
-            'sr_routes' => ['SR routes', 'Field sales', 'field_sales', [Resources\SrRouteResource::class], self::CRUD, [self::M => self::CRUD, self::S => ['view']]],
-            'field_sales' => ['Field sales report, targets & settings', 'Field sales', 'field_sales', [Pages\FieldSalesReport::class], ['view', 'edit'], [self::M => ['view', 'edit'], self::S => ['view']]],
-            'my_route' => ['My route (SR\'s own shops & orders)', 'Field sales', 'field_sales', [Pages\Field\MyRoute::class], ['view'], [self::SR => ['view']]],
-            'payments' => ['bKash payments', 'Payments', 'storefront', [Resources\PaymentResource::class], ['view'], $all(['view'])],
-            'wallets' => ['Customer wallets', 'Payments', 'wallet', [Resources\WalletResource::class], ['view', 'edit'], $all(['view', 'edit'])],
-            // ---------- মার্কেটপ্লেস
-            'vendors' => ['Vendors, products & payouts', 'Marketplace', 'multivendor',
-                [Resources\VendorResource::class, Pages\ProductApprovals::class, Resources\VendorEarningResource::class, Resources\VendorPayoutResource::class], self::CRUD, [self::M => self::CRUD]],
-            // ---------- মার্কেটিং
-            'coupons' => ['Coupons', 'Marketing', null, [Resources\CouponResource::class], self::CRUD, $all(self::CRUD)],
-            'affiliates' => ['Affiliates & payouts', 'Marketing', 'affiliate', [Resources\AffiliateResource::class, Resources\AffiliatePayoutResource::class], ['view', 'edit'], [self::M => ['view', 'edit'], self::S => ['view']]],
-            'offers' => ['Offers (flash sale, combo, gift)', 'Marketing', 'offers', [Resources\OfferResource::class], self::CRUD, [self::M => self::CRUD, self::S => ['view']]],
-            'sms_campaigns' => ['SMS campaigns (sending costs money)', 'Marketing', 'sms_campaigns', [Resources\SmsCampaignResource::class, Resources\SmsOptOutResource::class], ['view', 'create', 'edit', 'delete'], [self::M => ['view', 'create', 'edit', 'delete'], self::S => ['view']]],
-            'gift_cards' => ['Gift cards & vouchers', 'Marketing', 'gift_cards', [Resources\GiftCardResource::class], ['view', 'create', 'edit'], [self::M => ['view', 'create', 'edit'], self::S => ['view']]],
-            'abandoned_carts' => ['Abandoned carts', 'Marketing', 'storefront', [Resources\IncompleteOrderResource::class], self::VED,
-                [self::M => self::VED, self::O => self::VED, self::S => ['view']]],
-            'banners' => ['Banners', 'Marketing', 'storefront', [Resources\BannerResource::class], self::CRUD, [self::M => self::CRUD]],
-            'feedback' => ['Customer feedback', 'Customers', 'feedback', [Resources\FeedbackResource::class], ['view'], [self::M => ['view'], self::O => ['view'], self::S => ['view']]],
-            'reviews' => ['Reviews', 'Marketing', 'storefront', [Resources\ReviewResource::class], self::CRUD, $all(self::CRUD)],
-            'app_push' => ['App & push notifications', 'Marketing', 'customer_app', [Pages\AppPush::class], ['view', 'create'], [self::M => ['view', 'create'], self::O => ['view']]],
-            'newsletter' => ['Newsletter', 'Marketing', 'storefront', [Resources\NewsletterSubscriberResource::class], self::VED, [self::M => self::VED]],
-            // ---------- নোটিফিকেশন
-            'message_templates' => ['Message templates', 'Notifications', null, [Resources\MessageTemplateResource::class], ['view', 'edit'], [self::M => ['view', 'edit']]],
-            'message_log' => ['Message log', 'Notifications', null, [Resources\NotificationLogResource::class], ['view'],
-                [self::M => ['view'], self::O => ['view'], self::S => ['view']]],
-            // ---------- রিপোর্ট
-            'reports' => ['Sales & profit', 'Reports', null, [Pages\Reports::class], ['view'], $all(['view'])],
-            'visitors' => ['Visitors', 'Reports', 'visitors', [Pages\Visitors::class], ['view'], $all(['view'])],
-            'mis' => ['MIS reports (all)', 'Reports', null, [Pages\MisReports::class], ['view'], $all(['view'])],
-            'ai_assistant' => ['AI assistant (ask about the shop)', 'Reports', 'ai_assistant', [Pages\AiAssistantPage::class], ['view'], [self::M => ['view']]],
-            'my_sales' => ['My sales report (own bills only)', 'Reports', 'pos', [], ['view'], [self::C => ['view']]],
-            // ---------- কেনা
+            'my_deliveries' => ['My deliveries (rider\'s own parcels)', 'Delivery', 'riders', [Pages\Rider\MyDeliveries::class], ['view'], [self::R => ['view']]],
+            // ---------- Purchases
             'purchases' => ['Purchases', 'Purchases', 'purchases', [Resources\PurchaseResource::class], self::CRUD, $all(self::CRUD)],
             'purchase_orders' => ['Purchase orders & reorder', 'Purchases', 'purchase_orders', [Resources\PurchaseOrderResource::class, Pages\ReorderSuggestions::class], ['view', 'create', 'edit', 'delete'], [self::M => ['view', 'create', 'edit', 'delete'], self::S => ['view']]],
             'suppliers' => ['Suppliers & ledger', 'Purchases', 'purchases', [Resources\SupplierResource::class, Pages\Ledgers\SupplierLedger::class], self::CRUD, $all(self::CRUD)],
-            // ---------- হিসাব
-            'activity_log' => ['Activity log (who changed what)', 'Reports', null, [Resources\ActivityLogResource::class], ['view'], []],
-            'vouchers' => ['Vouchers', 'Accounting', 'accounting', [Resources\JournalEntryResource::class], self::CRUD, $all(self::CRUD)],
-            'chart_of_accounts' => ['Chart of accounts', 'Accounting', 'accounting', [Resources\AccountResource::class], self::CRUD, $all(self::CRUD)],
-            'vat_mushak' => ['VAT Mushak (registers & return)', 'Accounting', 'vat_mushak', [Pages\VatMushak::class], ['view'], $all(['view'])],
-            'budgets' => ['Budget', 'Accounting', 'budgets', [Pages\BudgetPage::class], ['view', 'edit'], [self::M => ['view', 'edit'], self::S => ['view']]],
-            'loans' => ["Loans and owners' money", 'Accounting', 'loans', [Resources\LoanResource::class, Resources\OwnerMoveResource::class], self::CRUD, [self::M => self::CRUD, self::S => ['view']]],
-            'fleet' => ['Own vehicles', 'Expenses', 'fleet', [Resources\FleetVehicleResource::class], self::CRUD, [self::M => self::CRUD, self::S => ['view']]],
-            'fixed_assets' => ['Fixed assets', 'Accounting', 'fixed_assets', [Resources\FixedAssetResource::class], self::CRUD, [self::M => self::CRUD, self::S => ['view']]],
-            'bank_recon' => ['Bank reconciliation', 'Accounting', 'bank_recon', [Pages\BankReconciliation::class], ['view', 'edit'], [self::M => ['view', 'edit']]],
-            'accounting_reports' => ['Accounting reports', 'Accounting', 'accounting', [Pages\AccountingReports::class], ['view'], $all(['view'])],
-            // ---------- খরচ
-            'expenses' => ['Expenses', 'Expenses', 'expenses', [Resources\ExpenseResource::class], self::CRUD, $all(self::CRUD)],
-            'expense_categories' => ['Expense categories', 'Expenses', 'expenses', [Resources\ExpenseCategoryResource::class], self::CRUD, $all(self::CRUD)],
+            // ---------- Accounts
+            'payments' => ['Online payments', 'Accounts', 'storefront', [Resources\PaymentResource::class], ['view'], $all(['view'])],
+            'expenses' => ['Expenses', 'Accounts', 'expenses', [Resources\ExpenseResource::class], self::CRUD, $all(self::CRUD)],
+            'expense_categories' => ['Expense categories', 'Accounts', 'expenses', [Resources\ExpenseCategoryResource::class], self::CRUD, $all(self::CRUD)],
+            'vouchers' => ['Vouchers', 'Accounts', 'accounting', [Resources\JournalEntryResource::class], self::CRUD, $all(self::CRUD)],
+            'chart_of_accounts' => ['Chart of accounts', 'Accounts', 'accounting', [Resources\AccountResource::class], self::CRUD, $all(self::CRUD)],
+            'budgets' => ['Budget', 'Accounts', 'budgets', [Pages\BudgetPage::class], ['view', 'edit'], [self::M => ['view', 'edit'], self::S => ['view']]],
+            'loans' => ["Loans and owners' money", 'Accounts', 'loans', [Resources\LoanResource::class, Resources\OwnerMoveResource::class], self::CRUD, [self::M => self::CRUD, self::S => ['view']]],
+            'fixed_assets' => ['Fixed assets', 'Accounts', 'fixed_assets', [Resources\FixedAssetResource::class], self::CRUD, [self::M => self::CRUD, self::S => ['view']]],
+            'fleet' => ['Own vehicles', 'Accounts', 'fleet', [Resources\FleetVehicleResource::class], self::CRUD, [self::M => self::CRUD, self::S => ['view']]],
+            'bank_recon' => ['Bank reconciliation', 'Accounts', 'bank_recon', [Pages\BankReconciliation::class], ['view', 'edit'], [self::M => ['view', 'edit']]],
+            'accounting_reports' => ['Accounting reports', 'Accounts', 'accounting', [Pages\AccountingReports::class], ['view'], $all(['view'])],
+            'vat_mushak' => ['VAT Mushak (registers & return)', 'Accounts', 'vat_mushak', [Pages\VatMushak::class], ['view'], $all(['view'])],
+            // ---------- Reports
+            'reports' => ['Sales & profit', 'Reports', null, [Pages\Reports::class], ['view'], $all(['view'])],
+            'visitors' => ['Visitors', 'Reports', 'visitors', [Pages\Visitors::class], ['view'], $all(['view'])],
+            'mis' => ['MIS reports (all)', 'Reports', null, [Pages\MisReports::class], ['view'], $all(['view'])],
+            // ---------- Marketing
+            'coupons' => ['Coupons', 'Marketing', null, [Resources\CouponResource::class], self::CRUD, $all(self::CRUD)],
+            'offers' => ['Offers (flash sale, combo, gift)', 'Marketing', 'offers', [Resources\OfferResource::class], self::CRUD, [self::M => self::CRUD, self::S => ['view']]],
+            'sms_campaigns' => ['SMS campaigns (sending costs money)', 'Marketing', 'sms_campaigns', [Resources\SmsCampaignResource::class, Resources\SmsOptOutResource::class], ['view', 'create', 'edit', 'delete'], [self::M => ['view', 'create', 'edit', 'delete'], self::S => ['view']]],
+            'gift_cards' => ['Gift cards & vouchers', 'Marketing', 'gift_cards', [Resources\GiftCardResource::class], ['view', 'create', 'edit'], [self::M => ['view', 'create', 'edit'], self::S => ['view']]],
+            'affiliates' => ['Affiliates & payouts', 'Marketing', 'affiliate', [Resources\AffiliateResource::class, Resources\AffiliatePayoutResource::class], ['view', 'edit'], [self::M => ['view', 'edit'], self::S => ['view']]],
+            'banners' => ['Banners', 'Marketing', 'storefront', [Resources\BannerResource::class], self::CRUD, [self::M => self::CRUD]],
+            'reviews' => ['Reviews', 'Marketing', 'storefront', [Resources\ReviewResource::class], self::CRUD, $all(self::CRUD)],
+            'newsletter' => ['Newsletter', 'Marketing', 'storefront', [Resources\NewsletterSubscriberResource::class], self::VED, [self::M => self::VED]],
+            'app_push' => ['App & push notifications', 'Marketing', 'customer_app', [Pages\AppPush::class], ['view', 'create'], [self::M => ['view', 'create'], self::O => ['view']]],
+            'message_templates' => ['Message templates', 'Marketing', null, [Resources\MessageTemplateResource::class], ['view', 'edit'], [self::M => ['view', 'edit']]],
+            'message_log' => ['Message log', 'Marketing', null, [Resources\NotificationLogResource::class], ['view'],
+                [self::M => ['view'], self::O => ['view'], self::S => ['view']]],
+            // ---------- Marketplace
+            'vendors' => ['Vendors, products & payouts', 'Marketplace', 'multivendor',
+                [Resources\VendorResource::class, Pages\ProductApprovals::class, Resources\VendorEarningResource::class, Resources\VendorPayoutResource::class], self::CRUD, [self::M => self::CRUD]],
             // ---------- HR
             'employees' => ['Employees', 'HR', 'hrm', [Resources\EmployeeResource::class], self::CRUD, $all(self::CRUD)],
             'attendance' => ['Attendance', 'HR', 'hrm', [Pages\AttendanceSheet::class], ['view'], $all(['view'])],
             'roster' => ['Shift roster', 'HR', 'hrm', [Pages\ShiftRosterPage::class], ['view', 'edit'], [self::M => ['view', 'edit']]],
-            'commission' => ['Sales commission', 'HR', 'hrm', [Pages\CommissionPage::class], ['view', 'edit'], [self::M => ['view', 'edit']]],
-            'leave' => ['Leave', 'HR', 'hrm', [Resources\LeaveRequestResource::class], self::CRUD, $all(self::CRUD)],
-            'payroll' => ['Payroll & salary advances', 'HR', 'hrm', [Resources\PayrollRunResource::class, Resources\SalaryAdvanceResource::class], self::CRUD, $all(self::CRUD)],
-            'recruitment' => ['Jobs and applications', 'HR', 'recruitment', [Resources\JobPostResource::class, Resources\JobApplicantResource::class], self::CRUD, [self::M => self::CRUD]],
-            'tasks' => ['Staff tasks (give and follow up)', 'HR', 'hrm', [Resources\StaffTaskResource::class], self::CRUD, [self::M => self::CRUD]],
             'attendance_devices' => ['Attendance machines', 'HR', 'biometric', [Resources\AttendanceDeviceResource::class], self::CRUD, [self::M => self::CRUD]],
+            'leave' => ['Leave', 'HR', 'hrm', [Resources\LeaveRequestResource::class], self::CRUD, $all(self::CRUD)],
+            'tasks' => ['Staff tasks (give and follow up)', 'HR', 'hrm', [Resources\StaffTaskResource::class], self::CRUD, [self::M => self::CRUD]],
+            'payroll' => ['Payroll & salary advances', 'HR', 'hrm', [Resources\PayrollRunResource::class, Resources\SalaryAdvanceResource::class], self::CRUD, $all(self::CRUD)],
+            'commission' => ['Sales commission', 'HR', 'hrm', [Pages\CommissionPage::class], ['view', 'edit'], [self::M => ['view', 'edit']]],
+            'recruitment' => ['Jobs and applications', 'HR', 'recruitment', [Resources\JobPostResource::class, Resources\JobApplicantResource::class], self::CRUD, [self::M => self::CRUD]],
             'hr_setup' => ['Holidays, shifts, leave types, departments', 'HR', 'hrm',
                 [Resources\HolidayResource::class, Resources\ShiftResource::class, Resources\LeaveTypeResource::class, Resources\DepartmentResource::class], self::CRUD, $all(self::CRUD)],
-            // ---------- সেটিংস (দেখা = খোলা ও সেভ)
-            'settings' => ['Settings: shop, homepage, theme', 'Settings', null, [Pages\SettingsHub::class, Pages\GeneralSettings::class, Pages\HomepageSettings::class, Pages\ThemeSettings::class], ['view'], [self::M => ['view']]],
-            'site_setup' => ['Settings: delivery zones, pages, blocked list', 'Settings', 'storefront',
+            // ---------- Staff & Roles (বাকিটা শুধু Super Admin)
+            'activity_log' => ['Activity log (who changed what)', 'Staff & Roles', null, [Resources\ActivityLogResource::class], ['view'], []],
+            // ---------- Settings (দেখা = খোলা ও সেভ)
+            'settings' => ['Shop, homepage and theme settings', 'Settings', null, [Pages\SettingsHub::class, Pages\GeneralSettings::class, Pages\HomepageSettings::class, Pages\ThemeSettings::class], ['view'], [self::M => ['view']]],
+            'site_setup' => ['Delivery zones, website pages, blocked list', 'Settings', 'storefront',
                 [Resources\DeliveryZoneResource::class, Resources\PageResource::class, Resources\BlockedEntryResource::class], self::CRUD, [self::M => self::CRUD]],
         ];
     }
 
     /** শুধু Super Admin (টিকের বাইরে) — এডিটরে তালিকা হিসেবে দেখায় */
     public const SUPER_ADMIN_ONLY = [
-        'Staff', 'Roles & permissions', 'API keys (payment, SMS, courier)', 'Accounting settings', 'Opening balances', 'Marketplace settings', 'Order refunds',
+        'Staff', 'Roles & permissions', 'API keys (payment, SMS, courier)', 'Backups', 'Offline sync', 'Accounting settings', 'Opening balances', 'Marketplace settings', 'Order refunds',
     ];
 
     /** সেই এরিয়াগুলো যাদের মডিউল চালু (বন্ধ মডিউলের এরিয়া এডিটরে দেখায় না) */

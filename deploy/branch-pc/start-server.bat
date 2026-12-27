@@ -5,6 +5,8 @@ set PHP=%~1
 set APP=%~2
 set PORT=%~3
 if "%PORT%"=="" set PORT=8080
+rem আগের কোনো সার্ভার রয়ে গেলে আগে সেটা বন্ধ (একই পোর্টে দুটো চলে না)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0stop-server.ps1" -AppDir "%APP%" -Port %PORT%
 cd /d "%APP%\public"
 :loop
 "%PHP%" -d variables_order=EGPCS -S 0.0.0.0:%PORT% ..\vendor\laravel\framework\src\Illuminate\Foundation\resources\server.php

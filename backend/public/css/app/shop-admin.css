@@ -1192,35 +1192,75 @@ input.nr-select { background-image: none; padding-right: .9rem; }
     .fi-topbar .fi-user-menu, .fi-topbar .fi-user-menu .fi-dropdown-trigger, .fi-topbar .fi-user-avatar { flex-shrink: 0 !important; }
 }
 
-/* ---------- Roles & permissions (2026-12-04) — শুধু .nr-roles-এর ভেতরে ---------- */
+/* ---------- Roles & permissions (2026-12-04, v1.53.0-এ গ্রুপ ধরে) — শুধু .nr-roles-এর ভেতরে ---------- */
 .nr-roles { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 1rem; align-items: start; }
-.nr-roles-list { display: flex; flex-direction: column; gap: .45rem; }
-.nr-role-item { display: flex; flex-direction: column; align-items: flex-start; gap: .1rem; text-align: left; padding: .65rem .8rem; border-radius: .75rem;
+.nr-roles > * { min-width: 0; }
+.nr-roles-list { display: flex; flex-direction: column; gap: .6rem; }
+.nr-role-items { display: flex; flex-direction: column; gap: .4rem; }
+.nr-role-item { display: flex; flex-direction: column; align-items: flex-start; gap: .1rem; text-align: left; padding: .6rem .8rem; border-radius: .75rem;
     background: #fff; border: 1px solid var(--nr-card-border); cursor: pointer; }
 .nr-role-item:hover { border-color: rgb(var(--primary-300)); }
-.nr-role-item.is-on { border-color: rgb(var(--primary-500)); background: rgb(var(--primary-50)); box-shadow: inset 3px 0 0 rgb(var(--primary-500)); }
+.nr-role-item.is-on { border-color: rgb(var(--primary-500)); background: rgb(var(--primary-50)); }
 .nr-role-name { font-weight: 600; font-size: .93rem; }
 .nr-role-meta { font-size: .78rem; color: var(--nr-muted); }
-.nr-role-new { display: flex; flex-direction: column; gap: .4rem; margin: .4rem 0 .2rem; }
-.nr-role-new input { width: 100%; border: 1px solid var(--nr-card-border); border-radius: .6rem; padding: .5rem .65rem; font-size: .88rem; background: #fff; }
+.nr-role-new { border: 1px dashed var(--nr-card-border); border-radius: .75rem; font-size: .88rem; }
+.nr-role-new summary { padding: .6rem .8rem; font-weight: 600; cursor: pointer; color: rgb(var(--primary-700)); }
+.nr-role-new form { display: flex; flex-direction: column; gap: .4rem; padding: 0 .75rem .75rem; }
+.nr-role-new input, .nr-role-new select, .nr-roles-tools input, .nr-roles-tools select { width: 100%; border: 1px solid var(--nr-card-border); border-radius: .6rem; padding: .5rem .65rem; font-size: .88rem; background-color: #fff; }
+.nr-role-new select, .nr-roles-tools select { padding-right: 2rem; }
 .nr-roles-matrix .nr-card-head { align-items: flex-start; flex-wrap: wrap; }
 .nr-roles-matrix h3 { font-size: 1.05rem; font-weight: 700; }
 .nr-roles-matrix .nr-muted { color: var(--nr-muted); font-size: .85rem; margin-top: .15rem; }
-.nr-roles-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
 .nr-roles-note { background: rgb(var(--primary-50)); border-radius: .6rem; padding: .6rem .8rem; font-size: .88rem; margin-bottom: .75rem; }
-.nr-roles-scroll { position: relative; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.nr-roles-table { width: 100%; border-collapse: collapse; font-size: .88rem; min-width: 36rem; }
-.nr-roles-table th, .nr-roles-table td { padding: .45rem .5rem; border-bottom: 1px solid var(--nr-card-border); text-align: center; }
-.nr-roles-table th:first-child, .nr-roles-table td:first-child { text-align: left; position: sticky; left: 0; background: #fff; min-width: 11rem; }
-.nr-roles-table thead th { font-size: .75rem; text-transform: uppercase; letter-spacing: .03em; color: var(--nr-muted); font-weight: 600; }
-.nr-roles-group th { text-align: left !important; background: #FAF5F7 !important; font-weight: 700; font-size: .8rem; color: rgb(var(--primary-700)); }
-.nr-roles-table input[type=checkbox] { width: 1.05rem; height: 1.05rem; accent-color: rgb(var(--primary-600)); cursor: pointer; }
-.nr-roles-table input[type=checkbox]:disabled { opacity: .3; cursor: not-allowed; }
-.nr-roles-all { font-size: .75rem; color: rgb(var(--primary-600)); text-decoration: underline; }
-.nr-roles-foot { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: .9rem; flex-wrap: wrap; }
-.nr-roles-foot .nr-muted { flex: 1 1 18rem; }
-.nr-roles > * { min-width: 0; }
-@media (max-width: 900px) { .nr-roles { grid-template-columns: minmax(0, 1fr); } }
+.nr-roles-tools { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-bottom: .75rem; }
+.nr-roles-tools input { flex: 1 1 12rem; width: auto; min-width: 0; }
+.nr-roles-tools select { flex: 0 1 13rem; width: auto; min-width: 0; }
+.nr-rg-list { display: flex; flex-direction: column; border: 1px solid var(--nr-card-border); border-radius: .75rem; overflow: hidden; }
+.nr-rg + .nr-rg { border-top: 1px solid var(--nr-card-border); }
+.nr-rg-list > .nr-muted { padding: .9rem; margin: 0; }
+.nr-rg-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .45rem .75rem .45rem .5rem; }
+.nr-rg.is-open .nr-rg-head { background: #FAF5F7; }
+.nr-rg-title { display: flex; align-items: center; gap: .45rem; flex: 1 1 auto; min-width: 0; padding: .4rem .25rem; font-weight: 600; font-size: .95rem; text-align: left; }
+.nr-rg-title small { font-size: .78rem; font-weight: 500; color: var(--nr-muted); white-space: nowrap; }
+.nr-rg-title small.has-some { color: rgb(var(--primary-700)); }
+.nr-rg-arrow { width: 1.1rem; height: 1.1rem; flex: none; color: var(--nr-muted); transition: transform .15s; }
+.nr-rg.is-open .nr-rg-arrow { transform: rotate(90deg); }
+.nr-seg { display: inline-flex; flex: none; border: 1px solid var(--nr-card-border); border-radius: .6rem; overflow: hidden; background: #fff; }
+.nr-seg button { padding: .38rem .7rem; font-size: .8rem; font-weight: 500; color: var(--nr-muted); }
+.nr-seg button + button { border-left: 1px solid var(--nr-card-border); }
+.nr-seg button:hover { background: rgb(var(--primary-50)); }
+.nr-seg button.is-on { background: rgb(var(--primary-600)); color: #fff; }
+.nr-rg-row { display: grid; grid-template-columns: minmax(11rem, 1fr) auto; gap: .75rem; align-items: center; padding: .5rem .75rem .5rem 2.1rem; border-top: 1px solid var(--nr-card-border); }
+.nr-rg-name { font-size: .9rem; min-width: 0; }
+.nr-rg-name small { display: block; font-size: .78rem; color: var(--nr-muted); }
+.nr-rg-boxes { display: grid; grid-template-columns: repeat(4, 4.9rem) 9.5rem; gap: .3rem .25rem; align-items: center; }
+.nr-rg-boxes label { display: inline-flex; align-items: center; gap: .4rem; font-size: .83rem; cursor: pointer; white-space: nowrap; padding: .15rem 0; }
+.nr-rg-boxes label.is-extra { grid-column: 5; }
+.nr-rg-boxes label.is-off { opacity: .4; cursor: not-allowed; }
+.nr-rg-boxes input { width: 1.05rem; height: 1.05rem; border-radius: .3rem; border-color: #CDBBC4; accent-color: rgb(var(--primary-600)); color: rgb(var(--primary-600)); cursor: inherit; }
+.nr-roles-only { margin: .9rem 0; }
+.nr-roles-foot { position: sticky; bottom: 0; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .7rem 0 .2rem; background: #fff; border-top: 1px solid var(--nr-card-border); font-size: .88rem; color: var(--nr-muted); z-index: 5; }
+.nr-roles-foot.is-dirty span:first-child { color: #92400E; font-weight: 600; }
+@media (max-width: 1200px) {
+    .nr-rg-row { grid-template-columns: minmax(0, 1fr); gap: .35rem; }
+}
+@media (max-width: 900px) {
+    .nr-roles { grid-template-columns: minmax(0, 1fr); }
+    .nr-role-items { flex-direction: row; overflow-x: auto; padding-bottom: .25rem; scrollbar-width: thin; }
+    .nr-role-item { flex: none; }
+}
+@media (max-width: 640px) {
+    .nr-rg-head { flex-wrap: wrap; gap: .25rem; padding: .5rem .6rem; }
+    .nr-rg-title { flex: 1 1 100%; }
+    .nr-seg { width: 100%; }
+    .nr-seg button { flex: 1; padding: .5rem .3rem; }
+    .nr-rg-row { padding: .65rem .75rem; }
+    .nr-rg-boxes { display: flex; flex-wrap: wrap; gap: .45rem 1rem; }
+    .nr-rg-boxes i { display: none; }
+    .nr-rg-boxes label { font-size: .88rem; padding: .3rem 0; }
+    .nr-rg-boxes input { width: 1.2rem; height: 1.2rem; }
+    .nr-roles-foot { bottom: 5rem; padding-bottom: .7rem; }
+}
 
 /* Order Details → Customer Information: কুরিয়ার রেকর্ড (ফ্রড চেক, 2026-12-12) */
 .nr-od-fraud { margin-top: .9rem; border: 1px solid #EEE6EA; border-radius: .7rem; padding: .8rem .9rem; background: #FCFAFB; }
@@ -1515,7 +1555,6 @@ td .nr-fs-bar { display: inline-block; width: 70%; vertical-align: middle; margi
 .nr-sub-banner a { margin-left: auto; font-weight: 600; text-decoration: underline; color: inherit; }
 
 /* ---- Settings → Modules: কাজ ধরে ভাগ, প্রতিটা মডিউল একটা কার্ড (2026-12-23) ---- */
-.nr-modules .nr-mod-note { font-size: .875rem; color: rgb(var(--gray-600)); }
 .nr-mod-section .fi-section-content > .grid > * { display: flex; min-width: 0; }
 .nr-mod-section .fi-section-content > .grid > * > * { flex: 1 1 auto; min-width: 0; }
 .nr-mod-card {
@@ -1524,13 +1563,31 @@ td .nr-fs-bar { display: inline-block; width: 70%; vertical-align: middle; margi
 }
 .nr-mod-card:hover { border-color: rgb(var(--gray-300)); box-shadow: 0 1px 3px rgb(0 0 0 / .06); }
 .nr-mod-card:has([role="switch"][aria-checked="true"]) {
-    border-color: rgb(var(--primary-500) / .55); background: rgb(var(--primary-50) / .6);
+    border-color: rgba(var(--primary-500), .55); background: rgba(var(--primary-50), .6);
 }
 .nr-mod-card:has([role="switch"]:disabled) { background: rgb(var(--gray-50)); }
 .nr-mod-card:has([role="switch"]:disabled) .fi-fo-field-wrp-label span { color: rgb(var(--gray-500)); }
 .nr-mod-card .fi-fo-field-wrp-label span { font-weight: 600; }
 .nr-mod-card .fi-fo-field-wrp-helper-text { font-size: .8rem; line-height: 1.45; }
 .dark .nr-mod-card { background: rgb(var(--gray-900)); border-color: rgb(255 255 255 / .1); }
+
+/* খোঁজা/ছাঁকা (v1.53.0): কার্ড লুকালে তার খালি ঘরটাও যায় */
+.nr-mod-section .fi-section-content > .grid > *:has(.nr-mod-card[style*="display: none"]) { display: none; }
+.nr-mod-section { scroll-margin-top: 5rem; }
+.nr-mod-section .fi-section-header { padding-block: .9rem; }
+.nr-mod-section .fi-section-content { padding-block: 1rem; }
+.nr-mod-count { margin-left: .35rem; padding: .1rem .5rem; border-radius: 999px; background: rgb(var(--primary-50)); color: rgb(var(--primary-700)); font-size: .78rem; font-weight: 600; white-space: nowrap; }
+.nr-mod-desc { display: block; }
+.nr-mod-desc > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.nr-mod-desc > span.is-open { display: inline; }
+.nr-mod-desc > button { font-weight: 600; color: rgb(var(--primary-600)); padding: .1rem 0; }
+.nr-mod-needs { display: block; margin-top: .3rem; font-size: .76rem; color: rgb(var(--gray-500)); }
+.nr-mod-needs.is-missing { color: #92400E; font-weight: 600; }
+.nr-mod-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.nr-mod-tools input[type=search] { flex: 1 1 14rem; min-width: 0; border: 1px solid var(--nr-card-border); border-radius: .6rem; padding: .5rem .75rem; font-size: .9rem; background: #fff; }
+.nr-mod-tools p { flex: 1 1 100%; margin: 0; font-size: .85rem; color: rgb(var(--gray-600)); }
+.nr-mod-save { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 1rem; background: #fff; border: 1px solid var(--nr-card-border); border-radius: .75rem; font-size: .88rem; color: rgb(var(--gray-600)); }
+@media (max-width: 640px) { .nr-mod-save { bottom: 5.2rem; } }
 
 /* ছবি নেই → দোকানের Main logo (wide): পুরোটা দেখাবে, কাটবে না */
 img[data-ph] { object-fit: contain !important; padding: .2rem; background: #fff !important; border: 1px solid var(--nr-tint-2, #eee); }

@@ -16,6 +16,8 @@ Write-Host '2/5 Backup...'; & $Php artisan sync:backup
 if ($LASTEXITCODE -ne 0) { throw 'backup failed' }
 Write-Host '3/5 Stopping tasks...'
 foreach ($t in 'Scheduler', 'Server') { Disable-ScheduledTask -TaskName "$TaskPrefix-$t" | Out-Null; Stop-ScheduledTask -TaskName "$TaskPrefix-$t" }
+# টাস্ক থামালে শুধু wscript যায়; পুরনো cmd আর php আলাদা করে বন্ধ করতে হয়
+& (Join-Path $PSScriptRoot 'stop-server.ps1') -AppDir $AppDir
 Pop-Location
 $tmp = Join-Path $env:TEMP ('shop-update-' + (Get-Date -Format 'yyyyMMddHHmm'))
 New-Item -ItemType Directory -Force $tmp | Out-Null
@@ -24,6 +26,9 @@ if ($LASTEXITCODE -ne 0) { throw 'unzip failed' }
 Write-Host '4/5 Copying new code (keeps .env and storage)...'
 robocopy (Join-Path $tmp 'backend') $AppDir /E /NFL /NDL /NJH /NJS /NP /XD storage /XF .env | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "robocopy failed ($LASTEXITCODE)" }
+# এই ফোল্ডারের স্ক্রিপ্টগুলোও নতুন হয় (সার্ভার এখন বন্ধ, তাই start-server.bat বদলানো নিরাপদ)
+$new = Join-Path $tmp 'deploy\branch-pc'
+if (Test-Path $new) { Copy-Item (Join-Path $new '*') $PSScriptRoot -Force }
 Remove-Item -Recurse -Force $tmp
 Push-Location $AppDir
 Write-Host '5/5 Migrating...'

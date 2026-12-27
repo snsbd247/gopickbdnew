@@ -163,27 +163,22 @@ class AppServiceProvider extends ServiceProvider
         // private ফাইলের ঘরে বানানো path চলে না। isImportant: Filament-এর নিজের setUp() এর পরে বসতে হয়, নইলে ওটাই জেতে
         \Filament\Forms\Components\FileUpload::configureUsing(\App\Support\PrivateUploads::guard(...), isImportant: true);
 
-        // অ্যাডমিনে আপলোড করা JPG/PNG → WebP (১৬০০px পর্যন্ত); অন্য ফাইল আগের মতো
+        // অ্যাডমিনে আপলোড করা JPG/PNG → WebP (১৬০০px পর্যন্ত); অন্য ফাইল আগের মতো (কোন ঘরে হবে: ImageOptimizer::wants)
         // নিরাপত্তা: SVG/HTML/স্ক্রিপ্ট কোনো আপলোড ফিল্ডে নেয়া হয় না (Filament-এর image() SVG আটকায় না → stored XSS)
-        \Filament\Forms\Components\FileUpload::configureUsing(fn (\Filament\Forms\Components\FileUpload $upload) => $upload
-            ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
+        // isImportant: উপরেরটার মতোই Filament-এর setUp()-এর পরে বসে; আগে ছিল না বলে এই সেভ কখনো চলতই না (v1.53.0-এ ঠিক)
+        \Filament\Forms\Components\FileUpload::configureUsing(function (\Filament\Forms\Components\FileUpload $upload): void {
+            $plain = (fn () => $this->saveUploadedFileUsing)->call($upload); // Filament-এর নিজের সেভ
+            $upload->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
                 if ($value instanceof \Livewire\Features\SupportFileUploads\TemporaryUploadedFile && \App\Support\UploadGuard::dangerous($value)) {
                     $fail('This file type is not allowed.');
                 }
-            })
-            ->saveUploadedFileUsing(function (\Filament\Forms\Components\FileUpload $component, \Livewire\Features\SupportFileUploads\TemporaryUploadedFile $file): ?string {
+            })->saveUploadedFileUsing(function (\Filament\Forms\Components\FileUpload $component, \Livewire\Features\SupportFileUploads\TemporaryUploadedFile $file) use ($plain): ?string {
                 if (! $file->exists() || \App\Support\UploadGuard::dangerous($file)) {
                     return null;
                 }
-                $webp = app(\App\Services\Media\ImageOptimizer::class)->storeAsWebp(
-                    $file->get(), (string) $file->getMimeType(), $component->getDiskName(), $component->getDirectory(), $component->getVisibility(),
-                );
-                if ($webp) {
-                    return $webp;
-                }
-                $method = $component->getVisibility() === 'public' ? 'storePubliclyAs' : 'storeAs';
 
-                return $file->{$method}($component->getDirectory(), $component->getUploadedFileNameForStorage($file), $component->getDiskName());
-            }));
+                return app(\App\Services\Media\ImageOptimizer::class)->storeUpload($component, $file) ?? $plain($component, $file);
+            });
+        }, isImportant: true);
     }
 }
