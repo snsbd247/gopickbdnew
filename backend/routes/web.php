@@ -81,6 +81,8 @@ Route::middleware([\App\Http\Middleware\EnsureSubscription::class, \App\Http\Mid
     Route::get('/admin/emi/{id}/file/{i}', [\App\Http\Controllers\Admin\EmiController::class, 'file'])->whereNumber(['id', 'i'])->name('admin.emi.file');
     Route::get('/admin/contracts/{id}/print', [\App\Http\Controllers\Admin\ContractPrintController::class, 'contract'])->whereNumber('id')->name('admin.contracts.print');
     Route::get('/admin/contracts/bills/{id}/print', [\App\Http\Controllers\Admin\ContractPrintController::class, 'bill'])->whereNumber('id')->name('admin.contracts.bill');
+    Route::get('/admin/rentals/{id}/print', \App\Http\Controllers\Admin\RentalPrintController::class)->whereNumber('id')->name('admin.rentals.print'); // v1.52.0
+    Route::get('/admin/recruitment/applicants/{id}/cv', \App\Http\Controllers\Admin\ApplicantCvController::class)->whereNumber('id')->name('admin.applicants.cv');
     Route::get('/admin/inbox/file/{message}/{i}', \App\Http\Controllers\Admin\SocialMediaController::class)->whereNumber(['message', 'i'])->name('admin.inbox.file'); // v1.48.0
     Route::get('/admin/fixed-assets/register', \App\Http\Controllers\Admin\AssetRegisterController::class)->name('admin.assets.register'); // ?on=&format=xlsx (v1.46.0)
     // v1.36.0: মানি রিসিট (MR-) / সাপ্লায়ার ভাউচার (PV-), সাপ্লায়ারকে মাল ফেরত, কাস্টমার/সাপ্লায়ারের স্টেটমেন্ট (?from&to&format=csv)
@@ -114,6 +116,10 @@ Route::get('/a/{token}', [\App\Http\Controllers\BookingController::class, 'show'
 Route::post('/a/{token}', [\App\Http\Controllers\BookingController::class, 'cancel'])->where('token', '[A-Za-z0-9]{12}')->middleware('throttle:10,1,book-cancel');
 Route::get('/repair', [\App\Http\Controllers\RepairController::class, 'form'])->middleware('throttle:60,1');
 Route::post('/repair', [\App\Http\Controllers\RepairController::class, 'find'])->middleware('throttle:10,1');
+// চাকরির বিজ্ঞপ্তি আর আবেদন (মডিউল recruitment, v1.52.0)
+Route::get('/jobs', [\App\Http\Controllers\JobsController::class, 'index'])->middleware('throttle:60,1');
+Route::get('/jobs/{slug}', [\App\Http\Controllers\JobsController::class, 'show'])->where('slug', '[a-z0-9\-]+')->middleware('throttle:60,1');
+Route::post('/jobs/{slug}', [\App\Http\Controllers\JobsController::class, 'apply'])->where('slug', '[a-z0-9\-]+')->middleware(['throttle:10,1,jobs', 'throttle:20,60,jobs-hour']);
 // অফারের SMS বন্ধ করা (মডিউল sms_campaigns, v1.51.0)
 Route::get('/stop/{code}', [\App\Http\Controllers\SmsStopController::class, 'show'])->where('code', '[A-Za-z0-9]{8}')->middleware('throttle:60,1');
 Route::post('/stop/{code}', [\App\Http\Controllers\SmsStopController::class, 'stop'])->where('code', '[A-Za-z0-9]{8}')->middleware('throttle:10,1,sms-stop');

@@ -29,6 +29,7 @@ class Permissions
         'export' => 'Export',
         'discount' => 'Any discount',
         'release' => 'Release on due',
+        'all' => "Everyone's",
     ];
 
     private const CRUD = ['view', 'create', 'edit', 'delete'];
@@ -94,6 +95,9 @@ class Permissions
             'garage_my_work' => ['My work (mechanic\'s own work, no prices)', 'Garage', 'garage', [Pages\Garage\MyWork::class], ['view'], [self::ME => ['view'], self::M => ['view']]],
             'garage_setup' => ['Work list, packages, garage settings', 'Garage', 'garage', [Resources\GarageServiceResource::class, Resources\GaragePackageResource::class, Pages\Garage\GarageSettings::class], self::CRUD, [self::M => self::CRUD, self::O => ['view']]],
             'garage_report' => ['Garage report (income and profit)', 'Garage', 'garage', [Pages\Garage\GarageReport::class], ['view'], $all(['view'])],
+            'crm' => ['Leads (possible customers)', 'Customers', 'crm', [Resources\LeadResource::class], ['view', 'create', 'edit', 'delete', 'all'], [self::M => ['view', 'create', 'edit', 'delete', 'all'], self::O => ['view', 'create', 'edit'], self::S => ['view', 'all']]],
+            'rentals' => ['Rentals and calendar', 'Customers', 'rentals', [Resources\RentalResource::class, Pages\Rentals\RentalCalendar::class], self::CRUD, [self::M => self::CRUD, self::O => ['view', 'create', 'edit'], self::S => ['view']]],
+            'rental_items' => ['Rental items and prices', 'Customers', 'rentals', [Resources\RentalItemResource::class], self::CRUD, [self::M => self::CRUD, self::O => ['view'], self::S => ['view']]],
             'appointments' => ['Appointments', 'Customers', 'appointments', [Resources\AppointmentResource::class], ['view', 'create', 'edit'], [self::M => ['view', 'create', 'edit'], self::O => ['view', 'create', 'edit'], self::S => ['view']]],
             'appointment_setup' => ['Booking services and settings', 'Customers', 'appointments', [Resources\AppointmentServiceResource::class, Pages\Appointments\AppointmentSettings::class], self::CRUD, [self::M => self::CRUD, self::O => ['view']]],
             'contracts' => ['Service contracts and their bills', 'Customers', 'contracts', [Resources\ContractResource::class], self::CRUD, [self::M => self::CRUD, self::S => ['view']]],
@@ -175,6 +179,9 @@ class Permissions
             'vouchers' => ['Vouchers', 'Accounting', 'accounting', [Resources\JournalEntryResource::class], self::CRUD, $all(self::CRUD)],
             'chart_of_accounts' => ['Chart of accounts', 'Accounting', 'accounting', [Resources\AccountResource::class], self::CRUD, $all(self::CRUD)],
             'vat_mushak' => ['VAT Mushak (registers & return)', 'Accounting', 'vat_mushak', [Pages\VatMushak::class], ['view'], $all(['view'])],
+            'budgets' => ['Budget', 'Accounting', 'budgets', [Pages\BudgetPage::class], ['view', 'edit'], [self::M => ['view', 'edit'], self::S => ['view']]],
+            'loans' => ["Loans and owners' money", 'Accounting', 'loans', [Resources\LoanResource::class, Resources\OwnerMoveResource::class], self::CRUD, [self::M => self::CRUD, self::S => ['view']]],
+            'fleet' => ['Own vehicles', 'Expenses', 'fleet', [Resources\FleetVehicleResource::class], self::CRUD, [self::M => self::CRUD, self::S => ['view']]],
             'fixed_assets' => ['Fixed assets', 'Accounting', 'fixed_assets', [Resources\FixedAssetResource::class], self::CRUD, [self::M => self::CRUD, self::S => ['view']]],
             'bank_recon' => ['Bank reconciliation', 'Accounting', 'bank_recon', [Pages\BankReconciliation::class], ['view', 'edit'], [self::M => ['view', 'edit']]],
             'accounting_reports' => ['Accounting reports', 'Accounting', 'accounting', [Pages\AccountingReports::class], ['view'], $all(['view'])],
@@ -188,6 +195,7 @@ class Permissions
             'commission' => ['Sales commission', 'HR', 'hrm', [Pages\CommissionPage::class], ['view', 'edit'], [self::M => ['view', 'edit']]],
             'leave' => ['Leave', 'HR', 'hrm', [Resources\LeaveRequestResource::class], self::CRUD, $all(self::CRUD)],
             'payroll' => ['Payroll & salary advances', 'HR', 'hrm', [Resources\PayrollRunResource::class, Resources\SalaryAdvanceResource::class], self::CRUD, $all(self::CRUD)],
+            'recruitment' => ['Jobs and applications', 'HR', 'recruitment', [Resources\JobPostResource::class, Resources\JobApplicantResource::class], self::CRUD, [self::M => self::CRUD]],
             'tasks' => ['Staff tasks (give and follow up)', 'HR', 'hrm', [Resources\StaffTaskResource::class], self::CRUD, [self::M => self::CRUD]],
             'attendance_devices' => ['Attendance machines', 'HR', 'biometric', [Resources\AttendanceDeviceResource::class], self::CRUD, [self::M => self::CRUD]],
             'hr_setup' => ['Holidays, shifts, leave types, departments', 'HR', 'hrm',

@@ -36,6 +36,8 @@ class ChartOfAccounts
         ['2060', 'Vendor payable', 'liability', 'vendor_payable', '2000', false, false],
         ['2070', 'Gift cards sold (not used yet)', 'liability', 'gift_card_liability', '2000', false, false],
         ['2080', 'Affiliate commission payable', 'liability', 'affiliate_payable', '2000', false, false],
+        ['2090', 'Loans payable', 'liability', 'loans_payable', '2000', false, false], // মডিউল loans, v1.52.0
+        ['2100', 'Rental deposits (to give back)', 'liability', 'rental_deposit', '2000', false, false], // মডিউল rentals
         ['3000', 'Equity', 'equity', 'grp_equity', null, true, false],
         ['3010', "Owner's capital", 'equity', 'capital', '3000', false, false],
         ['3020', 'Opening balance equity', 'equity', 'opening_equity', '3000', false, false],
@@ -68,6 +70,7 @@ class ChartOfAccounts
         ['6070', 'Bank charges', 'expense', 'bank_charges', '6000', false, false],
         ['6080', 'Depreciation', 'expense', 'depreciation', '6000', false, false],
         ['6090', 'Loss on asset sale or write-off', 'expense', 'asset_loss', '6000', false, false],
+        ['6100', 'Loan interest', 'expense', 'loan_interest', '6000', false, false],
     ];
 
     /**

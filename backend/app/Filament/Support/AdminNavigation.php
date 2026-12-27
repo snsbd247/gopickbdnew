@@ -118,6 +118,8 @@ class AdminNavigation
             NavigationGroup::make('Customers')->icon('heroicon-o-user-group')->collapsed()->items([
                 self::page(Pages\SocialInboxPage::class, 'Social inbox')
                     ->badge(fn () => \App\Services\Social\SocialInbox::on() ? (\App\Services\Social\SocialInbox::unreadCount() ?: null) : null),
+                self::res(Resources\LeadResource::class, 'Leads')
+                    ->badge(fn () => \App\Services\Crm\Crm::on() ? (\App\Services\Crm\Crm::mine(\App\Models\Lead::whereIn('stage', \App\Models\Lead::OPEN)->where('next_call_at', '<=', now()->endOfDay()), auth()->user())->count() ?: null) : null), // আজ যাদের ফোন করার কথা
                 self::res(Resources\CustomerResource::class, 'Customers'),
                 self::res(Resources\QuotationResource::class, 'Quotations')
                     ->badge(fn () => \App\Services\Quotation\Quotations::on() ? (\App\Models\Quotation::where('status', 'accepted')->count() ?: null) : null),
@@ -172,6 +174,10 @@ class AdminNavigation
                 self::res(Resources\AppointmentServiceResource::class, 'Booking services'),
                 self::page(Pages\Appointments\AppointmentSettings::class, 'Booking settings'),
                 self::res(Resources\ContractResource::class, 'Contracts'),
+                self::res(Resources\RentalResource::class, 'Rentals')
+                    ->badge(fn () => \App\Services\Rentals\Rentals::on() ? (\App\Models\Rental::where('status', 'out')->where('ends_at', '<', now())->count() ?: null) : null, 'danger'),
+                self::page(Pages\Rentals\RentalCalendar::class, 'Rental calendar'),
+                self::res(Resources\RentalItemResource::class, 'Rental items'),
             ]),
             NavigationGroup::make('Pharmacy')->icon('heroicon-o-beaker')->items([
                 self::page(Pages\Pharmacy\ExpiryReturn::class, 'Expiry & returns'),
@@ -230,7 +236,11 @@ class AdminNavigation
                 self::res(Resources\ExpenseCategoryResource::class, 'Expense categories'),
                 self::res(Resources\JournalEntryResource::class, 'Vouchers'),
                 self::res(Resources\AccountResource::class, 'Chart of accounts'),
+                self::page(Pages\BudgetPage::class, 'Budget'),
+                self::res(Resources\LoanResource::class, 'Loans'),
+                self::res(Resources\OwnerMoveResource::class, "Owners' money"),
                 self::res(Resources\FixedAssetResource::class, 'Fixed assets'),
+                self::res(Resources\FleetVehicleResource::class, 'Own vehicles'),
                 self::page(Pages\BankReconciliation::class, 'Bank reconciliation'),
                 self::page(Pages\AccountingReports::class, 'Accounting reports'),
                 self::page(Pages\VatMushak::class, 'VAT Mushak'),
@@ -282,6 +292,9 @@ class AdminNavigation
                 self::res(Resources\PayrollRunResource::class, 'Payroll'),
                 self::page(Pages\CommissionPage::class, 'Sales commission'),
                 self::res(Resources\SalaryAdvanceResource::class, 'Salary advances'),
+                self::res(Resources\JobPostResource::class, 'Job posts'),
+                self::res(Resources\JobApplicantResource::class, 'Applications')
+                    ->badge(fn () => \App\Services\Recruitment\Recruitment::on() ? (\App\Models\JobApplicant::where('stage', 'new')->count() ?: null) : null),
                 self::res(Resources\HolidayResource::class, 'Holidays'),
                 self::res(Resources\ShiftResource::class, 'Shifts'),
                 self::res(Resources\LeaveTypeResource::class, 'Leave types'),

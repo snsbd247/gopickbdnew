@@ -89,6 +89,7 @@ class Tables
         'repair_jobs', 'repair_parts', 'repair_payments', 'repair_events',
         'vehicles', 'garage_cards', 'garage_services', 'garage_works', 'garage_parts', 'garage_approvals', 'garage_photos', 'garage_packages', 'product_fitments', 'vehicle_reminders',
         'appointment_services', 'appointment_service_user', 'appointments', 'contracts', 'contract_bills', 'refills', 'company_returns',
+        'leads', 'lead_notes', 'budgets', 'loans', 'loan_instalments', 'owner_moves', 'fleet_vehicles', 'fleet_logs', 'job_posts', 'job_applicants', 'rental_items', 'rentals', 'rental_lines',
         'emi_plans', 'emi_fines', 'sms_campaigns', 'sms_campaign_people', 'sms_opt_outs',
         'fixed_assets', 'fixed_asset_depreciations', 'fixed_asset_payments', 'bank_statements', 'bank_statement_lines', 'bank_line_matches', 'commission_rules', 'salary_changes',
         'social_conversations', 'social_messages', 'canned_replies', 'ai_requests'];

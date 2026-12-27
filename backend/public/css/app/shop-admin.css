@@ -1776,3 +1776,10 @@ button.nr-link { color: var(--nr-primary); font-weight: 600; text-decoration: un
 
 /* SMS ক্যাম্পেইন (v1.51.0) */
 .nr-sms-bubble { margin: .35rem 0 0; padding: .75rem .95rem; border-radius: .9rem .9rem .9rem .25rem; background: #EEF3FF; color: #1B2440; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; } .dark .nr-sms-bubble { background: #20283D; color: #DCE4FA; }
+
+/* ভাড়ার ক্যালেন্ডার (v1.52.0) */
+.nr-rc-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; } .nr-rc { border-collapse: separate; border-spacing: 3px; width: 100%; min-width: 48rem; }
+.nr-rc thead th { font-size: .72rem; font-weight: 600; color: var(--nr-muted); text-align: center; padding: .25rem; } .nr-rc thead th b { display: block; font-size: 1rem; color: inherit; } .nr-rc thead th.is-today { color: var(--nr-primary); }
+.nr-rc th:first-child { position: sticky; left: 0; z-index: 1; background: #fff; text-align: left; min-width: 8.5rem; max-width: 11rem; padding-right: .6rem; font-size: .88rem; } .dark .nr-rc th:first-child { background: #1B1722; } .nr-rc tbody th span { display: block; font-size: .74rem; font-weight: 400; color: var(--nr-muted); }
+.nr-rc td { text-align: center; font-weight: 700; font-size: .85rem; border-radius: .5rem; height: 2.5rem; min-width: 2.4rem; } .nr-rc .is-free { background: #E5F6EC; color: #14653A; } .nr-rc .is-some { background: #FFF1D6; color: #7A4A00; } .nr-rc .is-full { background: #FDE3E6; color: #A1162B; font-size: .75rem; }
+.dark .nr-rc .is-free { background: #173325; color: #A5E3BE; } .dark .nr-rc .is-some { background: #3A2D12; color: #F8D998; } .dark .nr-rc .is-full { background: #43191F; color: #FDB4BE; }

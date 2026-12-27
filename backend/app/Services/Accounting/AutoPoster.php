@@ -278,6 +278,25 @@ class AutoPoster
         ], ['type' => 'auto', 'source' => $c, 'event' => 'warranty.charge', 'narration' => 'Repair charge '.$c->claim_no.' — '.$c->name]));
     }
 
+    /** ভাড়ার জামানত (মডিউল rentals): ফেরত দেয়ার টাকা, তাই আয় নয়, দেনা */
+    public function rentalDeposit(\App\Models\Rental $r): void
+    {
+        $this->safely(fn () => $this->ledger->post(now(), [
+            ['account' => $this->coa->forMethod($r->deposit_method), 'debit' => (float) $r->deposit_paid, 'memo' => $r->rental_no],
+            ['account' => $this->coa->get('rental_deposit'), 'credit' => (float) $r->deposit_paid, 'customer_id' => $r->customer_id, 'memo' => $r->rental_no],
+        ], ['type' => 'auto', 'source' => $r, 'event' => 'rental.deposit', 'narration' => 'Deposit for rental '.$r->rental_no]));
+    }
+
+    /** জামানত শেষ: যেটুকু বিলে গেছে তার টাকা বিলের পেমেন্টে ঢুকেছে (তাই একই খাত থেকে বাদ), বাকিটা কাস্টমারকে ফেরত */
+    public function rentalDepositBack(\App\Models\Rental $r, string $back): void
+    {
+        $this->safely(fn () => $this->ledger->post(now(), [
+            ['account' => $this->coa->get('rental_deposit'), 'debit' => (float) $r->deposit_paid, 'customer_id' => $r->customer_id, 'memo' => $r->rental_no],
+            ['account' => $this->coa->forMethod($r->deposit_method), 'credit' => round($r->deposit_paid - $r->deposit_back, 2), 'memo' => 'Used for the bill'],
+            ['account' => $this->coa->forMethod($back), 'credit' => (float) $r->deposit_back, 'memo' => 'Given back'],
+        ], ['type' => 'auto', 'source' => $r, 'event' => 'rental.deposit_back', 'narration' => 'Deposit of rental '.$r->rental_no.' closed']));
+    }
+
     public function supplierPaid(SupplierPayment $sp): void
     {
         $this->safely(fn () => $this->ledger->post($sp->paid_on ?? now(), [

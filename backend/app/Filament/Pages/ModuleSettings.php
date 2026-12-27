@@ -36,8 +36,8 @@ class ModuleSettings extends Page implements HasForms
         'Sales channels' => ['heroicon-o-shopping-bag', ['storefront', 'landing_pages', 'pos', 'store_sales', 'multivendor', 'field_sales', 'customer_app', 'quotations', 'offers', 'sms_campaigns', 'affiliate']],
         'Orders & delivery' => ['heroicon-o-truck', ['auto_call', 'riders', 'more_couriers', 'more_gateways', 'returns']],
         'Stock & purchasing' => ['heroicon-o-archive-box', ['inventory', 'locations', 'purchases', 'purchase_orders', 'serials', 'loose', 'production', 'branches', 'offline_sync']],
-        'Money & accounts' => ['heroicon-o-banknotes', ['accounting', 'fixed_assets', 'bank_recon', 'expenses', 'due_book', 'emi', 'vat_mushak', 'wallet', 'gift_cards', 'owner_report']],
-        'Customers & team' => ['heroicon-o-user-group', ['social_inbox', 'ai_assistant', 'membership', 'wholesale', 'preorder', 'helpdesk', 'feedback', 'appointments', 'contracts', 'repairs', 'garage', 'pharmacy', 'hrm', 'biometric', 'visitors']],
+        'Money & accounts' => ['heroicon-o-banknotes', ['accounting', 'budgets', 'loans', 'fixed_assets', 'bank_recon', 'expenses', 'due_book', 'emi', 'vat_mushak', 'wallet', 'gift_cards', 'owner_report']],
+        'Customers & team' => ['heroicon-o-user-group', ['crm', 'social_inbox', 'ai_assistant', 'membership', 'wholesale', 'preorder', 'helpdesk', 'feedback', 'appointments', 'contracts', 'rentals', 'repairs', 'garage', 'pharmacy', 'fleet', 'hrm', 'recruitment', 'biometric', 'visitors']],
     ];
 
     public static function canAccess(): bool
