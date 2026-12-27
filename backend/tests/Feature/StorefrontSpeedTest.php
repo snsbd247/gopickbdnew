@@ -68,6 +68,14 @@ class StorefrontSpeedTest extends TestCase
         }
         $this->assertSame(2, substr_count($html, 'rel="preload" as="font"'));
         $this->assertStringNotContainsString('fonts.googleapis.com', $html);
+        // CSS HTML-এর ভেতরে, আর থিমের রং তার পরে (নইলে দোকানের রং বসত না)
+        $this->assertStringNotContainsString('rel="stylesheet"', $html);
+        $css = strpos($html, '<style data-app>');
+        $this->assertNotFalse($css);
+        $theme = app(\App\Services\Theme\ThemeColors::class)->styleTag();
+        if ($theme !== '') {
+            $this->assertGreaterThan($css, strpos($html, $theme));
+        }
     }
 
     public function test_other_pages_get_only_what_they_need(): void
@@ -127,6 +135,25 @@ class StorefrontSpeedTest extends TestCase
         $this->assertSame($s, app(SmallImage::class));
         $made = collect(range(1, 9))->filter(fn ($i) => $s->url("p/$i.png", SmallImage::CARD))->count();
         $this->assertSame(6, $made);
+    }
+
+    public function test_home_queries_do_not_grow_with_products(): void
+    {
+        \App\Support\Modules::save(['branches' => true, 'inventory' => true]);
+        $cat = Category::create(['name' => ['en' => 'A'], 'slug' => 'a', 'is_active' => true]);
+        $count = function () {
+            $n = 0;
+            \DB::listen(function () use (&$n) { $n++; });
+            $this->getJson('/api/home?lang=en')->assertOk();
+
+            return $n;
+        };
+        Product::factory()->count(2)->create(['category_id' => $cat->id, 'is_featured' => true]);
+        $this->getJson('/api/home?lang=en')->assertOk(); // প্রথমবার ক্যাশ ভরে
+        $few = $count();
+        Product::factory()->count(7)->create(['category_id' => $cat->id, 'is_featured' => true]);
+        $this->assertTrue(\App\Support\Branches::enabled());
+        $this->assertLessThanOrEqual($few + 1, $count());
     }
 
     public function test_javascript_is_compressed_and_muted_text_is_readable(): void

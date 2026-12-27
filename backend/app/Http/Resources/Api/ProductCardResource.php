@@ -30,7 +30,7 @@ class ProductCardResource extends JsonResource
             'final_price' => $flash ? $flash['price'] : $p->effectivePrice(),
             'discount_percent' => $flash && (float) $p->price > 0 ? (int) round((1 - $flash['price'] / (float) $p->price) * 100) : $p->discountPercent(),
             'flash' => $flash,
-            'in_stock' => (\App\Support\Branches::onlineStock($p->id) ?? $p->totalStock()) > 0, // Multi-branch: শুধু Online গুদাম
+            'in_stock' => (\App\Support\Branches::onlineStock($p->id, hasVariants: $p->has_variants) ?? $p->totalStock()) > 0, // Multi-branch: শুধু Online গুদাম
             'has_variants' => $p->has_variants,
             // Pre-order (মডিউল preorder): স্টক না থাকলেও কেনা যায়; ships_on = কবে নাগাদ পাঠানো
             'preorder' => \App\Services\Order\PreOrders::info($p),

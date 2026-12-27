@@ -240,8 +240,11 @@ class Branches
         return self::warehouseIds($branchId ?? self::currentId()) ?: [0];
     }
 
-    /** ওয়েবসাইটে দেখানোর স্টক: শুধু Online গুদামের (মডিউল চালু থাকলে) — null = মোট স্টক দেখাও */
-    public static function onlineStock(int $productId, ?int $variantId = null): ?float
+    /**
+     * ওয়েবসাইটে দেখানোর স্টক: শুধু Online গুদামের (মডিউল চালু থাকলে) — null = মোট স্টক দেখাও।
+     * $hasVariants জানা থাকলে দিলে তালিকার প্রতিটা পণ্যে আলাদা query লাগে না।
+     */
+    public static function onlineStock(int $productId, ?int $variantId = null, ?bool $hasVariants = null): ?float
     {
         if (! self::enabled()) {
             return null;
@@ -252,7 +255,7 @@ class Branches
                 ->get(['product_id', 'vkey', 'qty'])->mapWithKeys(fn ($r) => [$r->product_id.':'.$r->vkey => (float) $r->qty])->all();
         }
         $map = $c['online_stock'];
-        if ($variantId === null && \App\Models\Product::withTrashed()->whereKey($productId)->value('has_variants')) {
+        if ($variantId === null && ($hasVariants ?? \App\Models\Product::withTrashed()->whereKey($productId)->value('has_variants'))) {
             $sum = 0.0;
             foreach ($map as $k => $q) {
                 if (str_starts_with($k, $productId.':') && $k !== $productId.':0') {

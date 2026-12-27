@@ -40,6 +40,7 @@ class FirstPaint
             $head = '<link rel="preload" as="image" fetchpriority="high" href="'.e($b->image).'"'
                 .($set ? ' imagesrcset="'.e(implode(', ', [...$set, $b->image.' 1600w'])).'" imagesizes="(min-width: 1200px) 1152px, 100vw"' : '').'>'.$head;
         }
+        $html = $this->inlineCss($html);
         if ($head !== '') {
             $html = str_replace('</head>', $head.'</head>', $html);
         }
@@ -67,6 +68,19 @@ class FirstPaint
 
             return $out;
         }, [], report: true);
+    }
+
+    /**
+     * CSS HTML-এর ভেতরেই (gzip-এ ~১২ KB, v1.55.2): আলাদা ফাইলের অপেক্ষায় পেজ সাদা থাকে না।
+     * ফাইল না পেলে বা ভেতরে </style থাকলে আগের link-ই থাকে।
+     */
+    private function inlineCss(string $html): string
+    {
+        return (string) preg_replace_callback('#<link rel="stylesheet"[^>]*href="/app/(assets/[\w.-]+\.css)"[^>]*>#', function (array $m) {
+            $css = (string) @file_get_contents(public_path('app/'.$m[1]));
+
+            return $css === '' || stripos($css, '</style') !== false ? $m[0] : '<style data-app>'.$css.'</style>';
+        }, $html);
     }
 
     private function preloads(string $path, bool $landing): string
