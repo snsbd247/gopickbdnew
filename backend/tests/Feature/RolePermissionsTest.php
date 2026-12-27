@@ -234,4 +234,39 @@ class RolePermissionsTest extends TestCase
         $this->assertTrue(Permissions::allows($c->fresh(), 'pos', 'discount'));
         $this->assertTrue(Permissions::allows($this->admin(User::ROLE_MANAGER), 'pos', 'discount'));
     }
+
+    /** মালিক 2026-12-27: Developer যে মডিউল চালু করবে, Super Admin শুধু সেগুলোর রোল পারমিশন দিতে পারবে */
+    public function test_super_admin_can_grant_only_the_modules_the_developer_switched_on(): void
+    {
+        $super = $this->admin(User::ROLE_SUPER_ADMIN);
+        Role::create(['name' => 'Front desk', 'guard_name' => 'web']);
+        $staff = $this->admin('Front desk');
+
+        // মডিউল বন্ধ: তালিকায় নেই, জোর করে পাঠালেও সেভ হয় না
+        Modules::save(['repairs' => true, 'garage' => false, 'inventory' => true]);
+        $page = Livewire::actingAs($super)->test(Roles::class)->call('pick', 'Front desk');
+        $this->assertArrayNotHasKey('Garage', $page->instance()->matrix());
+        $this->assertArrayHasKey('Inventory', $page->instance()->matrix());
+        $page->set('grants.garage.view', true)->set('grants.transfers.view', true)->call('save');
+        $names = Role::findByName('Front desk', 'web')->permissions()->pluck('name')->all();
+        $this->assertContains('transfers.view', $names);
+        $this->assertNotContains('garage.view', $names);
+
+        // Developer চালু করলে সাথে সাথে তালিকায় আসে, টিক দিলে স্টাফ পায়
+        Modules::save(['repairs' => true, 'garage' => true, 'inventory' => true]);
+        $page = Livewire::actingAs($super)->test(Roles::class)->call('pick', 'Front desk');
+        $this->assertArrayHasKey('Garage', $page->instance()->matrix());
+        $page->set('grants.garage.view', true)->call('save');
+        $this->assertTrue(Permissions::allows($staff->fresh(), 'garage'));
+
+        // আবার বন্ধ করলে টিক থাকলেও ঢোকা যায় না
+        Modules::save(['repairs' => true, 'garage' => false, 'inventory' => true]);
+        $this->assertFalse(Permissions::allows($staff->fresh(), 'garage'));
+
+        // Super Admin নিজে মডিউলের পেজে ঢুকতে পারে না, ম্যানেজার রোলের পেজে না
+        $this->actingAs($super);
+        $this->assertFalse(\App\Filament\Pages\ModuleSettings::canAccess());
+        $this->actingAs($this->admin(User::ROLE_MANAGER));
+        $this->assertFalse(Roles::canAccess());
+    }
 }
