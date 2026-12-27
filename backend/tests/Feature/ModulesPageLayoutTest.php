@@ -62,4 +62,16 @@ class ModulesPageLayoutTest extends TestCase
         }
         $this->assertTrue(Modules::enabled('expenses'));
     }
+
+    /** <x-heroicon-...> app:update-এর ভেতরের view:cache-এ সার্ভারে আটকায়; <x-filament::icon icon="..."> লিখতে হবে (v1.54.1)। */
+    public function test_views_do_not_use_icon_tags_that_break_the_update_command(): void
+    {
+        $bad = [];
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(resource_path('views'), \FilesystemIterator::SKIP_DOTS)) as $f) {
+            if (str_ends_with($f->getFilename(), '.blade.php') && str_contains((string) file_get_contents($f->getPathname()), '<x-heroicon-')) {
+                $bad[] = $f->getPathname();
+            }
+        }
+        $this->assertSame([], $bad);
+    }
 }

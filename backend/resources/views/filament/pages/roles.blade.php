@@ -114,7 +114,7 @@
                         <div class="nr-rg" wire:key="rg-{{ str($group)->slug() }}" x-show="any(@js($group))" x-bind:class="shown(@js($group)) && 'is-open'">
                             <div class="nr-rg-head">
                                 <button type="button" class="nr-rg-title" x-on:click="open[@js($group)] = ! open[@js($group)]" x-bind:aria-expanded="shown(@js($group))">
-                                    <x-heroicon-m-chevron-right class="nr-rg-arrow" />
+                                    <x-filament::icon icon="heroicon-m-chevron-right" class="nr-rg-arrow" />
                                     <span>{{ $group }}</span>
                                     <small x-text="seen(@js($group)) + ' of {{ count($rows) }}'" x-bind:class="seen(@js($group)) > 0 && 'has-some'"></small>
                                 </button>

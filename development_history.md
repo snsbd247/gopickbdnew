@@ -42,6 +42,9 @@
 
 ## লগ
 
+### 2026-12-27 — app:update-এর আইকন ভুল (v1.54.1) ✅
+- ডেমোতে v1.54.0 দেয়ার সময় ধরা পড়ে, আসল সাইটে যাওয়ার আগেই ঠিক। blade-এ `<x-heroicon-...>` লেখা যাবে না, `<x-filament::icon icon="heroicon-...">` লিখতে হবে।
+
 ### 2026-12-27 — হাজিরার ফিল্টার আর মাসের রিপোর্ট (v1.54.0, ফেজ ১৪) ✅
 - **নতুন:** `AttendanceMonth`, `AttendancePrintController`, view `attendance-month` (পেজ আর ছাপা)। **বদল:** `AttendanceSheet` (`tab`, `month`, `q`, `dept`, `show` ঠিকানায় থাকে, তাই লিংক পাঠানো যায়)।
 - **ঠিক:** Half day আগে "Early out" গোনা হতো; এখন হয় না।
