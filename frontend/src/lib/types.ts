@@ -123,6 +123,8 @@ export interface Brand {
   /** ছোট WebP কপি — না থাকলে null */
   logo_sm?: string | null
   logo_round_sm?: string | null
+  /** চওড়া লোগোর আসল মাপ [চওড়া, উঁচু] */
+  logo_size?: [number, number] | null
   favicon: string
   /** ফুটারের কপিরাইটে "Developed by …" (config app.developed_by) */
   developed_by?: string | null

@@ -28,8 +28,8 @@ export default function BrandLogo({
   const src = variant === 'round' ? brand?.logo_round_sm ?? brand?.logo_round ?? brand?.logo : brand?.logo_sm ?? brand?.logo
 
   if (src) {
-    // গোল লোগো ১:১ — মাপ দিলে জায়গা আগেই রাখা থাকে; চওড়া লোগোর অনুপাত দোকানভেদে আলাদা, তাই মাপ নেই
-    const dims = variant === 'round' ? ({ width: 112, height: 112, loading: 'lazy' } as const) : {}
+    // গোল লোগো ১:১ — মাপ দিলে জায়গা আগেই রাখা থাকে; চওড়া লোগোর মাপ সার্ভার পাঠায়
+    const dims = variant === 'round' ? ({ width: 112, height: 112, loading: 'lazy' } as const) : brand?.logo_size ? { width: brand.logo_size[0], height: brand.logo_size[1] } : {}
     return <img src={src} alt={name} decoding="async" {...dims} className={`${imgClassName} ${className}`} />
   }
   if (!name) return <span className={className} aria-hidden />

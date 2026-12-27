@@ -137,6 +137,21 @@ class StorefrontSpeedTest extends TestCase
         $this->assertSame(6, $made);
     }
 
+    public function test_badge_colour_is_readable_and_logo_size_is_sent(): void
+    {
+        $t = app(\App\Services\Theme\ThemeColors::class);
+        $this->assertGreaterThanOrEqual(4.5, $t::contrast($t::defaults()['sale'], '#ffffff'));
+        $t->save(['sale' => '#ff8800']);
+        $this->assertGreaterThanOrEqual(4.5, $t::contrast($t->variables()['sale'], '#ffffff'));
+        $this->assertSame('#ff8800', $t->all()['sale']);
+
+        $this->assertNull(\App\Support\Brand::forApi()['logo_size']);
+        Storage::fake('public');
+        Storage::disk('public')->put('branding/l.png', $this->png(400, 90));
+        app(\App\Services\Settings\SettingsRepository::class)->set(\App\Support\Brand::LOGO, 'branding/l.png');
+        $this->assertSame([400, 90], \App\Support\Brand::forApi()['logo_size']);
+    }
+
     public function test_home_queries_do_not_grow_with_products(): void
     {
         \App\Support\Modules::save(['branches' => true, 'inventory' => true]);

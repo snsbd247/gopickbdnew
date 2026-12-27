@@ -30,7 +30,7 @@ class ThemeColorsTest extends TestCase
         $t = app(ThemeColors::class);
         $this->assertSame('', $t->styleTag());
 
-        $t->save(['brand' => '#1D4ED8', 'ink' => 'red', 'sale' => '#e8175d']); // ভুল রং বাদ, ডিফল্টের সমান রং সেভ হয় না
+        $t->save(['brand' => '#1D4ED8', 'ink' => 'red', 'sale' => '#e1155a']); // ভুল রং বাদ, ডিফল্টের সমান রং সেভ হয় না
         $this->assertSame(['brand' => '#1d4ed8'], json_decode(app(\App\Services\Settings\SettingsRepository::class)->get(ThemeColors::KEY), true));
 
         $v = $t->variables();

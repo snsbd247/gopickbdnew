@@ -20,7 +20,7 @@ class ThemeColors
         'brand' => ['brand', '#8f2252', 'Main colour', 'Buttons, links, top bar, prices'],
         'brand_dark' => ['brand-dark', '#62052b', 'Dark colour', 'Footer, button hover, cart button'],
         'hero' => ['hero', '#c50f52', 'Banner / highlight', 'Hero banner, offer highlights'],
-        'sale' => ['sale', '#e8175d', 'Sale badge', 'Discount badges (-12%), Special Offer'],
+        'sale' => ['sale', '#e1155a', 'Sale badge', 'Discount badges (-12%), Special Offer'],
         'tint' => ['pink-50', '#fceef3', 'Light background', 'Soft backgrounds behind sections and notes'],
         'ink' => ['ink', '#2a1a22', 'Text colour', 'Headings and body text'],
         'star' => ['star', '#fca10c', 'Rating stars', 'Review stars'],
@@ -120,6 +120,11 @@ class ThemeColors
             if ($c[$f] !== $d[$f]) {
                 $v[$var] = $c[$f];
             }
+        }
+        // ছাড়ের ব্যাজে সাদা লেখা: কনট্রাস্ট ≥ 4.5 না হওয়া পর্যন্ত রং একটু গাঢ় (সেভ করা মান বদলায় না)
+        if (isset($v['sale'])) {
+            for ($k = 1.0; $k > 0.5 && self::contrast(self::mix($c['sale'], '#000000', $k), '#ffffff') < 4.5; $k -= 0.04);
+            $v['sale'] = $k === 1.0 ? $c['sale'] : self::mix($c['sale'], '#000000', $k);
         }
         // শেডগুলো (ডিফল্ট মানগুলো index.css-এ আছে; বেস রং বদলালে এখান থেকে নতুন শেড)
         if ($c['brand'] !== $d['brand'] || $c['brand_dark'] !== $d['brand_dark']) {

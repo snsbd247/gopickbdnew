@@ -93,9 +93,23 @@ class Brand
             'logo_round' => self::logoRound(),
             // ওয়েবসাইটের হেডার আর ফুটারে ছোট কপি (না থাকলে null, তখন আসল লোগো)
             'logo_sm' => app(SmallImage::class)->url(self::settings()->get(self::LOGO), SmallImage::LOGO_HEIGHT, byHeight: true),
+            'logo_size' => self::logoSize(),
             'logo_round_sm' => app(SmallImage::class)->url(self::settings()->get(self::LOGO_ROUND) ?: self::settings()->get(self::LOGO), 240, byHeight: true),
             'favicon' => self::favicon(),
             'developed_by' => (string) config('app.developed_by') ?: null,
         ];
+    }
+
+    /** @return array{0: int, 1: int}|null চওড়া লোগোর মাপ — ছবি আসার আগেই ঠিক জায়গা রাখা যায় (পেজ নড়ে না) */
+    private static function logoSize(): ?array
+    {
+        $path = self::settings()->get(self::LOGO);
+        if (! $path || str_contains($path, '..')) {
+            return null;
+        }
+        $file = Storage::disk('public')->path($path);
+        $size = is_file($file) ? @getimagesize($file) : false;
+
+        return $size && $size[0] && $size[1] ? [$size[0], $size[1]] : null;
     }
 }
