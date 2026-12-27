@@ -36,6 +36,7 @@ class Permissions
     public const NOTES = [
         'pos' => 'Any discount: no limit on the discount they give.',
         'pos_settings' => 'View = open and change.',
+        'attendance' => 'View = open, mark attendance and see the monthly report.',
         'settings' => 'View = open and change.',
         'crm' => 'Without "See everyone\'s" they see only their own leads.',
         'emi' => 'EMI settings need Edit.',

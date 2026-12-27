@@ -52,6 +52,9 @@ Route::middleware([\App\Http\Middleware\EnsureSubscription::class, \App\Http\Mid
     // স্যালারি শিট (v1.43.0): A4 landscape / ?format=xlsx|csv
     Route::get('/admin/hr/salary-sheet/{run}', \App\Http\Controllers\Admin\SalarySheetController::class)->whereNumber('run')->name('admin.salary-sheet');
 
+    // মাসের হাজিরা (v1.54.0): A4 landscape / ?format=xlsx
+    Route::get('/admin/hr/attendance-month', \App\Http\Controllers\Admin\AttendancePrintController::class)->name('admin.attendance.month');
+
     // গিফট কার্ড প্রিন্ট (?ids=1,2,3) — মডিউল gift_cards
     Route::get('/admin/gift-cards/print', \App\Http\Controllers\Admin\GiftCardPrintController::class)->name('admin.gift-cards.print');
 
