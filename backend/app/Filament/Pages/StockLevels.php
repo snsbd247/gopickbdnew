@@ -4,10 +4,12 @@ namespace App\Filament\Pages;
 
 use App\Filament\Resources\ProductResource;
 use App\Filament\Support\NrListPage;
+use App\Filament\Support\ProductShelfForm;
 use App\Filament\Support\Ui;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Services\Inventory\Locations;
 use Filament\Forms;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -102,7 +104,8 @@ class StockLevels extends Page implements HasTable
             'stock' => ['Stock: All', ['in' => 'In stock', 'low' => 'Low stock', 'out' => 'Out of stock']],
             'type' => ['All Types', ['simple' => 'No variants', 'variants' => 'With variants']],
         ] + (\App\Support\Modules::enabled('inventory') && count(\App\Models\Warehouse::options()) > 1
-            ? ['warehouse' => ['All warehouses', \App\Models\Warehouse::options()]] : []);
+            ? ['warehouse' => ['All warehouses', \App\Models\Warehouse::options()]] : [])
+            + (Locations::on() ? ['shelf' => ['Shelf: All', ['none' => 'No shelf set', 'set' => 'On a shelf']]] : []);
     }
 
     public function nrApply(Builder $q): Builder
@@ -114,6 +117,9 @@ class StockLevels extends Page implements HasTable
             $this->nrScope($q, $s);
         }
         $q->when($this->fv('warehouse'), fn ($q, $w) => $q->whereIn('products.id', \App\Models\WarehouseStock::where('warehouse_id', $w)->where('qty', '>', 0)->select('product_id')));
+        if (Locations::on() && ($s = $this->fv('shelf'))) {
+            $s === 'none' ? $q->whereDoesntHave('locations') : $q->whereHas('locations');
+        }
         match ($this->fv('type')) {
             'simple' => $q->where('has_variants', false),
             'variants' => $q->where('has_variants', true),
@@ -132,7 +138,7 @@ class StockLevels extends Page implements HasTable
     {
         return $table
             ->query(fn () => Product::query()->where('products.status', Product::STATUS_ACTIVE)
-                ->with(['category:id,name', 'mainImage', 'variants:id,product_id,stock,options,sku'])
+                ->with(['category:id,name', 'mainImage', 'variants:id,product_id,stock,options,sku', ...(Locations::on() ? ['locations.location'] : [])])
                 ->select('products.*')->selectRaw(self::stockSql().' as total_stock'))
             ->defaultSort('total_stock')
             ->columns([
@@ -141,6 +147,8 @@ class StockLevels extends Page implements HasTable
                 Tables\Columns\TextColumn::make('category.name')->label('Category')->placeholder('—'),
                 Tables\Columns\TextColumn::make('total_stock')->label('Stock')->sortable()->html()->alignCenter()
                     ->formatStateUsing(fn ($state, $record) => ProductResource::stockPill((float) $state, $record?->unitLabel())),
+                Tables\Columns\TextColumn::make('shelf')->label('Shelf')->placeholder('—')->wrap()->visible(fn () => Locations::on())
+                    ->state(fn (Product $r) => $r->locations->sortByDesc('is_main')->map(fn ($l) => $l->location?->code)->filter()->unique()->take(3)->implode(', ') ?: null),
                 Tables\Columns\TextColumn::make('variant_stock')->label('By variant')->placeholder('—')->wrap()
                     ->state(fn (Product $r) => $r->has_variants ? $r->variants->map(fn ($v) => collect($v->options)->filter()->implode('/').': '.$v->stock)->implode(', ') : null),
                 Tables\Columns\TextColumn::make('by_warehouse')->label('By warehouse')->wrap()->visibleFrom('2xl')
@@ -181,6 +189,14 @@ class StockLevels extends Page implements HasTable
                         } catch (\Throwable $e) {
                             Notification::make()->title($e->getMessage())->danger()->send();
                         }
+                    }),
+                Tables\Actions\Action::make('shelf')->iconButton()->icon('heroicon-o-map-pin')->color('gray')->tooltip('Set shelf')
+                    ->visible(fn () => Locations::on() && \App\Support\Permissions::can('locations', 'edit'))
+                    ->modalHeading(fn (Product $r) => 'Shelf · '.$r->name)
+                    ->form(fn (Product $r) => ProductShelfForm::fields($r))
+                    ->action(function (Product $r, array $data) {
+                        ProductShelfForm::save($r, $data);
+                        Notification::make()->title('Shelf saved')->success()->send();
                     }),
                 Tables\Actions\Action::make('history')->iconButton()->icon('heroicon-o-queue-list')->color('gray')->tooltip('Stock history')
                     ->visible(fn () => \App\Support\Modules::enabled('inventory'))

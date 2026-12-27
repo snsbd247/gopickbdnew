@@ -40,6 +40,7 @@ class Modules
         'preorder' => ['Pre-order & subscription', 'Pre-order: products marked "Pre-order" can be ordered when out of stock (with an expected ship date). Subscription: a customer repeats an order every week, 2 weeks or month and the order is created automatically.', false, null],
         'field_sales' => ['Field sales (SR)', 'Sales representatives (SR) visit shops on their routes: take orders on the phone (dealer prices apply), mark no order with a reason or shop closed, add new shops. Monthly targets, achievement and strike rate per SR. SR orders come into Orders (source Field sales).', false, null],
         'customer_app' => ['Customer mobile app (PWA)', 'Customers install your website like an app (home-screen icon with your logo, opens full-screen, works on slow internet, offline page). Push notifications: order confirmed / shipped / delivered / cancelled for logged-in customers, and offers you send to everyone who turned them on. No app store needed.', false, null],
+        'locations' => ['Room, rack & shelf (find products)', 'Know where every product is kept: make rooms, racks and shelves, print a sticker for each shelf and scan products onto it. The place shows in the POS, Sales, Stock levels, stock count sheets and packing slips (in walking order). "Find product" shows the room, rack and shelf by name or barcode.', false, null],
         'serials' => ['Serial numbers & warranty', 'For cameras, phones, electronics: every piece has its own serial number. Scan or paste serials when receiving a purchase (or make your own numbers and print stickers), scan at the POS, assign serials to orders before the courier. Invoice shows serial and warranty date. Warranty check by serial / phone / invoice, warranty claims (repair, replace, send to supplier, repair charge), SMS to the customer, warranty check page on the website, reports.', false, null],
         'gift_cards' => ['Gift cards & vouchers', 'Sell gift cards or give free vouchers with a code. The customer adds the code to their Wallet (in their account, or at the POS) and spends it online or in the shop. Printable cards, expiry date, sold/used report.', false, null],
         'more_couriers' => ['More couriers', 'RedX, Paperfly and eCourier: one-click booking, bulk send and status tracking like Pathao and Steadfast. Each needs its own merchant account (API keys in Settings → Payment & messaging). Sundarban has no API: use "Other (manual)".', false, null],
@@ -85,6 +86,7 @@ class Modules
         'biometric' => [['hrm'], 'Needs HRM: punches become employee attendance.'],
         'gift_cards' => [['wallet'], 'Needs Wallet: the card amount goes to the customer\'s wallet.'],
         'offline_sync' => [['branches'], 'Needs Multi-branch: each computer works for one branch.'],
+        'locations' => [['inventory'], 'Needs Inventory (multi-warehouse): shelves belong to a warehouse.'],
         'branches' => [['inventory'], 'Needs Inventory (multi-warehouse): each branch keeps stock in its own warehouses.'],
     ];
 

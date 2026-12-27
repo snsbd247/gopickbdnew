@@ -12,6 +12,9 @@
 
     <div class="nr-card" style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center">
         <input type="search" wire:model.live.debounce.400ms="q" placeholder="Search product or SKU..." class="nr-select" style="flex: 1 1 260px; background-image: none">
+        @if ($racks = $this->racks())
+            <select wire:model.live="rack" class="nr-select" style="flex: 0 1 200px"><option value="">All racks</option>@foreach ($racks as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach<option value="none">No shelf set</option></select>
+        @endif
         @foreach (['all' => 'All', 'pending' => 'Not counted', 'diff' => 'Differences'] as $k => $label)
             <button type="button" wire:click="$set('show', '{{ $k }}')" class="nr-chip {{ $show === $k ? 'is-active' : '' }}">{{ $label }}</button>
         @endforeach
@@ -26,7 +29,7 @@
                     @php($c = $counted[$i->id] ?? null)
                     @php($d = $c === null || $c === '' ? null : \App\Support\Qty::of((float) $c - $i->system_qty))
                     <tr wire:key="ci-{{ $i->id }}">
-                        <td>{!! \App\Filament\Support\Ui::thumb($i->product?->mainImage?->path, $i->product?->name ?? '—', $i->variant ? \App\Filament\Support\StockItemSelect::variantLabel($i->variant) : $i->product?->sku) !!}</td>
+                        <td>{!! \App\Filament\Support\Ui::thumb($i->product?->mainImage?->path, $i->product?->name ?? '—', $i->variant ? \App\Filament\Support\StockItemSelect::variantLabel($i->variant) : $i->product?->sku) !!}@if ($i->place)<small class="nr-shelf">📍 {{ $i->place }}</small>@endif</td>
                         <td class="r">{{ $i->system_qty }}</td>
                         <td class="r">
                             @if ($edit)

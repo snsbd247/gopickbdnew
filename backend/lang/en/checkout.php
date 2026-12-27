@@ -8,6 +8,7 @@ return [
     'min_order' => 'Minimum order is ৳:amount. Add ৳:more more.',
     'only_left' => 'Only :n left of :name.',
     'out_of_stock' => ':name is out of stock.',
+    'expired_stock' => ':name: only :qty can be sold, the rest has passed its expiry date.',
     'coupon_invalid' => 'This coupon code is not valid.',
     'coupon_expired' => 'This coupon has expired.',
     'coupon_used_up' => 'This coupon has already been used.',

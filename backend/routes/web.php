@@ -31,13 +31,21 @@ Route::get('/.well-known/assetlinks.json', [\App\Http\Controllers\PwaController:
 Route::get('/subscription-expired', [\App\Http\Controllers\SubscriptionController::class, 'expired'])->name('subscription.expired');
 Route::post('/subscription-expired/logout', [\App\Http\Controllers\SubscriptionController::class, 'logout'])->name('subscription.logout');
 
-Route::middleware(\App\Http\Middleware\EnsureSubscription::class)->group(function () {
+// দুই ধাপের লগইন (v1.49.0)
+Route::get('/admin/two-step', [\App\Http\Controllers\TwoFactorController::class, 'show'])->name('two-factor.challenge');
+Route::post('/admin/two-step', [\App\Http\Controllers\TwoFactorController::class, 'verify'])->middleware('throttle:20,1')->name('two-factor.verify');
+
+Route::middleware([\App\Http\Middleware\EnsureSubscription::class, \App\Http\Middleware\EnsureTwoFactor::class])->group(function () {
     // অ্যাডমিন: প্রিন্টযোগ্য ইনভয়েস (?ids=1,2,3)
     Route::get('/admin/invoices', InvoiceController::class)->name('admin.invoices');
+    // বাইরের ব্যাকআপ: Google Drive যুক্ত করা (v1.49.0)
+    Route::get('/admin/backup/google', [\App\Http\Controllers\Admin\BackupGoogleController::class, 'start'])->name('backup.google.start');
+    Route::get('/admin/backup/google/callback', [\App\Http\Controllers\Admin\BackupGoogleController::class, 'callback'])->name('backup.google.callback');
     // Multi-branch: উপরের "শাখা বাছাই"
     Route::post('/admin/branch', \App\Http\Controllers\Admin\BranchSwitchController::class)->name('admin.branch.switch');
     // বারকোড লেবেল (ফেজ ১১): ?items=12:2,15-7:3
     Route::get('/admin/labels', \App\Http\Controllers\Admin\LabelController::class)->name('admin.labels');
+    Route::get('/admin/shelves/print', \App\Http\Controllers\Admin\ShelfLabelController::class)->name('admin.shelves.print');
     Route::get('/admin/serials/print', \App\Http\Controllers\Admin\SerialLabelController::class)->name('admin.serials.print');
     Route::get('/admin/print/{type}/{id}', \App\Http\Controllers\Admin\PrintController::class)
         ->whereIn('type', ['purchase', 'expense', 'payment', 'voucher', 'payslip', 'payroll', 'mushak63'])->whereNumber('id')->name('admin.print');

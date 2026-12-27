@@ -6,6 +6,7 @@ use App\Filament\Resources\ProductBatchResource;
 use App\Filament\Support\NrListPage;
 use App\Models\ProductBatch;
 use App\Models\Warehouse;
+use App\Services\Inventory\Batches;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -22,7 +23,21 @@ class ListProductBatches extends ListRecords
 
     public function nrButtons(): array
     {
-        return [];
+        return \App\Support\Permissions::can('batches', 'edit')
+            ? [['label' => Batches::blocksExpired() ? 'Expired sale: blocked' : 'Expired sale: allowed', 'icon' => 'heroicon-o-shield-check', 'action' => 'expirySetting', 'solid' => true]] : [];
+    }
+
+    public function expirySettingAction(): \Filament\Actions\Action
+    {
+        return \Filament\Actions\Action::make('expirySetting')->label('Selling expired stock')
+            ->modalDescription('When this is on, the shop and the website cannot sell pieces from a batch that has passed its expiry date. First check the "Expired" list: a wrong number there would stop a sale.')
+            ->fillForm(fn () => ['block' => Batches::blocksExpired()])
+            ->form([\Filament\Forms\Components\Toggle::make('block')->label('Do not sell expired stock')])
+            ->authorize(fn () => \App\Support\Permissions::can('batches', 'edit'))
+            ->action(function (array $data) {
+                app(\App\Services\Settings\SettingsRepository::class)->set(Batches::BLOCK, $data['block'] ? '1' : '0');
+                \Filament\Notifications\Notification::make()->title($data['block'] ? 'Expired stock can no longer be sold' : 'Expired stock can be sold')->success()->send();
+            });
     }
 
     private function live(): Builder
@@ -39,6 +54,7 @@ class ListProductBatches extends ListRecords
             ['Batches in stock', $this->live()->count(), 'pink', 'heroicon-o-calendar-days', 'live'],
             ['Expired', $this->live()->whereNotNull('expiry_date')->where('expiry_date', '<', $today)->count(), 'red', 'heroicon-o-x-circle', 'expired'],
             ['Expire in 30 days', $this->live()->whereBetween('expiry_date', [$today, $soon])->count(), 'amber', 'heroicon-o-exclamation-triangle', 'soon'],
+            ['Do not match stock', ProductBatch::whereIn('id', Batches::mismatched())->count(), 'blue', 'heroicon-o-scale', 'mismatch'],
             ['Units expired', (int) $this->live()->whereNotNull('expiry_date')->where('expiry_date', '<', $today)->sum('qty_left'), 'purple', 'heroicon-o-cube', 'expired'],
         ];
     }
@@ -49,6 +65,7 @@ class ListProductBatches extends ListRecords
 
         return match ($card) {
             'expired' => $q->whereNotNull('expiry_date')->where('expiry_date', '<', now()->toDateString()),
+            'mismatch' => $q->whereIn('id', Batches::mismatched()),
             'soon' => $q->whereBetween('expiry_date', [now()->toDateString(), now()->addDays(ProductBatchResource::SOON_DAYS)->toDateString()]),
             default => $q,
         };

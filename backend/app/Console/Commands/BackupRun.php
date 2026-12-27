@@ -14,6 +14,7 @@ use ZipArchive;
  * ডাটাবেজ ব্যাকআপ (mysqldump → .sql.gz), সাথে চাইলে আপলোড করা ছবির zip।
  * - storage/app/backups-এ থাকে, BACKUP_KEEP_DAYS দিনের পুরনো মুছে যায়।
  * - সার্ভারের বাইরে রাখার জন্য: BACKUP_MAIL_TO দিলে ছোট (≤ ১৫MB) DB ব্যাকআপ ইমেইলে যায়।
+ * - Google Drive যুক্ত থাকলে (Settings → Backup) তালা দেয়া কপি সেখানেও যায় (OffsiteBackup)।
  * - পাসওয়ার্ড কমান্ড লাইনে যায় না (MYSQL_PWD env), তাই সার্ভারের প্রসেস লিস্টে দেখা যায় না।
  */
 class BackupRun extends Command
@@ -34,9 +35,12 @@ class BackupRun extends Command
             @chmod($db, 0600); // শুধু অ্যাকাউন্টের মালিক পড়তে পারে
             $this->info('Database: '.basename($db).' ('.number_format(filesize($db) / 1024).' KB)');
 
+            $off = app(\App\Services\Backup\OffsiteBackup::class); // Google Drive (v1.49.0) — যুক্ত থাকলে job-এ যায়
+            rescue(fn () => $off->queue($db, 'db'), report: true);
             if ($this->option('with-uploads')) {
                 $zip = $this->zipUploads($dir.'/uploads-'.$stamp.'.zip');
                 $zip && $this->info('Uploads: '.basename($zip));
+                $zip && rescue(fn () => $off->queue($zip, 'uploads'), report: true);
             }
         } catch (Throwable $e) {
             report($e);

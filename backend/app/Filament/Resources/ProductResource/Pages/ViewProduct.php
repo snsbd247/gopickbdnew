@@ -29,6 +29,13 @@ class ViewProduct extends ViewRecord
     {
         return [
             Actions\EditAction::make()->icon('heroicon-o-pencil'),
+            Actions\Action::make('shelf')->label('Set shelf')->icon('heroicon-o-map-pin')->color('gray')
+                ->visible(fn () => \App\Services\Inventory\Locations::on() && \App\Support\Permissions::can('locations', 'edit'))
+                ->form(fn () => \App\Filament\Support\ProductShelfForm::fields($this->record))
+                ->action(function (array $data) {
+                    \App\Filament\Support\ProductShelfForm::save($this->record, $data);
+                    \Filament\Notifications\Notification::make()->title('Shelf saved')->success()->send();
+                }),
             Actions\Action::make('site')->label('View on site')->icon('heroicon-o-arrow-top-right-on-square')->color('gray')
                 ->url(fn () => url('/product/'.$this->record->slug))->openUrlInNewTab()
                 ->visible(fn () => $this->record->status === Product::STATUS_ACTIVE),

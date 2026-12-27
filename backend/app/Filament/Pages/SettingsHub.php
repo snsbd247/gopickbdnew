@@ -34,6 +34,7 @@ class SettingsHub extends Page
             ['Theme colors', 'Website colours: buttons, top bar, footer, badges', 'heroicon-o-swatch', ThemeSettings::getUrl(), true],
             ['Modules', 'Turn modules on or off for this shop (developer only)', 'heroicon-o-puzzle-piece', ModuleSettings::getUrl(), ModuleSettings::canAccess()],
             ['Subscription', 'Plan, expiry date, grace days and payment details (developer only)', 'heroicon-o-credit-card', SubscriptionSettings::getUrl(), SubscriptionSettings::canAccess()],
+            ['Backup', 'Nightly backup status and a locked copy in Google Drive', 'heroicon-o-cloud-arrow-up', BackupSettings::getUrl(), BackupSettings::canAccess()],
             ['Offline sync', 'Branch computers that keep working without internet and sync automatically', 'heroicon-o-arrow-path', OfflineSync::getUrl(), OfflineSync::canAccess()],
             ['POS', 'Receipt paper and message, cashier discount limit, due (credit) sales, counters', 'heroicon-o-calculator', Pos\PosSettings::getUrl(), Pos\PosSettings::canAccess()],
             ['Marketplace', 'Vendor commission, holding days, minimum withdrawal, vendor sign-up', 'heroicon-o-building-storefront', MarketplaceSettings::getUrl(), MarketplaceSettings::canAccess()],

@@ -16,6 +16,7 @@ class AppServiceProvider extends ServiceProvider
         // অফার (মডিউল offers): এক রিকোয়েস্ট/জবে চলা অফার একবার পড়া; অফার বদলালে খালি হয় (Offer::booted)
         $this->app->scoped(\App\Services\Marketing\Offers::class);
         $this->app->scoped(\App\Services\Hrm\Roster::class);
+        $this->app->scoped(\App\Services\Security\TwoFactor::class); // এক রিকোয়েস্টে একবার পড়া
         // SMS: অ্যাডমিন সেটিংসে BulkSMSBD/GreenWeb দিলে আসল SMS, না দিলে শুধু লগ
         $this->app->bind(\App\Services\Sms\SmsSender::class, \App\Services\Sms\SmsManager::class);
 
@@ -102,6 +103,11 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Lockout::class, fn ($e) => $sec('lockout'));
         \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\PasswordReset::class,
             fn ($e) => $sec('password_reset', ['user_id' => $e->user?->getAuthIdentifier()]));
+
+        // কাজের হিসাব: কে কী বদলাল বা মুছল (plan.md §১৪.ঠ-১)
+        \App\Services\Security\ActivityLogger::register();
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, fn ($e) => $e->user instanceof \App\Models\User && $e->user->type !== \App\Models\User::TYPE_CUSTOMER
+            ? \App\Services\Security\ActivityLogger::write('login', 'Staff', $e->user, $e->user->name, by: $e->user) : null);
 
         // হিসাবের অটো-এন্ট্রি (ফেজ ১০)
         foreach ([\App\Models\Order::class, \App\Models\Payment::class, \App\Models\Shipment::class, \App\Models\Purchase::class,

@@ -85,6 +85,7 @@
                         <b x-text="r.name"></b>
                         <span class="ns-sub">
                             <span x-text="r.variant ? r.variant + ' · ' : ''"></span><span x-text="r.sku || ''"></span>
+                            <b x-show="r.place" class="nr-shelf" x-text="'📍 ' + r.place"></b>
                             <span x-show="r.serial" class="nr-pill nr-pill-violet" style="font-size:10px">Serial</span>
                         </span>
                     </span>

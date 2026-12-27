@@ -45,6 +45,9 @@ Schedule::call(fn () => \Illuminate\Support\Facades\Cache::put('scheduler.heartb
 Schedule::command('backup:run')->dailyAt('03:00')->withoutOverlapping()->when($cloudOnly);
 Schedule::command('backup:run --with-uploads --no-mail')->weeklyOn(5, '03:30')->withoutOverlapping()->when($cloudOnly);
 
+// বাদ পড়া রাতের ব্যাকআপ পরের ঘণ্টায়, Drive-এ না গেলে আবার, ২ দিন না হলে সতর্কতা (v1.49.0)
+Schedule::command('backup:check')->hourlyAt(20)->withoutOverlapping()->when($cloudOnly);
+
 // পুরনো লগ পরিষ্কার (DB ছোট রাখতে)
 Schedule::call(function () {
     \Illuminate\Support\Facades\DB::table('courier_logs')->where('created_at', '<', now()->subDays(90))->delete();
@@ -53,6 +56,8 @@ Schedule::call(function () {
         ->whereNotIn('id', \Illuminate\Support\Facades\DB::table('orders')->whereNotNull('fraud_check_id')->select('fraud_check_id'))->delete();
 })->daily()->name('prune-logs');
 Schedule::command('queue:prune-failed --hours=720')->daily();
+// কাজের হিসাব: ১ বছর রাখা হয় (v1.49.0)
+Schedule::call(fn () => \App\Models\ActivityLog::where('created_at', '<', now()->subDays(\App\Services\Security\ActivityLogger::KEEP_DAYS))->delete())->daily()->name('activity-prune');
 // Social inbox: ১৮০ দিনের পুরনো ছবি/ফাইল (হোস্টিংয়ের জায়গা)
 Schedule::call(fn () => app(\App\Services\Social\SocialInbox::class)->pruneMedia())->dailyAt('04:10')->name('social-prune')->when($cloudOnly);
 

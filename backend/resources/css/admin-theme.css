@@ -185,7 +185,7 @@
 .nr-icon-box .nr-icon, .nr-icon-box svg { width: 1.75rem; height: 1.75rem; }
 .nr-tone-pink { background: var(--nr-tint-2); } .nr-tone-pink .nr-icon-box { background: var(--nr-tint-6); color: var(--nr-brand-3); }
 .nr-tone-green { background: #E4F5EB; } .nr-tone-green .nr-icon-box { background: #C8EBD6; color: #1E9E57; }
-.nr-tone-yellow { background: #FFF4DD; } .nr-tone-yellow .nr-icon-box { background: #FFE3A8; color: #E08A00; }
+.nr-tone-yellow, .nr-stat.nr-tone-amber { background: #FFF4DD; } .nr-tone-yellow .nr-icon-box { background: #FFE3A8; color: #E08A00; }
 .nr-tone-purple, .nr-tone-violet { background: #EFEAFB; } .nr-tone-purple .nr-icon-box, .nr-tone-violet .nr-icon-box { background: #DCD2F7; color: #6B45D8; }
 .nr-tone-blue { background: #E6F1FC; } .nr-tone-blue .nr-icon-box { background: #CDE2F9; color: #2D7FE0; }
 .nr-icon-box.nr-tone-pink { background: var(--nr-tint-6); color: var(--nr-brand-3); }
@@ -1729,3 +1729,20 @@ img[data-ph] { object-fit: contain !important; padding: .2rem; background: #fff 
 .nr-ai-form .err { color: #B3261E; font-size: .82rem; }
 .nr-ai-form .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: flex-end; } .nr-ai-form small { flex: 1 1 16rem; color: var(--nr-muted); font-size: .8rem; }
 .nr-sug { margin-right: auto; }
+
+/* ---------- রুম-র‍্যাক-তাক (v1.49.0) ---------- */
+.nr-shelf { display: inline-block; color: #6D28D9 !important; font-weight: 700; font-size: .78rem; } .dark .nr-shelf { color: #C4B5FD !important; }
+.nr-loc-head { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; } .nr-loc-head small { display: block; color: var(--nr-muted); }
+.nr-loc-code { font-size: 1.9rem; font-weight: 800; letter-spacing: .02em; background: #F3ECFE; color: #6D28D9; padding: .35rem 1rem; border-radius: .9rem; } .dark .nr-loc-code { background: #2E2445; color: #DDD0FF; }
+.nr-loc-row { display: flex; align-items: center; gap: .75rem; padding: .55rem 0; border-top: 1px solid #F1EAEE; } .nr-loc-row > div { flex: 1 1 auto; min-width: 0; } .dark .nr-loc-row { border-color: #2f2f36; }
+.nr-loc-hit { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; } .nr-loc-hit > div:first-child { flex: 1 1 260px; min-width: 0; }
+.nr-loc-places { display: flex; flex-direction: column; gap: .6rem; } .nr-loc-places > div { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; } .nr-loc-places .wh { color: var(--nr-muted); font-weight: 600; } .nr-loc-places .stk { font-size: .95rem; }
+.nr-loc-tag { text-align: left; border: 1px solid #E3D6DC; border-radius: .8rem; padding: .4rem .85rem; min-height: 2.75rem; } .nr-loc-tag b { display: block; font-size: 1.05rem; } .nr-loc-tag small { color: var(--nr-muted); }
+.nr-loc-tag.main { background: #F3ECFE; border-color: #D9C8FB; } .nr-loc-tag.main b { font-size: 1.45rem; color: #6D28D9; } .dark .nr-loc-tag { border-color: #3a3a44; } .dark .nr-loc-tag.main { background: #2E2445; border-color: #4B3A73; } .dark .nr-loc-tag.main b { color: #DDD0FF; }
+
+/* ---------- নিরাপত্তা (v1.49.0) ---------- */
+.nr-chg { font-size: .85rem; line-height: 1.45; overflow-wrap: anywhere; } .nr-chg s { color: #9B1C1C; } .nr-chg span { color: #14663A; font-weight: 600; } .dark .nr-chg s { color: #FCA5A5; } .dark .nr-chg span { color: #86EFAC; }
+.nr-tfa h3 { font-size: 1.15rem; font-weight: 700; margin-bottom: .5rem; } .nr-tfa p, .nr-tfa li { line-height: 1.55; margin-bottom: .55rem; } .nr-tfa ol { list-style: decimal; padding-left: 1.25rem; }
+.nr-tfa label { display: block; font-weight: 600; margin: .75rem 0 .35rem; } .nr-tfa .nr-wc-input { width: 100%; max-width: 20rem; display: block; } .nr-tfa .err { color: #B3261E; font-size: .9rem; margin: .35rem 0; }
+.nr-tfa .row { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; } .nr-tfa form .nr-ol-btn { margin-top: 1rem; } .nr-tfa .qr { margin: .75rem 0; } .nr-tfa .qr svg { border-radius: .6rem; }
+.nr-tfa code { background: #F5F0F3; border-radius: .4rem; padding: .2rem .5rem; font-size: 1rem; } .nr-tfa .codes { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: .5rem; } .nr-tfa .codes code { text-align: center; padding: .55rem; } .dark .nr-tfa code { background: #2a2a31; }

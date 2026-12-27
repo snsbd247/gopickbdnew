@@ -58,14 +58,14 @@ class StockService
      * এক গুদামে +/− পরিমাণ, লেজারে লাইন, আর (চাইলে) মোট স্টক।
      */
     public function move(int $productId, ?int $variantId, int $warehouseId, float $qty, string $type, ?Model $ref = null,
-        ?float $cost = null, ?string $note = null, bool $updateTotal = true): ?StockMovement
+        ?float $cost = null, ?string $note = null, bool $updateTotal = true, ?int $batchId = null): ?StockMovement
     {
         $qty = Qty::of($qty); // ওজনের পণ্যে দশমিক (plan.md §১৪.ঙ-ক)
         if (abs($qty) < 0.0005) {
             return null;
         }
 
-        return DB::transaction(function () use ($productId, $variantId, $warehouseId, $qty, $type, $ref, $cost, $note, $updateTotal) {
+        return DB::transaction(function () use ($productId, $variantId, $warehouseId, $qty, $type, $ref, $cost, $note, $updateTotal, $batchId) {
             $keys = ['warehouse_id' => $warehouseId, 'product_id' => $productId, 'vkey' => $variantId ?? 0];
             WarehouseStock::firstOrCreate($keys, ['product_variant_id' => $variantId, 'qty' => 0]);
             $row = WarehouseStock::where($keys)->lockForUpdate()->first();
@@ -83,13 +83,16 @@ class StockService
                 }
             }
 
-            return StockMovement::create([
+            $m = StockMovement::create([
                 'product_id' => $productId, 'product_variant_id' => $variantId, 'warehouse_id' => $warehouseId,
                 'qty' => $qty, 'affects_total' => $updateTotal, 'stock_after' => $row->qty, 'type' => $type,
                 'reference_type' => $ref?->getMorphClass(), 'reference_id' => $ref?->getKey(),
                 'unit_cost' => $cost ?? $this->cost($productId), 'note' => $note ? mb_substr($note, 0, 255) : null,
                 'created_by' => auth()->id(),
             ]);
+            app(Batches::class)->track($m, $batchId); // কোন ব্যাচ থেকে গেল / কোথায় ফিরল
+
+            return $m;
         });
     }
 
@@ -103,6 +106,14 @@ class StockService
     public function qtyIn(int $warehouseId, int $productId, ?int $variantId = null): float
     {
         return Qty::of(WarehouseStock::where(['warehouse_id' => $warehouseId, 'product_id' => $productId, 'vkey' => $variantId ?? 0])->value('qty'));
+    }
+
+    /** বিক্রি করা যায় এমন পরিমাণ (মেয়াদ পেরোনো বিক্রি বন্ধ থাকলে সেগুলো বাদ) */
+    public function sellableIn(int $warehouseId, int $productId, ?int $variantId = null): float
+    {
+        $qty = $this->qtyIn($warehouseId, $productId, $variantId);
+
+        return Batches::blocksExpired() ? max(0, Qty::of($qty - app(Batches::class)->expiredQty($productId, $variantId, [$warehouseId]))) : $qty;
     }
 
     /** অর্ডারের মাল: আগে ডিফল্ট গুদাম, তারপর যেখানে আছে; ব্যাচ থাকলে আগে-মেয়াদ-শেষ আগে (FEFO) */
@@ -130,13 +141,18 @@ class StockService
             if ($strict && Qty::of($rows->sum('qty')) + 0.0005 < $left) {
                 throw new \App\Services\Order\CheckoutException('items', __('checkout.out_of_stock', ['name' => $item->product_name]));
             }
+            if (Batches::blocksExpired() && $rows->isNotEmpty()) { // মেয়াদ পেরোনো মাল বাদ দিয়ে যথেষ্ট আছে কিনা
+                $dead = app(Batches::class)->expiredQty($item->product_id, $item->product_variant_id, $rows->pluck('warehouse_id')->all());
+                if ($dead > 0 && Qty::of($rows->sum('qty') - $dead) + 0.0005 < $left) {
+                    throw new \App\Services\Order\CheckoutException('items', __('checkout.expired_stock', ['name' => $item->product_name, 'qty' => Qty::fmt(max(0, Qty::of($rows->sum('qty') - $dead)))]));
+                }
+            }
             foreach ($rows as $r) {
                 if ($left <= 0.0005) {
                     break;
                 }
                 $take = Qty::of(min($left, $r->qty));
                 $this->move($item->product_id, $item->product_variant_id, $r->warehouse_id, -$take, 'sale', $item, $item->unit_cost !== null ? (float) $item->unit_cost : null, 'Order '.$o->order_no);
-                $this->consumeBatches($item->product_id, $item->product_variant_id, $r->warehouse_id, $take);
                 $left = Qty::of($left - $take);
             }
             if ($left > 0.0005) { // কোনো গুদামে যথেষ্ট নেই (মোট স্টক আগে থেকেই ঠিক নেই) — ডিফল্ট থেকে ঋণাত্মক
@@ -203,28 +219,14 @@ class StockService
         }
     }
 
-    private function consumeBatches(int $productId, ?int $variantId, int $warehouseId, float $qty): void
-    {
-        $batches = ProductBatch::where('product_id', $productId)->where('product_variant_id', $variantId)->where('warehouse_id', $warehouseId)
-            ->where('qty_left', '>', 0)->orderByRaw('expiry_date is null')->orderBy('expiry_date')->orderBy('id')->lockForUpdate()->get();
-        foreach ($batches as $b) {
-            if ($qty <= 0.0005) {
-                break;
-            }
-            $take = Qty::of(min($qty, $b->qty_left));
-            $b->decrement('qty_left', $take);
-            $qty = Qty::of($qty - $take);
-        }
-    }
-
     /** হাতে যোগ/বাদ (Stock levels → Adjust) */
-    public function adjust(int $productId, ?int $variantId, int $warehouseId, float $change, ?string $note = null, string $type = 'adjustment', ?Model $ref = null): ?StockMovement
+    public function adjust(int $productId, ?int $variantId, int $warehouseId, float $change, ?string $note = null, string $type = 'adjustment', ?Model $ref = null, ?int $batchId = null): ?StockMovement
     {
         if ($change < 0 && Qty::of($this->qtyIn($warehouseId, $productId, $variantId) + $change) < 0) {
             throw new RuntimeException('Not enough stock in this warehouse (has '.Qty::fmt($this->qtyIn($warehouseId, $productId, $variantId)).').');
         }
 
-        return $this->move($productId, $variantId, $warehouseId, $change, $type, $ref, null, $note);
+        return $this->move($productId, $variantId, $warehouseId, $change, $type, $ref, null, $note, true, $batchId);
     }
 
     /**

@@ -75,6 +75,12 @@ class Product extends Model
         return $this->hasMany(BomItem::class)->orderBy('sort');
     }
 
+    /** কোন কোন তাকে (মডিউল locations) */
+    public function locations(): HasMany
+    {
+        return $this->hasMany(ProductLocation::class);
+    }
+
     public function variants(): HasMany
     {
         return $this->hasMany(ProductVariant::class)->orderBy('sort');

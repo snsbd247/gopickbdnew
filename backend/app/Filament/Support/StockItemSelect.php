@@ -23,14 +23,16 @@ class StockItemSelect
     {
         $products = \App\Support\ProductSearch::apply(Product::query()->with('variants:id,product_id,options,sku'), $s, variants: true)
             ->limit(30)->get();
+        $places = app(\App\Services\Inventory\Locations::class)->forProducts($products->pluck('id')->all()); // তাক জানা থাকলে নামের পাশে
+        $at = fn (int $p, ?int $v = null) => ($t = \App\Services\Inventory\Locations::text(\App\Services\Inventory\Locations::pick($places, $p, $v))) ? ' · 📍'.$t : '';
         $out = [];
         foreach ($products as $p) {
             if ($p->has_variants) {
                 foreach ($p->variants as $v) {
-                    $out[$p->id.':'.$v->id] = $p->name.' — '.self::variantLabel($v);
+                    $out[$p->id.':'.$v->id] = $p->name.' — '.self::variantLabel($v).$at($p->id, $v->id);
                 }
             } else {
-                $out[(string) $p->id] = $p->name.($p->sku ? ' ('.$p->sku.')' : '');
+                $out[(string) $p->id] = $p->name.($p->sku ? ' ('.$p->sku.')' : '').$at($p->id);
             }
         }
 

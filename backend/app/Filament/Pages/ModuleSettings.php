@@ -35,7 +35,7 @@ class ModuleSettings extends Page implements HasForms
     public const GROUPS = [
         'Sales channels' => ['heroicon-o-shopping-bag', ['storefront', 'landing_pages', 'pos', 'store_sales', 'multivendor', 'field_sales', 'customer_app', 'quotations', 'offers', 'affiliate']],
         'Orders & delivery' => ['heroicon-o-truck', ['auto_call', 'riders', 'more_couriers', 'more_gateways', 'returns']],
-        'Stock & purchasing' => ['heroicon-o-archive-box', ['inventory', 'purchases', 'purchase_orders', 'serials', 'loose', 'production', 'branches', 'offline_sync']],
+        'Stock & purchasing' => ['heroicon-o-archive-box', ['inventory', 'locations', 'purchases', 'purchase_orders', 'serials', 'loose', 'production', 'branches', 'offline_sync']],
         'Money & accounts' => ['heroicon-o-banknotes', ['accounting', 'fixed_assets', 'bank_recon', 'expenses', 'due_book', 'vat_mushak', 'wallet', 'gift_cards', 'owner_report']],
         'Customers & team' => ['heroicon-o-user-group', ['social_inbox', 'ai_assistant', 'wholesale', 'preorder', 'helpdesk', 'feedback', 'repairs', 'hrm', 'biometric', 'visitors']],
     ];

@@ -93,11 +93,14 @@
         <table>
             <thead><tr><th>#</th><th>Product</th>@unless($slip)<th class="r">Price</th>@endunless<th class="r">Qty</th>@unless($slip)<th class="r">Total</th>@endunless</tr></thead>
             <tbody>
-            @foreach ($o->items as $i => $item)
+            {{-- প্যাকিং স্লিপ: র‍্যাকের ক্রমে, সাথে তাক (মডিউল locations) --}}
+            @php([$lines, $places] = $slip && \App\Services\Inventory\Locations::on() ? app(\App\Services\Inventory\Locations::class)->pickOrder($o->items, $o->warehouse_id) : [$o->items, []])
+            @foreach ($lines as $i => $item)
                 <tr>
                     <td>{{ $i + 1 }}</td>
                     <td>{{ $item->product_name }}@if($item->variant_label) <span class="muted">({{ $item->variant_label }})</span>@endif
                         @if($item->sku)<div class="muted" style="font-size:11px">SKU: {{ $item->sku }}</div>@endif
+                        @if (! empty($places[$item->id]))<div style="font-size:13px"><b>Shelf: {{ $places[$item->id] }}</b></div>@endif
                         @foreach (\App\Services\Serial\Serials::invoiceLines($item, $o) as $wl)<div style="font-size:11px">{{ $wl }}</div>@endforeach</td>
                     @unless($slip)<td class="r">৳{{ $m($item->unit_price) }}</td>@endunless
                     <td class="r">{{ $item->qtyLabel() }}</td>

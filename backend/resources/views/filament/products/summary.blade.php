@@ -89,10 +89,10 @@
     @if (count($x['stock']) > 0)
         <div class="np-stock">
             <table>
-                <thead><tr><th>Warehouse</th>@if ($p->variants->isNotEmpty())<th>Variant</th>@endif<th class="n">Stock</th>@if ($x['track_serial'])<th class="n">Serials in stock</th>@endif</tr></thead>
+                <thead><tr><th>Warehouse</th>@if ($p->variants->isNotEmpty())<th>Variant</th>@endif@if (\App\Services\Inventory\Locations::on())<th>Shelf</th>@endif<th class="n">Stock</th>@if ($x['track_serial'])<th class="n">Serials in stock</th>@endif</tr></thead>
                 <tbody>
                     @foreach ($x['stock'] as $s)
-                        <tr><td>{{ $s['warehouse'] }}</td>@if ($p->variants->isNotEmpty())<td>{{ $s['variant'] ?? '—' }}</td>@endif<td class="n"><b>{{ $q($s['qty']) }}</b></td>@if ($x['track_serial'])<td class="n">{{ number_format($s['serials']) }}</td>@endif</tr>
+                        <tr><td>{{ $s['warehouse'] }}</td>@if ($p->variants->isNotEmpty())<td>{{ $s['variant'] ?? '—' }}</td>@endif@if (\App\Services\Inventory\Locations::on())<td>{{ $s['place'] ?? '—' }}</td>@endif<td class="n"><b>{{ $q($s['qty']) }}</b></td>@if ($x['track_serial'])<td class="n">{{ number_format($s['serials']) }}</td>@endif</tr>
                     @endforeach
                 </tbody>
             </table>

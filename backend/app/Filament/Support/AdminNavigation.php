@@ -72,7 +72,7 @@ class AdminNavigation
     public static function build(NavigationBuilder $b): NavigationBuilder
     {
         $settingsRoutes = [
-            Pages\GeneralSettings::getRouteName(), Pages\IntegrationSettings::getRouteName(), Pages\HomepageSettings::getRouteName(), Pages\ThemeSettings::getRouteName(), Pages\ModuleSettings::getRouteName(), Pages\MarketplaceSettings::getRouteName(),
+            Pages\GeneralSettings::getRouteName(), Pages\IntegrationSettings::getRouteName(), Pages\HomepageSettings::getRouteName(), Pages\ThemeSettings::getRouteName(), Pages\BackupSettings::getRouteName(), Pages\ModuleSettings::getRouteName(), Pages\MarketplaceSettings::getRouteName(),
             Resources\DeliveryZoneResource::getRouteBaseName().'.*', Resources\PageResource::getRouteBaseName().'.*',
             Resources\BlockedEntryResource::getRouteBaseName().'.*',
         ];
@@ -144,11 +144,13 @@ class AdminNavigation
                 self::res(Resources\LandingPageResource::class, 'Landing Pages'),
             ]),
             NavigationGroup::make('Inventory')->icon('heroicon-o-archive-box')->collapsed()->items([
+                self::page(Pages\FindProduct::class, 'Find product'),
                 self::page(Pages\StockLevels::class, 'Stock levels'),
                 self::page(Pages\StockLevels::class, 'Low stock', url: Pages\StockLevels::getUrl().'?card=low'),
                 self::res(Resources\StockMovementResource::class, 'Stock movements'),
                 self::res(Resources\StockTransferResource::class, 'Transfers'),
                 self::res(Resources\StockCountResource::class, 'Stock counts'),
+                self::res(Resources\StockLocationResource::class, 'Rooms & shelves'),
                 self::res(Resources\ProductBatchResource::class, 'Batches & expiry'),
                 self::res(Resources\ProductionRunResource::class, 'Production'),
                 self::res(Resources\WarehouseResource::class, 'Warehouses'),
@@ -252,6 +254,7 @@ class AdminNavigation
             NavigationGroup::make('Staff & Roles')->icon('heroicon-o-identification')->collapsed()->items([
                 self::res(Resources\UserResource::class, 'Staff'),
                 self::page(Pages\Roles::class, 'Roles & permissions'),
+                self::res(Resources\ActivityLogResource::class, 'Activity log'),
             ]),
             NavigationGroup::make()->items([
                 self::page(Pages\SettingsHub::class, 'Settings', 'heroicon-o-cog-6-tooth', 1, alsoActive: $settingsRoutes),

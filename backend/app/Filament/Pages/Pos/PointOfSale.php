@@ -141,7 +141,10 @@ class PointOfSale extends Page
         // Multi-branch: অন্য শাখায় কত আছে (শুধু দেখা)
         $other = \App\Support\Branches::otherStock($products->pluck('id')->all(), (int) $s->terminal->branch_id);
 
-        return $products->each(fn (Product $p) => $p->setAttribute('shop_stock', Qty::of($stock[$p->id] ?? 0))->setAttribute('other_stock', $other[$p->id] ?? null));
+        $places = app(\App\Services\Inventory\Locations::class)->forProducts($products->pluck('id')->all(), $wh); // কোন তাকে (মডিউল locations)
+
+        return $products->each(fn (Product $p) => $p->setAttribute('shop_stock', Qty::of($stock[$p->id] ?? 0))->setAttribute('other_stock', $other[$p->id] ?? null)
+            ->setAttribute('place', \App\Services\Inventory\Locations::text(\App\Services\Inventory\Locations::pick($places, $p->id))));
     }
 
     /**
@@ -292,8 +295,10 @@ class PointOfSale extends Page
         $s = $this->session();
         $stock = app(StockService::class);
 
+        $places = $s ? app(\App\Services\Inventory\Locations::class)->forProducts([$this->pickProduct], $s->terminal->warehouse_id) : collect();
+
         return ProductVariant::where('product_id', $this->pickProduct)->orderBy('sort')->get()
-            ->each(fn (ProductVariant $v) => $v->setAttribute('shop_stock', $s ? $stock->qtyIn($s->terminal->warehouse_id, $v->product_id, $v->id) : null));
+            ->each(fn (ProductVariant $v) => $v->setAttribute('place', \App\Services\Inventory\Locations::text(\App\Services\Inventory\Locations::pick($places, $v->product_id, $v->id)))->setAttribute('shop_stock', $s ? $stock->qtyIn($s->terminal->warehouse_id, $v->product_id, $v->id) : null));
     }
 
     /** সিরিয়ালের পিস কার্টে (একই পিস দুবার নয়; qty = সিরিয়ালের সংখ্যা) */
@@ -352,7 +357,7 @@ class PointOfSale extends Page
 
         // দোকানের স্টকের বেশি হলে সাথে সাথে সতর্ক
         if ($s = $this->session()) {
-            $have = app(StockService::class)->qtyIn($s->terminal->warehouse_id, $productId, $variantId);
+            $have = app(StockService::class)->sellableIn($s->terminal->warehouse_id, $productId, $variantId);
             if ($line['qty'] > $have + 0.0005) {
                 Notification::make()->title('Only '.Qty::label($have, $p?->unitLabel()).' in stock at this shop')->warning()->send();
             }

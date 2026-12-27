@@ -41,6 +41,11 @@
                 @endunless
             </div>
 
+            {{-- ২ ধাপের লগইন (v1.49.0): রোল ধরে বাধ্যতামূলক --}}
+            <p class="nr-roles-note">2-step login (code from a phone app): <b>{{ $this->needsTwoStep() ? 'required for this role' : 'optional' }}</b>
+                <button type="button" class="nr-chip" wire:click="toggleTwoStep"
+                    wire:confirm="{{ $this->needsTwoStep() ? 'Make 2-step login optional for this role?' : 'Everyone with this role must set up an authenticator app the next time they open the admin. Continue?' }}">{{ $this->needsTwoStep() ? 'Make optional' : 'Make required' }}</button></p>
+
             @if ($locked)
                 <p class="nr-roles-note">Super Admin can do everything. This role cannot be changed.</p>
             @else

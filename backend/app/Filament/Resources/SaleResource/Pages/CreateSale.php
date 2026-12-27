@@ -213,6 +213,7 @@ class CreateSale extends Page implements HasForms
                 ->orWhereHas('variants', fn ($v) => $v->where('sku', 'like', "%{$term}%")->orWhere('barcode', $term)))
             ->orderBy('name->en')->limit(20)->get();
 
+        $places = $wh ? app(\App\Services\Inventory\Locations::class)->forProducts($products->pluck('id')->all(), $wh) : collect();
         $out = [];
         foreach ($products as $p) {
             $name = $p->getTranslation('name', 'en');
@@ -226,6 +227,7 @@ class CreateSale extends Page implements HasForms
                     'price' => '৳'.number_format((float) $price, 2),
                     'stock' => $have !== null ? \App\Support\Qty::label($have, $p->unit ?? null) : null,
                     'out' => $have !== null && $have <= 0,
+                    'place' => \App\Services\Inventory\Locations::text(\App\Services\Inventory\Locations::pick($places, $p->id, $vid)),
                     'serial' => (bool) $p->track_serial && Serials::on(),
                 ];
             }

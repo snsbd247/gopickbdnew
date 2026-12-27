@@ -54,10 +54,11 @@ class ProductHistory
         }
 
         // এখনকার স্টক: গুদাম ধরে (ভ্যারিয়েন্ট থাকলে আলাদা লাইন)
+        $places = app(\App\Services\Inventory\Locations::class)->forProducts([$p->id]);
         $stock = WarehouseStock::query()->with(['warehouse', 'variant'])->where('product_id', $p->id)->where('qty', '!=', 0)
             ->whereIn('warehouse_id', \App\Models\Warehouse::query()->select('warehouses.id'))->get()
             ->map(fn ($w) => [
-                'warehouse' => $w->warehouse?->name ?? '—',
+                'place' => \App\Services\Inventory\Locations::text(\App\Services\Inventory\Locations::pick($places, $p->id, $w->product_variant_id)->where('warehouse_id', $w->warehouse_id)->values()), 'warehouse' => $w->warehouse?->name ?? '—',
                 'variant' => $w->variant?->label(),
                 'qty' => (float) $w->qty,
                 'serials' => $serials[(int) $w->product_variant_id][(int) $w->warehouse_id] ?? 0,

@@ -69,8 +69,18 @@ class UserResource extends Resource
                 Tables\Columns\TextColumn::make('roles.name')->badge()
                     ->formatStateUsing(fn ($state) => \App\Filament\Pages\Roles::label((string) $state)),
                 Tables\Columns\IconColumn::make('is_active')->boolean(),
+                Tables\Columns\IconColumn::make('two_step')->label('2-step login')->boolean()->state(fn (User $r) => app(\App\Services\Security\TwoFactor::class)->enabled($r)),
             ])
-            ->actions([Tables\Actions\EditAction::make()]);
+            ->actions([
+                Tables\Actions\EditAction::make(),
+                Tables\Actions\Action::make('resetTwoStep')->label('Reset 2-step login')->icon('heroicon-o-shield-exclamation')->color('danger')
+                    ->visible(fn (User $r) => $r->id !== auth()->id() && app(\App\Services\Security\TwoFactor::class)->enabled($r))
+                    ->requiresConfirmation()->modalDescription('For staff who lost their phone. They sign in with only the password and set it up again. Make sure you are really talking to this person.')
+                    ->action(function (User $r) {
+                        app(\App\Services\Security\TwoFactor::class)->disable($r, auth()->user());
+                        \Filament\Notifications\Notification::make()->title('2-step login reset for '.$r->name)->success()->send();
+                    }),
+            ]);
     }
 
     public static function getPages(): array

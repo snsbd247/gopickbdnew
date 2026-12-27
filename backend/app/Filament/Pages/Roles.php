@@ -151,10 +151,30 @@ class Roles extends Page
         }
         // বন্ধ মডিউলের টিক যেমন ছিল তেমন থাকে (মডিউল আবার চালু হলে ফিরে আসে)
         $hidden = $role->permissions()->pluck('name')->filter(fn ($n) => ! isset($active[explode('.', $n)[0]]))->all();
+        $before = $role->permissions()->pluck('name')->all();
         $role->syncPermissions(Permission::whereIn('name', [...$names, ...$hidden])->where('guard_name', 'web')->get());
         app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $after = $role->permissions()->pluck('name')->all();
+        if ($diff = array_filter(['Given' => implode(', ', array_diff($after, $before)), 'Taken away' => implode(', ', array_diff($before, $after))])) {
+            \App\Services\Security\ActivityLogger::write('updated', 'Staff', $role, 'Role: '.self::label($this->role), array_map(fn ($v) => [null, mb_strimwidth($v, 0, 600, '…')], $diff));
+        }
         $this->loadGrants();
         Notification::make()->title(self::label($this->role).': permissions saved')->success()->send();
+    }
+
+    /** এই রোলের সবাইকে ২ ধাপের লগইন চালু করতে হবে কিনা */
+    public function needsTwoStep(): bool
+    {
+        return in_array($this->role, \App\Services\Security\TwoFactor::requiredRoles(), true);
+    }
+
+    public function toggleTwoStep(): void
+    {
+        abort_unless(self::canAccess(), 403);
+        $roles = \App\Services\Security\TwoFactor::requiredRoles();
+        $roles = $this->needsTwoStep() ? array_values(array_diff($roles, [$this->role])) : [...$roles, $this->role];
+        app(\App\Services\Settings\SettingsRepository::class)->set(\App\Services\Security\TwoFactor::ROLES, json_encode($roles));
+        Notification::make()->title($this->needsTwoStep() ? self::label($this->role).' staff must now set up 2-step login' : '2-step login is optional for '.self::label($this->role))->success()->send();
     }
 
     public function createRole(): void

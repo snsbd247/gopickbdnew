@@ -97,6 +97,8 @@ class Permissions
             'transfers' => ['Transfers', 'Inventory', 'inventory', [Resources\StockTransferResource::class], self::CRUD, $all(self::CRUD)],
             'stock_counts' => ['Stock counts', 'Inventory', 'inventory', [Resources\StockCountResource::class], self::CRUD, $all(self::CRUD)],
             'batches' => ['Batches & expiry', 'Inventory', 'inventory', [Resources\ProductBatchResource::class], self::VED, $all(self::VED)],
+            'locations' => ['Rooms, racks & shelves (set up and place products)', 'Inventory', 'locations', [Resources\StockLocationResource::class], self::CRUD, [self::M => self::CRUD, self::O => ['view', 'edit'], self::S => ['view']]],
+            'find_product' => ['Find product (which shelf)', 'Inventory', 'locations', [Pages\FindProduct::class], ['view'], $all(['view']) + [self::C => ['view']]],
             'serials' => ['Serial numbers & serial report', 'Inventory', 'serials', [Resources\ProductSerialResource::class, Pages\SerialReport::class], self::VED,
                 [self::M => self::VED, self::O => ['view', 'edit'], self::S => ['view'], self::C => ['view']]],
             'warranty' => ['Warranty check & claims', 'Inventory', 'serials', [Pages\WarrantyCheck::class, Resources\WarrantyClaimResource::class], ['view', 'create', 'edit'],
@@ -149,6 +151,7 @@ class Permissions
             'purchase_orders' => ['Purchase orders & reorder', 'Purchases', 'purchase_orders', [Resources\PurchaseOrderResource::class, Pages\ReorderSuggestions::class], ['view', 'create', 'edit', 'delete'], [self::M => ['view', 'create', 'edit', 'delete'], self::S => ['view']]],
             'suppliers' => ['Suppliers & ledger', 'Purchases', 'purchases', [Resources\SupplierResource::class, Pages\Ledgers\SupplierLedger::class], self::CRUD, $all(self::CRUD)],
             // ---------- হিসাব
+            'activity_log' => ['Activity log (who changed what)', 'Reports', null, [Resources\ActivityLogResource::class], ['view'], []],
             'vouchers' => ['Vouchers', 'Accounting', 'accounting', [Resources\JournalEntryResource::class], self::CRUD, $all(self::CRUD)],
             'chart_of_accounts' => ['Chart of accounts', 'Accounting', 'accounting', [Resources\AccountResource::class], self::CRUD, $all(self::CRUD)],
             'vat_mushak' => ['VAT Mushak (registers & return)', 'Accounting', 'vat_mushak', [Pages\VatMushak::class], ['view'], $all(['view'])],

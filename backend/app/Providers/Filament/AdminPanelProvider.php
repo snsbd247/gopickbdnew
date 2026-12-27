@@ -67,6 +67,8 @@ class AdminPanelProvider extends PanelProvider
                     ->url(fn () => \App\Filament\Pages\Account\MyProfile::getUrl()),
                 'password' => \Filament\Navigation\MenuItem::make()->label('Change password')->icon('heroicon-o-key')
                     ->url(fn () => \App\Filament\Pages\Account\ChangePassword::getUrl()),
+                'two-step' => \Filament\Navigation\MenuItem::make()->label('2-step login')->icon('heroicon-o-shield-check')
+                    ->url(fn () => \App\Filament\Pages\Account\TwoStepLogin::getUrl())->visible(fn () => \App\Filament\Pages\Account\TwoStepLogin::canAccess()),
                 'hr' => \Filament\Navigation\MenuItem::make()->label('My HR')->icon('heroicon-o-calendar-days')
                     ->url(fn () => \App\Filament\Pages\MyHr::getUrl())->visible(fn () => \App\Filament\Pages\MyHr::canAccess()),
                 'website' => \Filament\Navigation\MenuItem::make()->label('Visit website')->icon('heroicon-o-globe-alt')
@@ -102,9 +104,10 @@ class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 \App\Http\Middleware\PanelAuthenticate::class, // = Filament Authenticate + কাস্টমার সেশন হলে লগআউট → লগইন পেজ
                 \App\Http\Middleware\EnsureSubscription::class, // মেয়াদ শেষ → Developer ছাড়া সবাই "মেয়াদ শেষ" পেজে (অন্য রিডাইরেক্টের আগে)
+                \App\Http\Middleware\EnsureTwoFactor::class, // Authenticator কোড (v1.49.0)
                 \App\Http\Middleware\LandingRedirect::class,
                 \App\Http\Middleware\BlockOfflineChannel::class,
             ])
-            ->persistentMiddleware([\App\Http\Middleware\EnsureSubscription::class]); // Livewire অনুরোধেও
+            ->persistentMiddleware([\App\Http\Middleware\EnsureSubscription::class, \App\Http\Middleware\EnsureTwoFactor::class]); // Livewire অনুরোধেও
     }
 }

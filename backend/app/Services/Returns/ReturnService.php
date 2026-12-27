@@ -248,9 +248,9 @@ class ReturnService
 
     // ---- গুদামের ড্যামেজ ----
 
-    public function recordDamage(int $productId, ?int $variantId, int $warehouseId, float $qty, string $reason, ?string $note = null, ?string $photo = null, string $status = 'written_off', ?User $by = null): DamageRecord
+    public function recordDamage(int $productId, ?int $variantId, int $warehouseId, float $qty, string $reason, ?string $note = null, ?string $photo = null, string $status = 'written_off', ?User $by = null, ?int $batchId = null): DamageRecord
     {
-        return DB::transaction(function () use ($productId, $variantId, $warehouseId, $qty, $reason, $note, $photo, $status, $by) {
+        return DB::transaction(function () use ($productId, $variantId, $warehouseId, $qty, $reason, $note, $photo, $status, $by, $batchId) {
             if ($qty <= 0) {
                 throw new RuntimeException('Quantity must be at least 1.');
             }
@@ -261,7 +261,7 @@ class ReturnService
                 'status' => in_array($status, ['written_off', 'repair', 'to_supplier'], true) ? $status : 'written_off', 'created_by' => $by?->id,
             ]);
             // স্টক থেকে বাদ — লেজারে "damage" (হিসাবে Damage & write-off / Inventory, AutoPoster::stockMoved)
-            $this->stock->adjust($productId, $variantId, $warehouseId, -$qty, $d->damage_no.' — '.(DamageRecord::REASONS[$reason] ?? $reason), 'damage', $d);
+            $this->stock->adjust($productId, $variantId, $warehouseId, -$qty, $d->damage_no.' — '.(DamageRecord::REASONS[$reason] ?? $reason), 'damage', $d, $batchId);
 
             return $d;
         });

@@ -87,6 +87,9 @@ class ChangePassword extends Page implements HasForms
         $u->forceFill(['password' => $d['password'], 'remember_token' => \Illuminate\Support\Str::random(60)])->save();
         Auth::guard(filament()->getAuthGuard())->logoutOtherDevices($d['password']);
         session()->put('password_hash_'.filament()->getAuthGuard(), $u->fresh()->getAuthPassword());
+        if (app(\App\Services\Security\TwoFactor::class)->enabled($u)) {
+            app(\App\Services\Security\TwoFactor::class)->markPassed($u); // এই ডিভাইসে কোড আবার চাইবে না
+        }
         Log::channel('security')->info('Password changed', ['user_id' => $u->id, 'ip' => request()->ip()]);
 
         $this->form->fill();

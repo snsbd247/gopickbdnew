@@ -416,6 +416,7 @@
                             @if ($p->sku)<small class="sku">SKU: {{ $p->sku }}</small>@endif
                             <span class="pr">{{ $m($p->effectivePrice()) }}@if ($p->unitLabel())<small>/{{ $p->unitLabel() }}</small>@endif</span>
                             <small class="stk"><i> · </i>{{ $p->has_variants ? $p->variants->count().' options' : 'Stock: '.\App\Support\Qty::label($p->shop_stock, $p->unitLabel()) }}</small>
+                            @if ($p->place)<small class="nr-shelf" title="Shelf">📍 {{ $p->place }}</small>@endif
                             @if ($p->other_stock)<small class="stk-other" title="Stock in other branches">Other branches: {{ $p->other_stock }}</small>@endif
                             @if ($p->isWeighed())<span class="pos-wt">⚖ by weight</span>@endif
                             <span class="pos-add">+ Add</span>
@@ -582,6 +583,7 @@
                                 @if ($v->sku)<small class="sku">SKU: {{ $v->sku }}</small>@endif
                                 <span class="pr">{{ $m($v->effectivePrice()) }}</span>
                                 <small> · Stock {{ $v->shop_stock }}</small>
+                                @if ($v->place)<small class="nr-shelf" title="Shelf">📍 {{ $v->place }}</small>@endif
                             </button>
                         @endforeach
                     </div>

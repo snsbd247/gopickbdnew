@@ -45,6 +45,9 @@ class Tables
         'purchase_returns' => ['parent', 'purchase_id', 'purchases'], // সাপ্লায়ারকে মাল ফেরত (v1.36.0)
         'purchase_return_items' => ['parent', 'purchase_return_id', 'purchase_returns'],
         'product_batches' => ['wh', 'warehouse_id'],
+        'batch_movements' => ['parent', 'product_batch_id', 'product_batches'], // কোন ব্যাচ থেকে গেল (v1.49.0)
+        'stock_locations' => ['wh', 'warehouse_id'], // তাক (v1.49.0)
+        'product_locations' => ['parent', 'stock_location_id', 'stock_locations'],
         'stock_counts' => ['wh', 'warehouse_id'],
         'stock_count_items' => ['parent', 'stock_count_id', 'stock_counts'],
         'damage_records' => ['wh', 'warehouse_id'],
@@ -91,7 +94,7 @@ class Tables
         'product_images', 'customer_groups', 'product_group_prices', 'coupons', 'delivery_zones', 'expense_categories', 'suppliers', 'departments', 'designations', 'employees',
         'leave_types', 'holidays', 'shifts', 'shift_rosters', 'message_templates', 'blocked_entries', 'payroll_runs', 'payslips', 'leave_requests', 'salary_advances',
         'customers', 'pos_sessions', 'orders', 'order_items', 'order_payments', 'order_calls', 'due_instalments', 'cheques', 'order_status_histories', 'pos_cash_movements',
-        'expenses', 'purchases', 'purchase_items', 'supplier_payments', 'purchase_returns', 'purchase_return_items', 'product_batches', 'stock_counts', 'stock_count_items',
+        'expenses', 'purchases', 'purchase_items', 'supplier_payments', 'purchase_returns', 'purchase_return_items', 'product_batches', 'batch_movements', 'stock_locations', 'product_locations', 'stock_counts', 'stock_count_items',
         'damage_records', 'return_requests', 'return_items', 'attendances', 'stock_transfers', 'stock_transfer_items',
         'product_serials', 'serial_events', 'stock_movements', 'journal_entries', 'journal_lines',
     ];

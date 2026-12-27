@@ -8,6 +8,7 @@
     "require": {
         "php": "^8.2",
         "anthropic-ai/sdk": "^1.25",
+        "bacon/bacon-qr-code": "^3.0",
         "filament/filament": "^3.3",
         "intervention/image": "^3.0",
         "laravel/framework": "^12.0",
