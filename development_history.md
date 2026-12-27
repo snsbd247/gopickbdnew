@@ -42,6 +42,11 @@
 
 ## লগ
 
+### 2026-12-27 — ব্যাকআপ চেক, smartpos365-এ cron (কোড বদলায়নি)
+- ২৭ তারিখ ৩:০০-এর `backup:run` তিনটা cron-সাইটেই বাদ: v1.46.0 ডেপ্লয় ২:৫৬–৩:০১-এ চলছিল, maintenance mode-এ Laravel-এর শিডিউল চলে না। **নিয়ম: রাত ২:৪৫–৩:৪৫-এ ডেপ্লয় নয়।**
+- erp: cron-এর মতো খালি environment-এ `backup:run` চালিয়ে দেখা, ঠিক আছে (CLI PHP wrapper কাজ করে)।
+- smartpos365.click: `schedule:run` cron প্রতি মিনিটে বসানো; heartbeat চলছে, জমে থাকা ১টা কাজ শেষ, ব্যর্থ ০।
+
 ### 2026-12-27 — §১৪.ট দল ঙ: Social inbox, AI assistant, সিকিউরিটি আপডেট (v1.48.0, ফেজ ৫ আর ৭) ✅
 - **Social inbox (`social_inbox`):** `Services/Social/*`, ৪টা job, `MetaWebhookController`, পাতা `SocialInboxPage`, `CreateOrder`-এ `?inbox=ID`।
 - **AI assistant (`ai_assistant`):** `Services/Ai/*`, পাতা `AiAssistantPage`, `ProductWriter`, `SuggestsReply`।
