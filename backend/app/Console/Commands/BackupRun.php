@@ -137,6 +137,10 @@ class BackupRun extends Command
         $zip = new ZipArchive;
         $zip->open($target, ZipArchive::CREATE | ZipArchive::OVERWRITE);
         foreach (File::allFiles($root) as $f) {
+            // ওয়েবসাইটের ছোট কপি (SmallImage) নিজে আবার তৈরি হয় — ব্যাকআপ বড় করে লাভ নেই
+            if (str_starts_with(str_replace('\\', '/', $f->getRelativePathname()), \App\Services\Media\SmallImage::DIR.'/')) {
+                continue;
+            }
             $zip->addFile($f->getPathname(), $f->getRelativePathname());
         }
         $zip->close();

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./fonts.css";
 
 /* Settings → Theme → Website layout = Full width (সার্ভার <html data-layout="full"> বসায়) */
 @custom-variant wide (html[data-layout="full"] &);
@@ -19,7 +20,7 @@
   --color-ink: #2a1a22;
   --color-ink-soft: #3a1e2b;
   --color-muted: #5e4a54;
-  --color-muted-2: #8a7480;
+  --color-muted-2: #7d6873;
   --color-star: #fca10c;
   --color-gold: #c99a4e;
   --color-whatsapp: #25a35a;
@@ -32,8 +33,8 @@
   --color-on-dark-2: #e7bfd0;
   --color-ink-body: #4a3a42;
 
-  --font-sans: "Hind Siliguri", system-ui, sans-serif;
-  --font-heading: "Baloo Da 2", "Hind Siliguri", system-ui, sans-serif;
+  --font-sans: "Hind Siliguri", "Hind Fallback", system-ui, sans-serif;
+  --font-heading: "Baloo Da 2", "Baloo Fallback", "Hind Siliguri", system-ui, sans-serif;
 }
 
 @layer base {
@@ -207,4 +208,6 @@
 
 /* সার্ভারের SEO লেখা (React চালুর আগে #root-এ থাকে): ক্রলার পড়ে, কিন্তু দর্শক দেখে না —
    আগে লোডের সময় এক ঝলক সাদামাটা তালিকা দেখা যেত (মালিকের অভিযোগ, 2026-12-11) */
-.seo-snapshot { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; margin: -1px; padding: 0; border: 0; }
+.seo-snapshot { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; margin: -1px; padding: 0; border: 0;
+  /* ভেতরের ছবি (৪৮টা) দর্শকের ফোনে নামবে না — আগে আসল ছবির আগে এগুলোই নামত (v1.55.1) */
+  content-visibility: hidden; }

@@ -2,13 +2,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
-import App from './App'
+import App, { preloadPage } from './App'
 import { AuthProvider } from './context/AuthContext'
 import { CartProvider } from './context/CartContext'
 import { WishlistProvider } from './context/WishlistContext'
 import './i18n'
 import './index.css'
 import { captureUtm } from './lib/api'
+import type { Bootstrap, HomeData } from './lib/types'
 
 captureUtm()
 
@@ -16,7 +17,16 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 60_000, refetchOnWindowFocus: false } },
 })
 
-createRoot(document.getElementById('root')!).render(
+// সার্ভার পেজের সাথেই সাইটের তথ্য (আর হোমপেজের পণ্য) পাঠায় — আলাদা API কলের অপেক্ষা নেই (v1.55.1)
+declare global {
+  interface Window {
+    __DATA__?: { bootstrap?: Bootstrap; home?: HomeData }
+  }
+}
+if (window.__DATA__?.bootstrap) queryClient.setQueryData(['bootstrap', 'en'], window.__DATA__.bootstrap)
+if (window.__DATA__?.home) queryClient.setQueryData(['home', 'en'], window.__DATA__.home)
+
+const start = () => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
@@ -31,3 +41,6 @@ createRoot(document.getElementById('root')!).render(
     </QueryClientProvider>
   </StrictMode>,
 )
+
+// JS না নামলেও রেন্ডার হবে — তখন lazy নিজে আবার চেষ্টা করে
+void preloadPage(window.location.pathname).then(start, start)

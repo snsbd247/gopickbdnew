@@ -32,7 +32,7 @@ export default function TopBar() {
         <span className="min-w-0 truncate whitespace-nowrap md:hidden">{t('topbar.delivery')}</span>
         <div className="flex shrink-0 items-center gap-2.5 sm:gap-5">
           {s?.phone && (
-            <a href={`tel:${s.phone}`} className="flex items-center gap-2 text-white no-underline hover:text-white">
+            <a href={`tel:${s.phone}`} aria-label={s.phone} className="flex items-center gap-2 text-white no-underline hover:text-white">
               <IconPhone size={15} />
               <span className="hidden sm:inline">{s.phone}</span>
             </a>
@@ -42,6 +42,7 @@ export default function TopBar() {
               href={wa}
               target="_blank"
               rel="noopener noreferrer"
+              aria-label={t('topbar.whatsapp')}
               className="flex items-center gap-2 text-white no-underline hover:text-white"
             >
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-whatsapp">

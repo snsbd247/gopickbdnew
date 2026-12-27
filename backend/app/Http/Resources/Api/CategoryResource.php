@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Api;
 
 use App\Models\Category;
+use App\Services\Media\SmallImage;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Storage;
@@ -19,6 +20,7 @@ class CategoryResource extends JsonResource
             'slug' => $c->slug,
             'name' => $c->name,
             'image' => $c->image ? Storage::disk('public')->url($c->image) : null,
+            'image_sm' => app(SmallImage::class)->url($c->image, SmallImage::TILE),
             'tile_color' => $c->tile_color,
             'parent_id' => $c->parent_id,
             'children' => self::collection($this->whenLoaded('children')),

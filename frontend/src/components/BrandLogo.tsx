@@ -25,11 +25,11 @@ export default function BrandLogo({
   const { data } = useSite()
   const brand = data?.brand ?? window.__BRAND__ // সার্ভার পেজের সাথে পাঠায় (API আসার আগেই লোগো)
   const name = brand?.name ?? data?.settings.site_name ?? ''
-  const src = variant === 'round' ? brand?.logo_round ?? brand?.logo : brand?.logo
+  const src = variant === 'round' ? brand?.logo_round_sm ?? brand?.logo_round ?? brand?.logo : brand?.logo_sm ?? brand?.logo
 
   if (src) {
     // গোল লোগো ১:১ — মাপ দিলে জায়গা আগেই রাখা থাকে; চওড়া লোগোর অনুপাত দোকানভেদে আলাদা, তাই মাপ নেই
-    const dims = variant === 'round' ? { width: 112, height: 112 } : {}
+    const dims = variant === 'round' ? ({ width: 112, height: 112, loading: 'lazy' } as const) : {}
     return <img src={src} alt={name} decoding="async" {...dims} className={`${imgClassName} ${className}`} />
   }
   if (!name) return <span className={className} aria-hidden />

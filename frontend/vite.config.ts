@@ -13,6 +13,10 @@ export default defineConfig(({ command }) => ({
     outDir: '../backend/public/app',
     emptyOutDir: true,
     sourcemap: false,
+    // সার্ভার এটা পড়ে পেজের JS আর ফন্ট আগেই নামাতে বলে (App/Services/Storefront/FirstPaint)
+    manifest: 'manifest.json',
+    // ছোট ফন্ট CSS-এর ভেতরে ঢুকলে CSS বড় হয় — আলাদা ফাইলই থাক
+    assetsInlineLimit: 0,
   },
   server: {
     port: 5173,

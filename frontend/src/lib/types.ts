@@ -5,6 +5,7 @@ export interface Category {
   slug: string
   name: string
   image: string | null
+  image_sm?: string | null
   tile_color: string | null
   parent_id: number | null
   children?: Category[]
@@ -16,6 +17,8 @@ export interface ProductCard {
   slug: string
   name: string
   image: string | null
+  /** কার্ডের জন্য ছোট WebP — না থাকলে null */
+  image_sm?: string | null
   price: number
   final_price: number
   discount_percent: number
@@ -72,6 +75,9 @@ export interface Banner {
   badge_text: string | null
   link: string | null
   image: string
+  /** 800px আর 1200px চওড়া কপি — না থাকলে null */
+  image_sm?: string | null
+  image_md?: string | null
   bg_color: string | null
 }
 
@@ -114,6 +120,9 @@ export interface Brand {
   name: string
   logo: string | null
   logo_round: string | null
+  /** ছোট WebP কপি — না থাকলে null */
+  logo_sm?: string | null
+  logo_round_sm?: string | null
   favicon: string
   /** ফুটারের কপিরাইটে "Developed by …" (config app.developed_by) */
   developed_by?: string | null

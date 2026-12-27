@@ -1,7 +1,8 @@
-import { lazy, Suspense } from 'react'
+import { Suspense } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Loading } from './components/States'
 import { stripLang } from './hooks/useLang'
+import { lazyPage as lazy } from './lib/lazyPage'
 import NotFoundPage from './pages/NotFoundPage'
 
 // স্টোর layout আর হোমপেজও আলাদা chunk-এ — /lp/:slug ল্যান্ডিং ট্রাফিক স্টোরের খোলস নামায় না
@@ -16,7 +17,7 @@ const CheckoutPage = lazy(() => import('./pages/CheckoutPage'))
 const ThankYouPage = lazy(() => import('./pages/ThankYouPage'))
 const TrackPage = lazy(() => import('./pages/TrackPage'))
 const WarrantyPage = lazy(() => import('./pages/WarrantyPage'))
-const named = <K extends string>(loader: () => Promise<Record<K, React.ComponentType>>, k: K) => lazy(() => loader().then((m) => ({ default: m[k] })))
+const named = <K extends string>(loader: () => Promise<Record<K, React.ComponentType>>, k: K) => lazy<object>(() => loader().then((m) => ({ default: m[k] })))
 const auth = () => import('./pages/AuthPages')
 const acct = () => import('./pages/AccountPages')
 const LoginPage = named(auth, 'LoginPage')
@@ -38,6 +39,22 @@ const AccountProfile = named(acct, 'AccountProfile')
 // ল্যান্ডিং পেজ — স্টোর layout-এর বাইরে, সম্পূর্ণ আলাদা
 const LandingPage = lazy(() => import('./pages/LandingPage'))
 const LandingThankYou = lazy(() => import('./pages/LandingThankYou'))
+
+/** প্রথম পেজের JS আগে নামিয়ে তারপর রেন্ডার (main.tsx) — মাঝে ঘোরার চিহ্ন আর লাফ থাকে না */
+// eslint-disable-next-line react-refresh/only-export-components
+export function preloadPage(path: string): Promise<unknown> {
+  const p = path.replace(/^\/bn(?=\/|$)/, '') || '/'
+  if (p.startsWith('/lp/')) return p.endsWith('/thank-you') ? LandingThankYou.preload() : LandingPage.preload()
+  const page =
+    p === '/' ? HomePage
+    : p === '/products' || p.startsWith('/category/') ? ListingPage
+    : p.startsWith('/product/') ? ProductPage
+    : p.startsWith('/page/') ? StaticPage
+    : p === '/cart' ? CartPage
+    : p === '/checkout' ? CheckoutPage
+    : null
+  return Promise.all([StoreLayout.preload(), page?.preload()])
+}
 
 const wrap = (el: React.ReactNode) => <Suspense fallback={<Loading className="py-40" />}>{el}</Suspense>
 

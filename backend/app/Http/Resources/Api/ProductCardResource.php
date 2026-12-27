@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Api;
 
 use App\Models\Product;
+use App\Services\Media\SmallImage;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Storage;
@@ -24,6 +25,7 @@ class ProductCardResource extends JsonResource
             'slug' => $p->slug,
             'name' => $p->name,
             'image' => $image ? Storage::disk('public')->url($image->path) : null,
+            'image_sm' => app(SmallImage::class)->url($image?->path, SmallImage::CARD),
             'price' => (float) $p->price,
             'final_price' => $flash ? $flash['price'] : $p->effectivePrice(),
             'discount_percent' => $flash && (float) $p->price > 0 ? (int) round((1 - $flash['price'] / (float) $p->price) * 100) : $p->discountPercent(),

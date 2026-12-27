@@ -68,7 +68,7 @@ export function CategoryTiles({ categories }: { categories: Category[] }) {
             style={{ background: c.tile_color ?? 'var(--color-pink-50)' }}
           >
             <div className="aspect-[5/4] overflow-hidden">
-              {c.image && <img src={c.image} alt="" loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />}
+              {c.image && <img src={c.image_sm ?? c.image} alt="" loading="lazy" decoding="async" width={160} height={128} className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />}
             </div>
             <span className="flex min-h-[2.3rem] items-center justify-center gap-1.5 px-1 py-1 text-center text-[11px] leading-tight font-semibold text-ink sm:min-h-[3.1rem] sm:px-1.5 sm:py-2 sm:text-[15px]">
               <span className="line-clamp-2">
@@ -187,7 +187,7 @@ export function PromoBanners({ promos }: { promos: Banner[] }) {
         const lines = b.title.split('\n')
         return (
           <div key={b.id} className="relative flex min-h-40 items-center overflow-hidden rounded-[14px]" style={{ background: b.bg_color ?? '#FCEBEA' }}>
-            <img src={b.image} alt="" loading="lazy" className="h-40 w-[44%] shrink-0 object-cover" />
+            <img src={b.image_sm ?? b.image} alt="" loading="lazy" decoding="async" className="h-40 w-[44%] shrink-0 object-cover" />
             <div className={`flex flex-1 flex-col gap-0.5 py-4 pl-4 sm:pl-6 ${b.badge_text ? 'pt-24 pr-4 sm:pt-4 sm:pr-24' : 'pr-4 sm:pr-6'}`}>
               {b.kicker && <span className="font-heading text-lg font-bold text-ink-soft sm:text-[22px]">{b.kicker}</span>}
               <span className="font-heading text-2xl leading-tight font-extrabold text-brand sm:text-[30px]">

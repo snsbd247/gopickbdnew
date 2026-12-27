@@ -162,7 +162,7 @@ class ImageOptimizer
      * ছবি খুলতে প্রতি পিক্সেলে ~৫ বাইট লাগে। মেমরি ছাড়িয়ে গেলে PHP মাঝপথে থেমে আপলোডটাই হারাতো।
      * ১২ মেগাপিক্সেলের ফোনের ছবি 128M-এ ধরে না, তাই দরকার হলে এই রিকোয়েস্টে 512M চাওয়া হয় (হোস্টিং না দিলে আসল ফাইল থাকে)।
      */
-    private static function fits(int $w, int $h): bool
+    public static function fits(int $w, int $h): bool
     {
         $small = min(1, self::MAX_WIDTH / min($w, $h));
         $need = memory_get_usage(true) + $w * $h * 5 + (int) ($w * $small * $h * $small * 10) + 16 * 1048576;

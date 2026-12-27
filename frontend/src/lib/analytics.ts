@@ -4,6 +4,7 @@
  * - Purchase-এর event_id = অর্ডার নম্বর — সার্ভারের Conversions API-ও একই ID পাঠায়, তাই Facebook ডুপ্লিকেট বাদ দেয়।
  * - "কনফার্মের পরে Purchase" মোডে ব্রাউজার Purchase পাঠায় না (শুধু সার্ভার, স্টাফ কনফার্ম করলে)।
  */
+import { loadTracker } from './loadTracker'
 import { initPixel, track } from './pixel'
 import type { SiteSettings } from './types'
 
@@ -24,19 +25,9 @@ export interface TrackItem {
 }
 
 const cfg = { gtm: false, ga4: null as string | null, purchaseOnConfirm: false, ready: false }
-const loadedScripts = new Set<string>()
 /** সেটিংস লোড হওয়ার আগের ইভেন্ট — init হলে পাঠানো হয় */
 const pending: (() => void)[] = []
 const run = (fn: () => void) => (cfg.ready ? fn() : void pending.push(fn))
-
-function loadScript(src: string) {
-  if (loadedScripts.has(src)) return
-  loadedScripts.add(src)
-  const s = document.createElement('script')
-  s.async = true
-  s.src = src
-  document.head.appendChild(s)
-}
 
 /** একবার ডাকলেই হয় (বারবার ডাকলেও সমস্যা নেই)। pixelOverride: ল্যান্ডিং পেজের নিজের Pixel */
 export function initAnalytics(s: Partial<SiteSettings> | undefined, pixelOverride?: string | null): void {
@@ -47,7 +38,7 @@ export function initAnalytics(s: Partial<SiteSettings> | undefined, pixelOverrid
   if (s.gtm_id && /^GTM-[A-Z0-9]{4,12}$/.test(s.gtm_id) && !cfg.gtm) {
     window.dataLayer = window.dataLayer || []
     window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' })
-    loadScript(`https://www.googletagmanager.com/gtm.js?id=${s.gtm_id}`)
+    loadTracker(`https://www.googletagmanager.com/gtm.js?id=${s.gtm_id}`)
     cfg.gtm = true
   }
   if (s.ga4_id && /^G-[A-Z0-9]{4,14}$/.test(s.ga4_id) && !cfg.ga4) {
@@ -59,7 +50,7 @@ export function initAnalytics(s: Partial<SiteSettings> | undefined, pixelOverrid
     }
     window.gtag('js', new Date())
     window.gtag('config', s.ga4_id, { send_page_view: false })
-    loadScript(`https://www.googletagmanager.com/gtag/js?id=${s.ga4_id}`)
+    loadTracker(`https://www.googletagmanager.com/gtag/js?id=${s.ga4_id}`)
     cfg.ga4 = s.ga4_id
   }
   if (!cfg.ready) {

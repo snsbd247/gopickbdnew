@@ -63,6 +63,8 @@ class SpaController extends Controller
         if ($snapshot !== '') {
             $html = str_replace('<div id="root"></div>', '<div id="root">'.$snapshot.'</div>', $html);
         }
+        // প্রথম পেইন্ট দ্রুত (v1.55.1): পেজের JS, ফন্ট, ব্যানার আগেই নামে; সাইটের তথ্য HTML-এর সাথেই
+        $html = app(\App\Services\Storefront\FirstPaint::class)->apply($html, $request->path());
         // অ্যাডমিনের Theme colors (প্রথম পেইন্টেই নতুন রং)
         $theme = rescue(fn () => app(\App\Services\Theme\ThemeColors::class)->styleTag(), '', report: false);
         if ($theme !== '') {

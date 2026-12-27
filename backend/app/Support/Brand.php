@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Services\Media\SmallImage;
 use App\Services\Settings\SettingsRepository;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -90,6 +91,9 @@ class Brand
             'name' => self::name(),
             'logo' => self::logo(),
             'logo_round' => self::logoRound(),
+            // ওয়েবসাইটের হেডার আর ফুটারে ছোট কপি (না থাকলে null, তখন আসল লোগো)
+            'logo_sm' => app(SmallImage::class)->url(self::settings()->get(self::LOGO), SmallImage::LOGO_HEIGHT, byHeight: true),
+            'logo_round_sm' => app(SmallImage::class)->url(self::settings()->get(self::LOGO_ROUND) ?: self::settings()->get(self::LOGO), 240, byHeight: true),
             'favicon' => self::favicon(),
             'developed_by' => (string) config('app.developed_by') ?: null,
         ];

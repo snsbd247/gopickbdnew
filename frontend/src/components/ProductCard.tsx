@@ -20,6 +20,7 @@ export default function ProductCard({ product }: { product: P }) {
   const imgBox = useRef<HTMLAnchorElement>(null)
   const href = lp(`/product/${product.slug}`)
   const liked = wish.has(product.id)
+  const image = product.image_sm ?? product.image
 
   const addToCart = () => {
     // ভ্যারিয়েন্ট থাকলে সাইজ বাছাই করতে ডিটেইল পেজে পাঠাই
@@ -32,7 +33,7 @@ export default function ProductCard({ product }: { product: P }) {
       variantId: null,
       slug: product.slug,
       name: product.name,
-      image: product.image,
+      image,
       variantLabel: null,
       price: product.final_price,
       unit: product.unit ?? null,
@@ -40,7 +41,7 @@ export default function ProductCard({ product }: { product: P }) {
       step: product.qty_step ?? null,
       min: product.qty_min ?? null,
     }, qMin({ weighed: !!product.weighed, step: product.qty_step, min: product.qty_min }))
-    flyToCart(imgBox.current, product.image)
+    flyToCart(imgBox.current, image)
     announce(t('product.added'))
   }
 
@@ -48,9 +49,9 @@ export default function ProductCard({ product }: { product: P }) {
     <article className="group flex flex-col overflow-hidden rounded-xl border border-line bg-white shadow-[0_2px_8px_color-mix(in_srgb,var(--color-brand)_6%,transparent)]">
       <div className="relative">
         <Link ref={imgBox} to={href} className="block aspect-[5/4] overflow-hidden bg-pink-25 m3:max-sm:aspect-square">
-          {product.image && (
+          {image && (
             <img
-              src={product.image}
+              src={image}
               alt={product.name}
               loading="lazy"
               decoding="async"

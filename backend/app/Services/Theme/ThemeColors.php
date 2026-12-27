@@ -146,7 +146,9 @@ class ThemeColors
             $v['ink-soft'] = self::mix($c['ink'], '#ffffff', 0.94);
             $v['ink-body'] = self::mix($c['ink'], '#ffffff', 0.85);
             $v['muted'] = self::mix($c['ink'], '#ffffff', 0.76);
-            $v['muted-2'] = self::mix($c['ink'], '#ffffff', 0.56);
+            // হালকা লেখা: সাদায় কনট্রাস্ট ≥ 4.5 (WCAG AA) — লেখার রং নিজেই হালকা হলে মিশেল কম
+            for ($k = 0.6; $k < 1 && self::contrast(self::mix($c['ink'], '#ffffff', $k), '#ffffff') < 4.5; $k += 0.04);
+            $v['muted-2'] = self::mix($c['ink'], '#ffffff', min(1, $k));
         }
 
         return $v;

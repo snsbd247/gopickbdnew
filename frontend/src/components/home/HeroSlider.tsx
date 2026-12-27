@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { useLp } from '../../hooks/useLang'
 import type { Banner } from '../../lib/types'
+import { BANNER_SIZES, bannerSrcSet } from '../../lib/banner'
 import { IconArrowRight, IconChevronLeft, IconChevronRight } from '../Icons'
 
 /** রেফারেন্স ডিজাইনের হিরো: বামে গোলাপি ব্যাকগ্রাউন্ড + পাতার নকশা + লেখা, ডানে বড় ছবি */
@@ -66,7 +67,7 @@ function Slide({ s, active, first }: { s: Banner; active: boolean; first: boolea
     return (
       <Link to={href} className="block h-full w-full" style={edges ? { background: edges } : undefined} tabIndex={active ? 0 : -1} draggable={false}>
         {/* চওড়া স্ক্রিনে উচ্চতা সীমিত — ব্যানার পুরোটা মাঝখানে (কাটা পড়ে না), দুই পাশে ছবির কিনারার রং */}
-        <img src={s.image} alt={s.button_text || t('home.banner')} draggable={false} {...imgProps}
+        <img src={s.image} srcSet={bannerSrcSet(s)} sizes={BANNER_SIZES} alt={s.button_text || t('home.banner')} draggable={false} {...imgProps}
           onLoad={(e) => setEdges(edgeBackground(e.currentTarget))}
           className="block h-full w-full object-contain" />
       </Link>
@@ -74,7 +75,7 @@ function Slide({ s, active, first }: { s: Banner; active: boolean; first: boolea
   }
   return (
     <div className="relative h-full bg-pink-50">
-      <img src={s.image} alt={titleLines.join(' ')} draggable={false} {...imgProps}
+      <img src={s.image} srcSet={bannerSrcSet(s)} sizes={BANNER_SIZES} alt={titleLines.join(' ')} draggable={false} {...imgProps}
         className="absolute top-0 right-0 h-full w-[56%] object-cover md:w-[64%]" />
       {/* মোবাইলেও ডেস্কটপের মতো পাশাপাশি — বাঁয়ে লেখা, ডানে ছবি (মালিক 2026-12-11: প্রথম স্ক্রিনে পণ্য দেখা যাক) */}
       <div aria-hidden className="absolute inset-0"
@@ -166,10 +167,12 @@ export default function HeroSlider({ slides }: { slides: Banner[] }) {
         )}
       </div>
       {n > 1 && (
-        <div className="mt-2 flex justify-center gap-2 md:mt-3">
+        <div className="mt-px flex justify-center md:mt-1">
           {slides.map((b, k) => (
             <button key={b.id} type="button" aria-label={`${k + 1} / ${n}`} aria-current={k === i} onClick={() => go(k)}
-              className={`h-2.5 rounded-full transition-all duration-300 ${k === i ? 'w-8 bg-brand' : 'w-2.5 bg-line-strong hover:bg-brand/50'}`} />
+              className="group/dot flex h-6 min-w-6 items-center justify-center">
+              <span className={`h-2.5 rounded-full transition-all duration-300 ${k === i ? 'mx-1 w-8 bg-brand' : 'w-2.5 bg-line-strong group-hover/dot:bg-brand/50'}`} />
+            </button>
           ))}
         </div>
       )}
