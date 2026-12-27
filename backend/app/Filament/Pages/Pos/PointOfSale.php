@@ -12,6 +12,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Services\Inventory\StockService;
 use App\Services\Order\CheckoutException;
+use App\Services\Pharmacy\Pharmacy;
 use App\Services\Pos\PosService;
 use App\Support\Phone;
 use App\Support\Qty;
@@ -70,6 +71,16 @@ class PointOfSale extends Page
     // শেষ স্ক্যান/যোগ করা লাইন (হাইলাইট)
     public ?string $lastKey = null;
 
+    // ---------- ফার্মেসি (মডিউল pharmacy) ----------
+
+    /** প্রেসক্রিপশন: doctor, patient, age, note */
+    public array $rx = [];
+
+    public $rxPhoto = null;
+
+    /** কোন ওষুধের বদলে একই জেনেরিকের অন্যগুলো দেখাচ্ছে */
+    public ?int $altFor = null;
+
     public static function canAccess(): bool
     {
         return PosService::on() && \App\Support\Permissions::canOpen(static::class);
@@ -83,6 +94,11 @@ class PointOfSale extends Page
     public function mount(): void
     {
         $this->terminalId = PosTerminal::where('is_active', true)->orderBy('id')->value('id');
+        if (Pharmacy::on() && ($p = Phone::normalize((string) request()->query('regular')))) { // Regular patients → "Sell again"
+            $this->phone = $p;
+            $this->updatedPhone();
+            $this->addRegular();
+        }
     }
 
     private function pos(): PosService
@@ -142,6 +158,11 @@ class PointOfSale extends Page
         $other = \App\Support\Branches::otherStock($products->pluck('id')->all(), (int) $s->terminal->branch_id);
 
         $places = app(\App\Services\Inventory\Locations::class)->forProducts($products->pluck('id')->all(), $wh); // কোন তাকে (মডিউল locations)
+        if (Pharmacy::on()) {
+            $med = Pharmacy::of($products->pluck('id'));
+            $next = app(Pharmacy::class)->nextBatches($med->keys(), $wh);
+            $products->each(fn (Product $p) => $p->setRelation('medicine', $med->get($p->id))->setAttribute('batch', $next->get($p->id)));
+        }
 
         return $products->each(fn (Product $p) => $p->setAttribute('shop_stock', Qty::of($stock[$p->id] ?? 0))->setAttribute('other_stock', $other[$p->id] ?? null)
             ->setAttribute('place', \App\Services\Inventory\Locations::text(\App\Services\Inventory\Locations::pick($places, $p->id))));
@@ -163,7 +184,7 @@ class PointOfSale extends Page
         }
         $qty = null; // null = ১টা (পিস) বা ওজনের বক্স (ওজনের পণ্য)
         if (preg_match('/^(\d{1,3}(?:\.\d{1,3})?)\s*[*xX×]\s*(.+)$/u', $code, $m)) {
-            $qty = max(0.001, min(PosService::MAX_QTY, (float) $m[1])); // ওজনের পণ্যে 1.5*CODE = ১.৫ কেজি
+            $qty = max(0.001, min(PosService::maxQty(), (float) $m[1])); // ওজনের পণ্যে 1.5*CODE = ১.৫ কেজি
             $code = trim($m[2]);
         }
 
@@ -171,6 +192,17 @@ class PointOfSale extends Page
         if (($s = $this->session()) && ($serial = \App\Services\Serial\Serials::inStock($code, (int) $s->terminal->warehouse_id))) {
             $this->search = '';
             $this->addSerial($serial);
+
+            return;
+        }
+
+        // মেম্বার কার্ড (মডিউল membership) → কাস্টমার বসে
+        if ($member = \App\Services\Membership\Membership::byCard($code)) {
+            $this->search = '';
+            $this->phone = $member->phone;
+            $this->customerName = (string) $member->name;
+            $this->dispatch('pos-scan', ok: true);
+            Notification::make()->title($member->name.($member->tier ? ' · '.$member->tier->name.' '.$member->tier->percent() : ''))->success()->send();
 
             return;
         }
@@ -210,7 +242,7 @@ class PointOfSale extends Page
         $list = $this->products();
         if ($list->count() === 1) {
             $this->search = '';
-            $this->add($list->first()->id, $qty ?? 1);
+            $this->add($list->first()->id, $qty ?? (Pharmacy::of([$list->first()->id])->isEmpty() ? 1 : null));
             $this->dispatch('pos-scan', ok: true);
         } elseif ($list->isEmpty()) {
             $this->search = '';
@@ -244,7 +276,7 @@ class PointOfSale extends Page
 
             return;
         }
-        $this->addLine($productId, $variantId, $qty ?? 1);
+        $this->addLine($productId, $variantId, $qty ?? (($m = Pharmacy::of([$productId])->first()) ? app(Pharmacy::class)->addQty($m) : 1));
     }
 
     /** ওজনের বক্সে "Add" — ওজন যাচাই করে কার্টে */
@@ -255,7 +287,7 @@ class PointOfSale extends Page
         }
         [$pid, $vid] = array_map('intval', explode('-', $this->weighKey));
         $w = Qty::of(str_replace(',', '.', (string) $this->weight));
-        if ($w <= 0 || $w > PosService::MAX_QTY) {
+        if ($w <= 0 || $w > PosService::maxQty()) {
             $this->addError('weight', 'Enter the weight from the scale, e.g. 1.250');
 
             return;
@@ -348,7 +380,7 @@ class PointOfSale extends Page
         $line = $this->cart[$key] ?? ['product_id' => $productId, 'variant_id' => $variantId, 'qty' => 0];
         $p = Product::find($productId);
         $add = Qty::weighed($p) ? max(0.001, Qty::of($qty)) : max(1, Qty::forProduct($p, $qty));
-        $line['qty'] = min(PosService::MAX_QTY, Qty::of($line['qty'] + $add));
+        $line['qty'] = min(PosService::maxQty(), Qty::of($line['qty'] + $add));
         // শেষ যোগ হওয়া লাইন তালিকার উপরে
         unset($this->cart[$key]);
         $this->cart = [$key => $line] + $this->cart;
@@ -360,8 +392,93 @@ class PointOfSale extends Page
             $have = app(StockService::class)->sellableIn($s->terminal->warehouse_id, $productId, $variantId);
             if ($line['qty'] > $have + 0.0005) {
                 Notification::make()->title('Only '.Qty::label($have, $p?->unitLabel()).' in stock at this shop')->warning()->send();
+                $this->altFor = Pharmacy::on() && app(Pharmacy::class)->alternatives($productId, $s->terminal->warehouse_id, 1)->isNotEmpty() ? $productId : null;
             }
         }
+    }
+
+    // ---------- ওষুধ ----------
+
+    /** লাইনে আরেক পাতা বা বক্স */
+    public function addPack(string $key, string $unit): void
+    {
+        $l = $this->cart[$key] ?? null;
+        $m = $l ? Pharmacy::of([$l['product_id']])->first() : null;
+        if ($m && isset($m->units()[$unit])) {
+            // এক পাতার ভাঙা পিসে "strip" চাপলে পুরো পাতা যোগ হয়
+            $this->setQty($key, (float) $l['qty'] + $m->units()[$unit]);
+        }
+    }
+
+    public function alternatives(): Collection
+    {
+        $s = $this->altFor ? $this->session() : null;
+        if (! $s) {
+            return collect();
+        }
+        $list = app(Pharmacy::class)->alternatives($this->altFor, $s->terminal->warehouse_id);
+        $places = app(\App\Services\Inventory\Locations::class)->forProducts($list->pluck('id')->all(), $s->terminal->warehouse_id);
+
+        return $list->each(fn (Product $p) => $p->setAttribute('place', \App\Services\Inventory\Locations::text(\App\Services\Inventory\Locations::pick($places, $p->id))));
+    }
+
+    /** অন্য কোম্পানিরটা নেয়া: স্টকে না থাকা লাইনটা বাদ */
+    public function takeAlternative(int $productId): void
+    {
+        $from = $this->altFor;
+        $s = $this->session();
+        $new = $s && $from ? app(Pharmacy::class)->alternatives($from, $s->terminal->warehouse_id)->firstWhere('id', $productId) : null;
+        if (! $new) {
+            return;
+        }
+        $old = $this->cart[$from.'-0'] ?? null;
+        if ($old && $old['qty'] > app(StockService::class)->sellableIn($s->terminal->warehouse_id, $from)) {
+            unset($this->cart[$from.'-0']);
+        } else {
+            $old = null;
+        }
+        $this->altFor = null;
+        $this->addLine($productId, null, $old ? min((float) $old['qty'], $new->shop_stock) : (($m = Pharmacy::of([$productId])->first()) ? app(Pharmacy::class)->addQty($m) : 1));
+    }
+
+    /** আগের বিলের একই জিনিস আবার (নিয়মিত রোগী) */
+    public function repeatLast(): void
+    {
+        $c = Pharmacy::on() ? $this->customer() : null;
+        $o = $c ? \App\Models\Order::with('items')->where('customer_id', $c->id)->whereIn('source', \App\Models\Order::COUNTER_SOURCES)->where('status', \App\Models\Order::DELIVERED)->whereNull('service_kind')->latest('id')->first() : null;
+        $this->addMany($o ? $o->items->where('is_gift', false)->map(fn ($i) => [$i->product_id, $i->product_variant_id, (float) $i->qty])->all() : [], 'No earlier bill for this customer');
+    }
+
+    /** নিয়মিত ওষুধ, ৩০ দিনের (পুরো পাতায় গোল করে) */
+    public function addRegular(): void
+    {
+        $c = Pharmacy::on() ? $this->customer() : null;
+        $list = $c ? \App\Models\Refill::where('customer_id', $c->id)->get() : collect();
+        $med = Pharmacy::of($list->pluck('product_id'));
+        $this->addMany($list->map(function ($r) use ($med) {
+            $strip = $med->get($r->product_id)?->strip_size ?? 1;
+
+            return [$r->product_id, null, ceil($r->per_day * 30 / $strip) * $strip];
+        })->all(), 'No regular medicine is written for this customer');
+    }
+
+    private function addMany(array $rows, string $none): void
+    {
+        $n = 0;
+        foreach ($rows as [$pid, $vid, $qty]) {
+            if ($pid && ! isset($this->cart[$pid.'-'.($vid ?? 0)]) && Product::visible()->whereKey($pid)->exists()) {
+                $this->addLine((int) $pid, $vid ? (int) $vid : null, $qty);
+                $n++;
+            }
+        }
+        $this->altFor = null;
+        $n ? null : Notification::make()->title($rows ? 'These are already in the cart' : $none)->warning()->send();
+    }
+
+    /** কার্টে প্রেসক্রিপশন লাগে এমন ওষুধ */
+    public function rxNames(array $lines): array
+    {
+        return Pharmacy::on() ? app(Pharmacy::class)->rxNames($lines) : [];
     }
 
     public function setQty(string $key, $qty): void
@@ -379,7 +496,7 @@ class PointOfSale extends Page
         if ($qty <= 0) {
             unset($this->cart[$key]);
         } else {
-            $this->cart[$key]['qty'] = min(PosService::MAX_QTY, $qty);
+            $this->cart[$key]['qty'] = min(PosService::maxQty(), $qty);
         }
         $this->paying = false;
     }
@@ -392,7 +509,7 @@ class PointOfSale extends Page
 
     public function clearCart(): void
     {
-        $this->reset(['cart', 'phone', 'customerName', 'discount', 'coupon', 'note', 'paying', 'payments', 'pickProduct', 'lastKey', 'weighKey', 'weight']);
+        $this->reset(['cart', 'phone', 'customerName', 'discount', 'coupon', 'note', 'paying', 'payments', 'pickProduct', 'lastKey', 'weighKey', 'weight', 'rx', 'rxPhoto', 'altFor']);
     }
 
     // ---------- হিসাব ----------
@@ -422,6 +539,19 @@ class PointOfSale extends Page
         }
     }
 
+    /** এই কাস্টমারকে মেম্বার করা (কার্ড পরে Members থেকে প্রিন্ট) */
+    public function makeMember(): void
+    {
+        abort_unless(\App\Services\Membership\Membership::on() && \App\Support\Permissions::can('members', 'create'), 403);
+        try {
+            $c = \App\Filament\Support\CustomerPick::save(['phone' => $this->phone, 'name' => $this->customerName]);
+            app(\App\Services\Membership\Membership::class)->join($c);
+            Notification::make()->title($c->name.' is a member now. Card '.$c->member_no)->success()->send();
+        } catch (\RuntimeException $e) {
+            Notification::make()->title($e->getMessage())->danger()->send();
+        }
+    }
+
     // ---------- পেমেন্ট ----------
 
     public function startPay(): void
@@ -436,6 +566,9 @@ class PointOfSale extends Page
             return;
         }
         $this->payments = [['method' => 'cash', 'amount' => (float) $q['total'], 'tendered' => null, 'reference' => '']];
+        if ($this->rxNames($q['lines']) && blank($this->rx['patient'] ?? null)) {
+            $this->rx['patient'] = $this->customerName;
+        }
         $this->paying = true;
     }
 
@@ -457,8 +590,14 @@ class PointOfSale extends Page
         if (! $s) {
             return;
         }
+        $photo = null;
+        if (Pharmacy::on() && $this->rxPhoto) {
+            $this->validate(['rxPhoto' => 'image|mimes:jpg,jpeg,png,webp|max:8192']);
+            $photo = $this->rxPhoto->store('prescriptions/'.now()->format('Y-m'), 'local'); // private
+        }
         try {
             $order = $this->pos()->checkout($s, [
+                'rx' => $this->rx + ['photo' => $photo],
                 'items' => array_values($this->cart),
                 'discount' => (float) $this->discount ?: 0,
                 'coupon' => $this->coupon ?: null,
@@ -467,11 +606,8 @@ class PointOfSale extends Page
                 'note' => trim($this->note) ?: null,
                 'payments' => $this->payments,
             ], auth()->user());
-        } catch (CheckoutException $e) {
-            Notification::make()->title($e->getMessage())->danger()->send();
-
-            return;
-        } catch (\RuntimeException $e) {
+        } catch (CheckoutException|\RuntimeException $e) {
+            $photo ? \Illuminate\Support\Facades\Storage::disk('local')->delete($photo) : null;
             Notification::make()->title($e->getMessage())->danger()->send();
 
             return;
@@ -519,7 +655,7 @@ class PointOfSale extends Page
         }
         PosHold::create(['pos_terminal_id' => $s->pos_terminal_id, 'user_id' => auth()->id(),
             'label' => trim($this->customerName ?: $this->phone) ?: 'Cart '.now()->format('h:i A'),
-            'cart' => ['items' => $this->cart, 'phone' => $this->phone, 'name' => $this->customerName, 'discount' => $this->discount, 'coupon' => $this->coupon, 'note' => $this->note]]);
+            'cart' => ['items' => $this->cart, 'phone' => $this->phone, 'name' => $this->customerName, 'discount' => $this->discount, 'coupon' => $this->coupon, 'note' => $this->note, 'rx' => $this->rx]]);
         $this->clearCart();
         Notification::make()->title('Cart held')->success()->send();
     }
@@ -548,6 +684,7 @@ class PointOfSale extends Page
         $this->discount = $c['discount'] ?? null;
         $this->coupon = (string) ($c['coupon'] ?? '');
         $this->note = (string) ($c['note'] ?? '');
+        $this->rx = (array) ($c['rx'] ?? []);
         $h->delete();
     }
 

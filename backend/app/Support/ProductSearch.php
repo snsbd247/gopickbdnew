@@ -35,6 +35,10 @@ class ProductSearch
                     ->orWhereRaw("LOWER(JSON_UNQUOTE(JSON_EXTRACT({$table}.name, '$.bn'))) LIKE ?", [$like])
                     ->orWhereRaw("LOWER({$table}.sku) LIKE ?", [$like])
                     ->orWhereRaw("LOWER({$table}.barcode) LIKE ?", [$like]);
+                if (\App\Services\Pharmacy\Pharmacy::on()) { // জেনেরিক, শক্তি বা কোম্পানির নামেও (মডিউল pharmacy)
+                    $w->orWhereExists(fn ($m) => $m->selectRaw('1')->from('medicines')->whereColumn('medicines.product_id', $table.'.id')
+                        ->where(fn ($g) => $g->where('generic', 'like', $like)->orWhere('strength', 'like', $like)->orWhere('company', 'like', $like)));
+                }
                 if ($variants) {
                     $w->orWhereHas('variants', fn (Builder $v) => $v->whereRaw('LOWER(sku) LIKE ?', [$like])->orWhereRaw('LOWER(barcode) LIKE ?', [$like]));
                 }

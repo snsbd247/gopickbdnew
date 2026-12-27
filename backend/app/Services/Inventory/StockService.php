@@ -193,7 +193,7 @@ class StockService
             if (! $product) {
                 continue;
             }
-            $landed = round((float) $item->unit_cost * $factor, 2);
+            $landed = round($item->eachCost() * $factor, 2);
             $before = Qty::of($product->has_variants ? $product->variants->sum('stock') : $product->stock);
             $oldCost = $product->cost_price !== null ? (float) $product->cost_price : null;
             $newCost = $before > 0 && $oldCost !== null
@@ -205,7 +205,8 @@ class StockService
             app(\App\Services\Serial\Serials::class)->receiveItem($p, $item, $variantId, $whId, $landed); // সিরিয়াল (মডিউল serials)
             self::$silent++;
             try {
-                $product->forceFill(['cost_price' => $newCost])->saveQuietly();
+                // তালিকার দাম নতুন ব্যাচের MRP ধরে চলে (POS-এ প্রতিটা ব্যাচ নিজের MRP-তে)
+                $product->forceFill(['cost_price' => $newCost] + ($item->mrp && ! $variantId ? ['price' => round($item->mrp, 2)] : []))->saveQuietly();
             } finally {
                 self::$silent--;
             }
@@ -213,7 +214,7 @@ class StockService
                 ProductBatch::create([
                     'product_id' => $product->id, 'product_variant_id' => $variantId, 'warehouse_id' => $whId,
                     'batch_no' => $item->batch_no ?: 'PO-'.$p->purchase_no, 'expiry_date' => $item->expiry_date,
-                    'qty_received' => $item->qty, 'qty_left' => $item->qty, 'unit_cost' => $landed, 'purchase_id' => $p->id,
+                    'qty_received' => $item->qty, 'qty_left' => $item->qty, 'unit_cost' => $landed, 'mrp' => $item->mrp, 'purchase_id' => $p->id,
                 ]);
             }
         }

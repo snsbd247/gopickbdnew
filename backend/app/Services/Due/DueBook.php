@@ -118,18 +118,21 @@ class DueBook
      * কিস্তি বানানো: বিলের এখনকার বাকি সমান ভাগে, প্রথম তারিখ থেকে প্রতি $everyDays দিনে।
      * আগের কিস্তি থাকলে বদলে যায়। $count = 0 হলে কিস্তি মুছে যায়।
      */
-    public function makePlan(Order $o, int $count, string $firstDate, int $everyDays, ?User $by): Collection
+    public function makePlan(Order $o, int $count, string $firstDate, int $everyDays, ?User $by, bool $emi = false): Collection
     {
+        if (! $emi && \App\Models\EmiPlan::where('order_id', $o->id)->exists()) {
+            throw new RuntimeException('This bill is on EMI. Change it from the EMI list.');
+        }
         if (! $o->isCounterSale() || $o->status !== Order::DELIVERED || ! in_array($o->payment_status, ['unpaid', 'partial'], true)) {
             throw new RuntimeException('This bill has no due.');
         }
 
-        return DB::transaction(function () use ($o, $count, $firstDate, $everyDays, $by) {
+        return DB::transaction(function () use ($o, $count, $firstDate, $everyDays, $by, $emi) {
             DueInstalment::where('order_id', $o->id)->get()->each->delete();
             if ($count === 0) {
                 return collect();
             }
-            if ($count < 2 || $count > 24 || $everyDays < 1 || $everyDays > 92) {
+            if ($count < 2 || $count > ($emi ? \App\Services\Emi\Emi::MAX_MONTHS : 24) || $everyDays < 1 || $everyDays > 92) {
                 throw new RuntimeException('Choose 2 to 24 instalments.');
             }
             $due = $o->posDue();

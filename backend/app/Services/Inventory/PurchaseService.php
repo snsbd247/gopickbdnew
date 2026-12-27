@@ -15,7 +15,7 @@ class PurchaseService
     public function recalc(Purchase $p): Purchase
     {
         $subtotal = (float) $p->items()->sum('line_total');
-        $p->update(['subtotal' => $subtotal, 'total' => $subtotal + (float) $p->other_cost]);
+        $p->update(['subtotal' => $subtotal, 'total' => max(0, round($subtotal + (float) $p->other_cost - (float) $p->discount, 2))]);
 
         return $p;
     }
@@ -77,6 +77,7 @@ class PurchaseService
             if ($p->items()->count() === 0) {
                 throw new RuntimeException('Add at least one product before receiving.');
             }
+            \App\Services\Pharmacy\Pharmacy::checkReceive($p->load('items')->items); // ওষুধে ব্যাচ, মেয়াদ, MRP
             app(\App\Services\Serial\Serials::class)->checkPurchase($p->load('items')); // সিরিয়ালের সংখ্যা/ডুপ্লিকেট (মডিউল serials)
             // গুদামে ঢোকা + লেজার + weighted average কেনা দাম + ব্যাচ (ফেজ ১১)
             app(StockService::class)->receivePurchase($p->load('items'));

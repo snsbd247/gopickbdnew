@@ -33,11 +33,11 @@ class ModuleSettings extends Page implements HasForms
      * এখানে না থাকা নতুন মডিউল "Other"-এ যায়।
      */
     public const GROUPS = [
-        'Sales channels' => ['heroicon-o-shopping-bag', ['storefront', 'landing_pages', 'pos', 'store_sales', 'multivendor', 'field_sales', 'customer_app', 'quotations', 'offers', 'affiliate']],
+        'Sales channels' => ['heroicon-o-shopping-bag', ['storefront', 'landing_pages', 'pos', 'store_sales', 'multivendor', 'field_sales', 'customer_app', 'quotations', 'offers', 'sms_campaigns', 'affiliate']],
         'Orders & delivery' => ['heroicon-o-truck', ['auto_call', 'riders', 'more_couriers', 'more_gateways', 'returns']],
         'Stock & purchasing' => ['heroicon-o-archive-box', ['inventory', 'locations', 'purchases', 'purchase_orders', 'serials', 'loose', 'production', 'branches', 'offline_sync']],
-        'Money & accounts' => ['heroicon-o-banknotes', ['accounting', 'fixed_assets', 'bank_recon', 'expenses', 'due_book', 'vat_mushak', 'wallet', 'gift_cards', 'owner_report']],
-        'Customers & team' => ['heroicon-o-user-group', ['social_inbox', 'ai_assistant', 'wholesale', 'preorder', 'helpdesk', 'feedback', 'appointments', 'contracts', 'repairs', 'garage', 'hrm', 'biometric', 'visitors']],
+        'Money & accounts' => ['heroicon-o-banknotes', ['accounting', 'fixed_assets', 'bank_recon', 'expenses', 'due_book', 'emi', 'vat_mushak', 'wallet', 'gift_cards', 'owner_report']],
+        'Customers & team' => ['heroicon-o-user-group', ['social_inbox', 'ai_assistant', 'membership', 'wholesale', 'preorder', 'helpdesk', 'feedback', 'appointments', 'contracts', 'repairs', 'garage', 'pharmacy', 'hrm', 'biometric', 'visitors']],
     ];
 
     public static function canAccess(): bool
@@ -67,8 +67,8 @@ class ModuleSettings extends Page implements HasForms
                 $toggle->live()->afterStateUpdated(fn (Get $get, Set $set) => $set('business_mode', Modules::currentMode($this->modeStates($get))));
             }
             if (isset(Modules::NEEDS[$key])) {
-                [$needs, $why] = Modules::NEEDS[$key];
-                $blocked = fn (Get $get) => ! collect($needs)->contains(fn ($n) => (bool) $get($n));
+                $why = Modules::NEEDS[$key][1];
+                $blocked = fn (Get $get) => Modules::blocked($key, fn ($n) => (bool) $get($n));
                 $toggle->disabled($blocked)
                     ->helperText(fn (Get $get) => $blocked($get) ? $why.' (switched off)' : $desc);
             }
@@ -130,8 +130,8 @@ class ModuleSettings extends Page implements HasForms
         $state = $this->data ?? [];
         unset($state['business_mode']);
         // নির্ভরশীল সুইচ ধূসর থাকলে form state-এ আসে না — যার উপর নির্ভর করে সেটা বন্ধ, তাই এটাও বন্ধ
-        foreach (Modules::NEEDS as $key => [$needs]) {
-            if (! collect($needs)->contains(fn ($n) => (bool) ($state[$n] ?? false))) {
+        foreach (Modules::NEEDS as $key => $_) {
+            if (Modules::blocked($key, fn ($n) => (bool) ($state[$n] ?? false))) {
                 $state[$key] = false;
             }
         }

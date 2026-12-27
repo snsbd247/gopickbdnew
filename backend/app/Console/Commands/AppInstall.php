@@ -42,7 +42,7 @@ class AppInstall extends Command
         {--admin-password= : First admin password (min 8)}
         {--owner-email= : Platform owner email (you)}
         {--developer-email= : Developer email (modules, subscription; default = platform owner)}
-        {--mode= : Business type: online, pos, online_pos, marketplace, all, garage (sets Online store / POS / Multi-vendor / Landing pages)}
+        {--mode= : Business type: online, pos, online_pos, marketplace, all, garage, pharmacy (sets Online store / POS / Multi-vendor / Landing pages)}
         {--modules= : Comma separated module keys to switch on (default: all built modules)}
         {--demo : Add demo products}
         {--force : Run even if already installed}';
@@ -147,8 +147,8 @@ class AppInstall extends Command
         }
         // যে মডিউলের নির্ভরতা বন্ধ (যেমন POS-only ধরনে Own delivery riders — অনলাইন স্টোর লাগে) সেটাও বন্ধ
         for ($pass = 0; $pass < 3; $pass++) { // শিকল: offline_sync → branches → inventory
-            foreach (Modules::NEEDS as $key => [$needs]) {
-                if (! empty($states[$key]) && ! collect($needs)->contains(fn ($n) => ! empty($states[$n]))) {
+            foreach (Modules::NEEDS as $key => $_) {
+                if (! empty($states[$key]) && Modules::blocked($key, fn ($n) => ! empty($states[$n]))) {
                     $states[$key] = false;
                 }
             }

@@ -158,7 +158,7 @@ class Batches
 
         return $this->twin($src, $warehouseId) ?? ProductBatch::create(['product_id' => $src->product_id, 'product_variant_id' => $src->product_variant_id,
             'warehouse_id' => $warehouseId, 'batch_no' => $src->batch_no, 'expiry_date' => $src->expiry_date, 'qty_received' => 0, 'qty_left' => 0,
-            'unit_cost' => $src->unit_cost, 'purchase_id' => $src->purchase_id]);
+            'unit_cost' => $src->unit_cost, 'mrp' => $src->mrp, 'purchase_id' => $src->purchase_id]);
     }
 
     private function change(ProductBatch $b, float $qty, ?StockMovement $m, ?string $note = null): void

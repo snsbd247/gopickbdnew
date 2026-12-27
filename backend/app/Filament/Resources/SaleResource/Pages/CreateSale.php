@@ -113,6 +113,15 @@ class CreateSale extends Page implements HasForms
                 Forms\Components\View::make('filament.sales.cart'),
             ]),
 
+            // প্রেসক্রিপশন (মডিউল pharmacy): কার্টে এমন ওষুধ থাকলেই
+            Forms\Components\Section::make('Prescription')->icon('heroicon-o-clipboard-document-check')->extraAttributes(['class' => 'nr-sale-sec'])->columns(4)
+                ->visible(fn () => $this->rxNames() !== [])->description(fn () => implode(', ', $this->rxNames()))->schema([
+                    Forms\Components\TextInput::make('rx.doctor')->label('Doctor')->maxLength(160)->required(fn () => app(\App\Services\Pharmacy\Pharmacy::class)->needRx()),
+                    Forms\Components\TextInput::make('rx.patient')->label('Patient')->maxLength(120)->required(fn () => app(\App\Services\Pharmacy\Pharmacy::class)->needRx()),
+                    Forms\Components\TextInput::make('rx.age')->label('Age')->maxLength(20),
+                    Forms\Components\FileUpload::make('rx.photo')->label('Photo')->image()->disk('local')->directory(fn () => 'prescriptions/'.now()->format('Y-m'))->visibility('private')->maxSize(8192),
+                ]),
+
             Forms\Components\Section::make('Payment')->icon('heroicon-o-credit-card')->extraAttributes(['class' => 'nr-sale-sec'])->columns(3)->schema([
                 Forms\Components\TextInput::make('discount')->label('Discount (৳)')->numeric()->minValue(0)->prefix('৳')->live(onBlur: true),
                 Forms\Components\Placeholder::make('summary')->hiddenLabel()->columnSpan(2)
@@ -208,9 +217,7 @@ class CreateSale extends Page implements HasForms
         $wh = $this->warehouseId();
         $stock = app(\App\Services\Inventory\StockService::class);
         $products = Product::query()->visible()->with('variants')
-            ->where(fn ($w) => $w->where('name->en', 'like', "%{$term}%")->orWhere('name->bn', 'like', "%{$term}%")
-                ->orWhere('sku', 'like', "%{$term}%")->orWhere('barcode', $term)
-                ->orWhereHas('variants', fn ($v) => $v->where('sku', 'like', "%{$term}%")->orWhere('barcode', $term)))
+            ->where(fn ($w) => \App\Support\ProductSearch::apply($w, $term, variants: true))
             ->orderBy('name->en')->limit(20)->get();
 
         $places = $wh ? app(\App\Services\Inventory\Locations::class)->forProducts($products->pluck('id')->all(), $wh) : collect();
@@ -408,6 +415,12 @@ class CreateSale extends Page implements HasForms
         return $out;
     }
 
+    /** কার্টে প্রেসক্রিপশন লাগে এমন ওষুধ */
+    private function rxNames(): array
+    {
+        return \App\Services\Pharmacy\Pharmacy::on() ? app(\App\Services\Pharmacy\Pharmacy::class)->rxNames($this->quote()['lines'] ?? []) : [];
+    }
+
     private function quote(): ?array
     {
         if ($this->quoteCache !== null) {
@@ -434,7 +447,8 @@ class CreateSale extends Page implements HasForms
         $row = fn ($k, $v, $s = '') => '<div style="display:flex;justify-content:space-between;gap:24px;'.$s.'"><span>'.$k.'</span><span>'.$v.'</span></div>';
         $html = '<div style="max-width:340px;margin-left:auto">'
             .$row('Subtotal', '৳'.number_format((float) $q['subtotal'], 2))
-            .((float) $q['discount'] > 0 ? $row('Discount', '−৳'.number_format((float) $q['discount'], 2)) : '')
+            .(($q['member_discount'] ?? 0) > 0 ? $row(e($q['member_tier']).' member discount', '−৳'.number_format((float) $q['member_discount'], 2)) : '')
+            .((float) $q['discount'] - ($q['member_discount'] ?? 0) > 0.004 ? $row('Discount', '−৳'.number_format((float) $q['discount'] - ($q['member_discount'] ?? 0), 2)) : '')
             .((float) ($q['vat'] ?? 0) > 0 ? $row('VAT', '৳'.number_format((float) $q['vat'], 2)) : '')
             .(($q['group'] ?? null) ? $row('Price', e($q['group']).' group') : '')
             .$row('<b>Total</b>', '<b>৳'.number_format((float) $q['total'], 2).'</b>', 'font-size:1.1rem;border-top:1px solid #ddd;padding-top:4px')
@@ -537,6 +551,7 @@ class CreateSale extends Page implements HasForms
                 'cheque' => ['cheque_no' => $d['cheque_no'] ?? null, 'bank_name' => $d['bank_name'] ?? null, 'cheque_date' => $d['cheque_date'] ?? null],
                 'customer_group_id' => $d['customer_group_id'] ?? null,
                 'note' => $d['note'] ?? null,
+                'rx' => $d['rx'] ?? null,
             ], auth()->user());
         } catch (CheckoutException $e) {
             Notification::make()->title('Could not save')->body($e->getMessage())->danger()->persistent()->send();

@@ -413,9 +413,19 @@
                                 <div class="ph"></div>
                             @endif
                             <b>{{ $p->name }}</b>
-                            @if ($p->sku)<small class="sku">SKU: {{ $p->sku }}</small>@endif
+                            @php($md = $p->relationLoaded('medicine') ? $p->medicine : null)
+                            @if ($md)<small class="sku">{{ $md->line() }}@if ($md->company)<br>{{ $md->company }}@endif</small>
+                            @elseif ($p->sku)<small class="sku">SKU: {{ $p->sku }}</small>@endif
+                            @if ($md)
+                                @php($one = $p->batch?->mrp ?? (float) $p->price)
+                                <span class="pr">{{ $m($one * $md->strip_size) }}@if ($md->strip_size > 1)<small>/strip</small>@endif</span>
+                                <small class="stk"><i> · </i>{{ $p->shop_stock > 0 ? $md->pack($p->shop_stock) : 'No stock' }}</small>
+                                @if ($p->batch?->expiry_date)<small class="nr-ph-exp {{ $p->batch->expiry_date->lte(today()->addDays(90)) ? 'soon' : '' }}">Exp {{ $p->batch->expiry_date->format('m/Y') }}</small>@endif
+                                @if ($md->rx)<span class="pos-wt">Rx</span>@endif
+                            @else
                             <span class="pr">{{ $m($p->effectivePrice()) }}@if ($p->unitLabel())<small>/{{ $p->unitLabel() }}</small>@endif</span>
                             <small class="stk"><i> · </i>{{ $p->has_variants ? $p->variants->count().' options' : 'Stock: '.\App\Support\Qty::label($p->shop_stock, $p->unitLabel()) }}</small>
+                            @endif
                             @if ($p->place)<small class="nr-shelf" title="Shelf">📍 {{ $p->place }}</small>@endif
                             @if ($p->other_stock)<small class="stk-other" title="Stock in other branches">Other branches: {{ $p->other_stock }}</small>@endif
                             @if ($p->isWeighed())<span class="pos-wt">⚖ by weight</span>@endif
@@ -457,9 +467,24 @@
                     </p>
                 @endif
 
+                @if (\App\Services\Membership\Membership::on() && $phone !== '')
+                    @if ($cust?->member_no)
+                        <p class="nr-empty" style="margin: -2px 0 8px"><b>★ {{ $cust->tier?->name ?? 'Member' }}</b>{{ $cust->tier ? ' · '.$cust->tier->percent().' discount' : '' }}{{ ($q['coupon'] ?? null) && $cust->tier ? ' (not with a coupon)' : '' }}</p>
+                    @elseif (\App\Support\Permissions::can('members', 'create') && ! \App\Sync\Node::isLocal() && \App\Support\Phone::normalize($phone))
+                        <div class="pos-chips" style="margin: 0 0 8px"><button type="button" class="pos-chip" wire:click="makeMember">★ Add as member</button></div>
+                    @endif
+                @endif
+                @if ($cust && \App\Services\Pharmacy\Pharmacy::on())
+                    <div class="pos-chips" style="margin: 0 0 8px">
+                        <button type="button" class="pos-chip" wire:click="repeatLast">↻ Last bill again</button>
+                        <button type="button" class="pos-chip" wire:click="addRegular">↻ Regular medicines</button>
+                    </div>
+                @endif
+                @php($meds = \App\Services\Pharmacy\Pharmacy::of(collect($q['lines'])->pluck('product_id')))
+
                 <div class="pos-lines">
                 @forelse ($q['lines'] as $i => $line)
-                    @php $key = ($line['product_id'] ?? 0).'-'.($line['variant_id'] ?? 0); @endphp
+                    @php($key = ($line['product_id'] ?? 0).'-'.($line['variant_id'] ?? 0))
                     <div class="pos-line {{ $key === $lastKey ? 'hit' : '' }}" wire:key="line-{{ $key }}-{{ \App\Support\Qty::fmt($line['qty'] ?? 1) }}" @if ($key === $lastKey) x-init="$el.scrollIntoView({ block: 'nearest' })" @endif>
                         @php($th = $thumbs[$line['product_id'] ?? 0] ?? null)
                         @if ($th)<img class="th" src="{{ $th }}" alt="" loading="lazy">@else<span class="th"></span>@endif
@@ -467,6 +492,14 @@
                             <div class="nm">{{ $line['name'] ?? 'Item' }}</div>
                             <div class="sub">{{ $line['variant_label'] ?? '' }} @isset($line['unit_price']) {{ $m($line['unit_price']) }}@if (! empty($line['unit']))/{{ $line['unit'] }}@endif @endisset @if (! empty($line['wholesale']))<span class="nr-pre" title="Retail {{ $m($line['retail_price'] ?? 0) }}">Dealer</span>@endif</div>
                             @isset($q['errors']['items.'.$i])<div class="err">{{ $q['errors']['items.'.$i] }}</div>@endisset
+                            @if ($md = $meds->get($line['product_id'] ?? 0))
+                                <div class="nr-ph-pack">
+                                    <span>{{ $md->pack((float) ($line['qty'] ?? 0)) }}</span>
+                                    @if ($md->strip_size > 1)<button type="button" wire:click="addPack('{{ $key }}', 'strip')" title="{{ $md->strip_size }} pcs">+ Strip</button>@endif
+                                    @if ($md->boxSize() > $md->strip_size)<button type="button" wire:click="addPack('{{ $key }}', 'box')" title="{{ $md->boxSize() }} pcs">+ Box</button>@endif
+                                    <button type="button" wire:click="$set('altFor', {{ (int) $line['product_id'] }})" title="Same generic and strength, other companies">Same medicine</button>
+                                </div>
+                            @endif
                             @if (! empty($cart[$key]['serials']))
                                 <div class="pos-sn">@foreach ($cart[$key]['serials'] as $sn)<span>{{ $sn }}<button type="button" wire:click="removeSerial('{{ $key }}', @js($sn))" title="Remove this piece">×</button></span>@endforeach</div>
                             @endif
@@ -513,7 +546,8 @@
                     @endforeach
                     <table class="pos-tot">
                         <tr><td>Subtotal</td><td class="r">{{ $m($q['subtotal']) }}</td></tr>
-                        @if ((float) $q['discount'] > 0)<tr class="d"><td>Discount</td><td class="r">− {{ $m($q['discount']) }}</td></tr>@endif
+                        @if (($q['member_discount'] ?? 0) > 0)<tr class="d"><td>{{ $q['member_tier'] }} member discount</td><td class="r">− {{ $m($q['member_discount']) }}</td></tr>@endif
+                        @if ((float) $q['discount'] - ($q['member_discount'] ?? 0) > 0.004)<tr class="d"><td>Discount</td><td class="r">− {{ $m((float) $q['discount'] - ($q['member_discount'] ?? 0)) }}</td></tr>@endif
                         @if ((float) ($q['vat'] ?? 0) > 0)<tr><td>VAT {{ $q['vat_inclusive'] ? '(included)' : '' }}</td><td class="r">{{ $m($q['vat']) }}</td></tr>@endif
                         <tr class="g"><td>Total<span class="m"> (payable)</span></td><td class="r">{{ $m($q['total']) }}</td></tr>
                     </table>
@@ -591,12 +625,51 @@
             </div>
         @endif
 
+        {{-- একই জেনেরিক আর শক্তির অন্য কোম্পানির ওষুধ --}}
+        @if ($altFor)
+            @php($af = \App\Models\Product::with('medicine')->find($altFor))
+            <div class="pos-modal" wire:click.self="$set('altFor', null)">
+                <div>
+                    <h3 style="font-weight: 800; font-size: 18px">Same medicine, other companies</h3>
+                    <p class="nr-empty" style="margin: 2px 0 12px">{{ $af?->medicine?->line() }}</p>
+                    <div class="pos-grid" style="max-height: 60vh">
+                        @forelse ($this->alternatives() as $v)
+                            <button type="button" wire:click="takeAlternative({{ $v->id }})" class="pos-tile" wire:key="alt{{ $v->id }}">
+                                <b>{{ $v->name }}</b>
+                                <small class="sku">{{ $v->medicine->company }}</small>
+                                <span class="pr">{{ $m((float) $v->price * $v->medicine->strip_size) }}@if ($v->medicine->strip_size > 1)<small>/strip</small>@endif</span>
+                                <small class="stk">{{ $v->medicine->pack($v->shop_stock) }}</small>
+                                @if ($v->place)<small class="nr-shelf" title="Shelf">📍 {{ $v->place }}</small>@endif
+                            </button>
+                        @empty
+                            <p class="nr-empty">No other company's medicine with the same generic and strength is in stock.</p>
+                        @endforelse
+                    </div>
+                    <button type="button" wire:click="$set('altFor', null)" class="pos-btn pos-ghost" style="margin-top: 14px">Close</button>
+                </div>
+            </div>
+        @endif
+
         {{-- পেমেন্ট --}}
         @if ($paying && $q && $q['lines'])
             <div class="pos-modal" wire:click.self="$set('paying', false)">
                 <div>
                     <h3 style="font-weight: 800; font-size: 20px">Payment — {{ $m($q['total']) }}</h3>
                     <p class="nr-empty" style="margin-bottom: 12px">Split between methods if needed. Unpaid part becomes the customer's due (phone needed).</p>
+                    @if ($rxn = $this->rxNames($q['lines']))
+                        @php($must = app(\App\Services\Pharmacy\Pharmacy::class)->needRx())
+                        <div class="nr-ph-rx">
+                            <b>Prescription{{ $must ? '' : ' (optional)' }}</b> <span class="nr-empty">{{ implode(', ', $rxn) }}</span>
+                            <div class="pos-row2" style="margin-top: 8px">
+                                <input type="text" class="pos-in" maxlength="160" placeholder="Doctor's name" aria-label="Doctor's name" wire:model="rx.doctor">
+                                <input type="text" class="pos-in" maxlength="120" placeholder="Patient's name" aria-label="Patient's name" wire:model="rx.patient">
+                                <input type="text" class="pos-in" maxlength="20" placeholder="Age" aria-label="Patient's age" wire:model="rx.age">
+                                <label class="pos-chip" style="text-align: center; cursor: pointer">{{ $rxPhoto ? '✓ Photo added' : '📷 Photo of the prescription' }}<input type="file" accept="image/*" capture="environment" wire:model="rxPhoto" style="display: none"></label>
+                            </div>
+                            <span wire:loading wire:target="rxPhoto" class="nr-empty">Uploading the photo…</span>
+                            @error('rxPhoto')<p class="nr-empty" style="color: #b91c1c">{{ $message }}</p>@enderror
+                        </div>
+                    @endif
                     @foreach ($payments as $i => $p)
                         <div class="pos-pm">
                             <select class="pos-in" wire:model.live="payments.{{ $i }}.method">
@@ -630,7 +703,7 @@
                     </table>
                     <div class="pos-row2" style="margin-top: 14px">
                         <button type="button" wire:click="$set('paying', false)" class="pos-btn pos-ghost">Back</button>
-                        <button type="button" wire:click="complete" wire:loading.attr="disabled" class="pos-btn pos-pay">✓ Complete sale</button>
+                        <button type="button" wire:click="complete" wire:loading.attr="disabled" wire:target="complete, rxPhoto" class="pos-btn pos-pay">✓ Complete sale</button>
                     </div>
                 </div>
             </div>

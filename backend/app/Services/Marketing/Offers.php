@@ -83,7 +83,7 @@ class Offers
      * কার্টের লাইনগুলোতে BOGO/Combo/Gift বসানো।
      *
      * @param  array<int, array>  $lines  PriceCalculator-এর লাইন
-     * @return array{discount: float, applied: array<int, array{id:int, name:string, type:string, saving:float}>, gifts: array<int, array>, no_coupon: bool}
+     * @return array{discount: float, applied: array<int, array{id:int, name:string, type:string, saving:float}>, gifts: array<int, array>, no_coupon: bool, plain: float}
      */
     public function apply(array $lines, float $subtotal, string $channel): array
     {
@@ -134,6 +134,8 @@ class Offers
         }
         $discount = round(min($subtotal, $discount), 2);
 
+        $plain = round(array_sum(array_map(fn ($units) => array_sum(array_map(fn ($u) => $u['unit'] * $u['qty'], $units)), $pool)), 2); // কোনো অফার লাগেনি (মেম্বারের ছাড় এতেই)
+
         // ফ্রি গিফট (অফারের পরের সাবটোটাল দেখে)
         $gifts = [];
         $after = $subtotal - $discount;
@@ -157,7 +159,7 @@ class Offers
             $noCoupon = $noCoupon || ! $o->allow_coupon;
         }
 
-        return ['discount' => $discount, 'applied' => array_values($applied), 'gifts' => $gifts, 'no_coupon' => $noCoupon];
+        return ['discount' => $discount, 'applied' => array_values($applied), 'gifts' => $gifts, 'no_coupon' => $noCoupon, 'plain' => $plain];
     }
 
     /** একটা অফার বাকি পিসে যতবার বসে তার মোট বাঁচানো টাকা; $pool থেকে খরচ হওয়া পিস কমায় */

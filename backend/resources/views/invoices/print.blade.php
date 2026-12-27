@@ -53,6 +53,7 @@
                 @include('print.brand', ['name' => $site['name'], 'logo' => $site['logo'] ?? null, 'brandStyle' => 'font-size: 24px; font-weight: 800'])
                 <div class="muted">{{ $site['address'] }}</div>
                 <div class="muted">{{ $site['phone'] }} @if($site['email']) · {{ $site['email'] }} @endif</div>
+                @if ($lic = app(\App\Services\Pharmacy\Pharmacy::class)->licence())<div class="muted">Drug licence: {{ $lic }}</div>@endif
             </div>
             <div style="text-align:right">
                 <h1>{{ $slip ? 'PACKING SLIP' : 'INVOICE' }}</h1>
@@ -95,11 +96,13 @@
             <tbody>
             {{-- প্যাকিং স্লিপ: র‍্যাকের ক্রমে, সাথে তাক (মডিউল locations) --}}
             @php([$lines, $places] = $slip && \App\Services\Inventory\Locations::on() ? app(\App\Services\Inventory\Locations::class)->pickOrder($o->items, $o->warehouse_id) : [$o->items, []])
+            @php($rxLines = \App\Services\Pharmacy\Pharmacy::receiptLines($lines))
             @foreach ($lines as $i => $item)
                 <tr>
                     <td>{{ $i + 1 }}</td>
                     <td>{{ $item->product_name }}@if($item->variant_label) <span class="muted">({{ $item->variant_label }})</span>@endif
                         @if($item->sku)<div class="muted" style="font-size:11px">SKU: {{ $item->sku }}</div>@endif
+                        @if (! empty($rxLines[$item->id]))<div class="muted" style="font-size:11px">{{ $rxLines[$item->id] }}</div>@endif
                         @if (! empty($places[$item->id]))<div style="font-size:13px"><b>Shelf: {{ $places[$item->id] }}</b></div>@endif
                         @foreach (\App\Services\Serial\Serials::invoiceLines($item, $o) as $wl)<div style="font-size:11px">{{ $wl }}</div>@endforeach</td>
                     @unless($slip)<td class="r">৳{{ $m($item->unit_price) }}</td>@endunless
@@ -114,7 +117,7 @@
         <table class="totals">
             <tr><td>Subtotal</td><td class="r">৳{{ $m($o->subtotal) }}</td></tr>
             @if((float) $o->vat_amount > 0)<tr><td>VAT</td><td class="r">৳{{ number_format((float) $o->vat_amount, 2) }}</td></tr>@endif
-            @if((float) $o->discount > 0)<tr><td>Discount @if($o->coupon_code)({{ $o->coupon_code }})@endif</td><td class="r">−৳{{ $m($o->discount) }}</td></tr>@endif
+            @if((float) $o->discount > 0)<tr><td>{{ (float) $o->member_discount > 0 ? 'Discount (with member discount)' : 'Discount' }} @if($o->coupon_code)({{ $o->coupon_code }})@endif</td><td class="r">−৳{{ $m($o->discount) }}</td></tr>@endif
             @unless ($pos)<tr><td>Delivery</td><td class="r">৳{{ number_format((float) $o->delivery_charge) }}</td></tr>@endunless
             @if((float) $o->advance_paid > 0)<tr><td>Paid in advance</td><td class="r">−৳{{ number_format((float) $o->advance_paid) }}</td></tr>@endif
             <tr class="grand"><td>Total</td><td class="r">৳{{ $m($o->total) }}</td></tr>

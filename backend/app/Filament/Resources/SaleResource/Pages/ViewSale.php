@@ -35,6 +35,10 @@ class ViewSale extends ViewRecord
                 ->visible(fn () => $o->customer_id && $o->phone !== \App\Services\Pos\PosService::WALK_IN_PHONE && \App\Filament\Resources\CustomerResource::canViewAny())
                 ->url(fn () => \App\Filament\Resources\CustomerResource::getUrl('view', ['record' => $o->customer_id])),
             // ফেরত / ভুল বিক্রি: Returns মডিউল দিয়ে (স্টক ফেরত, টাকা ফেরত আর হিসাব সেখানে ঠিক হয়)
+            Actions\Action::make('openEmi')->label(fn () => \App\Models\EmiPlan::where('order_id', $this->record->id)->exists() ? 'EMI' : 'Make EMI')->icon('heroicon-o-calendar-days')->color('gray')
+                ->visible(fn () => \App\Filament\Resources\EmiPlanResource::canAccess() && (\App\Models\EmiPlan::where('order_id', $this->record->id)->exists()
+                    || (\App\Filament\Resources\EmiPlanResource::canCreate() && $this->record->status === \App\Models\Order::DELIVERED && $this->record->posDue() > 0)))
+                ->url(fn () => ($p = \App\Models\EmiPlan::where('order_id', $this->record->id)->first()) ? \App\Filament\Resources\EmiPlanResource::getUrl('view', ['record' => $p]) : \App\Filament\Resources\EmiPlanResource::getUrl('create').'?order='.$this->record->id),
             Actions\Action::make('returnItems')->label('Return items')->icon('heroicon-o-arrow-uturn-left')->color('danger')
                 ->visible(fn () => \App\Support\Modules::enabled('returns') && in_array($o->status, [Order::DELIVERED, Order::PARTIAL_DELIVERED], true)
                     && app(\App\Services\Returns\ReturnService::class)->returnable($o->loadMissing('items')) !== [] && \App\Support\Permissions::can('sales', 'edit'))

@@ -73,6 +73,12 @@ Route::middleware([\App\Http\Middleware\EnsureSubscription::class, \App\Http\Mid
     Route::get('/admin/repairs/{id}/bill', [\App\Http\Controllers\RepairController::class, 'bill'])->whereNumber('id')->name('admin.repairs.bill');
     Route::get('/admin/garage/cards/{id}/print/{what}', [\App\Http\Controllers\GarageController::class, 'print'])->whereNumber('id')->whereIn('what', ['card', 'workshop', 'estimate', 'bill', 'gate'])->name('admin.garage.print'); // v1.50.0
     Route::get('/admin/garage/photos/{id}', [\App\Http\Controllers\GarageController::class, 'photo'])->whereNumber('id')->name('admin.garage.photo');
+    Route::get('/admin/pharmacy/prescriptions/{id}/photo', [\App\Http\Controllers\Admin\PharmacyController::class, 'photo'])->whereNumber('id')->name('admin.pharmacy.photo'); // v1.51.0
+    Route::get('/admin/pharmacy/register', [\App\Http\Controllers\Admin\PharmacyController::class, 'register'])->name('admin.pharmacy.register');
+    Route::get('/admin/pharmacy/returns/{id}/print', [\App\Http\Controllers\Admin\PharmacyController::class, 'companyReturn'])->whereNumber('id')->name('admin.pharmacy.return');
+    Route::get('/admin/members/{id}/card', \App\Http\Controllers\Admin\MemberCardController::class)->whereNumber('id')->name('admin.members.card'); // v1.51.0
+    Route::get('/admin/emi/{id}/print', [\App\Http\Controllers\Admin\EmiController::class, 'paper'])->whereNumber('id')->name('admin.emi.print');
+    Route::get('/admin/emi/{id}/file/{i}', [\App\Http\Controllers\Admin\EmiController::class, 'file'])->whereNumber(['id', 'i'])->name('admin.emi.file');
     Route::get('/admin/contracts/{id}/print', [\App\Http\Controllers\Admin\ContractPrintController::class, 'contract'])->whereNumber('id')->name('admin.contracts.print');
     Route::get('/admin/contracts/bills/{id}/print', [\App\Http\Controllers\Admin\ContractPrintController::class, 'bill'])->whereNumber('id')->name('admin.contracts.bill');
     Route::get('/admin/inbox/file/{message}/{i}', \App\Http\Controllers\Admin\SocialMediaController::class)->whereNumber(['message', 'i'])->name('admin.inbox.file'); // v1.48.0
@@ -108,6 +114,9 @@ Route::get('/a/{token}', [\App\Http\Controllers\BookingController::class, 'show'
 Route::post('/a/{token}', [\App\Http\Controllers\BookingController::class, 'cancel'])->where('token', '[A-Za-z0-9]{12}')->middleware('throttle:10,1,book-cancel');
 Route::get('/repair', [\App\Http\Controllers\RepairController::class, 'form'])->middleware('throttle:60,1');
 Route::post('/repair', [\App\Http\Controllers\RepairController::class, 'find'])->middleware('throttle:10,1');
+// অফারের SMS বন্ধ করা (মডিউল sms_campaigns, v1.51.0)
+Route::get('/stop/{code}', [\App\Http\Controllers\SmsStopController::class, 'show'])->where('code', '[A-Za-z0-9]{8}')->middleware('throttle:60,1');
+Route::post('/stop/{code}', [\App\Http\Controllers\SmsStopController::class, 'stop'])->where('code', '[A-Za-z0-9]{8}')->middleware('throttle:10,1,sms-stop');
 // সাপ্লায়ারের জন্য purchase order (মডিউল purchase_orders)
 Route::get('/po/{token}', [\App\Http\Controllers\PurchaseOrderController::class, 'show'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:60,1');
 // ডেলিভারির পর ফিডব্যাক (মডিউল feedback)

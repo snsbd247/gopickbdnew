@@ -23,14 +23,14 @@ class Purchase extends Model
     public const STATUSES = [self::DRAFT => 'Draft', self::ORDERED => 'Ordered', self::RECEIVED => 'Received', self::CANCELLED => 'Cancelled'];
 
     protected $fillable = [
-        'branch_id', 'purchase_no', 'supplier_id', 'warehouse_id', 'purchase_date', 'status', 'subtotal', 'other_cost', 'total', 'paid', 'returned_amount',
+        'branch_id', 'purchase_no', 'supplier_id', 'warehouse_id', 'purchase_date', 'status', 'subtotal', 'other_cost', 'discount', 'total', 'paid', 'returned_amount',
         'supplier_invoice', 'vat_amount',
         'note', 'received_at', 'received_by', 'created_by',
     ];
 
     protected $casts = [
         'purchase_date' => 'date', 'received_at' => 'datetime',
-        'subtotal' => 'decimal:2', 'other_cost' => 'decimal:2', 'vat_amount' => 'decimal:2', 'total' => 'decimal:2', 'paid' => 'decimal:2', 'returned_amount' => 'decimal:2',
+        'subtotal' => 'decimal:2', 'other_cost' => 'decimal:2', 'discount' => 'decimal:2', 'vat_amount' => 'decimal:2', 'total' => 'decimal:2', 'paid' => 'decimal:2', 'returned_amount' => 'decimal:2',
     ];
 
     public function supplier(): BelongsTo

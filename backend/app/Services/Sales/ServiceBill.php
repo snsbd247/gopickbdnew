@@ -19,7 +19,7 @@ use RuntimeException;
  */
 class ServiceBill
 {
-    public const KINDS = ['contract' => 'Contract', 'membership' => 'Membership', 'rental' => 'Rental'];
+    public const KINDS = ['contract' => 'Contract', 'membership' => 'Membership', 'rental' => 'Rental', 'late_fee' => 'Late fee'];
 
     public function __construct(private StockService $stock) {}
 

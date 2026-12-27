@@ -19,7 +19,7 @@ class Tables
 {
     public const MASTER = [
         'users', 'branches', 'warehouses', 'pos_terminals', 'accounts', 'categories', 'brands', 'vendors',
-        'products', 'product_variants', 'product_images', 'coupons', 'delivery_zones', 'expense_categories', 'suppliers', 'customer_groups', 'product_group_prices',
+        'products', 'product_variants', 'product_images', 'coupons', 'delivery_zones', 'expense_categories', 'suppliers', 'medicines', 'customer_groups', 'member_tiers', 'product_group_prices',
         'departments', 'designations', 'employees', 'leave_types', 'holidays', 'shifts', 'shift_rosters', 'message_templates',
         'payroll_runs', 'payslips', 'leave_requests', 'salary_advances', 'blocked_entries',
     ];
@@ -34,6 +34,7 @@ class Tables
         'order_items' => ['parent', 'order_id', 'orders'],
         'order_payments' => ['parent', 'order_id', 'orders'],
         'order_calls' => ['parent', 'order_id', 'orders'],
+        'prescriptions' => ['parent', 'order_id', 'orders'], // মডিউল pharmacy (v1.51.0)
         'due_instalments' => ['parent', 'order_id', 'orders'],
         'pos_sessions' => ['col', 'branch_id'],
         'pos_cash_movements' => ['parent', 'pos_session_id', 'pos_sessions'],
@@ -79,23 +80,25 @@ class Tables
     public const CLOUD_AUTHORITY = [
         'customers' => ['total_orders', 'delivered_orders', 'returned_orders', 'cancelled_orders', 'total_spent', 'loyalty_points',
             'last_risk_score', 'last_risk_level', 'whatsapp_status', 'whatsapp_checked_at', 'is_blocked', 'block_reason',
-            'dealer_status', 'business_name', 'dealer_note', 'credit_limit', 'dealer_applied_at', 'dealer_approved_at'],
+            'dealer_status', 'business_name', 'dealer_note', 'credit_limit', 'dealer_applied_at', 'dealer_approved_at',
+            'member_no', 'member_tier_id', 'member_tier_fixed', 'member_since'],
     ];
 
     /** শাখার PC-তে লেখা যাবে না (টাকার ব্যালান্স — অফলাইনে দুবার খরচ ঠেকাতে) */
     public const ONLINE_ONLY = ['wallets', 'wallet_transactions', 'shipments', 'payments', 'vendor_payouts', 'gift_cards', 'subscriptions', 'tickets', 'ticket_messages', 'rider_deposits', 'production_runs', 'production_run_items', 'push_subscriptions', 'push_campaigns', 'push_messages', 'sr_routes', 'sr_route_customers', 'sr_visits', 'sr_targets', 'warranty_claims', 'affiliates', 'affiliate_referrals', 'affiliate_payouts', 'offers', 'quotations', 'order_feedback', 'purchase_orders', 'purchase_order_items', 'purchase_order_receipts',
         'repair_jobs', 'repair_parts', 'repair_payments', 'repair_events',
         'vehicles', 'garage_cards', 'garage_services', 'garage_works', 'garage_parts', 'garage_approvals', 'garage_photos', 'garage_packages', 'product_fitments', 'vehicle_reminders',
-        'appointment_services', 'appointment_service_user', 'appointments', 'contracts', 'contract_bills',
+        'appointment_services', 'appointment_service_user', 'appointments', 'contracts', 'contract_bills', 'refills', 'company_returns',
+        'emi_plans', 'emi_fines', 'sms_campaigns', 'sms_campaign_people', 'sms_opt_outs',
         'fixed_assets', 'fixed_asset_depreciations', 'fixed_asset_payments', 'bank_statements', 'bank_statement_lines', 'bank_line_matches', 'commission_rules', 'salary_changes',
         'social_conversations', 'social_messages', 'canned_replies', 'ai_requests'];
 
     /** apply-এর ক্রম (মা আগে, সন্তান পরে) */
     public const ORDER = [
         'users', 'branches', 'accounts', 'warehouses', 'pos_terminals', 'categories', 'brands', 'vendors', 'products', 'product_variants',
-        'product_images', 'customer_groups', 'product_group_prices', 'coupons', 'delivery_zones', 'expense_categories', 'suppliers', 'departments', 'designations', 'employees',
+        'product_images', 'customer_groups', 'member_tiers', 'product_group_prices', 'coupons', 'delivery_zones', 'expense_categories', 'suppliers', 'medicines', 'departments', 'designations', 'employees',
         'leave_types', 'holidays', 'shifts', 'shift_rosters', 'message_templates', 'blocked_entries', 'payroll_runs', 'payslips', 'leave_requests', 'salary_advances',
-        'customers', 'pos_sessions', 'orders', 'order_items', 'order_payments', 'order_calls', 'due_instalments', 'cheques', 'order_status_histories', 'pos_cash_movements',
+        'customers', 'pos_sessions', 'orders', 'order_items', 'order_payments', 'order_calls', 'prescriptions', 'due_instalments', 'cheques', 'order_status_histories', 'pos_cash_movements',
         'expenses', 'purchases', 'purchase_items', 'supplier_payments', 'purchase_returns', 'purchase_return_items', 'product_batches', 'batch_movements', 'stock_locations', 'product_locations', 'stock_counts', 'stock_count_items',
         'damage_records', 'return_requests', 'return_items', 'attendances', 'stock_transfers', 'stock_transfer_items',
         'product_serials', 'serial_events', 'stock_movements', 'journal_entries', 'journal_lines',
@@ -210,6 +213,6 @@ class Tables
     /** কাস্টমারের id যেসব কলামে থাকে (মার্জের সময় বদলাতে) */
     public const CUSTOMER_REFS = [
         'orders' => 'customer_id', 'journal_lines' => 'customer_id', 'return_requests' => 'customer_id', 'reviews' => 'customer_id',
-        'notification_logs' => 'customer_id',
+        'notification_logs' => 'customer_id', 'prescriptions' => 'customer_id',
     ];
 }

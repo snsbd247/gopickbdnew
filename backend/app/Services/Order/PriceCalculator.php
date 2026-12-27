@@ -32,11 +32,13 @@ class PriceCalculator
      * @param  array<string, array{unit_price:float, line_total?:float}>  $overrides
      *         সার্ভার-সাইড দাম (ল্যান্ডিং পেজের অফার/প্যাকেজ), key "{product_id}-{variant_id|0}"।
      *         কখনো ক্লায়েন্টের ইনপুট থেকে আসবে না।
+     * @param  int|null  $mrpWarehouse  ফার্মেসি: এই গুদামের ব্যাচের MRP ধরে দাম (কখনো MRP-র বেশি নয়)
+     * @param  float  $memberPercent  মেম্বারের ছাড় (মডিউল membership): শুধু সাধারণ দামের লাইনে, কুপন না থাকলে
      * @param  bool  $freeDelivery  ল্যান্ডিং পেজের ফ্রি ডেলিভারি অফার
      * @param  bool  $online  ওয়েবসাইটের কাস্টমার: ওজনের পণ্যের সর্বনিম্ন/ধাপ আর সর্বনিম্ন অর্ডার যাচাই হয়
      */
     public function quote(array $items, ?int $zoneId, ?string $couponCode = null, ?string $phone = null, bool $lock = false, array $overrides = [], bool $freeDelivery = false,
-        int $maxQty = self::MAX_QTY_PER_LINE, float $extraDiscount = 0, bool $online = false, ?array $warehouses = null, bool $wholesale = false, ?\App\Models\CustomerGroup $group = null, ?string $offers = null): array
+        int $maxQty = self::MAX_QTY_PER_LINE, float $extraDiscount = 0, bool $online = false, ?array $warehouses = null, bool $wholesale = false, ?\App\Models\CustomerGroup $group = null, ?string $offers = null, ?int $mrpWarehouse = null, float $memberPercent = 0): array
     {
         // Offers (মডিউল offers): 'web' | 'pos' — কোথা থেকে অর্ডার; null = অফার নয় (ল্যান্ডিং পেজ, পুরনো ডাক)
         $offerSvc = $offers && \App\Services\Marketing\Offers::on() ? app(\App\Services\Marketing\Offers::class) : null;
@@ -133,6 +135,17 @@ class PriceCalculator
                 $lineTotal = round((float) ($ov['line_total'] ?? $unit * $qty), 2);
             }
 
+            // ফার্মেসি: ব্যাচের MRP। ডিলার, গ্রুপ বা flash-এর দাম থাকলে সেটা, কিন্তু MRP-র বেশি নয়
+            if ($mrpWarehouse && ! $ov) {
+                $list = (float) ($variant ? ($variant->price ?? $product->price) : $product->price);
+                $mrpTotal = app(\App\Services\Pharmacy\Pharmacy::class)->mrpTotal($product->id, $variant?->id, (float) $qty, $mrpWarehouse, $list);
+                if ($mrpTotal !== null) {
+                    $sale = $list > 0 && $retailUnit < $list ? $retailUnit / $list : 1; // পণ্যে "Sale price" থাকলে একই হারে কম
+                    $lineTotal = $dealer === null && $groupUnit === null && ! $flash ? round($mrpTotal * $sale, 2) : min($lineTotal, $mrpTotal);
+                    $unit = round($lineTotal / $qty, 2);
+                }
+            }
+
             // Pre-order (মডিউল preorder): স্টক কম হলেও নেয়া যায় — লাইনে চিহ্ন, অর্ডারে is_preorder
             $isPre = $stock + 0.0005 < $qty && PreOrders::allows($product);
             $preorder = $preorder || $isPre;
@@ -208,8 +221,14 @@ class PriceCalculator
             // কুপন বসে অফারের পরের দামে
             [$coupon, $discount, $couponMessage] = $this->applyCoupon($couponCode, max(0, $subtotal - $offer['discount']), $phone, $lock);
         }
+        // মেম্বারের ছাড়: ডিলার, গ্রুপ, ল্যান্ডিং বা অফারের দাম লাগা মালে নয়; কুপন থাকলেও নয় (একই সুবিধা দুবার নয়)
+        $member = 0.0;
+        if ($memberPercent > 0 && ! $coupon) {
+            $plain = collect($lines)->filter(fn ($l) => isset($l['line_total']) && empty($l['offer_id']) && empty($l['wholesale']) && empty($l['group_price']) && empty($l['override']) && empty($l['gift']))->sum('line_total');
+            $member = round(min($plain, $offer['plain'] ?? $plain) * min(100, $memberPercent) / 100, 2);
+        }
         // POS: ক্যাশিয়ারের দেয়া ছাড় (সার্ভারে সীমা যাচাই হয় PosService-এ)
-        $discount = round(min($subtotal, $offer['discount'] + $discount + max(0, $extraDiscount)), 2);
+        $discount = round(min($subtotal, $offer['discount'] + $discount + $member + max(0, $extraDiscount)), 2);
         if ($couponCode && ! $coupon) {
             $errors['coupon'] = $couponMessage;
         }
@@ -237,6 +256,7 @@ class PriceCalculator
             'coupon_message' => $couponMessage,
             'offer_discount' => $offer['discount'],
             'offers' => $offer['applied'],
+            'member_discount' => $member,
             'require_advance' => $requireAdvance || ($preorder && PreOrders::advance()),
             'preorder' => $preorder,
             'wholesale' => $usedWholesale,

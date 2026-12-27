@@ -160,6 +160,9 @@ class WalletService
     /** ডেলিভারির পর ক্যাশব্যাক (সেটিং-এ % থাকলে; শুধু অ্যাকাউন্টওয়ালা কাস্টমার) */
     public function cashbackOnDelivered(Order $o): void
     {
+        if ((float) $o->member_discount > 0) {
+            return; // মেম্বারের ছাড় পেয়েছে, একই বিলে আবার cashback নয়
+        }
         $pct = self::cashbackPercent();
         // আগে দেয়া ক্যাশব্যাক ফেরত নেয়া হলে (ডেলিভারি উল্টানো) আবার ডেলিভারিতে আবার পাবে
         $net = (float) WalletTransaction::whereIn('type', ['cashback', 'cashback_reversal'])->where('reference_type', $o->getMorphClass())->where('reference_id', $o->id)->sum('amount');

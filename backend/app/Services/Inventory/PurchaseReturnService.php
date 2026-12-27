@@ -111,7 +111,7 @@ class PurchaseReturnService
             // গ্রহণের সময়ের landed দাম (StockService::receivePurchase-এর মতো: unit_cost × total/subtotal) — বইয়ে Inventory সেই দামেই উঠেছিল
             $factor = (float) $p->subtotal > 0 ? (float) $p->total / (float) $p->subtotal : 1.0;
             foreach ($clean as $k => $c) {
-                $clean[$k]['cost'] = round((float) $c['item']->unit_cost * $factor, 2);
+                $clean[$k]['cost'] = round($c['item']->eachCost() * $factor, 2);
             }
             $amount = round(collect($clean)->sum(fn ($c) => $c['qty'] * $c['cost']), 2);
             $dueBefore = $p->due();

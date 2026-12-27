@@ -306,6 +306,15 @@ class AutoPoster
         });
     }
 
+    /** কোম্পানির ফেরত (মডিউল pharmacy): টাকা হাতে এলে — সাপ্লায়ারের ক্রেডিট আগেই damage.supplier-এ বসেছে */
+    public function companyReturnMoney(\App\Models\CompanyReturn $r, \App\Models\Account $a): void
+    {
+        $this->safely(fn () => $this->ledger->post(now(), [
+            ['account' => $a, 'debit' => $r->received, 'memo' => $r->return_no],
+            ['account' => $this->coa->get('supplier_payable'), 'credit' => $r->received, 'supplier_id' => $r->supplier_id],
+        ], ['type' => 'auto', 'source' => $r, 'event' => 'company_return.money', 'narration' => 'Money back from '.$r->supplier?->name.' — '.$r->return_no]));
+    }
+
     public function expenseSaved(Expense $e): void
     {
         $this->safely(function () use ($e) {

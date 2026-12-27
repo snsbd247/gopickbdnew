@@ -56,7 +56,7 @@ class Quotations
     {
         $discount = round(max(0, $discount), 2);
         $phone = Phone::normalize((string) $phone);
-        $q = $this->calc->quote($items, null, null, $phone, maxQty: PosService::MAX_QTY, extraDiscount: $discount,
+        $q = $this->calc->quote($items, null, null, $phone, maxQty: PosService::maxQty(), extraDiscount: $discount,
             wholesale: Wholesale::dealerByPhone($phone) !== null);
         $errors = [];
         foreach ($q['errors'] as $k => $e) {

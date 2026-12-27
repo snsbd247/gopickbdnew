@@ -16,7 +16,7 @@ Schedule::command('sync:backup')->dailyAt('13:30')->when(fn () => \App\Sync\Node
 Schedule::call(fn () => \Illuminate\Support\Facades\DB::table('sync_changes')->where('created_at', '<', now()->subDays(60))->delete())
     ->daily()->name('sync-prune')->when(fn () => \App\Sync\Node::isCloud());
 
-Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')
+Schedule::command('queue:work --queue=default,low --stop-when-empty --max-time=50 --tries=3')
     ->everyMinute()->withoutOverlapping()->runInBackground();
 
 Schedule::command('orders:cancel-unpaid --hours=2')->hourly()->withoutOverlapping()->when($cloudOnly);
@@ -29,6 +29,10 @@ Schedule::command('feedback:send')->everyFifteenMinutes()->withoutOverlapping()-
 Schedule::command('assets:depreciate')->dailyAt('01:40')->withoutOverlapping()->when($cloudOnly); // Fixed assets: শেষ হওয়া মাসের অবচয়; রোজ চলে, তাই ১ তারিখ বাদ পড়লেও পরে বসে (v1.46.0)
 Schedule::command('due:remind')->dailyAt('10:30')->withoutOverlapping()->when($cloudOnly); // Due book: বাকির SMS (v1.23.0)
 Schedule::command('garage:remind')->dailyAt('11:00')->withoutOverlapping()->when($cloudOnly); // গাড়ির সার্ভিস আর কাগজের রিমাইন্ডার (v1.50.0)
+Schedule::command('pharmacy:refill-remind')->dailyAt('10:45')->withoutOverlapping()->when($cloudOnly); // নিয়মিত রোগীর রিমাইন্ডার (v1.51.0)
+Schedule::command('emi:run')->dailyAt('10:15')->withoutOverlapping()->when($cloudOnly); // কিস্তির জরিমানা আর আগের দিনের SMS (v1.51.0)
+Schedule::command('membership:tiers')->dailyAt('01:20')->withoutOverlapping()->when($cloudOnly); // মেম্বারের ধাপ (v1.51.0)
+Schedule::command('sms:campaigns')->everyMinute()->withoutOverlapping(5)->when($cloudOnly); // SMS ক্যাম্পেইন, দিনের বেলায় অল্প অল্প করে (v1.51.0)
 Schedule::command('appointments:remind')->everyFifteenMinutes()->withoutOverlapping()->when($cloudOnly); // অ্যাপয়েন্টমেন্টের রিমাইন্ডার (v1.50.0)
 Schedule::command('contracts:bill')->dailyAt('06:30')->withoutOverlapping()->when($cloudOnly); // চুক্তির নিয়মিত বিল; রোজ চলে, বাদ পড়লে পরদিন বসে (v1.50.0)
 Schedule::command('autocall:run')->everyMinute()->withoutOverlapping(5)->when($cloudOnly);

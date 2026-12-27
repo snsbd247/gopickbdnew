@@ -160,6 +160,9 @@ class AppServiceProvider extends ServiceProvider
         \Filament\Tables\Table::configureUsing(fn (\Filament\Tables\Table $table) => $table
             ->paginated([50, 100, 200, 500])->defaultPaginationPageOption(50));
 
+        // private ফাইলের ঘরে বানানো path চলে না। isImportant: Filament-এর নিজের setUp() এর পরে বসতে হয়, নইলে ওটাই জেতে
+        \Filament\Forms\Components\FileUpload::configureUsing(\App\Support\PrivateUploads::guard(...), isImportant: true);
+
         // অ্যাডমিনে আপলোড করা JPG/PNG → WebP (১৬০০px পর্যন্ত); অন্য ফাইল আগের মতো
         // নিরাপত্তা: SVG/HTML/স্ক্রিপ্ট কোনো আপলোড ফিল্ডে নেয়া হয় না (Filament-এর image() SVG আটকায় না → stored XSS)
         \Filament\Forms\Components\FileUpload::configureUsing(fn (\Filament\Forms\Components\FileUpload $upload) => $upload

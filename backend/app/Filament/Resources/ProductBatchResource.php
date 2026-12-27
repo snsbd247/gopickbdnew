@@ -65,6 +65,8 @@ class ProductBatchResource extends Resource
                 Tables\Columns\TextColumn::make('warehouse.name')->label('Warehouse'),
                 Tables\Columns\TextColumn::make('qty_left')->label('Left')->alignCenter()
                     ->formatStateUsing(fn ($state, ProductBatch $r) => Qty::fmt($r->qty_left).' / '.Qty::fmt($r->qty_received)),
+                Tables\Columns\TextColumn::make('mrp')->label('MRP (one)')->alignEnd()->placeholder('—')->formatStateUsing(fn ($state) => '৳'.number_format((float) $state, 2))
+                    ->visible(fn () => \App\Services\Pharmacy\Pharmacy::on()),
                 Tables\Columns\TextColumn::make('expiry_date')->label('Expiry')->sortable()->html()->alignCenter()
                     ->formatStateUsing(fn ($state, ProductBatch $r) => self::expiryPill($r))->placeholder(Ui::pill('No expiry', 'gray')),
             ])
@@ -79,6 +81,15 @@ class ProductBatchResource extends Resource
                         Forms\Components\TextInput::make('note')->label('Note')->maxLength(200)->placeholder('e.g. sold earlier, counted today'),
                     ])
                     ->action(fn (ProductBatch $r, array $data) => self::run(fn () => app(Batches::class)->correct($r, (float) $data['qty'], $data['note'] ?? null), 'Batch corrected')),
+                Tables\Actions\Action::make('mrp')->iconButton()->icon('heroicon-o-tag')->color('gray')->tooltip('Change the MRP')
+                    ->visible(fn (ProductBatch $r) => Permissions::can('batches', 'edit') && \App\Services\Pharmacy\Pharmacy::of([$r->product_id])->isNotEmpty())
+                    ->modalHeading(fn (ProductBatch $r) => 'MRP · '.($r->product?->name ?? '').' · '.$r->batch_no)
+                    ->fillForm(fn (ProductBatch $r) => ['mrp' => $r->mrp !== null ? round($r->mrp * self::strip($r), 2) : null])
+                    ->form(fn (ProductBatch $r) => [Forms\Components\TextInput::make('mrp')->label(self::strip($r) > 1 ? 'MRP of a strip ('.self::strip($r).' pcs)' : 'MRP of one')->numeric()->minValue(0.01)->prefix('৳')->required()])
+                    ->action(function (ProductBatch $r, array $data) {
+                        $r->update(['mrp' => round((float) $data['mrp'] / self::strip($r), 4)]);
+                        Notification::make()->title('MRP changed')->success()->send();
+                    }),
                 Tables\Actions\Action::make('writeoff')->iconButton()->icon('heroicon-o-trash')->color('danger')->tooltip('Take out of stock (expired / damaged)')
                     ->visible(fn (ProductBatch $r) => $r->qty_left > 0 && Permissions::can('batches', 'edit'))
                     ->modalHeading(fn (ProductBatch $r) => 'Take out of stock · '.($r->product?->name ?? '').' · '.$r->batch_no)
@@ -96,6 +107,11 @@ class ProductBatchResource extends Resource
                 Tables\Actions\Action::make('history')->iconButton()->icon('heroicon-o-queue-list')->color('gray')->tooltip('Stock history of this product')
                     ->url(fn (ProductBatch $r) => StockMovementResource::getUrl().'?product='.$r->product_id),
             ], position: Tables\Enums\ActionsPosition::AfterColumns);
+    }
+
+    private static function strip(ProductBatch $b): int
+    {
+        return \App\Services\Pharmacy\Pharmacy::of([$b->product_id])->first()?->strip_size ?? 1;
     }
 
     private static function run(\Closure $do, string $ok): void

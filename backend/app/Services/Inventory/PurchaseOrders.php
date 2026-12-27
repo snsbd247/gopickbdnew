@@ -145,6 +145,7 @@ class PurchaseOrders
             }
             $items = $po->items()->with('product')->lockForUpdate()->get()->keyBy('id');
             $lines = [];
+            $med = \App\Services\Pharmacy\Pharmacy::of($items->pluck('product_id'));
             foreach ($rows as $r) {
                 $i = $items->get((int) ($r['id'] ?? 0));
                 $qty = Qty::of($r['qty'] ?? 0);
@@ -159,7 +160,7 @@ class PurchaseOrders
                 }
                 $cost = is_numeric($r['unit_cost'] ?? null) ? round(max(0, (float) $r['unit_cost']), 2) : $i->unit_cost;
                 $lines[$i->id] = ['product_id' => $i->product_id, 'product_variant_id' => $i->product_variant_id, 'description' => $i->description, 'qty' => $qty, 'unit_cost' => $cost,
-                    'line_total' => round($qty * $cost, 2), 'batch_no' => $r['batch_no'] ?? null, 'expiry_date' => $r['expiry_date'] ?? null,
+                    'line_total' => round($qty * $cost, 2), 'batch_no' => $r['batch_no'] ?? null, 'expiry_date' => $r['expiry_date'] ?? null, 'mrp' => ($m = $med->get($i->product_id)) && (float) ($r['mrp'] ?? 0) > 0 ? round((float) $r['mrp'] / $m->strip_size, 4) : null,
                     'serials' => $r['serials'] ?? null, 'auto_serial' => (bool) ($r['auto_serial'] ?? false)];
             }
             if (! $lines) {
@@ -197,7 +198,9 @@ class PurchaseOrders
     /**
      * কম স্টকের পণ্য/ভ্যারিয়েন্ট: কত আনতে হবে = গড় দৈনিক বিক্রি × কত দিনের মাল (কমপক্ষে reorder level) − স্টক − আসার পথে (draft PO-ও ধরে, দুবার বানানো ঠেকাতে)।
      *
-     * @return Collection<string, array{key:string, name:string, sku:?string, stock:float, level:float, sold:float, incoming:float, qty:float, cost:float, supplier_id:?int, unit:?string}>
+     * ওষুধে (মডিউল pharmacy) পুরো পাতায় গোল করা, আর আগে কেনা না থাকলে ওষুধে লেখা সাপ্লায়ার।
+     *
+     * @return Collection<string, array{key:string, name:string, sku:?string, stock:float, level:float, sold:float, incoming:float, qty:float, cost:float, supplier_id:?int, unit:?string, company:?string}>
      */
     public function suggestions(): Collection
     {
@@ -220,6 +223,7 @@ class PurchaseOrders
         $supplier = DB::table('purchase_items as i')->join('purchases as p', 'p.id', '=', 'i.purchase_id')->where('p.status', Purchase::RECEIVED)->whereNotNull('p.supplier_id')
             ->whereIn('i.product_id', $ids)->orderBy('p.purchase_date')->orderBy('p.id')->pluck('p.supplier_id', 'i.product_id');
         $days = $this->stockDays();
+        $med = \App\Services\Pharmacy\Pharmacy::of($ids);
         $out = collect();
         foreach ($products as $p) {
             $level = (float) ($p->reorder_level ?? StockLevels::LOW);
@@ -234,8 +238,10 @@ class PurchaseOrders
                 if ($need <= 0) {
                     continue;
                 }
+                $m = $med->get($p->id);
+                $need = $m ? ceil($need / $m->strip_size) * $m->strip_size : $need;
                 $out->put($k, ['key' => $k, 'name' => $p->getTranslation('name', 'en').($v ? ' — '.$v->label() : ''), 'sku' => $v?->sku ?: $p->sku, 'stock' => $stock, 'level' => $level,
-                    'sold' => $s, 'incoming' => $in, 'qty' => (float) $need, 'cost' => (float) ($p->cost_price ?? 0), 'supplier_id' => $supplier->get($p->id), 'unit' => $p->unit]);
+                    'sold' => $s, 'incoming' => $in, 'qty' => (float) $need, 'cost' => (float) ($p->cost_price ?? 0), 'supplier_id' => $supplier->get($p->id) ?? $m?->supplier_id, 'unit' => $p->unit, 'company' => $m?->company]);
             }
         }
 

@@ -93,6 +93,7 @@ class PrintController extends Controller
             'totals' => array_filter([
                 'Subtotal' => Ui::money($p->subtotal),
                 'Other cost' => (float) $p->other_cost > 0 ? Ui::money($p->other_cost) : null,
+                'Discount' => (float) $p->discount > 0 ? '− '.Ui::money($p->discount) : null,
                 'Total' => Ui::money($p->total),
                 'Paid' => Ui::money($p->paid),
                 'Due' => Ui::money($p->due()),

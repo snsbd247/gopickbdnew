@@ -42,6 +42,7 @@
         @include('print.brand', ['name' => $shop['name'], 'logo' => $shop['logo'], 'brandImgClass' => 'logo', 'brandTag' => 'h1'])
         @if ($shop['address'])<div class="muted">{{ $shop['address'] }}</div>@endif
         @if ($shop['phone'])<div class="muted">{{ $shop['phone'] }}</div>@endif
+        @if ($lic = app(\App\Services\Pharmacy\Pharmacy::class)->licence())<div class="muted">Drug licence: {{ $lic }}</div>@endif
     </div>
     <hr>
     <table>
@@ -55,17 +56,21 @@
         @unless ($walkIn)<tr><td>Customer</td><td class="n">{{ $o->name }} · {{ $o->phone }}</td></tr>@endunless
     </table>
     <hr>
+    @php
+        $rxLines = \App\Services\Pharmacy\Pharmacy::receiptLines($o->items);
+    @endphp
     <table>
         @foreach ($o->items as $i)
             <tr><td colspan="2">{{ $i->product_name }}@if ($i->variant_label) ({{ $i->variant_label }})@endif</td></tr>
             @foreach (\App\Services\Serial\Serials::invoiceLines($i, $o) as $wl)<tr><td colspan="2" class="muted">&nbsp; {{ $wl }}</td></tr>@endforeach
+            @if (! empty($rxLines[$i->id]))<tr><td colspan="2" class="muted">&nbsp; {{ $rxLines[$i->id] }}</td></tr>@endif
             <tr><td class="muted">&nbsp; {{ $i->qtyLabel() }} × {{ $m($i->unit_price) }}{{ $i->unit ? "/".$i->unit : "" }}</td><td class="n">{{ $m($i->line_total) }}</td></tr>
         @endforeach
     </table>
     <hr>
     <table>
         <tr><td>Subtotal</td><td class="n">{{ $m($o->subtotal) }}</td></tr>
-        @if ((float) $o->discount > 0)<tr><td>Discount{{ $o->coupon_code ? ' ('.$o->coupon_code.')' : '' }}</td><td class="n">-{{ $m($o->discount) }}</td></tr>@endif
+        @if ((float) $o->discount > 0)<tr><td>{{ (float) $o->member_discount > 0 ? ((float) $o->member_discount >= (float) $o->discount - 0.009 ? 'Member discount' : 'Discount (with member discount)') : 'Discount' }}{{ $o->coupon_code ? ' ('.$o->coupon_code.')' : '' }}</td><td class="n">-{{ $m($o->discount) }}</td></tr>@endif
         @if ((float) $o->vat_amount > 0)<tr><td>VAT</td><td class="n">{{ $m($o->vat_amount) }}</td></tr>@endif
         <tr class="t"><td>TOTAL ৳</td><td class="n">{{ $m($o->total) }}</td></tr>
         @if ((float) $o->wallet_used > 0)<tr><td>Wallet</td><td class="n">{{ $m($o->wallet_used) }}</td></tr>@endif

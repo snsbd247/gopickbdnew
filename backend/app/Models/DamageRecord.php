@@ -20,10 +20,10 @@ class DamageRecord extends Model
 
     protected $fillable = [
         'damage_no', 'product_id', 'product_variant_id', 'warehouse_id', 'qty', 'unit_cost', 'source', 'return_item_id', 'reason',
-        'note', 'photo', 'status', 'supplier_id', 'recovered', 'resolved_at', 'created_by',
+        'note', 'photo', 'status', 'supplier_id', 'recovered', 'resolved_at', 'created_by', 'company_return_id', 'batch_no', 'expiry_date',
     ];
 
-    protected $casts = ['qty' => 'float', 'unit_cost' => 'decimal:2', 'recovered' => 'decimal:2', 'resolved_at' => 'datetime'];
+    protected $casts = ['qty' => 'float', 'unit_cost' => 'decimal:2', 'recovered' => 'decimal:2', 'resolved_at' => 'datetime', 'expiry_date' => 'date'];
 
     public function product(): BelongsTo
     {

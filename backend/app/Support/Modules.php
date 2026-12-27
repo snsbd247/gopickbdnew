@@ -54,8 +54,12 @@ class Modules
         'purchase_orders' => ['Purchase orders & reorder', 'Write an order to a supplier, print it or send the link by SMS, then receive what comes (part by part) — each receipt makes a normal purchase. Reorder suggestions work out how much to buy from the last 30 days of sales. Needs the Purchase & suppliers module.', false, null],
         'repairs' => ['Repair / service center', 'Job cards for things customers give for repair: slip, technician, status, parts taken from stock, advance, bill with service charge, due in the Due book. The customer gets an SMS when it is ready and can check the status online.', false, null],
         'garage' => ['Vehicle garage / workshop', 'For cars and motorcycles. A job card opens first with only the number plate, mobile and problem; then check-in (km, fuel, items, photos), inspection, estimate that the customer approves from an SMS link, work for each mechanic, final check, bill (parts and labour separate) and gate pass. Vehicle history, service reminders, packages, mechanic commission, outside work and profit report. Needs Repair / service center.', false, null],
+        'pharmacy' => ['Pharmacy / medicine shop', 'For medicine shops. Generic name, strength, company and "needs prescription" for each medicine; buy in boxes with free pieces and discount, sell by strip or piece, stock always in pieces. Price from the MRP of the batch, never above it. Search by generic, show the same medicine of other companies, shelf and expiry at the counter. Doctor and patient for prescription medicines, batch and expiry on the receipt, medicine list from Excel, returns to the company before expiry, regular patients and reports. Needs POS and Inventory.', false, null],
         'appointments' => ['Appointment booking', 'Customers book a service, day and time on your own booking page (their mobile number is checked with an SMS code), or staff write it down. Working hours, breaks, closed days and staff leave are followed and the same time is never given twice. SMS reminder, cancel link, and in a garage one click opens the job card.', false, null],
         'contracts' => ['Service contracts & monthly bills', 'Yearly or monthly service contracts (AMC): the bill is made by itself every month, 3 months, 6 months or year and goes to the Due book. Warning 30 days before a contract ends. For a garage: all job cards of a company\'s vehicles on one monthly bill.', false, null],
+        'membership' => ['Membership card', 'Tiers such as Silver, Gold and Platinum by how much a customer buys in a year. Members get the discount of their tier at the counter and in Sales by themselves. Printable card with a QR: scan it in POS and the customer is chosen. Never together with a coupon, offer price or cashback.', false, null],
+        'emi' => ['EMI (sale on instalments)', 'Down payment and up to 36 monthly instalments on a shop sale, with guarantor, NID, papers and a printed agreement. Late fine and SMS before the date. The money is taken on the same bill, so the Due book and accounts always agree.', false, null],
+        'sms_campaigns' => ['SMS campaigns', 'Send an offer by SMS to chosen customers: last purchase, how much they bought, area, group. Shows how many people and the cost before sending, never sends at night, customers can stop it with a link, and shows the sales that came after.', false, null],
         'fixed_assets' => ['Fixed assets & depreciation', 'A register of what the business owns: furniture, computers, vehicles, machines — price, who has it, how many years it lasts. Depreciation goes to the books by itself every month; selling or writing off an item books the gain or loss. Asset register to print or Excel. Needs the Accounting module.', false, null],
         'bank_recon' => ['Bank reconciliation', 'Upload the bank (or bKash/Nagad) statement as CSV or Excel. Lines with the same amount within 3 days match your books automatically; match the rest by hand or book bank charges and interest with one click. See what is missing on either side. Needs the Accounting module.', false, null],
         'social_inbox' => ['Social inbox', 'Messages from your Facebook Page, Instagram and WhatsApp in one place: reply, saved replies, give a conversation to a staff member, find the customer by phone number and create the order from there. Needs a Meta (Facebook) app that Meta has approved for messages; keys in Settings → Payment & messaging.', false, null],
@@ -76,14 +80,15 @@ class Modules
         'marketplace' => ['Marketplace (online + vendors)', [true, false, true, true]],
         'all' => ['Everything together', [true, true, true, true]],
         'garage' => ['Vehicle garage / workshop', [false, true, false, false], ['repairs', 'garage', 'store_sales', 'inventory', 'locations', 'purchases', 'purchase_orders', 'serials', 'accounting', 'expenses', 'due_book', 'hrm', 'owner_report']],
+        'pharmacy' => ['Pharmacy / medicine shop', [false, true, false, false], ['pharmacy', 'inventory', 'locations', 'purchases', 'purchase_orders', 'returns', 'due_book', 'expenses', 'accounting', 'hrm', 'owner_report']],
     ];
 
     public const MODE_KEYS = ['storefront', 'pos', 'multivendor', 'landing_pages'];
 
     /** এক ধরনের ব্যবসার নিজের মডিউল: অন্য ধরন বাছলে (বা ধরন না বলে ইনস্টল করলে) বন্ধ থাকে; ডেটা মোছে না */
-    public const INDUSTRY = ['garage'];
+    public const INDUSTRY = ['garage', 'pharmacy'];
 
-    /** নির্ভরতা: key => [কোন মডিউল লাগে (যেকোনো একটা), কারণ] */
+    /** নির্ভরতা: key => [কোন মডিউল লাগে (যেকোনো একটা; তৃতীয় ঘর true হলে সবগুলো), কারণ, সব লাগবে?] */
     public const NEEDS = [
         'landing_pages' => [['storefront'], 'Needs the online store.'],
         'multivendor' => [['storefront', 'pos'], 'Needs the online store or POS (somewhere to sell).'],
@@ -95,9 +100,23 @@ class Modules
         'gift_cards' => [['wallet'], 'Needs Wallet: the card amount goes to the customer\'s wallet.'],
         'offline_sync' => [['branches'], 'Needs Multi-branch: each computer works for one branch.'],
         'garage' => [['repairs'], 'Needs Repair / service center: vehicle job cards use its stock, advance and bill.'],
+        'pharmacy' => [['pos', 'inventory'], 'Needs POS and Inventory: medicines are sold at the counter and kept in batches.', true],
+        'membership' => [['pos', 'store_sales'], 'Needs POS or Sales: the member discount is given in the shop.'],
+        'emi' => [['due_book'], 'Needs Due book: instalments are kept there.'],
         'locations' => [['inventory'], 'Needs Inventory (multi-warehouse): shelves belong to a warehouse.'],
         'branches' => [['inventory'], 'Needs Inventory (multi-warehouse): each branch keeps stock in its own warehouses.'],
     ];
+
+    /** নির্ভরতা মিটছে না? $on = কোন মডিউল চালু তা বলে */
+    public static function blocked(string $key, callable $on): bool
+    {
+        if (! isset(self::NEEDS[$key])) {
+            return false;
+        }
+        $have = collect(self::NEEDS[$key][0])->filter(fn ($n) => (bool) $on($n))->count();
+
+        return (self::NEEDS[$key][2] ?? false) ? $have < count(self::NEEDS[$key][0]) : $have === 0;
+    }
 
     /** ধরনের সুইচগুলো => [key => bool] */
     public static function modeStates(string $mode): array
@@ -128,8 +147,8 @@ class Modules
         if (! $on('storefront') && ! $on('pos')) {
             return 'Keep at least one way to sell: the online store or POS.';
         }
-        foreach (self::NEEDS as $key => [$needs, $why]) {
-            if ($on($key) && ! collect($needs)->contains(fn ($n) => $on($n))) {
+        foreach (self::NEEDS as $key => [, $why]) {
+            if ($on($key) && self::blocked($key, $on)) {
                 return self::ALL[$key][0].': '.$why;
             }
         }
@@ -161,8 +180,8 @@ class Modules
             $out['storefront'] = true;
         }
         // নির্ভরতা: যার উপর নির্ভর করে সেটা বন্ধ হলে নির্ভরশীলও বন্ধ
-        foreach (self::NEEDS as $key => [$needs]) {
-            if ($out[$key] && ! collect($needs)->contains(fn ($n) => $out[$n])) {
+        foreach (self::NEEDS as $key => $_) {
+            if ($out[$key] && self::blocked($key, fn ($n) => $out[$n])) {
                 $out[$key] = false;
             }
         }
@@ -184,6 +203,10 @@ class Modules
             if (self::isBuilt($key) && array_key_exists($key, $states)) {
                 $clean[$key] = (bool) $states[$key];
             }
+        }
+        // ফার্মেসি চালু হলে মেয়াদ পেরোনো ওষুধ বিক্রি বন্ধ থাকে (পরে Batches & expiry থেকে বদলানো যায়)
+        if (($clean['pharmacy'] ?? false) && ! self::enabled('pharmacy')) {
+            app(SettingsRepository::class)->set(\App\Services\Inventory\Batches::BLOCK, '1');
         }
         app(SettingsRepository::class)->set(self::KEY, json_encode($clean));
     }

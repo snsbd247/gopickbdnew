@@ -81,6 +81,12 @@ class Product extends Model
         return $this->hasMany(ProductLocation::class);
     }
 
+    /** ওষুধের তথ্য (মডিউল pharmacy) */
+    public function medicine(): HasOne
+    {
+        return $this->hasOne(Medicine::class);
+    }
+
     /** কোন গাড়িতে লাগে (মডিউল garage) */
     public function fitments(): HasMany
     {

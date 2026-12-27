@@ -116,6 +116,22 @@ class ProductResource extends Resource
                             ]),
                     ]),
 
+                // ওষুধের তথ্য (মডিউল pharmacy); জেনেরিক খালি = সাধারণ পণ্য
+                Forms\Components\Section::make('Medicine')->visible(fn (Get $get) => \App\Services\Pharmacy\Pharmacy::on() && ! $get('has_variants'))
+                    ->relationship('medicine', condition: fn (?array $state) => filled($state['generic'] ?? null))->columns(['default' => 1, 'sm' => 2, 'xl' => 4])
+                    ->description('Leave the generic name empty for things that are not medicine. Stock and price are always for one piece (one tablet, one bottle).')->schema([
+                        Forms\Components\TextInput::make('generic')->label('Generic name')->maxLength(160)->placeholder('Paracetamol')->columnSpan(['sm' => 2])
+                            ->datalist(fn () => \App\Models\Medicine::distinct()->orderBy('generic')->limit(300)->pluck('generic')->all()),
+                        Forms\Components\TextInput::make('strength')->maxLength(60)->placeholder('500 mg'),
+                        Forms\Components\Select::make('form')->label('Type')->options(array_combine(\App\Models\Medicine::FORMS, \App\Models\Medicine::FORMS)),
+                        Forms\Components\TextInput::make('company')->maxLength(120)->columnSpan(['sm' => 2])
+                            ->datalist(fn () => \App\Models\Medicine::whereNotNull('company')->distinct()->orderBy('company')->limit(300)->pluck('company')->all()),
+                        Forms\Components\Select::make('supplier_id')->label('Usually bought from')->columnSpan(['sm' => 2])->searchable()
+                            ->options(fn () => \App\Models\Supplier::where('is_active', true)->orderBy('name')->pluck('name', 'id')),
+                        Forms\Components\TextInput::make('strip_size')->label('Pieces in a strip')->integer()->minValue(1)->maxValue(1000)->default(1)->helperText('1 for syrup, cream...'),
+                        Forms\Components\TextInput::make('box_strips')->label('Strips in a box')->integer()->minValue(1)->maxValue(1000)->default(1),
+                        Forms\Components\Toggle::make('rx')->label('Needs a prescription')->inline(false)->columnSpan(['sm' => 2]),
+                    ]),
                 // পার্টস কোন গাড়ির (মডিউল garage) — জব কার্ডে মানানসই পার্টস আগে আসে
                 Forms\Components\Section::make('Fits these vehicles')->collapsed()->visible(fn () => \App\Services\Garage\Garage::on())
                     ->description('For parts. On a job card, parts that fit the vehicle are shown first. Leave empty for things that fit all.')->schema([

@@ -362,6 +362,16 @@ class GarageTest extends TestCase
         Storage::disk('local')->put('garage/1/a.webp', 'x');
         $ph = GaragePhoto::create(['repair_job_id' => $j->id, 'path' => 'garage/1/a.webp', 'created_by' => $this->mgr->id]);
         $this->get(route('admin.garage.photo', $ph->id))->assertOk();
+        // ব্রাউজার থেকে বানানো path দিয়ে অন্য private ফাইল নেয়া যায় না; আসল ছবি যায়
+        Storage::disk('local')->put('backups/db.sql.gz', 'secret');
+        Livewire::test(ViewGarageJob::class, ['record' => $j->id])->mountAction('addPhoto')
+            ->set('mountedActionsData.0.files', ['a' => 'backups/db.sql.gz', 'b' => 'garage/'.$j->id.'/../../backups/db.sql.gz'])
+            ->tap(fn ($v) => $this->assertSame(['a' => null, 'b' => null], $v->instance()->getFormUploadedFiles('mountedActionsData.0.files'))) // প্রিভিউয়ের লিংকও নয়
+            ->callMountedAction();
+        $this->assertSame(0, GaragePhoto::where('path', 'like', '%backups%')->count());
+        Livewire::test(ViewGarageJob::class, ['record' => $j->id])->callAction('addPhoto', ['files' => [\Illuminate\Http\UploadedFile::fake()->image('dent.jpg', 200, 200)]])->assertHasNoActionErrors();
+        $this->assertSame(2, GaragePhoto::count());
+        Storage::disk('local')->assertExists(GaragePhoto::latest('id')->value('path'));
         Livewire::test(WorkBoard::class)->assertOk()->assertSee('GA 12-3456');
         Livewire::test(GarageSettings::class)->assertOk()->call('save')->assertHasNoErrors();
         $this->get(route('admin.garage.print', [$j->id, 'estimate']))->assertOk()->assertSee('Brake service');

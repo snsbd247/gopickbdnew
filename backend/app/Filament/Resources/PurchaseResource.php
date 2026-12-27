@@ -33,6 +33,44 @@ class PurchaseResource extends Resource
     protected static ?string $navigationLabel = 'Purchases';
     protected static ?string $modelLabel = 'purchase';
 
+    /** লাইনের ওষুধ (মডিউল pharmacy); সাধারণ পণ্যে null */
+    private static function med(Get $get): ?\App\Models\Medicine
+    {
+        return ($id = (int) $get('product_id')) ? \App\Services\Pharmacy\Pharmacy::of([$id])->first() : null;
+    }
+
+    /** বক্স/পাতার ঘর বদলালে লাইনের মোট (আসল হিসাব সেভের সময় PurchaseItem-এ) */
+    private static function packTotal(Get $get, Set $set): void
+    {
+        if ($m = self::med($get)) {
+            $set('line_total', \App\Services\Pharmacy\Pharmacy::packMath($m->units()[$get('pack.unit')] ?? 1, (array) $get('pack'))['total']);
+        }
+    }
+
+    /** @return array<int, Forms\Components\Component> */
+    private static function packFields(): array
+    {
+        $num = fn (string $k, string $label) => Forms\Components\TextInput::make('pack.'.$k)->label($label)->numeric()->minValue(0)->live(onBlur: true)
+            ->visible(fn (Get $get) => (bool) self::med($get))->afterStateUpdated(fn (Get $get, Set $set) => self::packTotal($get, $set));
+
+        return [
+            Forms\Components\Select::make('pack.unit')->label('Bought by')->columnSpan(2)->selectablePlaceholder(false)->live()->visible(fn (Get $get) => (bool) self::med($get))
+                ->options(fn (Get $get) => collect(self::med($get)?->units() ?? [])->map(fn ($n, $u) => ucfirst($u).($n > 1 ? ' ('.$n.' pcs)' : ''))->all())->required()
+                ->afterStateUpdated(fn (Get $get, Set $set) => self::packTotal($get, $set)),
+            $num('qty', 'How many')->required()->minValue(0.01)->columnSpan(2),
+            $num('bonus', 'Free')->columnSpan(1),
+            $num('price', 'Price')->prefix('৳')->required()->columnSpan(2),
+            $num('discount', 'Less %')->maxValue(100)->columnSpan(1),
+            $num('mrp', 'MRP')->prefix('৳')->required()->columnSpan(2)->helperText('For the same box, strip or piece'),
+            Forms\Components\Placeholder::make('pack_note')->hiddenLabel()->columnSpan(12)->visible(fn (Get $get) => (bool) self::med($get))->content(function (Get $get) {
+                $c = \App\Services\Pharmacy\Pharmacy::packMath(self::med($get)?->units()[$get('pack.unit')] ?? 1, (array) $get('pack'));
+
+                return $c['qty'] > 0 ? \App\Support\Qty::fmt($c['qty']).' pieces go into stock · real cost ৳'.number_format($c['cost'], 2).' each'
+                    .($c['mrp'] ? ' · MRP ৳'.number_format($c['mrp'], 2).' each · profit '.number_format(max(-999, 100 - $c['cost'] / $c['mrp'] * 100), 1).'%' : '') : 'Write how many boxes, strips or pieces, and the price of one.';
+            }),
+        ];
+    }
+
     /** Received/Cancelled পারচেজ বদলানো যায় না (URL দিয়েও না) — স্টক আর হিসাব হয়ে গেছে */
     public static function canEdit(Model $record): bool
     {
@@ -72,6 +110,8 @@ class PurchaseResource extends Resource
                                 $set('description', $p?->getTranslation('name', 'en'));
                                 $set('unit_cost', $p?->cost_price);
                                 $set('product_variant_id', null);
+                                $m = $p ? \App\Services\Pharmacy\Pharmacy::of([$p->id])->first() : null;
+                                $set('pack', $m ? ['unit' => array_key_last($m->units()), 'qty' => 1, 'bonus' => null, 'price' => null, 'discount' => null, 'mrp' => null] : null);
                             }),
                         Forms\Components\Select::make('product_variant_id')->label('Variant')->columnSpan(2)
                             ->options(fn (Get $get) => ProductVariant::where('product_id', $get('product_id'))->get()
@@ -79,15 +119,16 @@ class PurchaseResource extends Resource
                             ->visible(fn (Get $get) => (bool) Product::whereKey($get('product_id'))->value('has_variants'))
                             ->required(fn (Get $get) => (bool) Product::whereKey($get('product_id'))->value('has_variants')),
                         Forms\Components\TextInput::make('description')->label('Name / note')->required()->columnSpan(2)->maxLength(255),
-                        Forms\Components\TextInput::make('batch_no')->label('Batch no.')->maxLength(60)->columnSpan(2)
+                        Forms\Components\TextInput::make('batch_no')->label('Batch no.')->maxLength(60)->columnSpan(2)->required(fn (Get $get) => (bool) self::med($get))
                             ->visible(fn (Get $get) => (bool) Product::whereKey($get('product_id'))->value('track_batches')),
-                        Forms\Components\DatePicker::make('expiry_date')->label('Expiry')->native(false)->columnSpan(2)
+                        Forms\Components\DatePicker::make('expiry_date')->label('Expiry')->native(false)->columnSpan(2)->required(fn (Get $get) => (bool) self::med($get))
                             ->visible(fn (Get $get) => (bool) Product::whereKey($get('product_id'))->value('track_batches')),
-                        Forms\Components\TextInput::make('qty')->numeric()->step('any')->required()->minValue(0.001)->default(1)->columnSpan(1)->live(onBlur: true)
+                        ...self::packFields(),
+                        Forms\Components\TextInput::make('qty')->hidden(fn (Get $get) => (bool) self::med($get))->numeric()->step('any')->required()->minValue(0.001)->default(1)->columnSpan(1)->live(onBlur: true)
                             ->afterStateUpdated(fn (Get $get, Set $set) => $set('line_total', round((float) $get('qty') * (float) $get('unit_cost'), 2))),
-                        Forms\Components\TextInput::make('unit_cost')->label('Unit cost')->numeric()->required()->minValue(0)->prefix('৳')->columnSpan(1)->live(onBlur: true)
+                        Forms\Components\TextInput::make('unit_cost')->hidden(fn (Get $get) => (bool) self::med($get))->label('Unit cost')->numeric()->required()->minValue(0)->prefix('৳')->columnSpan(1)->live(onBlur: true)
                             ->afterStateUpdated(fn (Get $get, Set $set) => $set('line_total', round((float) $get('qty') * (float) $get('unit_cost'), 2))),
-                        Forms\Components\TextInput::make('line_total')->label('Total')->numeric()->prefix('৳')->columnSpan(1)->readOnly()
+                        Forms\Components\TextInput::make('line_total')->label('Total')->numeric()->prefix('৳')->columnSpan(fn (Get $get) => self::med($get) ? 2 : 1)->readOnly()
                             ->dehydrateStateUsing(fn (Get $get) => round((float) $get('qty') * (float) $get('unit_cost'), 2)),
                         // সিরিয়াল নম্বর (মডিউল serials): স্ক্যানারে একটার পর একটা, বা Excel থেকে পেস্ট
                         Forms\Components\Textarea::make('serials')->label('Serial numbers (one per line)')->rows(3)->columnSpan(9)
@@ -102,6 +143,8 @@ class PurchaseResource extends Resource
             ]),
             Forms\Components\Section::make()->columns(3)->columnSpanFull()->schema([
                 Forms\Components\TextInput::make('other_cost')->label('Other cost (transport, labour)')->numeric()->minValue(0)->default(0)->prefix('৳'),
+                Forms\Components\TextInput::make('discount')->label('Discount on the whole bill')->numeric()->minValue(0)->default(0)->prefix('৳')->live(onBlur: true)->dehydrateStateUsing(fn ($state) => (float) $state)
+                    ->helperText('Shared over all products, so the real cost goes down.'),
                 // VAT Mushak (মডিউল vat_mushak): Mushak 6.1 কেনার রেজিস্টারের জন্য
                 Forms\Components\TextInput::make('supplier_invoice')->label('Supplier invoice / Mushak 6.3 no.')->maxLength(50)
                     ->visible(fn () => \App\Services\Vat\Mushak::on()),
@@ -112,7 +155,7 @@ class PurchaseResource extends Resource
                 Forms\Components\Select::make('paid_from')->label('Paid from')->options(fn () => \App\Models\Account::cashBankOptions())
                     ->visibleOn('create')->dehydrated(false)->default(fn () => array_key_first(\App\Models\Account::cashBankOptions())),
                 Forms\Components\Placeholder::make('total_preview')->label('Total')
-                    ->content(fn (Get $get) => '৳'.number_format(collect($get('items') ?? [])->sum(fn ($i) => (float) ($i['qty'] ?? 0) * (float) ($i['unit_cost'] ?? 0)) + (float) $get('other_cost'))),
+                    ->content(fn (Get $get) => '৳'.number_format(collect($get('items') ?? [])->sum(fn ($i) => ! empty($i['pack']) ? (float) ($i['line_total'] ?? 0) : (float) ($i['qty'] ?? 0) * (float) ($i['unit_cost'] ?? 0)) + (float) $get('other_cost') - (float) $get('discount'))),
                 Forms\Components\Textarea::make('note')->rows(2)->columnSpanFull(),
             ]),
         ]);

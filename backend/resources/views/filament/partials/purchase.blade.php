@@ -14,6 +14,7 @@
 </table>
 <dl class="nr-od-dl" style="margin-top:.6rem">
     <div><dt>Other cost</dt><dd>{{ $money($p->other_cost) }}</dd></div>
+    @if ((float) $p->discount > 0)<div><dt>Discount</dt><dd>− {{ $money($p->discount) }}</dd></div>@endif
     <div><dt>Total</dt><dd><b>{{ $money($p->total) }}</b></dd></div>
     <div><dt>Paid</dt><dd>{{ $money($p->paid) }}</dd></div>
     <div><dt>Due</dt><dd><b class="nr-due">{{ $money($p->due()) }}</b></dd></div>

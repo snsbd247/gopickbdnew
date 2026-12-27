@@ -123,7 +123,10 @@ class AdminNavigation
                     ->badge(fn () => \App\Services\Quotation\Quotations::on() ? (\App\Models\Quotation::where('status', 'accepted')->count() ?: null) : null),
                 self::res(Resources\FeedbackResource::class, 'Feedback'),
                 self::res(Resources\CustomerGroupResource::class, 'Customer groups'),
+                self::res(Resources\MemberResource::class, 'Members'),
+                self::res(Resources\MemberTierResource::class, 'Member tiers'),
                 self::page(Pages\DueBook::class, 'Due book'),
+                self::res(Resources\EmiPlanResource::class, 'EMI'),
                 self::page(Pages\Ledgers\CustomerLedger::class, 'Customer ledger'),
                 self::res(Resources\WalletResource::class, 'Customer wallets'),
                 self::res(Resources\DealerResource::class, 'Dealers')
@@ -169,6 +172,16 @@ class AdminNavigation
                 self::res(Resources\AppointmentServiceResource::class, 'Booking services'),
                 self::page(Pages\Appointments\AppointmentSettings::class, 'Booking settings'),
                 self::res(Resources\ContractResource::class, 'Contracts'),
+            ]),
+            NavigationGroup::make('Pharmacy')->icon('heroicon-o-beaker')->items([
+                self::page(Pages\Pharmacy\ExpiryReturn::class, 'Expiry & returns'),
+                self::res(Resources\CompanyReturnResource::class, 'Company returns')
+                    ->badge(fn () => \App\Services\Pharmacy\Pharmacy::on() ? (\App\Models\CompanyReturn::where('status', 'sent')->count() ?: null) : null),
+                self::res(Resources\PrescriptionResource::class, 'Prescription register'),
+                self::res(Resources\RefillResource::class, 'Regular patients'),
+                self::page(Pages\Pharmacy\PharmacyReport::class, 'Pharmacy report'),
+                self::page(Pages\Pharmacy\ImportMedicines::class, 'Import medicines'),
+                self::page(Pages\Pharmacy\PharmacySettings::class, 'Pharmacy settings'),
             ]),
             NavigationGroup::make('Garage')->icon('heroicon-o-truck')->items([
                 self::res(Resources\GarageJobResource::class, 'New job card', url: Resources\GarageJobResource::getUrl('create'))
@@ -232,6 +245,7 @@ class AdminNavigation
             NavigationGroup::make('Marketing')->icon('heroicon-o-megaphone')->collapsed()->items([
                 self::res(Resources\CouponResource::class, 'Coupons'),
                 self::res(Resources\OfferResource::class, 'Offers'),
+                self::res(Resources\SmsCampaignResource::class, 'SMS campaigns'),
                 self::res(Resources\GiftCardResource::class, 'Gift cards'),
                 self::res(Resources\AffiliateResource::class, 'Affiliates')
                     ->badge(fn () => \App\Services\Affiliate\Affiliates::on() ? (\App\Models\Affiliate::where('status', 'pending')->count() ?: null) : null),

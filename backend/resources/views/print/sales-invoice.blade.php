@@ -82,6 +82,7 @@
                 @if ($site['address'])<div class="row bn"><b>{{ $service ? 'Head office' : 'Address' }} :</b><span>{{ $site['address'] }}</span></div>@endif
                 @if ($service)<div class="row bn"><b>Service center :</b><span>{{ $service }}</span></div>@endif
                 @if ($site['phone'])<div class="row"><b>Hot line :</b><span style="color:{{ $brand }}">{{ $site['phone'] }}</span></div>@endif
+                @if ($lic = app(\App\Services\Pharmacy\Pharmacy::class)->licence())<div class="row"><b>Drug licence :</b><span>{{ $lic }}</span></div>@endif
                 @if ($site['bin'])<div class="row"><b>BIN :</b><span>{{ $site['bin'] }}</span></div>@endif
             </div>
         </div>
@@ -123,6 +124,7 @@
                 </tr>
             </thead>
             <tbody>
+            @php($rxLines = \App\Services\Pharmacy\Pharmacy::receiptLines($o->items))
             @foreach ($o->items as $i => $it)
                 @php($sns = $serials[$it->id] ?? collect())
                 @php($wd = (int) ($wdays[$it->product_id] ?? 0))
@@ -130,6 +132,7 @@
                     <td class="c">{{ $i + 1 }}</td>
                     <td>
                         <div class="pn bn">{{ $it->product_name }}@if ($it->variant_label) — {{ $it->variant_label }}@endif</div>
+                        @if (! empty($rxLines[$it->id]))<div class="sn">{{ $rxLines[$it->id] }}</div>@endif
                         @if ($sns->isNotEmpty() || $wd > 0)
                             <div class="sn">S/N: {{ $sns->pluck('serial')->implode(', ') }}</div>
                         @endif

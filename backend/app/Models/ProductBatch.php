@@ -9,9 +9,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ProductBatch extends Model
 {
     use \App\Models\Concerns\ScopedByWarehouse;
-    protected $fillable = ['product_id', 'product_variant_id', 'warehouse_id', 'batch_no', 'expiry_date', 'qty_received', 'qty_left', 'unit_cost', 'purchase_id'];
+    protected $fillable = ['product_id', 'product_variant_id', 'warehouse_id', 'batch_no', 'expiry_date', 'qty_received', 'qty_left', 'unit_cost', 'mrp', 'purchase_id'];
 
-    protected $casts = ['qty_received' => 'float', 'qty_left' => 'float', 'expiry_date' => 'date', 'unit_cost' => 'decimal:2'];
+    protected $casts = ['qty_received' => 'float', 'qty_left' => 'float', 'expiry_date' => 'date', 'unit_cost' => 'decimal:2', 'mrp' => 'float'];
 
     public function product(): BelongsTo
     {
@@ -21,6 +21,11 @@ class ProductBatch extends Model
     public function variant(): BelongsTo
     {
         return $this->belongsTo(ProductVariant::class, 'product_variant_id');
+    }
+
+    public function purchase(): BelongsTo
+    {
+        return $this->belongsTo(Purchase::class)->withoutGlobalScope('branch');
     }
 
     public function warehouse(): BelongsTo

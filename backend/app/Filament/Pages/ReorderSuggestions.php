@@ -23,6 +23,9 @@ class ReorderSuggestions extends Page
     /** key => [on, qty, supplier_id] */
     public array $rows = [];
 
+    /** ফার্মেসি: এক কোম্পানির ওষুধ (বা এক সাপ্লায়ারের পণ্য) একসাথে অর্ডার */
+    public string $company = '';
+
     private ?Collection $list = null;
 
     public static function canAccess(): bool
@@ -40,6 +43,17 @@ class ReorderSuggestions extends Page
         return $this->list ??= app(PurchaseOrders::class)->suggestions();
     }
 
+    /** @return array<int, string> */
+    public function companies(): array
+    {
+        return $this->suggestions()->pluck('company')->filter()->unique()->sort()->values()->all();
+    }
+
+    public function shown(): Collection
+    {
+        return $this->company === '' ? $this->suggestions() : $this->suggestions()->where('company', $this->company);
+    }
+
     public function suppliers(): array
     {
         return Supplier::where('is_active', true)->orderBy('name')->pluck('name', 'id')->all();
@@ -54,7 +68,7 @@ class ReorderSuggestions extends Page
     {
         abort_unless(static::canAccess(), 403);
         try {
-            $made = app(PurchaseOrders::class)->draftFrom(array_filter($this->rows, fn ($r) => ! empty($r['on'])), auth()->user());
+            $made = app(PurchaseOrders::class)->draftFrom(array_filter(array_intersect_key($this->rows, $this->shown()->all()), fn ($r) => ! empty($r['on'])), auth()->user());
         } catch (RuntimeException $e) {
             Notification::make()->title($e->getMessage())->danger()->send();
 

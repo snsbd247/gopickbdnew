@@ -125,16 +125,17 @@ class PurchaseOrderResource extends Resource
                     ->modalHeading(fn (PurchaseOrder $po) => 'Receive '.$po->order_no)->modalWidth('4xl')->modalSubmitActionLabel('Receive and add stock')
                     ->modalDescription('Write only what really came. A purchase is made for it: stock goes up and the supplier due is added. This cannot be edited after.')
                     ->fillForm(fn (PurchaseOrder $po) => ['rows' => $po->items->filter(fn ($i) => $i->left() > 0)->map(fn (PurchaseOrderItem $i) => ['id' => $i->id, 'product_id' => $i->product_id,
-                        'name' => $i->description, 'left' => $i->left(), 'qty' => $i->left(), 'unit_cost' => $i->unit_cost, 'batches' => (bool) $i->product?->track_batches])->values()->all()])
+                        'name' => $i->description, 'left' => $i->left(), 'qty' => $i->left(), 'unit_cost' => $i->unit_cost, 'batches' => (bool) $i->product?->track_batches, 'strip' => \App\Services\Pharmacy\Pharmacy::of([$i->product_id])->first()?->strip_size])->values()->all()])
                     ->form([
                         Forms\Components\Repeater::make('rows')->hiddenLabel()->addable(false)->deletable(false)->reorderable(false)->columns(12)
                             ->itemLabel(fn (array $state) => ($state['name'] ?? '').' — '.Qty::fmt($state['left'] ?? 0).' to come')
                             ->schema([
-                                Forms\Components\Hidden::make('id'), Forms\Components\Hidden::make('product_id'), Forms\Components\Hidden::make('name'), Forms\Components\Hidden::make('left'), Forms\Components\Hidden::make('batches'),
+                                Forms\Components\Hidden::make('id'), Forms\Components\Hidden::make('product_id'), Forms\Components\Hidden::make('name'), Forms\Components\Hidden::make('left'), Forms\Components\Hidden::make('batches'), Forms\Components\Hidden::make('strip'),
                                 Forms\Components\TextInput::make('qty')->label('Came now')->numeric()->step('any')->minValue(0)->maxValue(fn (Get $get) => (float) $get('left'))->required()->columnSpan(['default' => 6, 'md' => 3]),
                                 Forms\Components\TextInput::make('unit_cost')->label('Unit cost')->numeric()->minValue(0)->prefix('৳')->required()->columnSpan(['default' => 6, 'md' => 3]),
                                 Forms\Components\TextInput::make('batch_no')->label('Batch no.')->maxLength(60)->visible(fn (Get $get) => (bool) $get('batches'))->columnSpan(['default' => 6, 'md' => 3]),
                                 Forms\Components\DatePicker::make('expiry_date')->label('Expiry')->native(false)->visible(fn (Get $get) => (bool) $get('batches'))->columnSpan(['default' => 6, 'md' => 3]),
+                                Forms\Components\TextInput::make('mrp')->label(fn (Get $get) => (int) $get('strip') > 1 ? 'MRP of a strip ('.$get('strip').' pcs)' : 'MRP of one')->numeric()->minValue(0.01)->prefix('৳')->visible(fn (Get $get) => (bool) $get('strip'))->required(fn (Get $get) => (float) $get('qty') > 0)->columnSpan(['default' => 6, 'md' => 3]),
                                 Forms\Components\Textarea::make('serials')->label('Serial numbers (one per line)')->rows(3)->visible(fn (Get $get) => Serials::tracked((int) $get('product_id')))->columnSpan(['default' => 12, 'md' => 8]),
                                 Forms\Components\Toggle::make('auto_serial')->label('No serial on the box — make numbers for me')->inline(false)->visible(fn (Get $get) => Serials::tracked((int) $get('product_id')))->columnSpan(['default' => 12, 'md' => 4]),
                             ]),

@@ -29,6 +29,8 @@ class Customer extends Model
     protected $casts = [
         'is_blocked' => 'boolean',
         'loyalty_points' => 'integer',
+        'member_tier_fixed' => 'boolean',
+        'member_since' => 'date',
         'total_spent' => 'decimal:2',
         'whatsapp_checked_at' => 'datetime',
         'credit_limit' => 'decimal:2',
@@ -55,6 +57,11 @@ class Customer extends Model
     public function group(): BelongsTo
     {
         return $this->belongsTo(CustomerGroup::class, 'customer_group_id');
+    }
+
+    public function tier(): BelongsTo
+    {
+        return $this->belongsTo(MemberTier::class, 'member_tier_id');
     }
 
     public function returnRequests(): HasMany

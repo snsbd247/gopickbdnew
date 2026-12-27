@@ -71,6 +71,12 @@ class PosService
         private SettingsRepository $settings,
     ) {}
 
+    /** এক লাইনে সর্বোচ্চ; ওষুধ পিসে গোনা হয় বলে ফার্মেসিতে অনেক বেশি */
+    public static function maxQty(): int
+    {
+        return \App\Services\Pharmacy\Pharmacy::on() ? \App\Services\Pharmacy\Pharmacy::MAX_QTY : self::MAX_QTY;
+    }
+
     public static function on(): bool
     {
         return Modules::enabled('pos');
@@ -199,11 +205,15 @@ class PosService
     public function quoteAt(int $whId, array $items, float $discount = 0, ?string $coupon = null, ?string $phone = null, bool $lock = false, ?User $by = null, string $limitAbility = 'pos', ?int $groupId = null): array
     {
         $discount = round(max(0, $discount), 2);
-        $q = $this->calculator->quote($items, null, $coupon ?: null, $phone, $lock, maxQty: self::MAX_QTY, extraDiscount: $discount,
+        $tier = \App\Services\Membership\Membership::tierFor($phone); // মেম্বারের ধাপ (মডিউল membership)
+        $q = $this->calculator->quote($items, null, $coupon ?: null, $phone, $lock, maxQty: self::maxQty(), extraDiscount: $discount,
             wholesale: \App\Services\Wholesale\Wholesale::dealerByPhone($phone) !== null, // ডিলারের দাম (মডিউল wholesale)
             group: \App\Services\Sales\GroupPricing::groupFor($phone, $groupId), // কাস্টমার গ্রুপের দাম (v1.37.0)
+            memberPercent: (float) ($tier?->discount_percent ?? 0),
+            mrpWarehouse: \App\Services\Pharmacy\Pharmacy::on() ? $whId : null, // ব্যাচের MRP
             offers: \App\Sync\Node::isLocal() ? null : 'pos'); // অফার (মডিউল offers) — শুধু মূল সাইটে
         $q['group'] = \App\Services\Sales\GroupPricing::groupFor($phone, $groupId)?->name;
+        $q['member_tier'] = $tier?->name;
         // ক্যাশিয়ারের ছাড়ের সীমা: কুপনের পরের দামের সর্বোচ্চ X% (ম্যানেজার/সুপার অ্যাডমিনের সীমা নেই)
         if ($discount > 0 && ! \App\Support\Permissions::allows($by, $limitAbility, 'discount')) {
             $couponPart = max(0, (float) $q['discount'] - $discount);
@@ -302,6 +312,7 @@ class PosService
                     $serials[(int) $in['product_id'].'-'.(int) ($in['variant_id'] ?? 0)] = array_values((array) ($in['serials'] ?? []));
                 }
             }
+            $rx = \App\Services\Pharmacy\Pharmacy::on() ? app(\App\Services\Pharmacy\Pharmacy::class)->checkRx($q['lines'], $data['rx'] ?? null) : null; // প্রেসক্রিপশন
             $total = round((float) $q['total'], 2);
 
             // বিক্রির ধরন (v1.37.0): Cash/Card/Bank = পুরো টাকা (বা দেয়া অঙ্ক) ওই পদ্ধতিতে; Credit = সব বাকি; Cheque = পাস না হওয়া পর্যন্ত বাকি; Mixed = ভাগ করে
@@ -413,6 +424,7 @@ class PosService
                 'discount' => $q['discount'],
                 'offer_discount' => $q['offer_discount'] ?? 0,
                 'offers' => ($q['offers'] ?? []) ?: null,
+                'member_discount' => $q['member_discount'] ?? 0,
                 'vat_amount' => $q['vat'] ?? 0,
                 'total' => $total,
                 'advance_paid' => 0,
@@ -476,6 +488,9 @@ class PosService
 
             // হাতে দেয়া = Delivered (হিসাবের অটো-এন্ট্রি observer থেকে)
             $order->forceFill(['status' => Order::DELIVERED, 'confirmed_at' => now(), 'delivered_at' => now()])->save();
+            if (\App\Services\Pharmacy\Pharmacy::on()) {
+                app(\App\Services\Pharmacy\Pharmacy::class)->afterSale($order, $rx, $by);
+            }
             app(\App\Services\Serial\Serials::class)->startWarranty($order); // POS: ওয়ারেন্টি বিক্রির দিন থেকে
             $customer->forceFill([
                 'total_orders' => $customer->total_orders + 1,
@@ -489,6 +504,9 @@ class PosService
                 OrderPayment::create($p + ['order_id' => $order->id, 'pos_session_id' => $s?->id, 'received_by' => $by->id]);
             }
 
+            if ($customer->member_no) {
+                app(\App\Services\Membership\Membership::class)->refresh($customer); // এই বিক্রিতে পরের ধাপে উঠলে
+            }
             DB::afterCommit(function () use ($order) {
                 if (\App\Services\Wallet\WalletService::on() && $order->phone !== self::WALK_IN_PHONE) {
                     rescue(fn () => app(\App\Services\Wallet\WalletService::class)->cashbackOnDelivered($order->fresh()), report: true);
