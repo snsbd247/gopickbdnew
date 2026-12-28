@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -63,6 +63,17 @@ export default function Header() {
   const [open, setOpen] = useState(false)
   const [catsOpen, setCatsOpen] = useState(false)
   const categories = data?.categories ?? []
+
+  useEffect(() => {
+    if (!open && !catsOpen) return
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setOpen(false)
+      setCatsOpen(false)
+    }
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [open, catsOpen])
 
   // পেজ বদলালে মেনু বন্ধ (React-এর "prop বদলালে state ঠিক করা" প্যাটার্ন — effect ছাড়া)
   const pageKey = location.pathname + location.search
@@ -185,6 +196,9 @@ export default function Header() {
               <Link to={lp('/products?sort=popular')} className="flex items-center gap-2 px-5 py-3 font-bold text-hero no-underline">
                 <IconFlame />
                 {t('header.special_offer')}
+              </Link>
+              <Link to={lp(user ? '/account/wishlist' : '/wishlist')} className="border-t border-line px-5 py-3 text-ink no-underline hover:bg-pink-50">
+                {t('header.wishlist')}
               </Link>
             </nav>
           </div>

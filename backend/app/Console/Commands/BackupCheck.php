@@ -28,7 +28,7 @@ class BackupCheck extends Command
             $last = OffsiteBackup::latestLocal();
         }
         if ($off->ready()) {
-            foreach (['db' => 1, 'uploads' => 7] as $kind => $days) {
+            foreach (['db' => 1, 'uploads' => 7, 'private' => 7] as $kind => $days) {
                 $file = OffsiteBackup::latestLocal($kind);
                 $row = $file ? \App\Models\BackupUpload::where('file', basename($file))->first() : null;
                 // আজকেরটা যায়নি, বা ৩ ঘণ্টা ধরে আটকে আছে

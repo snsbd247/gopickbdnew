@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Outlet, useLocation } from 'react-router-dom'
+import { Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import { useLang } from '../hooks/useLang'
 import { useSite } from '../hooks/useSite'
 import { initAnalytics, pageView } from '../lib/analytics'
@@ -18,6 +18,7 @@ export default function StoreLayout() {
   const { t, i18n } = useTranslation()
   const lang = useLang()
   const { pathname } = useLocation()
+  const navType = useNavigationType()
   const { data } = useSite()
   const wa = waLink(data?.settings.whatsapp_number, '')
 
@@ -27,8 +28,8 @@ export default function StoreLayout() {
   }, [lang, i18n])
 
   useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [pathname])
+    if (navType !== 'POP') window.scrollTo(0, 0) // Back/Forward-এ আগের জায়গাতেই থাকে
+  }, [pathname, navType])
 
   // Pixel / GTM / GA4 — সেটিংস এলে চালু, প্রতিটা পেজ বদলে একবার PageView
   useEffect(() => {

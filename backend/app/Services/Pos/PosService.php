@@ -112,7 +112,7 @@ class PosService
         });
     }
 
-    /** @return array{opening:float,cash_sales:float,cash_in:float,cash_out:float,expected:float,by_method:array,orders:int,sales:float,discount:float,due:float} */
+    /** @return array{opening:float,cash_sales:float,cash_in:float,cash_out:float,cash_refunds:float,expected:float,by_method:array,orders:int,sales:float,discount:float,due:float} */
     public function summary(PosSession $s): array
     {
         $pays = OrderPayment::where('pos_session_id', $s->id)->get();
@@ -122,6 +122,8 @@ class PosService
         $cashIn = round($moves->where('type', 'in')->sum(fn ($m) => (float) $m->amount), 2);
         $cashOut = round($moves->where('type', 'out')->sum(fn ($m) => (float) $m->amount), 2);
         $cash = (float) ($byMethod['cash'] ?? 0);
+        // রিটার্নে ড্রয়ার থেকে ফেরত দেয়া ক্যাশ
+        $refunds = round((float) \App\Models\ReturnRequest::where('pos_session_id', $s->id)->where('refund_method', 'cash')->sum('refund_amount'), 2);
         $paidForOrders = OrderPayment::whereIn('order_id', $orders->pluck('id'))->where('method', '!=', 'wallet')->sum('amount');
 
         return [
@@ -129,7 +131,8 @@ class PosService
             'cash_sales' => $cash,
             'cash_in' => $cashIn,
             'cash_out' => $cashOut,
-            'expected' => round((float) $s->opening_cash + $cash + $cashIn - $cashOut, 2),
+            'cash_refunds' => $refunds,
+            'expected' => round((float) $s->opening_cash + $cash + $cashIn - $cashOut - $refunds, 2),
             'by_method' => $byMethod,
             'orders' => $orders->count(),
             'sales' => round($orders->sum(fn ($o) => (float) $o->total), 2),

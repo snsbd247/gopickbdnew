@@ -89,21 +89,31 @@ class MyProfile extends Page implements HasForms
         ]);
     }
 
+    private static function avatarPath(mixed $path): bool
+    {
+        return is_string($path) && preg_match('#^avatars/[A-Za-z0-9][A-Za-z0-9._-]*$#', $path) === 1;
+    }
+
     public function save(): void
     {
         $d = $this->form->getState();
         $u = $this->me();
         $oldEmail = $u->email;
         $oldAvatar = $u->avatar;
+        // ব্রাউজার থেকে অন্য ফাইলের path পাঠালে নেয়া হয় না (নইলে পরের বদলে সেই ফাইল মুছে যেত)
+        $avatar = $d['avatar'] ?? null;
+        if ($avatar !== null && $avatar !== $oldAvatar && ! self::avatarPath($avatar)) {
+            $avatar = $oldAvatar;
+        }
 
         $u->forceFill([
             'name' => trim($d['name']),
             'email' => strtolower(trim($d['email'])),
             'phone' => filled($d['phone'] ?? null) ? trim($d['phone']) : null,
-            'avatar' => $d['avatar'] ?? null,
+            'avatar' => $avatar,
         ])->save();
 
-        if ($oldAvatar && $oldAvatar !== $u->avatar) {
+        if (self::avatarPath($oldAvatar) && $oldAvatar !== $u->avatar && ! User::where('avatar', $oldAvatar)->exists()) {
             Storage::disk('public')->delete($oldAvatar);
         }
         if ($oldEmail !== $u->email) {

@@ -167,7 +167,7 @@ class MisReport
             ['Average bill', $s->n ? round((float) $s->sales / (int) $s->n) : 0, 'money', 'Discount ৳'.number_format((float) $s->disc), 'heroicon-o-receipt-percent', 'yellow'],
             ['Gross profit', round($gross, 2), 'money', 'Net sales ৳'.number_format((float) $s->net).' · margin '.(self::pct($gross, (float) $s->net) ?? 0).'%', 'heroicon-o-arrow-trending-up', 'green'],
             ['Expenses', $exp, 'money', 'From Expenses menu', 'heroicon-o-credit-card', 'pink'],
-            ['Net profit', round($gross - $exp, 2), 'money', 'Gross profit − expenses', 'heroicon-o-scale', $gross - $exp >= 0 ? 'green' : 'red'],
+            ['Net profit', round($gross - $exp, 2), 'money', 'Before salaries and returned goods', 'heroicon-o-scale', $gross - $exp >= 0 ? 'green' : 'red'],
             ['Cancelled / returned', $lost, 'int', 'Orders in this period', 'heroicon-o-x-circle', 'red'],
             ['Stock value (cost)', round((float) $stock->c, 2), 'money', 'Sale value ৳'.number_format((float) $stock->v), 'heroicon-o-archive-box', 'blue'],
             ['Low stock items', $low, 'int', 'At or below reorder level', 'heroicon-o-exclamation-triangle', 'yellow'],
@@ -675,7 +675,7 @@ class MisReport
 
         return self::table(['date' => $fmt === '%Y-%m' ? 'Month' : 'Date', 'sales' => 'Net sales', 'cost' => 'Product cost', 'gross' => 'Gross profit', 'exp' => 'Expenses', 'net' => 'Net profit', 'margin' => 'Net margin %'], $rows,
             ['date' => $fmt === '%Y-%m' ? 'month' : 'date', 'sales' => 'money', 'cost' => 'money', 'gross' => 'money', 'exp' => 'money', 'net' => 'money', 'margin' => 'pct'], $t,
-            'Net sales = bill total minus delivery charge and VAT (as in the books). Cost = buying price saved on each sold item.');
+            'Net sales = bill total minus delivery charge and VAT (as in the books). Cost = buying price saved on each sold item. Salaries paid from Payroll and partly returned goods are not taken off here; see Accounting → Profit & loss for the full books.');
     }
 
     public function moneyProfit(): array

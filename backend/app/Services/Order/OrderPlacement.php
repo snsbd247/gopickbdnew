@@ -43,7 +43,9 @@ class OrderPlacement
     public function afterPlaced(Order $order): array
     {
         if ($this->payments->dueFor($order) === null) {
-            $this->notifications->notify($order, 'order_placed');
+            if ($order->wasRecentlyCreated) { // একই চেকআউট আবার এলে আগের অর্ডার ফেরে, মেসেজ আর নয়
+                $this->notifications->notify($order, 'order_placed');
+            }
 
             return ['payment_url' => null, 'payment_error' => null];
         }

@@ -39,6 +39,12 @@ class StockService
             ?? Warehouse::create(['name' => 'Main warehouse', 'code' => 'MAIN', 'is_default' => true, 'branch_id' => \App\Support\Branches::headOfficeId()]);
     }
 
+    /** এখন যে শাখায় কাজ হচ্ছে তার গুদাম (শাখার PC / শাখার স্টাফ → নিজের দোকান; একক দোকান → মূল গুদাম)। ফর্মে গুদাম বাছা না থাকলে এটাই */
+    public function currentWarehouse(): Warehouse
+    {
+        return \App\Support\Branches::enabled() || \App\Sync\Node::isLocal() ? $this->branchWarehouse(\App\Support\Branches::currentId()) : $this->defaultWarehouse();
+    }
+
     /** শাখার প্রথম গুদাম (Head office = অনলাইনের গুদাম) */
     public function branchWarehouse(int $branchId): Warehouse
     {
@@ -183,7 +189,10 @@ class StockService
     /** পারচেজ Received: গুদামে ঢোকে, ব্যাচ (থাকলে), আর কেনা দাম = weighted average (অন্য খরচ ভাগ করে) */
     public function receivePurchase(Purchase $p): void
     {
-        $whId = $p->warehouse_id ?: $this->defaultWarehouse()->id;
+        $whId = $p->warehouse_id ?: ($p->branch_id ? $this->branchWarehouse((int) $p->branch_id) : $this->currentWarehouse())->id;
+        if (! $p->warehouse_id) {
+            $p->forceFill(['warehouse_id' => $whId])->saveQuietly(); // কোথায় ঢুকল লেখা থাকে (পরে সাপ্লায়ারকে ফেরত একই গুদাম থেকে)
+        }
         $factor = (float) $p->subtotal > 0 ? (float) $p->total / (float) $p->subtotal : 1.0; // ভাড়া/লেবার ভাগ
         foreach ($p->items as $item) {
             if (! $item->product_id) {
@@ -203,12 +212,14 @@ class StockService
             $variantId = $item->product_variant_id && ProductVariant::whereKey($item->product_variant_id)->exists() ? $item->product_variant_id : null;
             $this->move($product->id, $variantId, $whId, Qty::of($item->qty), 'purchase', $p, $landed, 'Purchase '.$p->purchase_no);
             app(\App\Services\Serial\Serials::class)->receiveItem($p, $item, $variantId, $whId, $landed); // সিরিয়াল (মডিউল serials)
-            self::$silent++;
-            try {
-                // তালিকার দাম নতুন ব্যাচের MRP ধরে চলে (POS-এ প্রতিটা ব্যাচ নিজের MRP-তে)
-                $product->forceFill(['cost_price' => $newCost] + ($item->mrp && ! $variantId ? ['price' => round($item->mrp, 2)] : []))->saveQuietly();
-            } finally {
-                self::$silent--;
+            if (! \App\Sync\Node::isLocal()) { // শাখার PC পণ্যের দাম বদলায় না: মূল সাইট মাল আসার খবর পেয়ে হিসাব করে (Sync\Effects)
+                self::$silent++;
+                try {
+                    // তালিকার দাম নতুন ব্যাচের MRP ধরে চলে (POS-এ প্রতিটা ব্যাচ নিজের MRP-তে)
+                    $product->forceFill(['cost_price' => $newCost] + ($item->mrp && ! $variantId ? ['price' => round($item->mrp, 2)] : []))->saveQuietly();
+                } finally {
+                    self::$silent--;
+                }
             }
             if ($item->batch_no || $item->expiry_date) {
                 ProductBatch::create([
@@ -235,6 +246,8 @@ class StockService
      */
     public function sendTransfer(StockTransfer $t): StockTransfer
     {
+        $t->assertHere((int) $t->from_warehouse_id);
+
         return DB::transaction(function () use ($t) {
             $t = StockTransfer::withoutGlobalScope('branch')->with('items')->lockForUpdate()->findOrFail($t->id);
             if ($t->status !== 'draft') {
@@ -255,6 +268,8 @@ class StockService
     /** ধাপ ২: পাওয়া শাখা মাল বুঝে নেয় → নিজের গুদামে ঢোকে */
     public function receiveTransfer(StockTransfer $t, ?int $by = null): StockTransfer
     {
+        $t->assertHere((int) $t->to_warehouse_id);
+
         return DB::transaction(function () use ($t, $by) {
             $t = StockTransfer::withoutGlobalScope('branch')->with('items')->lockForUpdate()->findOrFail($t->id);
             if ($t->status !== 'in_transit') {
@@ -286,6 +301,7 @@ class StockService
             if ($t->status !== 'in_transit') {
                 throw new RuntimeException('Only a draft or on-the-way transfer can be cancelled.');
             }
+            $t->assertCanCallBack();
             foreach ($t->items as $i) {
                 $this->move($i->product_id, $i->product_variant_id, $t->from_warehouse_id, $i->qty, 'transfer_in', $t, null, $t->transfer_no.' (cancelled, back to sender)', false);
             }
@@ -367,8 +383,8 @@ class StockService
                 if ($i->counted_qty === null) {
                     continue; // গোনা হয়নি — বদলায় না
                 }
-                // গণনার মাঝে বিক্রি হলে: এখনকার পরিমাণের সাথে মিলিয়ে নেয়া
-                $now = $this->qtyIn($c->warehouse_id, $i->product_id, $i->product_variant_id);
+                // system_qty = গোনার সময়ের পরিমাণ (CountSheet), তাই গোনার পরে বিক্রি/কেনা হলেও শুধু গরমিলটুকু ঠিক হয়
+                $now = Qty::of($i->system_qty);
                 $diff = Qty::of($i->counted_qty - $now);
                 if (abs($diff) >= 0.0005) {
                     $this->move($i->product_id, $i->product_variant_id, $c->warehouse_id, $diff, 'count', $c, null, $c->count_no.' (counted '.Qty::fmt($i->counted_qty).', system '.Qty::fmt($now).')');

@@ -96,7 +96,7 @@ class CustomerCancellation
     /** অ্যাডমিনের ঘণ্টা-আইকনে নোটিফিকেশন */
     public static function notifyStaff(Order $o, OrderCancellation $c): void
     {
-        $users = User::where('type', User::TYPE_ADMIN)->where('is_active', true)->get();
+        $users = \App\Support\StaffBell::forOrder($o, 'cancellations');
         if ($users->isEmpty()) {
             return;
         }

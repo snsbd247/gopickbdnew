@@ -67,7 +67,7 @@ class Production
         if (! ($product->sold_by_weight && Qty::looseOn()) && floor($qty) != $qty) {
             throw new RuntimeException('Quantity must be a whole number for this product.');
         }
-        $warehouse = ! empty($d['warehouse_id']) ? Warehouse::find((int) $d['warehouse_id']) : $this->stock->defaultWarehouse();
+        $warehouse = ! empty($d['warehouse_id']) ? Warehouse::find((int) $d['warehouse_id']) : $this->stock->currentWarehouse();
         if (! $warehouse) {
             throw new RuntimeException('Choose the warehouse.');
         }

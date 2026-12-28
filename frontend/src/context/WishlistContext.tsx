@@ -42,6 +42,16 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
       .catch(() => undefined)
   }, [user])
 
+  // লগআউট: আগের জনের তালিকা এই ব্রাউজারে থাকে না
+  const [last, setLast] = useState(user?.id ?? null)
+  if ((user?.id ?? null) !== last) {
+    setLast(user?.id ?? null)
+    if (!user) setIds([])
+  }
+  useEffect(() => {
+    if (!user) syncedFor.current = null
+  }, [user])
+
   useEffect(() => {
     if (!user) localStorage.setItem(KEY, JSON.stringify(ids))
   }, [ids, user])

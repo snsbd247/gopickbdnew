@@ -68,7 +68,7 @@ class PurchaseOrderResource extends Resource
                 Forms\Components\DatePicker::make('expected_on')->label('Needed by')->native(false)->displayFormat('d M Y'),
                 Forms\Components\DatePicker::make('order_date')->label('Order date')->native(false)->displayFormat('d M Y')->default(now())->required(),
                 Forms\Components\Select::make('warehouse_id')->label('Receive into')->options(fn () => Warehouse::options())
-                    ->default(fn () => app(StockService::class)->defaultWarehouse()->id)
+                    ->default(fn () => app(StockService::class)->currentWarehouse()->id)
                     ->visible(fn () => Modules::enabled('inventory') && count(Warehouse::options()) > 1)->required(),
             ]),
             Forms\Components\Section::make('Products')->schema([

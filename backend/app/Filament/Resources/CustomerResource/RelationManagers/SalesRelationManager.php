@@ -61,7 +61,7 @@ class SalesRelationManager extends RelationManager
                             return Ui::pill('Returned', 'gray');
                         }
                         $paid = SaleResource::paidOf($r);
-                        $due = max(0, round((float) $r->total - $paid, 2));
+                        $due = SaleResource::dueOf($r);
 
                         return $due <= 0 ? Ui::pill('Paid', 'green') : new HtmlString(e(Ui::money($paid)).'<br><b style="color:#B3261E">Due '.e(Ui::money($due)).'</b>');
                     }),

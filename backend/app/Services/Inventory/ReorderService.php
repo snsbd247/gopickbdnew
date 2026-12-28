@@ -28,7 +28,7 @@ class ReorderService
             $po = Purchase::create([
                 'purchase_no' => Purchase::nextNumber(), 'supplier_id' => $supplierId, 'purchase_date' => now()->toDateString(),
                 'status' => Purchase::DRAFT, 'created_by' => auth()->id(),
-                'warehouse_id' => app(StockService::class)->defaultWarehouse()->id,
+                'warehouse_id' => app(StockService::class)->currentWarehouse()->id,
                 'note' => 'Created from low stock list',
             ]);
             foreach ($products as $p) {

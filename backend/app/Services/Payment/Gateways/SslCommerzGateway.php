@@ -104,4 +104,18 @@ class SslCommerzGateway implements PaymentGateway
 
         return ['ok' => $ok, 'trx_id' => ($d['bank_tran_id'] ?? null) ?: $valId, 'amount' => $amount, 'raw' => $d];
     }
+
+    /** Transaction query API: tran_id দিয়ে খোঁজ, সফল লেনদেনের val_id পেলে সাধারণ যাচাই */
+    public function recheck(Payment $payment): array
+    {
+        $res = Http::acceptJson()->timeout(30)->get($this->base().'/validator/api/merchantTransIDvalidationAPI.php', [
+            'tran_id' => $payment->gateway_payment_id,
+            'store_id' => $this->settings->get('payment.sslcommerz.store_id'),
+            'store_passwd' => $this->settings->get('payment.sslcommerz.store_password'),
+            'format' => 'json',
+        ]);
+        $hit = collect((array) $res->json('element'))->first(fn ($e) => in_array($e['status'] ?? null, ['VALID', 'VALIDATED'], true) && ! empty($e['val_id']));
+
+        return $hit ? $this->verify($payment, ['val_id' => $hit['val_id']]) : ['ok' => false, 'trx_id' => null, 'amount' => null, 'raw' => []];
+    }
 }

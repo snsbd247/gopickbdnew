@@ -5,7 +5,7 @@ import { formatPrice } from '../lib/format'
 import type { Lang, OrderSummary } from '../lib/types'
 
 /** থ্যাংক-ইউ পেজে বিকাশ পেমেন্টের ফলাফল + বাকি থাকলে "আবার পেমেন্ট" */
-export default function PaymentStatus({ order, token, result, lang }: { order: OrderSummary; token: string; result: string | null; lang: Lang }) {
+export default function PaymentStatus({ order, token, result, lang }: { order: Pick<OrderSummary, 'order_no' | 'payment_method' | 'payment_due' | 'payment_label' | 'advance_paid' | 'cod_amount'>; token: string; result: string | null; lang: Lang }) {
   const { t } = useTranslation()
   const retry = useMutation({
     mutationFn: () => api.payRetry(order.order_no, token),

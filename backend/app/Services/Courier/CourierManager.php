@@ -83,6 +83,20 @@ class CourierManager
     /** কুরিয়ারে পার্সেল এন্ট্রি → শিপমেন্ট → অর্ডার "shipped" → কাস্টমারকে ট্র্যাকিং মেসেজ */
     public function send(Order $order, string $courier, array $opts = [], ?User $by = null): Shipment
     {
+        // একই অর্ডার দুই জায়গা থেকে একসাথে পাঠালে কুরিয়ারে দুটো পার্সেল হতো
+        $lock = \Illuminate\Support\Facades\Cache::lock('courier-send-'.$order->id, 120);
+        if (! $lock->get()) {
+            throw new RuntimeException("Order {$order->order_no} is being sent right now. Reload the page in a moment.");
+        }
+        try {
+            return $this->sendNow($order->refresh(), $courier, $opts, $by);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function sendNow(Order $order, string $courier, array $opts, ?User $by): Shipment
+    {
         if (! in_array($courier, ['manual', Shipment::RIDER], true) && $order->isDemo()) {
             throw new RuntimeException("Order {$order->order_no} is demo data — not sent to a real courier.");
         }

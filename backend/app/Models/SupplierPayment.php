@@ -31,9 +31,9 @@ class SupplierPayment extends Model
     public static function nextReceiptNo(): string
     {
         $prefix = 'PV-'.\App\Sync\Node::tag().now()->format('ym').'-';
-        $last = static::where('receipt_no', 'like', $prefix.'%')->orderByDesc('receipt_no')->value('receipt_no');
+        $last = static::where('receipt_no', 'like', $prefix.'%')->orderByRaw('length(receipt_no) desc, receipt_no desc')->value('receipt_no');
 
-        return $prefix.str_pad((string) ($last ? (int) substr($last, -4) + 1 : 1), 4, '0', STR_PAD_LEFT);
+        return $prefix.str_pad((string) ($last ? (int) substr($last, strlen($prefix)) + 1 : 1), 4, '0', STR_PAD_LEFT);
     }
 
     public function account(): BelongsTo

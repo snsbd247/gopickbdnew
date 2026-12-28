@@ -119,9 +119,10 @@ class PartyLedger
         $byId = $orders->keyBy('id');
         $returns = \App\Models\ReturnRequest::whereIn('order_id', $orders->pluck('id'))->whereIn('status', ['received', 'completed'])->with('items')->get();
         foreach ($returns as $r) {
+            $r->setRelation('order', $byId->get($r->order_id));
             $o = $byId->get($r->order_id);
             $no = $o?->order_no;
-            if ($o && ! in_array($o->status, [Order::RETURNED, Order::CANCELLED], true) && $r->refund_method !== 'exchange' && ($v = $r->itemsValue()) > 0) {
+            if ($o && ! in_array($o->status, [Order::RETURNED, Order::CANCELLED], true) && $r->refund_method !== 'exchange' && ($v = $r->creditValue()) > 0) {
                 $rows->push($this->row($r->received_at ?? $r->updated_at, 'Items returned '.$r->return_no, $no, 0, $v, $r->id));
             }
             if ($r->status === 'completed' && (float) $r->refund_amount > 0) {

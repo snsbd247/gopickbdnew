@@ -109,12 +109,12 @@ class BackupSettings extends Page implements HasForms
     /** @return array<int, array{name: string, size: string, at: \Illuminate\Support\Carbon, up: ?BackupUpload}> */
     public function files(): array
     {
-        $files = array_filter(array_merge(glob(OffsiteBackup::dir().'/db-*.sql.gz') ?: [], glob(OffsiteBackup::dir().'/uploads-*.zip') ?: []), fn ($f) => ! str_ends_with($f, '.enc.zip'));
+        $files = array_filter(array_merge(glob(OffsiteBackup::dir().'/db-*.sql.gz') ?: [], glob(OffsiteBackup::dir().'/uploads-*.zip') ?: [], glob(OffsiteBackup::dir().'/private-*.zip') ?: []), fn ($f) => ! str_ends_with($f, '.enc.zip'));
         usort($files, fn ($a, $b) => filemtime($b) <=> filemtime($a));
         $files = array_slice($files, 0, 15);
         $ups = BackupUpload::whereIn('file', array_map('basename', $files))->get()->keyBy('file');
 
-        return array_map(fn ($f) => ['name' => str_starts_with(basename($f), 'db-') ? 'Shop data' : 'Pictures', 'size' => \Illuminate\Support\Number::fileSize(filesize($f), 1),
+        return array_map(fn ($f) => ['name' => match (strtok(basename($f), '-')) { 'db' => 'Shop data', 'private' => 'Private papers', default => 'Pictures' }, 'size' => \Illuminate\Support\Number::fileSize(filesize($f), 1),
             'at' => \Illuminate\Support\Carbon::createFromTimestamp(filemtime($f), config('app.timezone')), 'up' => $ups->get(basename($f))], $files);
     }
 }

@@ -33,7 +33,7 @@ class StockCountResource extends Resource
     {
         return $form->schema([
             Forms\Components\Select::make('warehouse_id')->label('Warehouse')->options(fn () => Warehouse::options())->required()
-                ->default(fn () => app(StockService::class)->defaultWarehouse()->id),
+                ->default(fn () => app(StockService::class)->currentWarehouse()->id),
             Forms\Components\DatePicker::make('count_date')->label('Date')->default(now())->required()->native(false),
             Forms\Components\Textarea::make('note')->rows(2)->columnSpanFull(),
         ])->columns(2);

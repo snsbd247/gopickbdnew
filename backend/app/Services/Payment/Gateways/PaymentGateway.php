@@ -28,4 +28,11 @@ interface PaymentGateway
      * @return array{ok: bool, trx_id: ?string, amount: ?float, raw: array}
      */
     public function verify(Payment $payment, array $input): array;
+
+    /**
+     * ক্রেতা ফিরে না এলে বা উত্তর না এলে: শুধু আমাদের লেনদেন নম্বর দিয়ে গেটওয়েকে জিজ্ঞেস (payments:recheck)।
+     *
+     * @return array{ok: bool, trx_id: ?string, amount: ?float, raw: array}
+     */
+    public function recheck(Payment $payment): array;
 }

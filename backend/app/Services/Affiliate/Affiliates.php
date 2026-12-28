@@ -229,7 +229,10 @@ class Affiliates
             return;
         }
         if (in_array($to, [Order::DELIVERED, Order::PARTIAL_DELIVERED], true) && $r->status === AffiliateReferral::PENDING) {
-            $r->update(['status' => AffiliateReferral::EARNED, 'earned_at' => now()]);
+            // অর্ডারের পণ্য/ছাড় পরে বদলে থাকলে কমিশনও সেই অনুপাতে; রেট অর্ডারের সময়েরটাই (পরে রেট বদলালে আগের অর্ডার বদলায় না)
+            $base = round(max(0, (float) $o->subtotal - (float) $o->discount), 2);
+            $amount = (float) $r->base_amount > 0 ? round((float) $r->amount * $base / (float) $r->base_amount, 2) : (float) $r->amount;
+            $r->update(['base_amount' => $base, 'amount' => $amount, 'status' => $amount > 0 ? AffiliateReferral::EARNED : AffiliateReferral::CANCELLED, 'earned_at' => $amount > 0 ? now() : null]);
         } elseif (in_array($to, [Order::CANCELLED, Order::RETURNED], true) && in_array($r->status, [AffiliateReferral::PENDING, AffiliateReferral::EARNED], true)) {
             $r->update(['status' => AffiliateReferral::CANCELLED]);
         }
@@ -253,7 +256,19 @@ class Affiliates
                     if (! $r || $r->status !== AffiliateReferral::EARNED) {
                         return;
                     }
-                    $r->update(['status' => AffiliateReferral::AVAILABLE, 'available_at' => now()]);
+                    // এর মধ্যে আংশিক মাল ফেরত এলে তার অংশের কমিশন বাদ
+                    $o = $r->order()->withoutGlobalScope('branch')->first();
+                    $back = $o ? \App\Models\ReturnRequest::with('items')->where('order_id', $o->id)->whereIn('status', ['received', 'completed'])->get()->sum(fn ($x) => $x->itemsValue()) : 0;
+                    if ($back > 0 && (float) $o->subtotal > 0) {
+                        $keep = max(0, 1 - $back / (float) $o->subtotal);
+                        $r->fill(['base_amount' => round((float) $r->base_amount * $keep, 2), 'amount' => round((float) $r->amount * $keep, 2)]);
+                    }
+                    if ((float) $r->amount <= 0) {
+                        $r->fill(['status' => AffiliateReferral::CANCELLED])->save();
+
+                        return;
+                    }
+                    $r->fill(['status' => AffiliateReferral::AVAILABLE, 'available_at' => now()])->save();
                     $n++;
                     if (AutoPoster::on()) {
                         app(Ledger::class)->post(now(), [
@@ -325,13 +340,17 @@ class Affiliates
     public function payNow(Affiliate $a, float $amount, string $method, ?string $reference, ?User $by): AffiliatePayout
     {
         $amount = round($amount, 2);
-        if ($amount <= 0 || $amount > $this->balance($a)) {
-            throw new RuntimeException('You can pay up to ৳'.number_format($this->balance($a), 2).'.');
-        }
-        $p = AffiliatePayout::create(['affiliate_id' => $a->id, 'amount' => $amount, 'method' => $method,
-            'account_no' => $method === $a->payout_method ? $a->payout_account : null, 'status' => AffiliatePayout::REQUESTED]);
 
-        return $this->pay($p, $method, $reference, $by);
+        return DB::transaction(function () use ($a, $amount, $method, $reference, $by) {
+            Affiliate::lockForUpdate()->find($a->id); // একসাথে দুবার চাপলে ব্যালেন্সের বেশি যেন না যায়
+            if ($amount <= 0 || $amount > $this->balance($a)) {
+                throw new RuntimeException('You can pay up to ৳'.number_format($this->balance($a), 2).'.');
+            }
+            $p = AffiliatePayout::create(['affiliate_id' => $a->id, 'amount' => $amount, 'method' => $method,
+                'account_no' => $method === $a->payout_method ? $a->payout_account : null, 'status' => AffiliatePayout::REQUESTED]);
+
+            return $this->pay($p, $method, $reference, $by);
+        });
     }
 
     /** টাকা দেয়া (হিসাবসহ) */

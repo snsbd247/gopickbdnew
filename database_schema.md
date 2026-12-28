@@ -942,6 +942,7 @@ id, kind `db|uploads`, file **unique**, size, sent, status `pending|sending|done
 
 | তারিখ | পরিবর্তন |
 |---|---|
+| 2026-12-28 | v1.56.0 — মাইগ্রেশন `2027_01_08_100000_flow_check_fixes`: `return_requests.pos_session_id` (nullable, index; ক্যাশ ফেরত কোন শিফটের ড্রয়ার থেকে), `orders.request_key` (string 64, nullable UNIQUE; একই চেকআউট দুবার এলে একটাই অর্ডার)। `pos_sessions.opened_at` আর `sr_visits.visited_at` থেকে MariaDB-র ON UPDATE বাদ, ভুল হওয়া সময় `created_at` থেকে ফেরত। নিয়ম: not-null `timestamp` কলামে সবসময় `useCurrent()` দিতে হবে। চলমান stock count-এর গোনা লাইনে `system_qty` নতুন করে। কর্মীর কাগজ (`employees.documents`, path একই) `public` ডিস্ক থেকে `local`-এ সরে। |
 | 2026-12-27 | v1.52.0 — মাইগ্রেশন `2027_01_07_100000_create_crm_money_fleet_hiring_rental_tables`: ১৩টা নতুন টেবিল (§৩১)। |
 | 2026-12-27 | v1.51.0 — মাইগ্রেশন `2027_01_03_100000_create_pharmacy_tables`, `2027_01_04_100000_create_membership_tables`, `2027_01_05_100000_create_emi_tables`, `2027_01_06_100000_create_sms_campaign_tables`: ১০টা নতুন টেবিল (§৩০)। |
 | 2026-12-27 | v1.50.0 — মাইগ্রেশন `2027_01_02_100000_create_garage_tables`, `2027_01_02_110000_create_appointments_and_contracts`: ১৫টা নতুন টেবিল (§২৯)। |

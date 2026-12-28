@@ -10,6 +10,7 @@ import './components/Icons'
 import './components/ProductCard'
 import './hooks/useSite'
 import App, { preloadPage } from './App'
+import ErrorBoundary from './components/ErrorBoundary'
 import { AuthProvider } from './context/AuthContext'
 import { CartProvider } from './context/CartContext'
 import { WishlistProvider } from './context/WishlistContext'
@@ -40,7 +41,9 @@ const start = () => createRoot(document.getElementById('root')!).render(
         <AuthProvider>
           <CartProvider>
             <WishlistProvider>
-              <App />
+              <ErrorBoundary>
+                <App />
+              </ErrorBoundary>
             </WishlistProvider>
           </CartProvider>
         </AuthProvider>

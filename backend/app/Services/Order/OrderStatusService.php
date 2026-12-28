@@ -62,6 +62,14 @@ class OrderStatusService
             }
 
             $order->save();
+            // নিজের রাইডারের কাছে থাকা পার্সেল: স্টাফ এখান থেকে স্ট্যাটাস বদলালে শিপমেন্টও শেষ হয় (নইলে রাইডারের তালিকায় আটকে থাকে, COD-ও জমা নেয়া যায় না)
+            if (in_array($to, [Order::DELIVERED, Order::RETURNED, Order::CANCELLED], true)) {
+                $order->shipments()->where('courier', \App\Models\Shipment::RIDER)->where('is_final', false)->get()
+                    ->each(fn ($s) => $s->update(['courier_status' => $to === Order::DELIVERED ? 'delivered' : 'returned', 'is_final' => true, 'last_synced_at' => now()]));
+            }
+            if ($to === Order::CANCELLED) {
+                $this->releaseOffers($order);
+            }
             if (in_array($to, [Order::DELIVERED, Order::PARTIAL_DELIVERED], true)) {
                 app(\App\Services\Serial\Serials::class)->startWarranty($order); // ওয়ারেন্টি = ডেলিভারির দিন থেকে
             }
@@ -97,29 +105,31 @@ class OrderStatusService
 
         // কাস্টমারকে মেসেজ (সেটিংসে চালু থাকলে)
         // ওয়ালেট (ফেজ ১৩): বাতিল/ডেলিভারির আগে ফেরত → খরচ করা টাকা ফেরত; ডেলিভারি → ক্যাশব্যাক; ডেলিভারির পর ফেরত → ক্যাশব্যাক ফেরত
-        if (\App\Services\Wallet\WalletService::on()) {
+        // ফেরত/উল্টানো মডিউল বন্ধ থাকলেও হয় (আগে খরচ করা টাকা যেন আটকে না যায়); নতুন ক্যাশব্যাক শুধু চালু থাকলে
+        if (\App\Services\Wallet\WalletService::on() || (float) $updated->wallet_used > 0 || $to === Order::RETURNED) {
             $wallet = app(\App\Services\Wallet\WalletService::class);
             $delivered = [Order::DELIVERED, Order::PARTIAL_DELIVERED];
             rescue(fn () => match (true) {
                 $to === Order::CANCELLED, $to === Order::RETURNED && ! in_array($from, $delivered, true) => $wallet->refundOrderUse($updated),
-                $to === Order::DELIVERED => $wallet->cashbackOnDelivered($updated),
+                $to === Order::DELIVERED && \App\Services\Wallet\WalletService::on() => $wallet->cashbackOnDelivered($updated),
                 $to === Order::RETURNED => $wallet->reverseCashback($updated),
                 default => null,
             }, report: true);
         }
 
         // মাল্টি-ভেন্ডর (ফেজ ১৫): ডেলিভারি → ভেন্ডরের আয়ের লাইন (কমিশন কেটে); ডেলিভারির পর ফেরত → উল্টো
-        if (\App\Services\Marketplace\VendorService::on()) {
+        // (উল্টানো মডিউল বন্ধ থাকলেও হয়; আয় না থাকলে কিছু করে না)
+        if (\App\Services\Marketplace\VendorService::on() || $to === Order::RETURNED) {
             $mv = app(\App\Services\Marketplace\VendorService::class);
             rescue(fn () => match (true) {
-                $to === Order::DELIVERED => $mv->recordSale($updated),
+                $to === Order::DELIVERED && \App\Services\Marketplace\VendorService::on() => $mv->recordSale($updated),
                 $to === Order::RETURNED && in_array($from, [Order::DELIVERED, Order::PARTIAL_DELIVERED], true) => $mv->reverseOrder($updated),
                 default => null,
             }, report: true);
         }
 
         // Affiliate কমিশন: Delivered → earned; বাতিল/ফেরত → cancelled (মডিউল affiliate)
-        if (\App\Services\Affiliate\Affiliates::on()) {
+        if ($updated->affiliate_id && ! \App\Sync\Node::isLocal()) { // মডিউল বন্ধ থাকলেও আগের অর্ডারের কমিশন ঠিক থাকে
             rescue(fn () => app(\App\Services\Affiliate\Affiliates::class)->onStatus($updated, $to), report: true);
         }
 
@@ -178,6 +188,11 @@ class OrderStatusService
                 throw new InvalidArgumentException('The courier has already settled the COD for this order — undo the settlement first.');
             }
 
+            // মাল ফেরত গ্রহণ হয়ে গেলে উল্টানো যায় না: স্টক দুবার ফিরত
+            if ($ret = \App\Models\ReturnRequest::where('order_id', $order->id)->whereIn('status', ['received', 'completed'])->value('return_no')) {
+                throw new InvalidArgumentException('Goods of this order already came back ('.$ret.'), so the delivery cannot be undone. Mark the order Returned instead.');
+            }
+
             $from = $order->status;
             $order->status = $to;
             $order->delivered_at = null;
@@ -190,7 +205,9 @@ class OrderStatusService
             $latest = $order->shipments()->latest('id')->first();
             if ($latest) {
                 // Shipped → কুরিয়ারের সিঙ্ক/webhook আবার চলবে; Confirmed → শিপমেন্ট বন্ধ, নতুন করে পাঠানো যাবে
-                $latest->update(['is_final' => $to === Order::CONFIRMED]);
+                // নিজের রাইডার: "delivered" মুছে যায়, নইলে একই COD দুবার জমা চাইত
+                $latest->update(['is_final' => $to === Order::CONFIRMED]
+                    + ($latest->courier === \App\Models\Shipment::RIDER ? ['courier_status' => $to === Order::CONFIRMED ? 'returned' : 'assigned'] : []));
             }
 
             $customer = $order->customer;
@@ -210,23 +227,22 @@ class OrderStatusService
             return $order;
         });
 
-        if (\App\Services\Affiliate\Affiliates::on()) {
+        if ($updated->affiliate_id && ! \App\Sync\Node::isLocal()) {
             rescue(fn () => app(\App\Services\Affiliate\Affiliates::class)->onUndoDelivery($updated), report: true);
         }
-        if (\App\Services\Wallet\WalletService::on()) {
-            rescue(fn () => app(\App\Services\Wallet\WalletService::class)->reverseCashback($updated), report: true);
-        }
-        if (\App\Services\Marketplace\VendorService::on()) {
-            rescue(function () use ($updated) {
-                $earnings = \App\Models\VendorEarning::where('order_id', $updated->id);
-                // সেটেল হয়নি → মুছে দাও (আবার ডেলিভারি হলে নতুন করে হিসাব); সেটেল হয়ে গেলে উল্টো এন্ট্রি
-                $earnings->clone()->where('status', '!=', 'pending')->exists()
-                    ? app(\App\Services\Marketplace\VendorService::class)->reverseOrder($updated)
-                    : $earnings->delete();
-            }, report: true);
-        }
+        rescue(fn () => app(\App\Services\Wallet\WalletService::class)->reverseCashback($updated), report: true);
+        rescue(fn () => app(\App\Services\Marketplace\VendorService::class)->undoOrder($updated), report: true);
 
         return $updated;
+    }
+
+    /** বাতিল অর্ডার: কুপনের সীমা আর flash অফারের পরিমাণ ফেরত (নইলে বাতিল অর্ডারেই সীমা শেষ হয়ে যায়) */
+    private function releaseOffers(Order $order): void
+    {
+        if ($order->coupon_id) {
+            \App\Models\Coupon::whereKey($order->coupon_id)->where('used_count', '>', 0)->decrement('used_count');
+        }
+        app(\App\Services\Marketing\Offers::class)->release($order);
     }
 
     private function releaseStock(Order $order): void

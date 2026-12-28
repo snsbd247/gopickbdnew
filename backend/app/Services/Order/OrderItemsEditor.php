@@ -52,7 +52,7 @@ class OrderItemsEditor
             }
             $o->load('items');
             $before = $o->items->map(fn (OrderItem $i) => $i->product_name.($i->variant_label ? ' ('.$i->variant_label.')' : '').' ×'.Qty::fmt($i->qty).' @'.number_format((float) $i->unit_price, 2))->implode(', ');
-            $paid = max(0, round((float) $o->total - (float) $o->cod_amount, 2)); // অগ্রিম/বিকাশ/ওয়ালেট — বদলাবে না
+            $paid = self::paid($o);
 
             if ($this->same($o, $lines)) {
                 return $this->charges($o, (float) $o->subtotal, $paid, $discount, $delivery, $zoneId, $by, null);
@@ -60,6 +60,7 @@ class OrderItemsEditor
 
             $stock = app(StockService::class);
             $stock->unsellOrder($o, 'sale_cancel');
+            app(\App\Services\Marketing\Offers::class)->release($o, totals: false); // flash-এর লাইন মুছছে: গোনা পরিমাণ ফেরত
             $o->items()->delete();
 
             $subtotal = 0.0;
@@ -118,10 +119,16 @@ class OrderItemsEditor
             if (! self::canEdit($o)) {
                 throw new RuntimeException('Charges can be changed only before the order goes to the courier.');
             }
-            $paid = max(0, round((float) $o->total - (float) $o->cod_amount, 2));
+            $paid = self::paid($o);
 
             return $this->charges($o, (float) $o->subtotal, $paid, $discount, $delivery, $zoneId, $by, null);
         });
+    }
+
+    /** অগ্রিম/বিকাশ/ওয়ালেটে পাওয়া টাকা — বদলাবে না। দাম কমে পাওয়া টাকার নিচে নামলেও পুরো টাকাটাই মনে থাকে */
+    private static function paid(Order $o): float
+    {
+        return max(0, (float) $o->advance_paid, round((float) $o->total - (float) $o->cod_amount, 2));
     }
 
     /** লাইন আগের মতোই কিনা (পণ্য, সাইজ, পরিমাণ, দাম) */
@@ -148,7 +155,8 @@ class OrderItemsEditor
         $total = round($subtotal - $disc + $deliveryCharge + ($incl ? 0 : $vat), 2);
         $changed = $note !== null || abs($total - (float) $o->total) > 0.004 || abs($disc - (float) $o->discount) > 0.004 || abs($deliveryCharge - (float) $o->delivery_charge) > 0.004;
         $o->forceFill(['subtotal' => $subtotal, 'discount' => $disc, 'delivery_charge' => $deliveryCharge, 'vat_amount' => $vat,
-            'total' => $total, 'cod_amount' => max(0, round($total - $paid, 2))])->save();
+            'total' => $total, 'cod_amount' => max(0, round($total - $paid, 2))]
+            + ($paid > 0 ? ['payment_status' => $paid + 0.009 >= $total ? 'paid' : 'partial'] : []))->save();
         if ($changed) {
             $o->histories()->create(['from_status' => $o->status, 'to_status' => $o->status, 'changed_by' => $by?->id, 'source' => 'admin',
                 'note' => mb_substr(($note ? $note.' ' : 'Charges changed. ').'Total ৳'.number_format($total, 2), 0, 1000)]);

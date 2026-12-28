@@ -45,7 +45,7 @@ class ListProductSerials extends ListRecords
                     ->filter(fn ($l, $k) => Serials::tracked(StockItemSelect::parse((string) $k)[0]))->all())
                     ->helperText('Only products with "Track serial numbers" on.'),
                 Forms\Components\Select::make('warehouse_id')->label('Warehouse')->options(fn () => Warehouse::options())->required()
-                    ->default(fn () => app(\App\Services\Inventory\StockService::class)->defaultWarehouse()->id),
+                    ->default(fn () => app(\App\Services\Inventory\StockService::class)->currentWarehouse()->id),
                 Forms\Components\Textarea::make('serials')->label('Serial numbers (one per line)')->rows(6)->required(fn (Forms\Get $get) => ! $get('make'))->hidden(fn (Forms\Get $get) => (bool) $get('make'))
                     ->placeholder('Scan each box, or paste from Excel'),
                 Forms\Components\Toggle::make('make')->label('No serial on the box — make numbers for me')->live(),

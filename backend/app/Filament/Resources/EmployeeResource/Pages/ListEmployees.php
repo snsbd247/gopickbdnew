@@ -37,14 +37,14 @@ class ListEmployees extends ListRecords
         $active = Employee::where('status', 'active');
         $today = now()->toDateString();
 
-        return [
+        return array_values(array_filter([
             ['Active staff', (clone $active)->count(), 'pink', 'heroicon-o-user-group', 'active'],
             ['Present today', Attendance::whereDate('date', $today)->whereIn('status', ['present', 'late', 'half_day'])->count(), 'green', 'heroicon-o-check-circle', null],
             ['On leave today', Attendance::whereDate('date', $today)->where('status', 'leave')->count(), 'blue', 'heroicon-o-sun', null],
             ['Leave requests', LeaveRequest::where('status', 'pending')->count(), 'amber', 'heroicon-o-inbox', null],
-            ['Monthly payroll', Ui::money((clone $active)->get()->sum(fn ($e) => $e->grossSalary())), 'purple', 'heroicon-o-banknotes', null],
+            EmployeeResource::seesPay() ? ['Monthly payroll', Ui::money((clone $active)->get()->sum(fn ($e) => $e->grossSalary())), 'purple', 'heroicon-o-banknotes', null] : null,
             ['Left', Employee::where('status', '!=', 'active')->count(), 'red', 'heroicon-o-arrow-right-on-rectangle', 'left'],
-        ];
+        ]));
     }
 
     public function nrScope(Builder $q, string $card): Builder

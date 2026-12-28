@@ -86,8 +86,12 @@ class ShipmentResource extends Resource
             ->bulkActions([
                 Tables\Actions\BulkAction::make('settle')->label('Mark COD received')->icon('heroicon-o-banknotes')
                     ->form([Forms\Components\TextInput::make('settlement_ref')->label('Payment / invoice reference')->maxLength(100)])
-                    ->action(fn (Collection $records, array $data) => Shipment::whereIn('id', $records->pluck('id'))
-                        ->update(['cod_settled' => true, 'cod_settled_at' => now(), 'settlement_ref' => $data['settlement_ref'] ?? null]))
+                    // একটা একটা করে (হিসাবের এন্ট্রি মডেলের ঘটনায় বসে); রাইডারের পার্সেল আর আগে বুঝে নেয়াগুলো বাদ
+                    ->action(function (Collection $records, array $data) {
+                        $rows = $records->filter(fn (Shipment $r) => ! $r->cod_settled && $r->courier !== Shipment::RIDER);
+                        $rows->each(fn (Shipment $r) => $r->update(['cod_settled' => true, 'cod_settled_at' => now(), 'settlement_ref' => $data['settlement_ref'] ?? null]));
+                        \Filament\Notifications\Notification::make()->title($rows->count().' parcels marked as COD received')->success()->send();
+                    })
                     ->deselectRecordsAfterCompletion(),
                 Tables\Actions\BulkAction::make('labels')->label('Print labels')->icon('heroicon-o-printer')
                     ->action(fn (Collection $records, $livewire) => $livewire->js('window.open('.json_encode(route('admin.invoices', ['ids' => $records->pluck('order_id')->implode(','), 'slip' => 1])).', "_blank")'))

@@ -206,14 +206,14 @@ class Ledger
         });
     }
 
-    /** source+event-এর এন্ট্রি থাকলে উল্টে দেয় (যেমন ডেলিভারির পর রিটার্ন, COD "Undo") */
-    public function reverseFor(Model $source, string $event, ?string $reason = null): ?JournalEntry
+    /** source+event-এর এন্ট্রি থাকলে উল্টে দেয় (যেমন ডেলিভারির পর রিটার্ন, COD "Undo")। $sameDate: মূল এন্ট্রির তারিখেই (ভুল সংশোধন — অন্য মাসে গড়ায় না) */
+    public function reverseFor(Model $source, string $event, ?string $reason = null, bool $sameDate = false): ?JournalEntry
     {
         $e = $this->find($source, $event);
         if (! $e || $e->is_reversed) {
             return null;
         }
-        $rev = $this->reverse($e, $reason);
+        $rev = $this->reverse($e, $reason, $sameDate ? $e->entry_date : null);
         // আবার একই ঘটনা ঘটলে (যেমন আবার ডেলিভারি) নতুন এন্ট্রি যেন হয় — পুরোনোটার event নাম বদলে রাখি
         $e->update(['source_event' => $event.'#'.$e->id]);
 
@@ -226,7 +226,8 @@ class Ledger
             'payment' => 'PV', 'receipt' => 'RV', 'contra' => 'CV', 'auto' => 'AJ', 'opening' => 'OB', 'closing' => 'CL', default => 'JV',
         };
         $base = $prefix.'-'.\App\Sync\Node::tag().$date->format('ym').'-'; // শাখার PC-তে শাখার কোড (অফলাইন সিংক — নম্বর কখনো মেলে না)
-        $last = JournalEntry::withoutGlobalScope('branch')->where('entry_no', 'like', $base.'%')->lockForUpdate()->orderByDesc('entry_no')->value('entry_no');
+        $last = JournalEntry::withoutGlobalScope('branch')->where('entry_no', 'like', $base.'%')->lockForUpdate()
+            ->orderByRaw('length(entry_no) desc, entry_no desc')->value('entry_no'); // লেখা হিসেবে সাজালে 9999-এর পর 10000 আগে পড়ে, নম্বর আটকে যায়
         $n = $last ? ((int) substr($last, strlen($base))) + 1 : 1;
 
         return $base.str_pad((string) $n, 4, '0', STR_PAD_LEFT);
@@ -237,9 +238,10 @@ class Ledger
      *
      * @return array<int, array{d: float, c: float}>
      */
-    public function totals(CarbonInterface|string|null $to = null, CarbonInterface|string|null $from = null): array
+    public function totals(CarbonInterface|string|null $to = null, CarbonInterface|string|null $from = null, bool $withClosing = true): array
     {
-        $q = DB::table('journal_lines as l')->join('journal_entries as e', 'e.id', '=', 'l.journal_entry_id');
+        $q = DB::table('journal_lines as l')->join('journal_entries as e', 'e.id', '=', 'l.journal_entry_id')
+            ->when(! $withClosing, fn ($q) => $q->where('e.type', '!=', 'closing')); // লাভ-ক্ষতি: বছর বন্ধের এন্ট্রি বাদ
         \App\Support\Branches::apply($q, 'e.branch_id'); // শাখা বাছা থাকলে শুধু সেই শাখার হিসাব
         if ($from) {
             $q->where('e.entry_date', '>=', Carbon::parse($from)->toDateString());

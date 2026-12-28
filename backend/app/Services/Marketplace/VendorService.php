@@ -131,8 +131,8 @@ class VendorService
         $vendors = [];
         DB::transaction(function () use ($o, &$vendors) {
             foreach ($o->items->whereNotNull('vendor_id') as $item) {
-                if (VendorEarning::where('order_item_id', $item->id)->where('type', 'sale')->exists()) {
-                    continue;
+                if ((float) VendorEarning::where('order_item_id', $item->id)->sum('qty') > 0.0005) {
+                    continue; // আয় ধরা আছে; পুরোটা উল্টানো হয়ে থাকলে (ডেলিভারি undo) আবার ধরা হয়
                 }
                 $vendor = Vendor::find($item->vendor_id);
                 if (! $vendor) {
@@ -161,18 +161,18 @@ class VendorService
     public function reverseItem(OrderItem $item, float $qty, ?string $why = null): ?VendorEarning
     {
         return DB::transaction(function () use ($item, $qty, $why) {
-            $sale = VendorEarning::where('order_item_id', $item->id)->where('type', 'sale')->lockForUpdate()->first();
+            $sale = VendorEarning::where('order_item_id', $item->id)->where('type', 'sale')->lockForUpdate()->latest('id')->first();
             if (! $sale || $qty <= 0) {
                 return null;
             }
-            $done = -(float) VendorEarning::where('order_item_id', $item->id)->where('type', 'reversal')->sum('qty');
-            $q = min($qty, $sale->qty - $done);
+            $left = round((float) VendorEarning::where('order_item_id', $item->id)->sum('qty'), 3); // বিক্রি − উল্টানো
+            $q = min($qty, $left);
             if ($q <= 0) {
                 return null;
             }
-            $last = abs($done + $q - $sale->qty) < 0.0005; // শেষ পিস: বাকি পুরোটা (পয়সার গরমিল না রাখতে)
+            $last = abs($left - $q) < 0.0005; // শেষ পিস: বাকি পুরোটা (পয়সার গরমিল না রাখতে)
             $part = fn (string $col) => $last
-                ? -round((float) $sale->{$col} + (float) VendorEarning::where('order_item_id', $item->id)->where('type', 'reversal')->sum($col), 2)
+                ? -round((float) VendorEarning::where('order_item_id', $item->id)->sum($col), 2)
                 : -round((float) $sale->{$col} * $q / $sale->qty, 2);
             $e = VendorEarning::create([
                 'vendor_id' => $sale->vendor_id, 'order_id' => $sale->order_id, 'order_item_id' => $item->id, 'type' => 'reversal', 'qty' => -$q,
@@ -182,6 +182,23 @@ class VendorService
             $this->book($e, 'Returned '.$q.' × '.$item->product_name.' — order '.$item->order?->order_no.($why ? ' ('.$why.')' : ''));
 
             return $e;
+        });
+    }
+
+    /** ভুল ডেলিভারি উল্টানো: সেটেল না হলে লাইন আর তার ভাউচার দুটোই মুছে/উল্টে যায়; সেটেল হয়ে গেলে উল্টো লাইন */
+    public function undoOrder(Order $o): void
+    {
+        DB::transaction(function () use ($o) {
+            $rows = VendorEarning::where('order_id', $o->id)->lockForUpdate()->get();
+            if ($rows->contains(fn ($e) => $e->status !== 'pending')) {
+                $this->reverseOrder($o);
+
+                return;
+            }
+            foreach ($rows as $e) {
+                app(\App\Services\Accounting\Ledger::class)->reverseFor($e, 'vendor.'.$e->type, 'delivery undone');
+                $e->delete();
+            }
         });
     }
 

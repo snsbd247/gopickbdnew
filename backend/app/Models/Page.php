@@ -46,6 +46,14 @@ class Page extends Model
         return $value;
     }
 
+    /** এখনো লেখা হয়নি (খালি বা "Content coming soon."): Google-এ নয়, সাইটম্যাপেও নয়; কাস্টমার লিংক থেকে খুলতে পারে */
+    public function isPlaceholder(): bool
+    {
+        $text = trim(html_entity_decode(strip_tags($this->localized('content'))), " \t\n\r\0\x0B\u{00A0}.");
+
+        return $text === '' || preg_match('/^(content )?coming soon$|^শীঘ্রই আসছে।?$/iu', $text) === 1;
+    }
+
     /** ফুটারের লিংক: সব চালু পেজ, অ্যাডমিনের নামে */
     public static function footerLinks(): array
     {

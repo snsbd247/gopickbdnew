@@ -2,9 +2,10 @@ import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
-import { api, ApiError, getUtm, normalizePhone } from '../../lib/api'
+import { api, ApiError, clearRequestKey, getUtm, goToPayment, normalizePhone, requestKey } from '../../lib/api'
 import { formatNumber, formatPrice } from '../../lib/format'
 import { beginCheckout } from '../../lib/analytics'
+import { showFirstError } from '../../lib/formErrors'
 import type { LandingData, PayMethod } from '../../lib/types'
 
 /** যে কী-গুলোর জন্য ফর্মে নিজস্ব এরর-জায়গা আছে */
@@ -59,8 +60,8 @@ export default function LandingOrderForm({ page, title, buttonText }: { page: La
   }, [phoneNorm, name, address, pkg, qty, variantId, page, quote.data?.qty])
 
   const place = useMutation({
-    mutationFn: () =>
-      api.landingOrder(page.slug, {
+    mutationFn: () => {
+      const form = {
         name: name.trim(),
         phone: phoneNorm,
         address: address.trim(),
@@ -71,13 +72,17 @@ export default function LandingOrderForm({ page, title, buttonText }: { page: La
         payment_method: payMethod,
         website,
         ...getUtm(),
-      }),
+      }
+      return api.landingOrder(page.slug, { ...form, request_key: requestKey({ lp: page.slug, ...form }) })
+    },
     onSuccess: (res) => {
+      clearRequestKey()
+      const orderPage = `/lp/${page.slug}/thank-you?o=${encodeURIComponent(res.order_no)}&t=${res.token}`
       if (res.payment_url) {
-        window.location.assign(res.payment_url)
+        goToPayment(res.payment_url, orderPage)
         return
       }
-      navigate(`/lp/${page.slug}/thank-you?o=${encodeURIComponent(res.order_no)}&t=${res.token}`, { replace: true })
+      navigate(orderPage, { replace: true })
     },
     onError: (e) => {
       if (e instanceof ApiError && e.status === 422) {
@@ -92,6 +97,7 @@ export default function LandingOrderForm({ page, title, buttonText }: { page: La
       } else {
         setErrors({ form: t('common.error') })
       }
+      showFirstError('#order')
     },
   })
 
@@ -114,7 +120,10 @@ export default function LandingOrderForm({ page, title, buttonText }: { page: La
     if (page.product.has_variants && !variantId) er.variant_id = t('landing.choose_option')
     setErrors(er)
     if (!Object.keys(er).length) place.mutate()
+    else showFirstError('#order')
   }
+
+  const fixed = (k: string) => setErrors((er) => (er[k] ? { ...er, [k]: '' } : er))
 
   const q = quote.data
   const field = 'h-12 w-full rounded-xl border border-line-strong bg-white px-4 outline-none focus:border-brand'
@@ -164,7 +173,7 @@ export default function LandingOrderForm({ page, title, buttonText }: { page: La
             <div className="flex items-center rounded-full border border-line-strong bg-white" role="group" aria-label={t('landing.quantity')}>
               <button type="button" aria-label={t('product.decrease')} onClick={() => setQty((v) => Math.max(1, v - 1))} className="h-10 w-10 text-xl text-brand">−</button>
               <span className="w-7 text-center font-bold">{formatNumber(qty, lang)}</span>
-              <button type="button" aria-label={t('product.increase')} onClick={() => setQty((v) => Math.min(10, v + 1))} className="h-10 w-10 text-xl text-brand">+</button>
+              <button type="button" aria-label={t('product.increase')} disabled={qty >= 10} onClick={() => setQty((v) => Math.min(10, v + 1))} className="h-10 w-10 text-xl text-brand disabled:opacity-30">+</button>
             </div>
           </div>
         )}
@@ -172,7 +181,7 @@ export default function LandingOrderForm({ page, title, buttonText }: { page: La
         {page.product.has_variants && (
           <div>
             <label htmlFor="lp-variant" className="mb-1.5 block font-semibold">{t('landing.choose_option')}</label>
-            <select id="lp-variant" value={variantId ?? ''} onChange={(e) => setVariantId(Number(e.target.value) || null)} className={field}>
+            <select id="lp-variant" value={variantId ?? ''} onChange={(e) => { setVariantId(Number(e.target.value) || null); fixed('variant_id') }} className={field}>
               {page.product.variants.map((v) => (
                 <option key={v.id} value={v.id} disabled={!v.in_stock}>
                   {v.label}
@@ -185,17 +194,17 @@ export default function LandingOrderForm({ page, title, buttonText }: { page: La
 
         <div>
           <label htmlFor="lp-name" className="mb-1.5 block font-semibold">{t('checkout.name')}</label>
-          <input id="lp-name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={field} />
+          <input id="lp-name" autoComplete="name" value={name} onChange={(e) => { setName(e.target.value); fixed('name') }} className={field} />
           {err('name')}
         </div>
         <div>
           <label htmlFor="lp-phone" className="mb-1.5 block font-semibold">{t('checkout.phone')}</label>
-          <input id="lp-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="01XXXXXXXXX" value={phone} onChange={(e) => setPhone(e.target.value)} className={field} />
+          <input id="lp-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="01XXXXXXXXX" value={phone} onChange={(e) => { setPhone(e.target.value); fixed('phone') }} className={field} />
           {err('phone')}
         </div>
         <div>
           <label htmlFor="lp-address" className="mb-1.5 block font-semibold">{t('checkout.address')}</label>
-          <textarea id="lp-address" rows={2} autoComplete="street-address" placeholder={t('checkout.address_ph')} value={address} onChange={(e) => setAddress(e.target.value)} className="w-full rounded-xl border border-line-strong px-4 py-3 outline-none focus:border-brand" />
+          <textarea id="lp-address" rows={2} autoComplete="street-address" placeholder={t('checkout.address_ph')} value={address} onChange={(e) => { setAddress(e.target.value); fixed('address') }} className="w-full rounded-xl border border-line-strong px-4 py-3 outline-none focus:border-brand" />
           {err('address')}
         </div>
         <input type="text" value={website} onChange={(e) => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
@@ -204,7 +213,7 @@ export default function LandingOrderForm({ page, title, buttonText }: { page: La
           <legend className="sr-only">{t('checkout.area')}</legend>
           <div className="grid grid-cols-2 gap-2.5">
             {page.zones.map((z) => (
-              <button key={z.id} type="button" aria-pressed={zoneId === z.id} onClick={() => setZoneId(z.id)} className={pill(zoneId === z.id)}>
+              <button key={z.id} type="button" aria-pressed={zoneId === z.id} onClick={() => { setZoneId(z.id); fixed('delivery_zone_id') }} className={pill(zoneId === z.id)}>
                 {z.name}
               </button>
             ))}

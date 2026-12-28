@@ -139,8 +139,13 @@ class Contracts
                 $from = $prev ? CarbonImmutable::parse($prev->period_to)->addDay() : CarbonImmutable::parse($c->starts_on);
                 $to = $on->subDay();
                 $next = $on->addMonthNoOverflow();
-                if ($from->gt($to)) {
-                    return null; // আজ পর্যন্ত বিল হয়ে গেছে
+                if ($from->gt($to)) { // আজ পর্যন্ত বিল হয়ে গেছে ("Bill now") — নিয়মিত তারিখ এগোয়, নইলে আর কখনো বিল হতো না
+                    if (! $now) {
+                        $over = $end && $to->gte($end);
+                        $c->update(['next_bill_on' => $over ? null : $next, 'status' => $over && $end->lt(today()) ? 'ended' : 'active']);
+                    }
+
+                    return null;
                 }
                 // এই দিন পর্যন্ত বিল হওয়া কার্ড, যেগুলো আগের কোনো বিলে নেই
                 $used = $c->bills()->get()->pluck('order_ids')->flatten()->all();

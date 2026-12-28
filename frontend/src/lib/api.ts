@@ -145,6 +145,7 @@ export interface CheckoutInput {
   utm_medium?: string
   utm_campaign?: string
   fbclid?: string
+  request_key?: string
 }
 
 const post = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) })
@@ -198,6 +199,8 @@ export interface Tracking {
   can_cancel?: boolean
   /** "নিয়মিত পাঠান" দেখাবে কিনা (মডিউল preorder) */
   can_subscribe?: boolean
+  /** অ্যাকাউন্টের অর্ডারে "Pay now" */
+  payment?: { payment_due: { purpose: string; amount: number } | null; advance_paid: number; cod_amount: number; payment_label?: string; token: string }
 }
 
 /** ডিলার অ্যাকাউন্ট (মডিউল wholesale, v1.27.0) */
@@ -366,7 +369,7 @@ export const api = {
 export function captureUtm(): void {
   const p = new URLSearchParams(window.location.search)
   const keys = ['utm_source', 'utm_medium', 'utm_campaign', 'fbclid'] as const
-  const found = Object.fromEntries(keys.filter((k) => p.get(k)).map((k) => [k, p.get(k)!.slice(0, 255)]))
+  const found = Object.fromEntries(keys.filter((k) => p.get(k)).map((k) => [k, p.get(k)!.slice(0, k === 'fbclid' ? 255 : 100)]))
   if (Object.keys(found).length) sessionStorage.setItem('nr_utm', JSON.stringify(found))
   // Affiliate লিংক ?ref=CODE (v1.44.0): শেষ ক্লিক করা লিংক মনে থাকে; মেয়াদ সার্ভার দেখে (ref_at)
   const ref = (p.get('ref') ?? '').replace(/[^0-9A-Za-z]/g, '').slice(0, 16).toUpperCase()
@@ -400,6 +403,44 @@ export function getUtm(): Partial<Record<'utm_source' | 'utm_medium' | 'utm_camp
     utm = {}
   }
   return { ...utm, ...getRef() }
+}
+
+/**
+ * একই চেকআউট দুবার পাঠালে (উত্তর না এলে আবার চাপা) সার্ভার যেন একটাই অর্ডার করে: একই ফর্ম = একই নম্বর, কিছু বদলালে নতুন নম্বর।
+ */
+export function requestKey(form: unknown): string {
+  const sig = JSON.stringify(form)
+  try {
+    const old = JSON.parse(sessionStorage.getItem('nr_order_key') ?? 'null') as { sig: string; key: string } | null
+    if (old?.sig === sig) return old.key
+  } catch {
+    /* storage বন্ধ */
+  }
+  const key = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
+  try {
+    sessionStorage.setItem('nr_order_key', JSON.stringify({ sig, key }))
+  } catch {
+    /* storage বন্ধ */
+  }
+  return key
+}
+
+/** অর্ডার হয়ে গেছে: পরেরবার একই জিনিস আবার কিনলেও সেটা নতুন অর্ডার */
+export function clearRequestKey(): void {
+  try {
+    sessionStorage.removeItem('nr_order_key')
+  } catch {
+    /* storage বন্ধ */
+  }
+}
+
+/**
+ * পেমেন্ট গেটওয়েতে যাওয়া। আগে এই পাতার ঠিকানা অর্ডারের পাতা করা হয় — "Back" চাপলে খালি চেকআউট নয়, অর্ডার আর "Pay now" আসে।
+ */
+export function goToPayment(paymentUrl: string, orderPage: string): void {
+  window.history.replaceState(null, '', orderPage)
+  window.addEventListener('pageshow', (e) => e.persisted && window.location.reload())
+  window.location.assign(paymentUrl)
 }
 
 /** বাংলাদেশি মোবাইল নম্বর: +880 / 880 / বাংলা অঙ্ক → 01XXXXXXXXX, ভুল হলে null */

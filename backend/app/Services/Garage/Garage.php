@@ -614,7 +614,7 @@ class Garage
             if ($due > 0 && ! $card->contract_id && ! self::canRelease($by)) { // চুক্তির গাড়ির টাকা মাসিক বিলে
                 throw new RuntimeException('Tk '.number_format($due, 2).' is due. Take the money, or ask someone who may release a vehicle on due.');
             }
-            $last = GarageCard::whereNotNull('gate_pass_no')->lockForUpdate()->orderByDesc('gate_pass_no')->value('gate_pass_no');
+            $last = GarageCard::whereNotNull('gate_pass_no')->lockForUpdate()->orderByRaw('length(gate_pass_no) desc, gate_pass_no desc')->value('gate_pass_no');
             $card->update(['gate_pass_no' => 'GP-'.str_pad((string) ($last ? (int) substr($last, 3) + 1 : 1), 6, '0', STR_PAD_LEFT), 'gate_out_at' => now(), 'gate_out_by' => $by->id, 'gate_note' => $note ? mb_substr($note, 0, 300) : null, 'bay' => null]);
             $job->events()->create(['note' => 'Gate pass '.$card->gate_pass_no.($due > 0 ? ', released with due Tk '.number_format($due, 2) : ''), 'user_id' => $by->id]);
 

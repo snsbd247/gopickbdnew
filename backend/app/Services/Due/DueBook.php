@@ -105,10 +105,10 @@ class DueBook
     }
 
     /** একটা কাস্টমারের বাকি বিলগুলো (পুরনো আগে) */
-    public static function billsOf(Customer $c): Collection
+    public static function billsOf(Customer $c, bool $withPlanOnly = false): Collection
     {
         return Order::where('customer_id', $c->id)->whereIn('source', Order::COUNTER_SOURCES)->where('status', Order::DELIVERED)
-            ->whereIn('payment_status', ['unpaid', 'partial'])->orderBy('id')->with('dueInstalments')->get()
+            ->whereIn('payment_status', ['unpaid', 'partial'])->when($withPlanOnly, fn ($q) => $q->has('dueInstalments'))->orderBy('id')->with('dueInstalments')->get()
             ->filter(fn (Order $o) => $o->posDue() > 0)->values();
     }
 
@@ -196,7 +196,7 @@ class DueBook
     public static function nextInstalment(Customer $c): ?array
     {
         $next = null;
-        foreach (static::billsOf($c) as $o) {
+        foreach (static::billsOf($c, true) as $o) { // কিস্তি নেই এমন বিলের বাকি হিসাব করা লাগে না
             foreach (static::plan($o) as $p) {
                 if ($p['state'] !== 'paid' && (! $next || $p['i']->due_date->lt($next['date']))) {
                     $next = ['date' => $p['i']->due_date, 'left' => $p['left'], 'state' => $p['state']];

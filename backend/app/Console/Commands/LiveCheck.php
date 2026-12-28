@@ -75,6 +75,16 @@ class LiveCheck extends Command
         // cron
         $beat = Cache::get('scheduler.heartbeat');
         $this->ok($beat && now()->timestamp - (int) $beat < 300, 'Cron / scheduler', 'schedule:run has not run in the last 5 minutes — check cPanel Cron Jobs', okNote: $beat ? 'last '.now()->diffForHumans(now()->setTimestamp((int) $beat), true).' ago' : '');
+        // কাজের সারি (SMS, কুরিয়ার, বিকাশ): cron চললেও সারি আটকে থাকতে পারে
+        try {
+            $oldest = DB::table('jobs')->where('available_at', '<=', now()->timestamp)->min('available_at');
+            $wait = $oldest ? intdiv(now()->timestamp - (int) $oldest, 60) : 0;
+            $this->ok($wait < 20, 'Job queue', "The oldest job has waited {$wait} minutes: SMS and courier work is stuck. Run php artisan schedule:clear-cache, then check cron", okNote: $wait ? "oldest waits {$wait} min" : 'empty');
+            $failed = DB::table('failed_jobs')->where('failed_at', '>', now()->subDay())->count();
+            $this->ok($failed === 0, 'Failed jobs (24 hours)', $failed.' failed. See php artisan queue:failed', 'WARN');
+        } catch (Throwable $e) {
+            $this->add('WARN', 'Job queue', mb_substr($e->getMessage(), 0, 120));
+        }
         try {
             $dump = Process::timeout(10)->run([config('backup.mysqldump'), '--version']);
             $this->ok($dump->successful(), 'mysqldump (backup)', 'Not found — set BACKUP_MYSQLDUMP_PATH', 'WARN');

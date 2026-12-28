@@ -4,7 +4,7 @@
  */
 import { loadTracker } from './loadTracker'
 
-type Fbq = ((...args: unknown[]) => void) & { callMethod?: (...a: unknown[]) => void; queue?: unknown[]; loaded?: boolean; version?: string; push?: unknown }
+type Fbq = ((...args: unknown[]) => void) & { callMethod?: (...a: unknown[]) => void; disablePushState?: boolean; queue?: unknown[]; loaded?: boolean; version?: string; push?: unknown }
 
 declare global {
   interface Window {
@@ -26,6 +26,7 @@ export function initPixel(id: string | null | undefined): void {
     fbq.loaded = true
     fbq.version = '2.0'
     fbq.push = fbq
+    fbq.disablePushState = true // পেজ বদলালে PageView আমরাই পাঠাই; নইলে Facebook নিজে আরেকটা গোনে
     window.fbq = fbq
     window._fbq = fbq
     loadTracker('https://connect.facebook.net/en_US/fbevents.js') // ততক্ষণের ইভেন্ট queue-তে থাকে

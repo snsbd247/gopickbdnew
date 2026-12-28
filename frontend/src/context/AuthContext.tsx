@@ -32,7 +32,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     await accountApi.logout().catch(() => undefined)
     qc.setQueryData(['me'], null)
+    // আগের জনের দাম (ডিলার), কার্টের হিসাব আর অর্ডারের পাতা যেন পরের জন না দেখে
+    qc.removeQueries({ predicate: (q) => !['me', 'bootstrap', 'home', 'account', 'quote'].includes(String(q.queryKey[0])), type: 'inactive' })
     qc.removeQueries({ queryKey: ['account'] })
+    void qc.invalidateQueries({ queryKey: ['quote'] })
     // চেকআউটে মনে রাখা নাম/ফোন/ঠিকানা (CheckoutPage-এর SAVED key) — শেয়ার্ড ডিভাইসে পরের জনের কাছে না যায়
     try {
       localStorage.removeItem('nr_checkout_info_v1')

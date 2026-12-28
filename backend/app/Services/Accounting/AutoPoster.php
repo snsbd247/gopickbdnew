@@ -117,6 +117,10 @@ class AutoPoster
             ? (float) $o->shipments->where('cod_settled', true)->sum('cod_amount')
             : (float) $o->orderPayments()->where('method', '!=', 'wallet')->sum('amount') + ($o->isCounterSale() ? (float) $o->wallet_used : 0.0);
         $paid = round(min($booked, $paid), 2);
+        // আংশিক রিটার্নে ধারের বিলের যে অংশ কমেছিল (return.credit) — পুরো বিক্রি উল্টেছে, তাই সেটাও উল্টায়
+        foreach (\App\Models\ReturnRequest::where('order_id', $o->id)->get() as $rr) {
+            $this->ledger->reverseFor($rr, 'return.credit', 'order '.$o->order_no.' returned');
+        }
         if ($paid > 0) {
             $this->ledger->post(now(), [
                 ['account' => $recv, 'debit' => $paid, 'memo' => 'Already paid by the customer', 'customer_id' => $o->customer_id],
@@ -142,6 +146,35 @@ class AutoPoster
             $this->ledger->post(now(), $lines, ['type' => 'auto', 'source' => $o, 'event' => 'order.returned_partials',
                 'narration' => 'Order '.$o->order_no.' returned — earlier partial return(s) '.$done->pluck('return_no')->implode(', ')]);
         }
+    }
+
+    /**
+     * ধারের বিলের মাল ফেরত, টাকা ফেরত নয় (বা কম): বাকি কমে — Dr Sales returns / Cr Customer receivable।
+     * খোলা বাকির বেশি নয় (বাকি = ডেলিভারিতে ওঠা পাওনা − পাওয়া টাকা − আগের রিটার্নে কমা অংশ)।
+     */
+    public function returnCredited(\App\Models\ReturnRequest $r, float $credit): void
+    {
+        $this->safely(function () use ($r, $credit) {
+            $o = $r->order;
+            $sale = $o ? $this->ledger->find($o, 'order.delivered') : null;
+            if (! $sale || $credit <= 0) {
+                return;
+            }
+            $recv = $this->coa->get('customer_receivable');
+            $paid = (float) $o->orderPayments()->where('method', '!=', 'wallet')->sum('amount') + ($o->isCounterSale() ? (float) $o->wallet_used : 0.0);
+            $before = \App\Models\ReturnRequest::where('order_id', $o->id)->whereKeyNot($r->id)->get()
+                ->sum(fn ($x) => (float) ($this->ledger->find($x, 'return.credit')?->total ?? 0));
+            $open = (float) $sale->lines->where('account_id', $recv->id)->sum('debit') - $paid - $before;
+            $credit = round(min($credit, $open), 2);
+            if ($credit <= 0) {
+                return;
+            }
+            $this->ledger->post(now(), [
+                ['account' => $this->coa->get('sales_returns'), 'debit' => $credit, 'customer_id' => $o->customer_id],
+                ['account' => $recv, 'credit' => $credit, 'memo' => 'Goods returned on a credit bill', 'customer_id' => $o->customer_id],
+            ], ['type' => 'auto', 'source' => $r, 'event' => 'return.credit', 'branch_id' => $o->branch_id,
+                'narration' => $r->return_no.' — goods returned, due of order '.$o->order_no.' reduced']);
+        });
     }
 
     public function orderDeliveryUndone(Order $o): void
@@ -184,8 +217,12 @@ class AutoPoster
             $into = $s->courier === Shipment::RIDER && $s->rider_deposit_id
                 ? $this->coa->forMethod(\App\Models\RiderDeposit::whereKey($s->rider_deposit_id)->value('method'), $s->order?->branch_id)
                 : $this->coa->get((string) $this->settings->get('accounting.cod_account', 'bank'));
+            if ($cod <= 0 && $fee <= 0) {
+                return;
+            }
+            $net = round($cod - $fee, 2); // আগে দাম দেয়া পার্সেলে COD < ফি: টাকা আসে না, ফি যায়
             $this->ledger->post(now(), [
-                ['account' => $into, 'debit' => round($cod - $fee, 2), 'memo' => $s->settlement_ref],
+                ['account' => $into, $net < 0 ? 'credit' : 'debit' => abs($net), 'memo' => $s->settlement_ref],
                 ['account' => $this->coa->get('courier_fees'), 'debit' => $fee, 'memo' => $s->courier === Shipment::RIDER ? $s->courierLabel() : ($s->courier_name ?? $s->courier)],
                 ['account' => $this->coa->get('courier_receivable'), 'credit' => $cod],
             ], ['type' => 'auto', 'source' => $s, 'event' => 'cod.settled',
@@ -336,13 +373,14 @@ class AutoPoster
 
     public function expenseSaved(Expense $e): void
     {
-        $this->safely(function () use ($e) {
-            $this->ledger->reverseFor($e, 'expense.recorded', 'expense edited');
+        $this->safely(fn () => \Illuminate\Support\Facades\DB::transaction(function () use ($e) {
+            // আগের তারিখেই উল্টায়: পুরনো মাসের খরচ বদলালে দুই মাসের হিসাব নষ্ট হয় না
+            $this->ledger->reverseFor($e, 'expense.recorded', 'expense edited', sameDate: true);
             $this->ledger->post($e->expense_date ?? now(), [
                 ['account' => $this->coa->forExpenseCategory($e->category), 'debit' => (float) $e->amount, 'memo' => $e->reference],
                 ['account' => $e->account_id ? $e->account : $this->coa->forMethod($e->method, $e->branch_id), 'credit' => (float) $e->amount],
             ], ['type' => 'auto', 'source' => $e, 'event' => 'expense.recorded', 'narration' => trim($e->category?->name.' — '.($e->note ?? ''), ' —')]);
-        });
+        }));
     }
 
     /**
@@ -391,6 +429,6 @@ class AutoPoster
 
     public function expenseDeleted(Expense $e): void
     {
-        $this->safely(fn () => $this->ledger->reverseFor($e, 'expense.recorded', 'expense deleted'));
+        $this->safely(fn () => $this->ledger->reverseFor($e, 'expense.recorded', 'expense deleted', sameDate: true));
     }
 }

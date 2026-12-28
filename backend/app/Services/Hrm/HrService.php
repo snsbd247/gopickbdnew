@@ -323,6 +323,14 @@ class HrService
         }
 
         return DB::transaction(function () use ($l, $approve, $by) {
+            $l = LeaveRequest::with(['employee', 'type'])->lockForUpdate()->findOrFail($l->id);
+            if ($l->status !== 'pending') {
+                throw new RuntimeException('This leave is already '.$l->status.'.');
+            }
+            // আবেদনের পরে অন্য ছুটি অনুমোদন হয়ে সীমা শেষ হতে পারে
+            if ($approve && $l->type && ($bal = $this->leaveBalance($l->employee, $l->type, $l->from_date->year)) !== null && (float) $l->days > $bal) {
+                throw new RuntimeException("Only {$bal} days of {$l->type->name} left this year, this request is for ".(float) $l->days.'.');
+            }
             $l->update(['status' => $approve ? 'approved' : 'rejected', 'decided_by' => $by?->id, 'decided_at' => now()]);
             if ($approve) {
                 foreach ($this->workingDates($l->from_date, $l->to_date, $l->employee) as $d) {

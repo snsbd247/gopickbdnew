@@ -4,13 +4,16 @@ import { useTranslation } from 'react-i18next'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import PaymentStatus from '../components/PaymentStatus'
 import { ErrorState, Loading } from '../components/States'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useLang, useLp } from '../hooks/useLang'
 import { purchase } from '../lib/analytics'
 import { api, ApiError } from '../lib/api'
-import { formatNumber, formatPrice } from '../lib/format'
+import { qText } from '../lib/qty'
+import { formatPrice } from '../lib/format'
 
 export default function ThankYouPage() {
   const { t } = useTranslation()
+  useDocumentTitle(t('thanks.title'))
   const lang = useLang()
   const lp = useLp()
   const { orderNo = '' } = useParams()
@@ -36,6 +39,8 @@ export default function ThankYouPage() {
   if (q.isError || !q.data) return <ErrorState onRetry={() => void q.refetch()} />
 
   const o = q.data.data
+  // VAT দামের ভেতরেই থাকলে সেটা আলাদা যোগ নয়
+  const vatInside = Math.abs(o.subtotal - o.discount + o.delivery_charge - o.total) < 0.01
 
   return (
     <div className="container-x max-w-2xl py-12">
@@ -59,7 +64,7 @@ export default function ThankYouPage() {
             <li key={k} className="flex justify-between gap-3 text-[15px]">
               <span>
                 {i.name}
-                {i.variant ? ` (${i.variant})` : ''} × {formatNumber(i.qty, lang)}
+                {i.variant ? ` (${i.variant})` : ''} × {qText(i.qty)}
               </span>
               <span className="font-semibold">{formatPrice(i.line_total, lang)}</span>
             </li>
@@ -67,7 +72,7 @@ export default function ThankYouPage() {
         </ul>
         <dl className="mt-4 flex flex-col gap-1.5 border-t border-line pt-3 text-[15px]">
           <div className="flex justify-between"><dt>{t('cart.subtotal')}</dt><dd>{formatPrice(o.subtotal, lang)}</dd></div>
-          {(o.vat ?? 0) > 0 && <div className="flex justify-between"><dt>{t('checkout.vat')}</dt><dd>{formatPrice(o.vat!, lang)}</dd></div>}
+          {(o.vat ?? 0) > 0 && <div className="flex justify-between"><dt>{vatInside ? t('checkout.vat_included') : t('checkout.vat')}</dt><dd>{formatPrice(o.vat!, lang)}</dd></div>}
           {o.discount > 0 && <div className="flex justify-between"><dt>{t('checkout.discount')}</dt><dd>−{formatPrice(o.discount, lang)}</dd></div>}
           <div className="flex justify-between"><dt>{t('checkout.delivery')}</dt><dd>{formatPrice(o.delivery_charge, lang)}</dd></div>
           <div className="flex justify-between pt-1 text-lg font-extrabold text-brand"><dt>{t('thanks.total')}</dt><dd>{formatPrice(o.total, lang)}</dd></div>

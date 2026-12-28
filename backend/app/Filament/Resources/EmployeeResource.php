@@ -33,6 +33,12 @@ class EmployeeResource extends Resource
     protected static ?string $slug = 'hr/employees';
     protected static bool $shouldRegisterNavigation = false;
 
+    /** বেতনের ঘর আর সংখ্যা: Payroll দেখার অনুমতি থাকলে তবেই */
+    public static function seesPay(): bool
+    {
+        return \App\Support\Permissions::allows(auth()->user(), 'payroll');
+    }
+
     public static function form(Form $form): Form
     {
         $money = fn (string $name, string $label) => Forms\Components\TextInput::make($name)->label($label)->numeric()->minValue(0)->default(0)->prefix('৳')->live(onBlur: true);
@@ -71,7 +77,7 @@ class EmployeeResource extends Resource
                         ->orderBy('name')->pluck('name', 'id'))
                     ->helperText('Lets this person check in/out and ask for leave from the admin panel (My HR).'),
             ]),
-            Forms\Components\Section::make('Salary (monthly)')->columns(5)->columnSpanFull()->schema([
+            Forms\Components\Section::make('Salary (monthly)')->visible(fn () => self::seesPay())->columns(5)->columnSpanFull()->schema([
                 $money('basic_salary', 'Basic'), $money('house_rent', 'House rent'), $money('medical', 'Medical'),
                 $money('conveyance', 'Conveyance'), $money('other_allowance', 'Other allowance'),
                 Forms\Components\Placeholder::make('gross')->label('Gross')->content(fn (Forms\Get $get) => Ui::money(collect(['basic_salary', 'house_rent', 'medical', 'conveyance', 'other_allowance'])->sum(fn ($k) => (float) $get($k)))),
@@ -86,8 +92,8 @@ class EmployeeResource extends Resource
                     ]),
             ]),
             Forms\Components\Section::make('Documents & notes')->columnSpanFull()->collapsible()->schema([
-                Forms\Components\FileUpload::make('documents')->multiple()->disk('public')->directory('employees/docs')->maxFiles(10)->maxSize(5120)
-                    ->acceptedFileTypes(['image/*', 'application/pdf'])->helperText('NID copy, CV, agreement (image or PDF).'),
+                Forms\Components\FileUpload::make('documents')->multiple()->disk('local')->visibility('private')->directory('employees/docs')->openable()->downloadable()->maxFiles(10)->maxSize(5120)
+                    ->acceptedFileTypes(['image/*', 'application/pdf'])->helperText('NID copy, CV, agreement (image or PDF). Kept private: only staff who can edit employees can open them.'),
                 Forms\Components\Textarea::make('notes')->rows(2),
             ]),
         ]);
@@ -106,7 +112,7 @@ class EmployeeResource extends Resource
                 Tables\Columns\TextColumn::make('designation.name')->label('Role')->placeholder('—')
                     ->description(fn (Employee $r) => $r->department?->name),
                 Tables\Columns\TextColumn::make('joining_date')->label('Joined')->date('M j, Y')->sortable()->visibleFrom('2xl'),
-                Tables\Columns\TextColumn::make('gross')->label('Gross salary')->alignEnd()->state(fn (Employee $r) => Ui::money($r->grossSalary())),
+                Tables\Columns\TextColumn::make('gross')->label('Gross salary')->visible(fn () => self::seesPay())->alignEnd()->state(fn (Employee $r) => Ui::money($r->grossSalary())),
                 Tables\Columns\TextColumn::make('status')->html()->alignCenter()
                     ->formatStateUsing(fn ($state, Employee $r) => Ui::pill(Employee::STATUSES[$state] ?? $state, $state === 'active' ? 'green' : 'gray')->toHtml()
                         .($r->user ? ' '.Ui::pill('Login', 'blue')->toHtml() : '')),
@@ -116,7 +122,7 @@ class EmployeeResource extends Resource
                     ->url(fn (Employee $r) => self::getUrl('view', ['record' => $r])),
                 Tables\Actions\EditAction::make()->iconButton()->tooltip('Edit'),
                 Tables\Actions\Action::make('advance')->iconButton()->icon('heroicon-o-banknotes')->color('gray')->tooltip('Give salary advance')
-                    ->visible(fn (Employee $r) => $r->status === 'active')
+                    ->visible(fn (Employee $r) => $r->status === 'active' && \App\Support\Permissions::allows(auth()->user(), 'payroll', 'create'))
                     ->form([
                         Forms\Components\TextInput::make('amount')->numeric()->minValue(1)->required()->prefix('৳'),
                         Forms\Components\TextInput::make('installment')->label('Cut from salary each month')->numeric()->minValue(1)->required()->prefix('৳'),

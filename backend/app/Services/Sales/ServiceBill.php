@@ -51,7 +51,7 @@ class ServiceBill
         }
 
         return OrderNumberGenerator::retryOnDuplicate(fn () => DB::transaction(function () use ($kind, $c, $lines, $o, $by, $sub, $discount, $vat, $total, $paid, $method) {
-            $wh = Warehouse::withoutGlobalScope('branch')->findOrFail(($o['warehouse_id'] ?? null) ?: $this->stock->defaultWarehouse()->id);
+            $wh = Warehouse::withoutGlobalScope('branch')->findOrFail(($o['warehouse_id'] ?? null) ?: $this->stock->currentWarehouse()->id);
             $order = Order::create([
                 'order_no' => StoreSales::nextInvoiceNo($wh->branch_id), 'branch_id' => $wh->branch_id, 'customer_id' => $c->id, 'source' => Order::SOURCE_STORE, 'warehouse_id' => $wh->id,
                 'created_by' => $by?->id, 'assigned_to' => $by?->id, 'name' => $c->name, 'phone' => $c->phone, 'address' => $c->address ?: 'In-store — '.$wh->name,

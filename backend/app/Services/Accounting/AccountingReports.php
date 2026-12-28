@@ -64,7 +64,7 @@ class AccountingReports
     /** @return array{income: Collection, cogs: Collection, expenses: Collection, total_income: float, total_cogs: float, gross: float, total_expenses: float, net: float} */
     public function profitLoss(string $from, string $to): array
     {
-        $t = $this->ledger->totals($to, $from);
+        $t = $this->ledger->totals($to, $from, withClosing: false); // বন্ধ করা বছরের লাভ-ক্ষতি যেন শূন্য না দেখায়
         $cogsGroup = $this->coa->get('grp_cogs')->id;
         $accounts = Account::where('is_group', false)->whereIn('type', ['income', 'expense'])->orderBy('code')->get();
         $row = fn (Account $a) => (object) ['account' => $a, 'amount' => Ledger::natural($a, $t)];

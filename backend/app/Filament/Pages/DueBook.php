@@ -42,6 +42,19 @@ class DueBook extends Page implements HasTable
         return Book::on() && Permissions::canOpen(static::class);
     }
 
+    /** এক পেজে একই কাস্টমারের হিসাব একবার (Filament প্রতিটা ঘর কয়েকবার হিসাব করে) */
+    private array $rowMemo = [];
+
+    private function row(string $what, Customer $c, callable $get): mixed
+    {
+        $k = $what.':'.$c->id;
+        if (! array_key_exists($k, $this->rowMemo)) {
+            $this->rowMemo[$k] = $get();
+        }
+
+        return $this->rowMemo[$k];
+    }
+
     private static function canEdit(): bool
     {
         return Permissions::can('due_book', 'edit');
@@ -80,7 +93,7 @@ class DueBook extends Page implements HasTable
                     }),
                 Tables\Columns\TextColumn::make('next')->label('Next instalment')->html()
                     ->state(function (Customer $r) {
-                        $n = Book::nextInstalment($r);
+                        $n = $this->row('next', $r, fn () => Book::nextInstalment($r));
                         if (! $n) {
                             return new HtmlString('<span class="nr-dash-empty">—</span>');
                         }
@@ -94,7 +107,7 @@ class DueBook extends Page implements HasTable
                     ->formatStateUsing(fn ($state) => $state ? \Carbon\Carbon::parse($state)->format('M j, Y') : '—')->placeholder('—'),
                 Tables\Columns\TextColumn::make('reminded')->label('Last reminder')->visibleFrom('xl')->html()
                     ->state(function (Customer $r) {
-                        $l = app(Book::class)->lastReminder($r);
+                        $l = $this->row('reminder', $r, fn () => app(Book::class)->lastReminder($r));
 
                         return new HtmlString($l ? e($l->created_at->format('M j, Y')).($l->status === 'failed' ? ' '.Ui::pill('Failed', 'red')->toHtml() : '') : '<span class="nr-dash-empty">—</span>');
                     }),

@@ -303,6 +303,21 @@ class Permissions
     }
 
     /** পেজ/রিসোর্স খোলা যাবে কিনা (canAccess থেকে) — এরিয়া না থাকলে শুধু Super Admin */
+    /** তালিকার ভেতরের সুইচ/ঘর (ToggleColumn...): সেই মেন্যুর "Edit" টিক। অ্যাডমিন প্যানেলের বাইরে (ভেন্ডর) নিজের নিয়ম চলে। */
+    public static function canEditInline(?string $model): bool
+    {
+        $u = auth()->user();
+        if (! $u instanceof User || ! $u->isAdmin()) {
+            return true;
+        }
+        if (ReadOnlyAccess::active()) {
+            return false;
+        }
+        $key = $model ? self::keyForModel($model) : null;
+
+        return ! $key || self::allows($u, $key, in_array('edit', self::areas()[$key][4], true) ? 'edit' : 'view');
+    }
+
     public static function canOpen(string $class): bool
     {
         $u = auth()->user();

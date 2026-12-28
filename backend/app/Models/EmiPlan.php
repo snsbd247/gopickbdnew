@@ -42,8 +42,8 @@ class EmiPlan extends Model
     public static function nextNumber(): string
     {
         $prefix = 'EMI-'.now()->format('ym').'-';
-        $last = static::where('plan_no', 'like', $prefix.'%')->orderByDesc('plan_no')->value('plan_no');
+        $last = static::where('plan_no', 'like', $prefix.'%')->orderByRaw('length(plan_no) desc, plan_no desc')->value('plan_no');
 
-        return $prefix.str_pad((string) ($last ? (int) substr($last, -4) + 1 : 1), 4, '0', STR_PAD_LEFT);
+        return $prefix.str_pad((string) ($last ? (int) substr($last, strlen($prefix)) + 1 : 1), 4, '0', STR_PAD_LEFT);
     }
 }

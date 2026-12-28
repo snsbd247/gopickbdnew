@@ -3,6 +3,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useLang, useLp } from '../hooks/useLang'
 import { accountApi, ApiError, normalizePhone } from '../lib/api'
 
@@ -15,6 +16,7 @@ function firstError(e: unknown, fallback: string): string | null {
 }
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
+  useDocumentTitle(title)
   return (
     <div className="container-x flex justify-center py-10">
       <div className="w-full max-w-md rounded-2xl border border-line p-6 shadow-[0_4px_20px_color-mix(in_srgb,var(--color-brand)_8%,transparent)] sm:p-8">
@@ -29,7 +31,7 @@ function Tabs<T extends string>({ value, options, onChange }: { value: T; option
   return (
     <div role="tablist" className="mb-5 grid grid-cols-2 gap-1 rounded-full bg-pink-50 p-1">
       {options.map(([k, label]) => (
-        <button key={k} type="button" role="tab" aria-selected={value === k} onClick={() => onChange(k)} className={`h-10 rounded-full text-sm font-semibold ${value === k ? 'bg-brand text-white' : 'text-ink'}`}>
+        <button key={k} type="button" role="tab" aria-selected={value === k} onClick={() => onChange(k)} className={`min-h-10 rounded-full px-2 py-1 text-sm leading-tight font-semibold ${value === k ? 'bg-brand text-white' : 'text-ink'}`}>
           {label}
         </button>
       ))}

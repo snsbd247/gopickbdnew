@@ -28,7 +28,7 @@
                 · {{ \App\Models\Order::STATUSES[$o?->status] ?? $o?->status }}</p>
             <p>{{ $o?->name }} · {{ $o?->phone }}</p>
             <p class="nr-empty">{{ $o?->address }}</p>
-            <p>Order total: <b>{{ Ui::money($o?->total) }}</b> · Paid in advance: {{ Ui::money($o?->advance_paid) }}</p>
+            <p>Order total: <b>{{ Ui::money($o?->total) }}</b> · {{ $o?->isCounterSale() ? 'Received' : 'Paid in advance' }}: {{ Ui::money($o?->isCounterSale() ? \App\Services\Returns\ReturnService::receivedFor($this->record) : $o?->advance_paid) }}</p>
         </div>
         <div class="nr-card">
             <div class="nr-card-head"><h3>Reason</h3></div>

@@ -44,7 +44,7 @@ class CountSheet extends Page
 
     public function editable(): bool
     {
-        return $this->record->status === 'draft';
+        return $this->record->status === 'draft' && \App\Support\Permissions::can('stock_counts', 'edit');
     }
 
     public function updatedCounted($value, $key): void
@@ -52,7 +52,9 @@ class CountSheet extends Page
         abort_unless($this->editable(), 403);
         $item = StockCountItem::where('stock_count_id', $this->record->id)->findOrFail((int) $key);
         $v = trim((string) $value);
-        $item->update(['counted_qty' => $v === '' ? null : max(0, \App\Support\Qty::forProduct($item->product, $v))]);
+        // গোনার মুহূর্তের সিস্টেম পরিমাণও লেখা হয়: Complete করার আগে বিক্রি হলে সেটা যেন মুছে না যায়
+        $item->update(['counted_qty' => $v === '' ? null : max(0, \App\Support\Qty::forProduct($item->product, $v)),
+            'system_qty' => app(\App\Services\Inventory\StockService::class)->qtyIn((int) $this->record->warehouse_id, (int) $item->product_id, $item->product_variant_id)]);
     }
 
     public function updatedQ(): void

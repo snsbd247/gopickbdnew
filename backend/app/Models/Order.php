@@ -198,13 +198,15 @@ class Order extends Model
      * অর্ডার প্রতি রিটার্নের ক্রেডিট (order_id, credit): গ্রহণ করা (received/completed) রিটার্নের মালের দাম − যা টাকায় ফেরত দেয়া হয়েছে।
      * ধারের বিলে মাল ফেরত, টাকা ফেরত "No refund" → বাকি কমে। বদলে দেয়া (exchange) বাদ — দাম নতুন অর্ডারে গেছে।
      */
-    public static function returnCreditSql(?int $orderId = null): \Illuminate\Database\Query\Builder
+    public static function returnCreditSql(?int $orderId = null, ?int $exceptReturnId = null): \Illuminate\Database\Query\Builder
     {
-        $per = \Illuminate\Support\Facades\DB::table('return_requests as rr')->join('return_items as ri', 'ri.return_request_id', '=', 'rr.id')
+        $per = \Illuminate\Support\Facades\DB::table('return_requests as rr')->join('return_items as ri', 'ri.return_request_id', '=', 'rr.id')->join('orders as ro', 'ro.id', '=', 'rr.order_id')
             ->when($orderId, fn ($q) => $q->where('rr.order_id', $orderId))
+            ->when($exceptReturnId, fn ($q) => $q->where('rr.id', '!=', $exceptReturnId))
             ->whereIn('rr.status', ['received', 'completed'])->where(fn ($q) => $q->whereNull('rr.refund_method')->orWhere('rr.refund_method', '!=', 'exchange'))
-            ->groupBy('rr.id', 'rr.order_id', 'rr.refund_amount')
-            ->selectRaw('rr.order_id, sum(ri.qty * ri.unit_price) - coalesce(rr.refund_amount, 0) c');
+            ->groupBy('rr.id', 'rr.order_id', 'rr.refund_amount', 'ro.subtotal', 'ro.total', 'ro.delivery_charge')
+            // বিলের ছাড়/আলাদা VAT আনুপাতিক: ১০০ ছাড়ে ২×৫০০ = ৯০০-র বিলে একটা ফেরত = ৪৫০
+            ->selectRaw('rr.order_id, round(sum(ri.qty * ri.unit_price) * (case when ro.subtotal > 0 then greatest(0, ro.total - ro.delivery_charge) / ro.subtotal else 1 end), 2) - coalesce(rr.refund_amount, 0) c');
 
         return \Illuminate\Support\Facades\DB::query()->fromSub($per, 'x')
             ->selectRaw('x.order_id, sum(case when x.c > 0 then x.c else 0 end) credit')->groupBy('x.order_id');

@@ -38,7 +38,7 @@ class SerialReport extends Page
 
     public function mount(): void
     {
-        $this->warehouse = app(\App\Services\Inventory\StockService::class)->defaultWarehouse()->id;
+        $this->warehouse = app(\App\Services\Inventory\StockService::class)->currentWarehouse()->id;
     }
 
     /** সিরিয়ালের পণ্য: গুদামের স্টক বনাম স্টকে থাকা সিরিয়াল (না মিললে সিরিয়াল যোগ/চেক করতে হবে) */

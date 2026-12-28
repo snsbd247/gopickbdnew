@@ -118,6 +118,11 @@ class NagadGateway implements PaymentGateway
         return ['ok' => $ok, 'trx_id' => ($d['issuerPaymentRefNo'] ?? null) ?: ($d['paymentRefId'] ?? $ref), 'amount' => $amount, 'raw' => $d];
     }
 
+    public function recheck(Payment $payment): array
+    {
+        return $this->verify($payment, ['payment_ref_id' => $payment->raw['payment_ref'] ?? '']);
+    }
+
     /** অ্যাডমিন key এক লাইনে (হেডার ছাড়া) বা PEM হিসেবে — দুটোই চলে */
     public static function pem(string $key, string $type): string
     {

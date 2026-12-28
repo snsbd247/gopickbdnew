@@ -58,7 +58,7 @@ class PurchaseOrders
 
         return DB::transaction(function () use ($po, $d, $items, $by) {
             $data = [
-                'supplier_id' => (int) $d['supplier_id'], 'warehouse_id' => $d['warehouse_id'] ?? $po?->warehouse_id ?? app(StockService::class)->defaultWarehouse()->id,
+                'supplier_id' => (int) $d['supplier_id'], 'warehouse_id' => $d['warehouse_id'] ?? $po?->warehouse_id ?? app(StockService::class)->currentWarehouse()->id,
                 'order_date' => $d['order_date'] ?? $po?->order_date?->toDateString() ?? today()->toDateString(), 'expected_on' => $d['expected_on'] ?? null, 'note' => $d['note'] ?? null,
                 'total' => round(array_sum(array_map(fn ($i) => $i['qty'] * $i['unit_cost'], $items)), 2),
             ];

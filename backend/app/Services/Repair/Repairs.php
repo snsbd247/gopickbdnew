@@ -80,7 +80,7 @@ class Repairs
         $data = collect($d)->only(['name', 'address', 'device_type', 'brand', 'model', 'serial', 'problem', 'accessories', 'estimate', 'technician_id', 'warehouse_id', 'promised_on', 'note', 'in_warranty'])->all()
             + ['in_warranty' => false];
         $data = ['phone' => $phone, 'customer_id' => Customer::firstOrCreate(['phone' => $phone], ['name' => trim((string) $d['name']), 'address' => $d['address'] ?? null])->id, 'product_serial_id' => $piece?->id,
-            'warehouse_id' => ($d['warehouse_id'] ?? null) ?: $job?->warehouse_id ?: StoreSales::defaultWarehouse($by) ?? $this->stock->defaultWarehouse()->id] + $data;
+            'warehouse_id' => ($d['warehouse_id'] ?? null) ?: $job?->warehouse_id ?: StoreSales::defaultWarehouse($by) ?? $this->stock->currentWarehouse()->id] + $data;
         if ($job) {
             if ($job->warehouse_id !== (int) $data['warehouse_id'] && $job->parts()->exists()) {
                 throw new RuntimeException('Remove the parts first, then change the warehouse.');

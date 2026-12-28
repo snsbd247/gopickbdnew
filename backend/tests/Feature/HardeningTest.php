@@ -61,7 +61,12 @@ class HardeningTest extends TestCase
         config(['database.connections.mysql.password' => 'S3cret!', 'backup.mail_to' => null]);
         $dir = storage_path('app/backups');
         @mkdir($dir, 0777, true);
-        touch($old = $dir.'/db-old.sql.gz', now()->subDays(30)->getTimestamp());
+        // মেয়াদ পার হলেও শেষ ৩টা থাকে (ব্যাকআপ বন্ধ হয়ে গেলে যেন সব না মুছে যায়); তার আগেরটা মোছে
+        touch($old = $dir.'/db-'.now()->subDays(40)->format('Y-m-d').'_020000.sql.gz', now()->subDays(40)->getTimestamp());
+        $last = [];
+        foreach ([1, 2, 3] as $i) {
+            touch($last[] = $dir.'/db-'.now()->subDays(30 + $i)->format('Y-m-d').'_020000.sql.gz', now()->subDays(30 + $i)->getTimestamp());
+        }
 
         Process::fake(function ($process) {
             $arg = collect((array) $process->command)->first(fn ($a) => str_starts_with($a, '--result-file='));
@@ -75,6 +80,10 @@ class HardeningTest extends TestCase
         Process::assertRan(fn ($p) => ! str_contains(implode(' ', (array) $p->command), 'S3cret!')
             && ($p->environment['MYSQL_PWD'] ?? null) === 'S3cret!');
         $this->assertFileDoesNotExist($old);
+        foreach ($last as $f) {
+            $this->assertFileExists($f);
+            unlink($f);
+        }
         $files = glob($dir.'/db-*.sql.gz');
         $this->assertCount(1, $files);
         $this->assertStringContainsString('CREATE TABLE', gzdecode(file_get_contents($files[0])));

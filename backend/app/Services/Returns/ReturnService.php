@@ -194,9 +194,9 @@ class ReturnService
     }
 
     /** টাকা ফেরত (বা বদলে দেয়া) দিয়ে শেষ */
-    public function complete(ReturnRequest $r, string $method, float $amount = 0, ?int $accountId = null, ?string $reference = null, ?int $exchangeOrderId = null): ReturnRequest
+    public function complete(ReturnRequest $r, string $method, float $amount = 0, ?int $accountId = null, ?string $reference = null, ?int $exchangeOrderId = null, ?int $posSessionId = null): ReturnRequest
     {
-        return DB::transaction(function () use ($r, $method, $amount, $accountId, $reference, $exchangeOrderId) {
+        return DB::transaction(function () use ($r, $method, $amount, $accountId, $reference, $exchangeOrderId, $posSessionId) {
             $r = ReturnRequest::with(['items', 'order'])->lockForUpdate()->findOrFail($r->id);
             $this->expect($r, ['received']);
             if (! array_key_exists($method, ReturnRequest::REFUND_METHODS)) {
@@ -213,6 +213,10 @@ class ReturnService
             $refunded = $r->order_id ? (float) ReturnRequest::where('order_id', $r->order_id)->whereKeyNot($r->id)
                 ->where('status', 'completed')->lockForUpdate()->sum('refund_amount') : 0.0; // lock-সহ = সর্বশেষ commit করা
             $max = round(max(0, (float) ($r->order?->total ?? 0) - $refunded), 2);
+            $got = self::receivedFor($r);
+            if ($amount > 0 && $amount <= $max + 0.009 && $amount > round(max(0, $got - $refunded), 2) + 0.009) {
+                throw new RuntimeException('The customer has paid only ৳'.number_format($got, 2).' for this order'.($refunded > 0 ? ' and ৳'.number_format($refunded, 2).' is already refunded' : '').', so you cannot refund more than ৳'.number_format(max(0, $got - $refunded), 2).'. Choose "No refund" to only reduce the due.');
+            }
             if ($amount < 0 || $amount > $max + 0.009) {
                 throw new RuntimeException($refunded > 0
                     ? 'Refund cannot be more than what is left of the order total (৳'.number_format($max, 2).' left; ৳'.number_format($refunded, 2).' already refunded).'
@@ -220,14 +224,22 @@ class ReturnService
             }
             $account = null;
             if ($amount > 0 && $method !== 'wallet') {
-                $account = $accountId ? \App\Models\Account::find($accountId) : $this->coa->forMethod($method);
+                $account = $accountId ? \App\Models\Account::find($accountId) : $this->coa->forMethod($method, $r->order?->branch_id);
                 $this->post($r, 'return.refund', $r->return_no.' refund — order '.$r->order?->order_no, [
                     ['account' => $this->coa->get($r->revenue_recognized ? 'sales_returns' : 'customer_advance'), 'debit' => $amount, 'customer_id' => $r->customer_id],
                     ['account' => $account, 'credit' => $amount, 'memo' => $reference],
                 ]);
             }
+            // ক্যাশ ফেরত কাউন্টারের ড্রয়ার থেকে: শিফটের হিসাবে বাদ যায় (নইলে শিফট "short" দেখায়)
+            $drawer = $amount > 0 && $method === 'cash' && $posSessionId ? \App\Models\PosSession::whereKey($posSessionId)->whereNull('closed_at')->lockForUpdate()->value('id') : null;
+            if ($amount > 0 && $method === 'cash' && $posSessionId && ! $drawer) {
+                throw new RuntimeException('That shift is already closed. Choose an open shift or leave it empty.');
+            }
+            if ($r->revenue_recognized && $method !== 'exchange' && ($credit = round($r->creditValue() - $amount, 2)) > 0) {
+                app(AutoPoster::class)->returnCredited($r, $credit); // ধারের বিল: ফেরত মালের দাম বাকি থেকে কমে
+            }
             $r->update([
-                'status' => 'completed', 'refund_method' => $method, 'refund_amount' => $amount, 'refund_account_id' => $account?->id,
+                'pos_session_id' => $drawer, 'status' => 'completed', 'refund_method' => $method, 'refund_amount' => $amount, 'refund_account_id' => $account?->id,
                 'refund_reference' => $reference, 'exchange_order_id' => $exchangeOrderId, 'completed_at' => now(),
             ]);
             if ($method === 'wallet' && $amount > 0 && class_exists(\App\Services\Wallet\WalletService::class)) {
@@ -236,6 +248,45 @@ class ReturnService
 
             return $r;
         });
+    }
+
+    /**
+     * এই অর্ডারে কাস্টমারের কাছ থেকে পাওয়া টাকা — এর বেশি ফেরত নয়।
+     * কাউন্টারের বিল: নেয়া টাকা + ওয়ালেট। কুরিয়ার থেকে ফেরত (না নেয়া): অগ্রিম + সেটেল হওয়া COD। অনলাইনের ডেলিভারি হওয়া অর্ডার: পুরো দাম দিয়েই মাল নিয়েছেন।
+     */
+    public static function receivedFor(ReturnRequest $r): float
+    {
+        $o = $r->order;
+        if (! $o) {
+            return 0.0;
+        }
+        $pays = (float) $o->orderPayments()->where('method', '!=', 'wallet')->sum('amount');
+        if ($o->isCounterSale()) {
+            return round(max((float) $o->advance_paid, $pays + (float) $o->wallet_used), 2);
+        }
+        if ($r->type === 'courier_rto') {
+            return round((float) $o->advance_paid + $pays + (float) $o->shipments()->where('cod_settled', true)->sum('cod_amount'), 2);
+        }
+
+        return round((float) $o->total, 2);
+    }
+
+    /**
+     * ফর্মে আগে থেকে বসানো ফেরতের অঙ্ক: মালের দাম (ছাড় বাদে), তবে পাওয়া টাকার বেশি নয়।
+     * দোকানের বাকির বিলে আগে বাকি কমে: রাখা মালের দামের চেয়ে বেশি যা দিয়েছেন, শুধু সেটুকু (স্টাফ চাইলে বদলাতে পারেন)।
+     */
+    public static function suggestedRefund(ReturnRequest $r): float
+    {
+        $done = (float) ReturnRequest::where('order_id', $r->order_id)->whereKeyNot($r->id)->where('status', 'completed')->sum('refund_amount');
+
+        $received = self::receivedFor($r);
+        $most = min($r->creditValue(), $received - $done);
+        if ($r->order?->isCounterSale()) {
+            $others = (float) DB::query()->fromSub(\App\Models\Order::returnCreditSql($r->order_id, $r->id), 'rc')->value('credit');
+            $most = min($most, $received - max(0, (float) $r->order->total - $others - $r->creditValue()));
+        }
+
+        return round(max(0, $most), 2);
     }
 
     public function cancel(ReturnRequest $r): ReturnRequest

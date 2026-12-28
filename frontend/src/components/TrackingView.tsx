@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { useLang } from '../hooks/useLang'
 import type { Tracking } from '../lib/api'
-import { formatNumber, formatPrice, toLocaleDigits } from '../lib/format'
+import { qText } from '../lib/qty'
+import { formatPrice, toLocaleDigits } from '../lib/format'
 
 function fmtDate(iso: string | null, lang: 'en' | 'bn'): string {
   if (!iso) return ''
@@ -69,7 +70,7 @@ export default function TrackingView({ data }: { data: Tracking }) {
         <ul className="flex flex-col gap-1.5 text-[15px]">
           {data.items.map((i, k) => (
             <li key={k} className="flex justify-between gap-3">
-              <span>{i.name}{i.variant ? ` (${i.variant})` : ''} × {formatNumber(i.qty, lang)}</span>
+              <span>{i.name}{i.variant ? ` (${i.variant})` : ''} × {qText(i.qty)}</span>
               <span className="font-semibold">{formatPrice(i.line_total, lang)}</span>
             </li>
           ))}

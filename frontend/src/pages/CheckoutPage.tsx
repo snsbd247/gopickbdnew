@@ -6,11 +6,13 @@ import { IconPhone, IconShield, IconWhatsApp } from '../components/Icons'
 import { ErrorState, Loading } from '../components/States'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useLang, useLp } from '../hooks/useLang'
 import { useQuote } from '../hooks/useQuote'
 import { useSite } from '../hooks/useSite'
 import { beginCheckout } from '../lib/analytics'
-import { accountApi, api, ApiError, getUtm, normalizePhone } from '../lib/api'
+import { accountApi, api, ApiError, clearRequestKey, getUtm, goToPayment, normalizePhone, requestKey } from '../lib/api'
+import { showFirstError } from '../lib/formErrors'
 import { qFmt } from '../lib/qty'
 import { formatPrice, waLink } from '../lib/format'
 import type { PayMethod } from '../lib/types'
@@ -37,6 +39,7 @@ function loadInfo(): Info {
 
 export default function CheckoutPage() {
   const { t } = useTranslation()
+  useDocumentTitle(t('checkout.title'))
   const lang = useLang()
   const lp = useLp()
   const navigate = useNavigate()
@@ -119,8 +122,8 @@ export default function CheckoutPage() {
   }, [info])
 
   const place = useMutation({
-    mutationFn: () =>
-      api.checkout(lang, {
+    mutationFn: () => {
+      const form = {
         name: info.name.trim(),
         phone: phoneNorm ?? info.phone,
         email: info.email.trim() || undefined,
@@ -133,16 +136,20 @@ export default function CheckoutPage() {
         items: cart.items.map((i) => ({ product_id: i.productId, variant_id: i.variantId, qty: i.qty })),
         website,
         ...getUtm(),
-      }),
+      }
+      return api.checkout(lang, { ...form, request_key: requestKey(form) })
+    },
     onSuccess: (res) => {
       cart.clear()
+      clearRequestKey()
+      const orderPage = lp(`/order/${res.order_no}/thank-you?t=${res.token}`)
       if (res.payment_url) {
         // বিকাশের পেমেন্ট পেজে — পেমেন্ট শেষে সার্ভার থ্যাংক-ইউ পেজে ফেরত পাঠাবে
         setRedirecting(true)
-        window.location.assign(res.payment_url)
+        goToPayment(res.payment_url, orderPage)
         return
       }
-      navigate(lp(`/order/${res.order_no}/thank-you?t=${res.token}${res.payment_error ? '&payment=failed' : ''}`), { replace: true })
+      navigate(orderPage + (res.payment_error ? '&payment=failed' : ''), { replace: true })
     },
     onError: (e) => {
       if (e instanceof ApiError && e.status === 422) {
@@ -157,6 +164,7 @@ export default function CheckoutPage() {
       } else {
         setErrors({ form: t('common.error') })
       }
+      showFirstError('#main')
     },
   })
 
@@ -190,9 +198,14 @@ export default function CheckoutPage() {
     if (!zoneId) er.delivery_zone_id = t('checkout.choose_area')
     setErrors(er)
     if (Object.keys(er).length === 0) place.mutate()
+    else showFirstError('#main')
   }
 
   const q = quote.data
+  const applyCoupon = () => {
+    setCoupon(couponInput.trim() || null)
+    setErrors((er) => ({ ...er, coupon: '' }))
+  }
   const bkashOn = !!config.data?.payment_methods.find((m) => m.code === 'bkash')?.enabled
   const gateways = (config.data?.payment_methods ?? []).filter((m) => m.enabled && (m.code === 'sslcommerz' || m.code === 'nagad')).map((m) => m.code)
   const walletUse = walletBalance > 0 && useWallet ? Math.min(walletBalance, q?.total ?? 0) : 0
@@ -409,15 +422,20 @@ export default function CheckoutPage() {
               id="co-coupon"
               value={couponInput}
               onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter') return
+                e.preventDefault() // Enter = কুপন বসানো, অর্ডার নয়
+                applyCoupon()
+              }}
               placeholder={t('checkout.coupon')}
               className="h-11 min-w-0 flex-1 rounded-full border border-line-strong bg-white px-4 uppercase outline-none focus:border-brand"
             />
-            <button type="button" onClick={() => { setCoupon(couponInput.trim() || null); setErrors((er) => ({ ...er, coupon: '' })) }} className="btn-pill-outline h-11 px-4 py-0">
+            <button type="button" onClick={applyCoupon} className="btn-pill-outline h-11 px-4 py-0">
               {t('checkout.apply')}
             </button>
           </div>
           {errors.coupon && <p role="alert" className="-mt-2 mb-3 text-sm text-hero">{errors.coupon}</p>}
-          {coupon && q?.coupon_message && <p role="alert" className="-mt-2 mb-3 text-sm text-hero">{q.coupon_message}</p>}
+          {coupon && q?.coupon_message && q.coupon_message !== errors.coupon && <p role="alert" className="-mt-2 mb-3 text-sm text-hero">{q.coupon_message}</p>}
           {coupon && q?.coupon && <p role="status" className="-mt-2 mb-3 text-sm text-[#14663A]">✓ {t('checkout.coupon_ok')} ({q.coupon.code})</p>}
 
           <dl className="flex flex-col gap-2 border-t border-line pt-3 text-[15px]">
@@ -441,6 +459,7 @@ export default function CheckoutPage() {
             </div>
           </dl>
 
+          {quote.isError && !quote.isFetching && <p role="alert" className="mt-3 text-sm text-hero">{quote.error instanceof ApiError && quote.error.status === 422 ? Object.values(quote.error.errors)[0]?.[0] : t('common.error')}</p>}
           {errors.form && <p role="alert" className="mt-3 text-sm text-hero">{errors.form}</p>}
           <button type="submit" disabled={place.isPending || place.isSuccess || quote.isFetching} className="btn-pill mt-5 h-14 w-full text-lg disabled:opacity-60">
             {redirecting ? t('payment.redirecting') : place.isPending ? t('checkout.placing') : t('checkout.place_order')}

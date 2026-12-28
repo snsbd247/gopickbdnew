@@ -52,7 +52,7 @@ class OrderNumberGenerator
             try {
                 return DB::transaction($fn);
             } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
-                if (--$times <= 0 || ! str_contains($e->getMessage(), 'order_no')) {
+                if (--$times <= 0 || ! \Illuminate\Support\Str::contains($e->getMessage(), ['order_no', 'request_key'])) {
                     throw $e;
                 }
             }

@@ -90,6 +90,12 @@ class SaleResource extends Resource
         return round((float) ($o->paid_sum ?? $o->orderPayments()->where('method', '!=', 'wallet')->sum('amount')) + (float) $o->wallet_used, 2);
     }
 
+    /** এখনো বাকি: ফেরত মালের দাম বাদে (Due book-এর মতো)। পুরো শোধ বিলে বাড়তি query লাগে না */
+    public static function dueOf(Order $o): float
+    {
+        return round((float) $o->total - self::paidOf($o), 2) > 0.009 ? $o->posDue() : 0.0;
+    }
+
     public static function table(Table $table): Table
     {
         return $table
@@ -112,7 +118,7 @@ class SaleResource extends Resource
                         if ($r->status === Order::CANCELLED) {
                             return Ui::pill('Cancelled', 'gray');
                         }
-                        $due = max(0, round((float) $r->total - self::paidOf($r), 2));
+                        $due = self::dueOf($r);
 
                         return $due <= 0 ? Ui::pill('Paid', 'green') : new HtmlString(e(Ui::money(self::paidOf($r))).'<br><b style="color:#B3261E">Due '.e(Ui::money($due)).'</b>');
                     }),
@@ -181,8 +187,8 @@ class SaleResource extends Resource
                 Infolists\Components\TextEntry::make('vat_amount')->label('VAT')->money('BDT'),
                 Infolists\Components\TextEntry::make('total')->money('BDT')->weight('bold'),
                 Infolists\Components\TextEntry::make('due_now')->label('Due')
-                    ->state(fn (Order $r) => '৳'.number_format(max(0, (float) $r->total - self::paidOf($r)), 2))
-                    ->color(fn (Order $r) => (float) $r->total - self::paidOf($r) > 0.009 ? 'danger' : 'success'),
+                    ->state(fn (Order $r) => '৳'.number_format(self::dueOf($r), 2))
+                    ->color(fn (Order $r) => self::dueOf($r) > 0.009 ? 'danger' : 'success'),
                 Infolists\Components\RepeatableEntry::make('orderPayments')->label('Payments')->columnSpanFull()->columns(4)->schema([
                     Infolists\Components\TextEntry::make('created_at')->label('When')->dateTime('d M Y, h:i A'),
                     Infolists\Components\TextEntry::make('method')->formatStateUsing(fn ($state) => OrderPayment::METHODS[$state] ?? $state),

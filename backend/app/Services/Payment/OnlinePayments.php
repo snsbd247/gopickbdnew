@@ -117,12 +117,12 @@ class OnlinePayments
         if (! $payment) {
             return ['order' => null, 'result' => 'failed'];
         }
-        if ($payment->status === Payment::COMPLETED) {
-            return ['order' => $payment->order, 'result' => 'success'];
+        if (in_array($payment->status, Payment::SETTLED, true)) { // ফেরত দেয়া টাকা আবার জমা হয় না
+            return ['order' => $payment->order, 'result' => $payment->status === Payment::COMPLETED ? 'success' : 'cancelled'];
         }
 
         if ($result !== 'success') {
-            Payment::whereKey($payment->id)->where('status', '!=', Payment::COMPLETED)
+            Payment::whereKey($payment->id)->whereNotIn('status', Payment::SETTLED)
                 ->update(['status' => $result === 'cancel' ? Payment::CANCELLED : Payment::FAILED, 'raw' => json_encode(($payment->raw ?? []) + ['return' => $result])]);
 
             return ['order' => $payment->order, 'result' => $result === 'cancel' ? 'cancelled' : 'failed'];
@@ -131,12 +131,16 @@ class OnlinePayments
         try {
             $v = $this->gateway($gatewayCode)->verify($payment, $input);
         } catch (Throwable $e) {
+            // গেটওয়ের উত্তর আসেনি: টাকা কাটা হয়ে থাকতে পারে, তাই FAILED নয় — payments:recheck আবার দেখে
             report($e);
-            $v = ['ok' => false, 'trx_id' => null, 'amount' => null, 'raw' => ['error' => $e->getMessage()]];
+            Payment::whereKey($payment->id)->whereNotIn('status', Payment::SETTLED)
+                ->update(['status' => Payment::INITIATED, 'raw' => json_encode(($payment->raw ?? []) + ['verify_error' => mb_substr($e->getMessage(), 0, 300)])]);
+
+            return ['order' => $payment->order, 'result' => 'failed'];
         }
 
         if (! $v['ok'] || empty($v['trx_id'])) {
-            Payment::whereKey($payment->id)->where('status', '!=', Payment::COMPLETED)
+            Payment::whereKey($payment->id)->whereNotIn('status', Payment::SETTLED)
                 ->update(['status' => Payment::FAILED, 'raw' => json_encode(($payment->raw ?? []) + ['verify' => $v['raw']])]);
             if (Payment::whereKey($payment->id)->value('status') === Payment::COMPLETED) {
                 return ['order' => $payment->order, 'result' => 'success'];
@@ -145,38 +149,26 @@ class OnlinePayments
             return ['order' => $payment->order, 'result' => 'failed'];
         }
 
-        $label = $this->gateway($gatewayCode)->label();
-        $fresh = false;
-        $order = DB::transaction(function () use ($payment, $v, $label, &$fresh) {
-            // ব্রাউজার আর IPN একসাথে এলে টাকা একবারই জমা
-            $payment = Payment::whereKey($payment->id)->lockForUpdate()->first();
-            if ($payment->status === Payment::COMPLETED) {
-                return Order::find($payment->order_id);
-            }
-            $fresh = true;
-            $payment->update(['status' => Payment::COMPLETED, 'trx_id' => mb_substr((string) $v['trx_id'], 0, 191), 'raw' => ($payment->raw ?? []) + ['verify' => $v['raw']]]);
+        return ['order' => $this->bkashPayments->credit($payment, (string) $v['trx_id'], ['verify' => $v['raw']], $this->gateway($gatewayCode)->label()), 'result' => 'success'];
+    }
 
-            /** @var Order $order */
-            $order = Order::whereKey($payment->order_id)->lockForUpdate()->first();
-            $paid = round((float) $order->advance_paid + (float) $payment->amount, 2);
-            $order->advance_paid = min($paid, (float) $order->total);
-            $order->cod_amount = max(0, round((float) $order->total - (float) $order->advance_paid, 2));
-            $order->payment_status = $order->cod_amount <= 0 ? 'paid' : 'partial';
-            $order->save();
-
-            $order->histories()->create([
-                'from_status' => $order->status, 'to_status' => $order->status, 'source' => 'customer',
-                'note' => sprintf('%s payment ৳%s received (TrxID %s)', $label, number_format((float) $payment->amount), $payment->trx_id),
-            ]);
-
-            return $order;
-        });
-
-        if ($fresh) {
-            $this->notifications->notify($order, 'order_placed');
+    /** মাঝপথে আটকে যাওয়া পেমেন্ট গেটওয়েকে আবার জিজ্ঞেস (payments:recheck)। true = টাকা জমা হলো */
+    public function recheck(Payment $payment): bool
+    {
+        if ($payment->method === 'bkash_pgw') {
+            return $this->bkashPayments->recheck($payment);
         }
+        if (! in_array($payment->method, self::GATEWAYS, true)) {
+            return false;
+        }
+        $g = $this->gateway($payment->method);
+        $v = $g->recheck($payment);
+        if (! $v['ok'] || empty($v['trx_id'])) {
+            return false;
+        }
+        $this->bkashPayments->credit($payment, (string) $v['trx_id'], ['recheck' => $v['raw']], $g->label());
 
-        return ['order' => $order, 'result' => 'success'];
+        return true;
     }
 
     /**

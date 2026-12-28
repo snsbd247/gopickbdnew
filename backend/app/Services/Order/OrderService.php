@@ -50,6 +50,14 @@ class OrderService
             : null;
 
         return OrderNumberGenerator::retryOnDuplicate(function () use ($data, $source, $meta, $phone, $branchId, $warehouseId) {
+            // একই চেকআউট আবার এলে (উত্তর হারিয়ে গেলে ক্রেতা আবার চাপেন): আগের অর্ডারটাই ফেরত, নতুন নয়
+            $key = $meta['request_key'] ?? null;
+            if ($key && ($done = Order::withoutGlobalScope('branch')->withTrashed()->where('request_key', $key)->first())) {
+                if ($done->phone === $phone && ! $done->trashed() && $done->status !== Order::CANCELLED) {
+                    return $done->load('items');
+                }
+                $key = null; // আগেরটা বাতিল (টাকা না আসায়) বা অন্যের: এটা নতুন অর্ডার
+            }
             $quote = $this->calculator->quote(
                 $data['items'], $data['delivery_zone_id'] ?? null, $data['coupon'] ?? null, $phone, lock: true,
                 overrides: $meta['price_overrides'] ?? [], freeDelivery: (bool) ($meta['free_delivery'] ?? false),
@@ -92,6 +100,7 @@ class OrderService
 
             $order = Order::create([
                 'order_no' => $this->numbers->next($branchId),
+                'request_key' => $key,
                 'branch_id' => $branchId,
                 'warehouse_id' => $warehouseId,
                 'customer_id' => $customer->id,

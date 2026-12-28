@@ -52,6 +52,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(KEY, JSON.stringify(items))
   }, [items])
 
+  // আরেক ট্যাবে কার্ট বদলালে এখানেও (নইলে দুই ট্যাব একে অন্যের কার্ট মুছে দেয়)
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === KEY || e.key === null) setItems((prev) => (JSON.stringify(prev) === (e.newValue ?? '[]') ? prev : load()))
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
+
   const same = (a: CartItem, productId: number, variantId: number | null) =>
     a.productId === productId && a.variantId === variantId
 

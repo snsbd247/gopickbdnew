@@ -19,7 +19,7 @@ class PurchaseReturnAction
         return $class::make('returnToSupplier')->label('Return to supplier')->icon('heroicon-o-arrow-uturn-left')->color('danger')
             ->tooltip('Return goods to supplier')
             ->visible(fn ($record = null) => PartyPayment::canPaySupplier() && ($p = $get($record)) instanceof Purchase
-                && $p->status === Purchase::RECEIVED && app(PurchaseReturnService::class)->returnable($p) !== [])
+                && app(PurchaseReturnService::class)->canReturn($p))
             ->modalHeading(fn ($record = null) => 'Return goods — '.$get($record)->purchase_no)
             ->modalDescription('Stock goes out and the supplier due goes down by the purchase price.')
             ->modalSubmitActionLabel('Save return')->modalWidth('2xl')

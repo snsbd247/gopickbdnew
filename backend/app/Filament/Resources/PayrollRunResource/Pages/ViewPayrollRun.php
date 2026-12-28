@@ -45,8 +45,15 @@ class ViewPayrollRun extends Page
         return 'Payroll — '.$this->record->label();
     }
 
+    /** ঘর বদলানো: Payroll-এর "Edit" টিক লাগে, শুধু দেখা নয় */
+    public function canChange(): bool
+    {
+        return \App\Support\Permissions::allows(auth()->user(), 'payroll', 'edit');
+    }
+
     public function updatedEdit($value, $key): void
     {
+        abort_unless($this->canChange(), 403);
         [$id] = explode('.', $key);
         try {
             app(PayrollService::class)->update(Payslip::where('payroll_run_id', $this->record->id)->findOrFail((int) $id), $this->edit[$id]);
@@ -108,7 +115,7 @@ class ViewPayrollRun extends Page
                 Action::make('print')->label('All payslips')->icon('heroicon-o-printer')
                     ->url(route('admin.print', ['type' => 'payroll', 'id' => $r->id]), shouldOpenInNewTab: true),
             ])->label('Print / Excel')->icon('heroicon-o-printer')->color('gray')->button(),
-            Action::make('bonus')->label('Festival bonus')->icon('heroicon-o-gift')->color('gray')->visible($r->status === 'draft')
+            Action::make('bonus')->label('Festival bonus')->icon('heroicon-o-gift')->color('gray')->visible(fn () => $r->status === 'draft')
                 ->modalDescription('Adds the bonus to every payslip of this month. It replaces any bonus already typed in.')
                 ->form([
                     Forms\Components\TextInput::make('note')->label('Bonus name')->placeholder('Eid-ul-Fitr bonus')->maxLength(60),
@@ -120,7 +127,7 @@ class ViewPayrollRun extends Page
                         ->helperText('0 = everyone gets it.'),
                 ])
                 ->action(fn (array $data) => $this->run(fn ($s) => $s->festivalBonus($this->record, (float) $data['percent'], $data['base'], (int) ($data['min_months'] ?? 0), $data['note'] ?? null), 'Bonus added')),
-            Action::make('rebuild')->label('Rebuild')->icon('heroicon-o-arrow-path')->color('gray')->visible($r->status === 'draft')
+            Action::make('rebuild')->label('Rebuild')->icon('heroicon-o-arrow-path')->color('gray')->visible(fn () => $r->status === 'draft')
                 ->requiresConfirmation()->modalDescription('Rebuilds from the latest attendance, leave and salaries. What you typed (overtime, bonus, commission, cuts) is cleared.')
                 ->action(function () {
                     try {
@@ -130,10 +137,10 @@ class ViewPayrollRun extends Page
                         Notification::make()->title($e->getMessage())->danger()->send();
                     }
                 }),
-            Action::make('approve')->label('Approve')->icon('heroicon-o-check')->color('success')->visible($r->status === 'draft')
+            Action::make('approve')->label('Approve')->icon('heroicon-o-check')->color('success')->visible(fn () => $r->status === 'draft')
                 ->requiresConfirmation()->modalDescription('Locks the payslips, takes advance installments and books the salary cost.')
                 ->action(fn () => $this->run(fn ($s) => $s->approve($this->record), 'Payroll approved')),
-            Action::make('pay')->label('Pay everyone')->icon('heroicon-o-banknotes')->color('success')->visible($r->status === 'approved')
+            Action::make('pay')->label('Pay everyone')->icon('heroicon-o-banknotes')->color('success')->visible(fn () => $r->status === 'approved')
                 ->modalDescription('Pays what is still due to every staff member. To pay one person or part of a salary, use Pay on their row.')
                 ->form([
                     Forms\Components\DatePicker::make('paid_on')->label('Paid on')->default(now())->required()->native(false)->maxDate(now()),

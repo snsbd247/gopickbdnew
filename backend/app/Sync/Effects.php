@@ -19,6 +19,7 @@ class Effects
         $v = ! empty($m['product_variant_id']) ? (int) $m['product_variant_id'] : null;
         $keys = ['warehouse_id' => $wh, 'product_id' => $p, 'vkey' => $v ?? 0];
         $now = now();
+        self::purchaseCost($m, $p, $v, $qty);
         if (DB::table('warehouse_stocks')->where($keys)->exists()) {
             DB::table('warehouse_stocks')->where($keys)->update(['qty' => DB::raw('ROUND(qty + '.$qty.', 3)'), 'updated_at' => $now]);
         } else {
@@ -29,6 +30,28 @@ class Effects
                 ? DB::table('product_variants')->where('id', $v)->update(['stock' => DB::raw('stock + '.$qty)])
                 : DB::table('products')->where('id', $p)->update(['stock' => DB::raw('stock + '.$qty)]);
         }
+    }
+
+    /**
+     * মূল সাইটে: শাখার PC-তে কেনা মাল এলে পণ্যের কেনা দাম (weighted average) আর MRP — StockService::receivePurchase-এর মতোই।
+     * শাখার PC পণ্য বদলাতে পারে না; এখানকার নতুন দাম সব PC-তে যায়।
+     */
+    private static function purchaseCost(array $m, int $p, ?int $v, float $qty): void
+    {
+        if (! Node::isCloud() || ($m['type'] ?? '') !== 'purchase' || $qty <= 0 || ! isset($m['unit_cost'])
+            || ! ($row = DB::table('products')->where('id', $p)->first())) {
+            return;
+        }
+        $before = (float) ($row->has_variants ? DB::table('product_variants')->where('product_id', $p)->sum('stock') : $row->stock);
+        $cost = (float) $m['unit_cost'];
+        $set = ['cost_price' => $before > 0 && $row->cost_price !== null
+            ? round(($before * (float) $row->cost_price + $qty * $cost) / ($before + $qty), 2) : round($cost, 2)];
+        if (! $v && ! empty($m['reference_id'])) {
+            $mrp = (float) DB::table('purchase_items')->where('purchase_id', $m['reference_id'])->where('product_id', $p)->max('mrp');
+            $mrp > 0 && $set['price'] = round($mrp, 2);
+        }
+        DB::table('products')->where('id', $p)->update($set + ['updated_at' => now()]);
+        Capture::record('products', [$p], 'u');
     }
 
     private static function counts(?array $o): array

@@ -55,6 +55,11 @@ class StockLevels extends Page implements HasTable
                 ->orWhere(fn (Builder $x) => $x->where('has_variants', true)->whereHas('variants', fn (Builder $v) => $v->whereRaw('product_variants.stock <= coalesce(products.reorder_level, ?)', [$t]))));
     }
 
+    private static function showWarehouses(): bool
+    {
+        return \App\Support\Modules::enabled('inventory') && count(\App\Models\Warehouse::options()) > 1;
+    }
+
     public function nrMeta(): array
     {
         return ['title' => 'Stock Levels', 'subtitle' => 'Current stock of every product and variant — add or correct stock quickly', 'icon' => 'heroicon-o-archive-box', 'unit' => 'products', 'search' => 'Search by product name or SKU...'];
@@ -138,7 +143,8 @@ class StockLevels extends Page implements HasTable
     {
         return $table
             ->query(fn () => Product::query()->where('products.status', Product::STATUS_ACTIVE)
-                ->with(['category:id,name', 'mainImage', 'variants:id,product_id,stock,options,sku', ...(Locations::on() ? ['locations.location'] : [])])
+                ->with(['category:id,name', 'mainImage', 'variants:id,product_id,stock,options,sku', ...(Locations::on() ? ['locations.location'] : []),
+                    ...(self::showWarehouses() ? ['warehouseStocks' => fn ($q) => $q->where('qty', '!=', 0)->with('warehouse:id,code')] : [])])
                 ->select('products.*')->selectRaw(self::stockSql().' as total_stock'))
             ->defaultSort('total_stock')
             ->columns([
@@ -152,8 +158,8 @@ class StockLevels extends Page implements HasTable
                 Tables\Columns\TextColumn::make('variant_stock')->label('By variant')->placeholder('—')->wrap()
                     ->state(fn (Product $r) => $r->has_variants ? $r->variants->map(fn ($v) => collect($v->options)->filter()->implode('/').': '.$v->stock)->implode(', ') : null),
                 Tables\Columns\TextColumn::make('by_warehouse')->label('By warehouse')->wrap()->visibleFrom('2xl')
-                    ->visible(fn () => \App\Support\Modules::enabled('inventory') && count(\App\Models\Warehouse::options()) > 1)
-                    ->state(fn (Product $r) => \App\Models\WarehouseStock::where('product_id', $r->id)->where('qty', '!=', 0)->with('warehouse:id,code')->get()
+                    ->visible(fn () => self::showWarehouses())
+                    ->state(fn (Product $r) => $r->warehouseStocks->where('qty', '!=', 0)
                         ->groupBy('warehouse_id')->map(fn ($g) => ($g->first()->warehouse?->code ?? '?').': '.$g->sum('qty'))->implode(', ') ?: '—'),
                 Tables\Columns\TextColumn::make('cost_price')->label('Cost')->formatStateUsing(fn ($state) => Ui::money($state))->placeholder('—'),
                 Tables\Columns\TextColumn::make('stock_value')->label('Value')
@@ -172,7 +178,7 @@ class StockLevels extends Page implements HasTable
                             ->visible($r->has_variants),
                         Forms\Components\Select::make('warehouse_id')->label('Warehouse')->required()
                             ->options(fn () => \App\Models\Warehouse::options())
-                            ->default(fn () => app(\App\Services\Inventory\StockService::class)->defaultWarehouse()->id)
+                            ->default(fn () => app(\App\Services\Inventory\StockService::class)->currentWarehouse()->id)
                             ->visible(fn () => count(\App\Models\Warehouse::options()) > 1),
                         Forms\Components\TextInput::make('change')->label('Add (+) or remove (−) '.($r->unitLabel() ?? 'units'))->numeric()->required()
                             ->rule($r->isWeighed() ? 'numeric' : 'integer')
@@ -184,7 +190,7 @@ class StockLevels extends Page implements HasTable
                         $change = \App\Support\Qty::forProduct($r, $data['change'] < 0 ? -$data['change'] : $data['change']) * ($data['change'] < 0 ? -1 : 1);
                         $s = app(\App\Services\Inventory\StockService::class);
                         try {
-                            $s->adjust($r->id, $r->has_variants ? (int) $data['variant_id'] : null, (int) ($data['warehouse_id'] ?? $s->defaultWarehouse()->id), $change, $data['note'] ?? null);
+                            $s->adjust($r->id, $r->has_variants ? (int) $data['variant_id'] : null, (int) ($data['warehouse_id'] ?? $s->currentWarehouse()->id), $change, $data['note'] ?? null);
                             Notification::make()->title(($change > 0 ? '+' : '').$change.' units saved')->success()->send();
                         } catch (\Throwable $e) {
                             Notification::make()->title($e->getMessage())->danger()->send();

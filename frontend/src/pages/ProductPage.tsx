@@ -16,7 +16,7 @@ import { api, ApiError } from '../lib/api'
 import { formatNumber, formatPrice, toLocaleDigits, waLink } from '../lib/format'
 import { announce, flyToCart } from '../lib/flyToCart'
 import type { Variant } from '../lib/types'
-import { qClamp, qFmt, qMin, qStep } from '../lib/qty'
+import { qClamp, qFmt, qMax, qMin, qStep } from '../lib/qty'
 import NotFoundPage from './NotFoundPage'
 
 type Tab = 'desc' | 'reviews' | 'delivery'
@@ -254,7 +254,7 @@ export default function ProductPage() {
                 −
               </button>
               <span className={`${p.weighed ? 'min-w-20 px-1' : 'w-9'} text-center text-lg font-bold`} aria-live="polite">{qFmt(qty, p.weighed ? p.unit : null, lang)}</span>
-              <button type="button" aria-label={t('product.increase')} onClick={() => setQty((v) => qClamp(rule, v + qStep(rule)))} className="h-[50px] w-12 text-2xl text-brand">
+              <button type="button" aria-label={t('product.increase')} disabled={qty >= qMax} onClick={() => setQty((v) => qClamp(rule, v + qStep(rule)))} className="h-[50px] w-12 text-2xl text-brand disabled:opacity-30">
                 +
               </button>
             </div>
@@ -265,6 +265,8 @@ export default function ProductPage() {
               {pre ? t('product.preorder_now') : t('product.buy_now')} →
             </button>
           </div>
+
+          {qty >= qMax && <p role="status" className="-mt-1 text-sm text-muted">{t('product.max_qty', { n: qMax })}</p>}
 
           {/* WhatsApp / Messenger / কল */}
           <div className="grid grid-cols-3 gap-2.5">

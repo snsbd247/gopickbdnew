@@ -15,12 +15,16 @@ const r3 = (v: number) => Math.round(v * 1000) / 1000
 
 export const qStep = (r: QtyRule): number => (r.weighed ? r.step || 0.25 : 1)
 export const qMin = (r: QtyRule): number => (r.weighed ? r.min || qStep(r) : 1)
-export const qMax = (r: QtyRule): number => (r.weighed ? 20 : 99)
+/** সার্ভারের সীমা (PriceCalculator::MAX_QTY_PER_LINE) — এর বেশি হলে পুরো কার্টের হিসাব আটকে যেত */
+export const qMax = 20
 
 export function qClamp(r: QtyRule, v: number): number {
   const n = r.weighed ? r3(v) : Math.round(v)
-  return Math.max(qMin(r), Math.min(qMax(r), n))
+  return Math.max(qMin(r), Math.min(qMax, n))
 }
+
+/** অর্ডারের পাতায় পরিমাণ: 1.25 থাকে 1.25 (formatNumber পূর্ণ সংখ্যা করে ফেলে) */
+export const qText = (v: number): string => String(r3(Number(v)))
 
 /** "2", "1.25 kg" (ভাষা অনুযায়ী অঙ্ক) */
 export function qFmt(v: number, unit: string | null | undefined, lang: Lang): string {

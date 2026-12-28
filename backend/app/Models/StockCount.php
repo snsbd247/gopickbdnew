@@ -29,7 +29,7 @@ class StockCount extends Model
     public static function nextNumber(): string
     {
         $base = 'SC-'.\App\Sync\Node::tag().now()->format('ym').'-';
-        $last = self::withoutGlobalScope('branch')->where('count_no', 'like', $base.'%')->orderByDesc('count_no')->value('count_no');
+        $last = self::withoutGlobalScope('branch')->where('count_no', 'like', $base.'%')->orderByRaw('length(count_no) desc, count_no desc')->value('count_no');
 
         return $base.str_pad((string) ($last ? (int) substr($last, strlen($base)) + 1 : 1), 4, '0', STR_PAD_LEFT);
     }

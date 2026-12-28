@@ -71,13 +71,13 @@ class BkashPaymentService
         if (! $payment) {
             return ['order' => null, 'result' => 'failed'];
         }
-        if ($payment->status === Payment::COMPLETED) {
-            return ['order' => $payment->order, 'result' => 'success']; // দুবার ফিরলে
+        if (in_array($payment->status, Payment::SETTLED, true)) { // দুবার ফিরলে; ফেরত দেয়া টাকা আবার জমা হয় না
+            return ['order' => $payment->order, 'result' => $payment->status === Payment::COMPLETED ? 'success' : 'cancelled'];
         }
 
         if ($status !== 'success') {
             // একই সময়ে অন্য callback টাকা নিয়ে থাকলে COMPLETED মুছে না যায়
-            Payment::whereKey($payment->id)->where('status', '!=', Payment::COMPLETED)
+            Payment::whereKey($payment->id)->whereNotIn('status', Payment::SETTLED)
                 ->update(['status' => $status === 'cancel' ? Payment::CANCELLED : Payment::FAILED, 'raw' => json_encode(($payment->raw ?? []) + ['callback' => $status])]);
 
             return ['order' => $payment->order, 'result' => $status === 'cancel' ? 'cancelled' : 'failed'];
@@ -90,7 +90,12 @@ class BkashPaymentService
                 $res = $this->client->query($paymentId) + ['_via' => 'query'];
             }
         } catch (Throwable $e) {
-            $res = ['transactionStatus' => 'Error', 'error' => $e->getMessage()];
+            // বিকাশের উত্তর আসেনি (নেটওয়ার্ক/টাইমআউট): টাকা কাটা হয়ে থাকতে পারে, তাই FAILED নয় — payments:recheck কয়েক মিনিট পর আবার জিজ্ঞেস করে
+            report($e);
+            Payment::whereKey($payment->id)->whereNotIn('status', Payment::SETTLED)
+                ->update(['status' => Payment::INITIATED, 'raw' => json_encode(($payment->raw ?? []) + ['execute_error' => mb_substr($e->getMessage(), 0, 300)])]);
+
+            return ['order' => $payment->order, 'result' => 'failed'];
         }
 
         $ok = ($res['transactionStatus'] ?? null) === 'Completed'
@@ -98,7 +103,7 @@ class BkashPaymentService
             && ! empty($res['trxID']);
 
         if (! $ok) {
-            Payment::whereKey($payment->id)->where('status', '!=', Payment::COMPLETED)
+            Payment::whereKey($payment->id)->whereNotIn('status', Payment::SETTLED)
                 ->update(['status' => Payment::FAILED, 'raw' => json_encode(($payment->raw ?? []) + ['execute' => $res])]);
             if (Payment::whereKey($payment->id)->value('status') === Payment::COMPLETED) {
                 return ['order' => $payment->order, 'result' => 'success'];
@@ -107,15 +112,21 @@ class BkashPaymentService
             return ['order' => $payment->order, 'result' => 'failed'];
         }
 
+        return ['order' => $this->credit($payment, (string) $res['trxID'], ['execute' => $res], 'bKash'), 'result' => 'success'];
+    }
+
+    /** যাচাই হওয়া টাকা অর্ডারে জমা (বিকাশ, SSLCommerz, Nagad — সবার একই নিয়ম)। একই পেমেন্ট দুবার জমা হয় না */
+    public function credit(Payment $payment, string $trxId, array $raw, string $label): ?Order
+    {
         $fresh = false;
-        $order = DB::transaction(function () use ($payment, $res, &$fresh) {
+        $order = DB::transaction(function () use ($payment, $trxId, $raw, $label, &$fresh) {
             // দুটো callback একসাথে এলে টাকা একবারই জমা (row lock করে আবার দেখা)
             $payment = Payment::whereKey($payment->id)->lockForUpdate()->first();
-            if ($payment->status === Payment::COMPLETED) {
+            if (in_array($payment->status, Payment::SETTLED, true)) {
                 return Order::find($payment->order_id);
             }
             $fresh = true;
-            $payment->update(['status' => Payment::COMPLETED, 'trx_id' => $res['trxID'], 'raw' => ($payment->raw ?? []) + ['execute' => $res]]);
+            $payment->update(['status' => Payment::COMPLETED, 'trx_id' => mb_substr($trxId, 0, 191), 'raw' => ($payment->raw ?? []) + $raw]);
 
             /** @var Order $order */
             $order = Order::whereKey($payment->order_id)->lockForUpdate()->first();
@@ -127,18 +138,49 @@ class BkashPaymentService
 
             $order->histories()->create([
                 'from_status' => $order->status, 'to_status' => $order->status, 'source' => 'customer',
-                'note' => sprintf('bKash payment ৳%s received (TrxID %s)', number_format((float) $payment->amount), $res['trxID']),
+                'note' => sprintf('%s payment ৳%s received (TrxID %s)', $label, number_format((float) $payment->amount), $payment->trx_id),
             ]);
 
             return $order;
         });
 
         // পেমেন্টের পরেই কাস্টমারকে অর্ডার কনফার্মেশন (একবারই)
-        if ($fresh) {
+        if ($fresh && in_array($order->status, [Order::CANCELLED, Order::RETURNED], true)) {
+            rescue(fn () => $this->paidLate($order, $payment->fresh(), $label), report: true); // "অর্ডার হয়েছে" মেসেজ নয়, স্টাফকে জানানো
+        } elseif ($fresh) {
             $this->notifications->notify($order, 'order_placed');
         }
 
-        return ['order' => $order, 'result' => 'success'];
+        return $order;
+    }
+
+    /** বাতিল হয়ে যাওয়া অর্ডারে টাকা এলে: স্টাফ ফেরত দেবেন বা নতুন অর্ডার করবেন */
+    private function paidLate(Order $order, Payment $payment, string $label): void
+    {
+        $users = \App\Models\User::where('type', \App\Models\User::TYPE_ADMIN)->where('is_active', true)->get()
+            ->filter(fn ($u) => \App\Support\Permissions::allows($u, 'orders', 'view'));
+        if ($users->isEmpty()) {
+            return;
+        }
+        \Filament\Notifications\Notification::make()
+            ->title('Money received for a '.$order->status.' order')
+            ->body('Order '.$order->order_no.': '.$label.' ৳'.number_format((float) $payment->amount, 2).'. Refund it or make a new order for the customer.')
+            ->icon('heroicon-o-exclamation-triangle')->iconColor('warning')
+            ->actions([\Filament\Notifications\Actions\Action::make('view')->label('View order')
+                ->url(\App\Filament\Resources\OrderResource::getUrl('view', ['record' => $order]))->markAsRead()])
+            ->sendToDatabase($users);
+    }
+
+    /** ক্রেতা টাকা দিয়েছেন কিন্তু ফেরার পথে সংযোগ কেটে গেছে: বিকাশকে আবার জিজ্ঞেস (payments:recheck)। true = টাকা জমা হলো */
+    public function recheck(Payment $payment): bool
+    {
+        $res = $this->client->query((string) $payment->gateway_payment_id);
+        if (($res['transactionStatus'] ?? null) !== 'Completed' || empty($res['trxID']) || abs((float) ($res['amount'] ?? 0) - (float) $payment->amount) >= 0.01) {
+            return false;
+        }
+        $this->credit($payment, (string) $res['trxID'], ['recheck' => $res], 'bKash');
+
+        return true;
     }
 
     public function refund(Payment $payment, string $reason, ?int $byUserId): void

@@ -68,6 +68,8 @@ class VisitorLogAndAlertsTest extends TestCase
         $alert = Livewire::test(NewOrderAlert::class);
 
         $other = User::factory()->create(['type' => User::TYPE_ADMIN]);
+        $other->assignRole(User::ROLE_MANAGER);
+        $noRole = User::factory()->create(['type' => User::TYPE_ADMIN]); // Orders দেখার অনুমতি নেই → খবরও নয়
         $own = $this->order(['created_by' => $this->admin->id]);   // নিজের বানানো → নিজেকে পপ-আপ নয়
         $alert->call('check')->assertNotDispatched('nr-new-order');
 
@@ -79,6 +81,7 @@ class VisitorLogAndAlertsTest extends TestCase
         // বেলে ইতিহাস: ওয়েবসাইট অর্ডার → সবাই; নিজের বানানো → নির্মাতা বাদে
         $this->assertSame(1, $this->admin->notifications()->count());
         $this->assertSame(2, $other->notifications()->count());
+        $this->assertSame(0, $noRole->notifications()->count());
         $this->assertStringContainsString('/admin/orders/'.$own->id, json_encode($other->notifications()->pluck('data'), JSON_UNESCAPED_SLASHES));
     }
 

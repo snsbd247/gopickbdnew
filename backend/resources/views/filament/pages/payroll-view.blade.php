@@ -3,6 +3,7 @@
     $r = $this->record;
     $slips = $r->payslips()->with('employee.designation')->get();
     $draft = $r->status === 'draft';
+    $can = $draft && $this->canChange();
     $sum = app(\App\Services\Hrm\PayrollService::class)->summary($r);
     $com = \App\Services\Hrm\Commissions::on() || $slips->contains(fn ($p) => (float) $p->commission > 0);
     $late = \App\Services\Hrm\HrService::lateCutEvery() > 0 || $slips->contains(fn ($p) => (float) $p->late_deduction > 0);
@@ -30,17 +31,17 @@
                         <td><b>{{ $p->employee?->name }}</b><span class="nr-sub-line muted">{{ $p->employee?->employee_code }}</span></td>
                         <td class="r" data-l="Basic + allow.">{{ Ui::money((float) $p->basic + (float) $p->allowances) }}</td>
                         <td class="r" data-l="Present">{{ (float) $p->present_days }}@if ((float) $p->paid_leave_days)<span class="nr-sub-line muted">+{{ (float) $p->paid_leave_days }} leave</span>@endif</td>
-                        <td class="r" data-l="Absent days">@if ($draft)<input type="number" step="0.5" min="0" wire:model.blur="edit.{{ $p->id }}.absent_days" class="{!! $in !!}">@else{{ (float) $p->absent_days }}@endif</td>
-                        <td class="r" data-l="OT hours">@if ($draft)<input type="number" step="0.5" min="0" wire:model.blur="edit.{{ $p->id }}.overtime_hours" class="{!! $in !!}">@else{{ (float) $p->overtime_hours }}@endif
+                        <td class="r" data-l="Absent days">@if ($can)<input type="number" step="0.5" min="0" wire:model.blur="edit.{{ $p->id }}.absent_days" class="{!! $in !!}">@else{{ (float) $p->absent_days }}@endif</td>
+                        <td class="r" data-l="OT hours">@if ($can)<input type="number" step="0.5" min="0" wire:model.blur="edit.{{ $p->id }}.overtime_hours" class="{!! $in !!}">@else{{ (float) $p->overtime_hours }}@endif
                             @if ((float) $p->overtime_amount)<span class="nr-sub-line muted">{{ Ui::money($p->overtime_amount) }}</span>@endif</td>
-                        <td class="r" data-l="Bonus">@if ($draft)<input type="number" min="0" wire:model.blur="edit.{{ $p->id }}.bonus" class="{!! $in !!}">@else{{ Ui::money($p->bonus) }}@endif
+                        <td class="r" data-l="Bonus">@if ($can)<input type="number" min="0" wire:model.blur="edit.{{ $p->id }}.bonus" class="{!! $in !!}">@else{{ Ui::money($p->bonus) }}@endif
                             @if ($p->bonus_note)<span class="nr-sub-line muted" title="{{ $p->bonus_note }}">{{ \Illuminate\Support\Str::limit($p->bonus_note, 18) }}</span>@endif</td>
-                        @if ($com)<td class="r" data-l="Commission">@if ($draft)<input type="number" min="0" wire:model.blur="edit.{{ $p->id }}.commission" class="{!! $in !!}" aria-label="Commission" title="{{ $p->commission_note }}">@else<span title="{{ $p->commission_note }}">{{ Ui::money($p->commission) }}</span>@endif</td>@endif
+                        @if ($com)<td class="r" data-l="Commission">@if ($can)<input type="number" min="0" wire:model.blur="edit.{{ $p->id }}.commission" class="{!! $in !!}" aria-label="Commission" title="{{ $p->commission_note }}">@else<span title="{{ $p->commission_note }}">{{ Ui::money($p->commission) }}</span>@endif</td>@endif
                         <td class="r" data-l="Absence cut">{{ Ui::money($p->absence_deduction) }}</td>
-                        @if ($late)<td class="r" data-l="Late cut">@if ($draft)<input type="number" min="0" wire:model.blur="edit.{{ $p->id }}.late_deduction" class="{!! $in !!}" aria-label="Late cut">@else{{ Ui::money($p->late_deduction) }}@endif
+                        @if ($late)<td class="r" data-l="Late cut">@if ($can)<input type="number" min="0" wire:model.blur="edit.{{ $p->id }}.late_deduction" class="{!! $in !!}" aria-label="Late cut">@else{{ Ui::money($p->late_deduction) }}@endif
                             @if ($p->late_count)<span class="nr-sub-line muted">{{ $p->late_count }} late</span>@endif</td>@endif
-                        <td class="r" data-l="Advance">@if ($draft)<input type="number" min="0" wire:model.blur="edit.{{ $p->id }}.advance_deduction" class="{!! $in !!}">@else{{ Ui::money($p->advance_deduction) }}@endif</td>
-                        <td class="r" data-l="Other cut">@if ($draft)<input type="number" min="0" wire:model.blur="edit.{{ $p->id }}.other_deduction" class="{!! $in !!}">@else{{ Ui::money($p->other_deduction) }}@endif</td>
+                        <td class="r" data-l="Advance">@if ($can)<input type="number" min="0" wire:model.blur="edit.{{ $p->id }}.advance_deduction" class="{!! $in !!}">@else{{ Ui::money($p->advance_deduction) }}@endif</td>
+                        <td class="r" data-l="Other cut">@if ($can)<input type="number" min="0" wire:model.blur="edit.{{ $p->id }}.other_deduction" class="{!! $in !!}">@else{{ Ui::money($p->other_deduction) }}@endif</td>
                         <td class="r" data-l="Net pay"><b>{{ Ui::money($p->net) }}</b></td>
                         <td class="r" data-l="Paid">@php([$pl, $pt] = \App\Models\Payslip::PAY_STATES[$p->payState()])
                             {!! Ui::pill($pl, $pt)->toHtml() !!}
@@ -54,6 +55,6 @@
                 @endforelse
             </tbody>
         </table>
-        @if ($draft)<p class="nr-empty" style="margin-top: 8px">Change a box and click outside it — the payslip recalculates. One day's pay = monthly salary ÷ 30. Overtime = basic ÷ 208 × 2 per hour.@if (\App\Services\Hrm\HrService::overtimeAuto()) Overtime hours come from attendance (out after {{ \App\Services\Hrm\HrService::officeEnd() }}{{ \App\Services\Hrm\Roster::on() ? ', or after the shift ends' : '' }}).@endif @if ($n = \App\Services\Hrm\HrService::lateCutEvery()) Late cut = one day's pay for every {{ $n }} late days.@endif</p>@endif
+        @if ($can)<p class="nr-empty" style="margin-top: 8px">Change a box and click outside it — the payslip recalculates. One day's pay = monthly salary ÷ 30. Overtime = basic ÷ 208 × 2 per hour.@if (\App\Services\Hrm\HrService::overtimeAuto()) Overtime hours come from attendance (out after {{ \App\Services\Hrm\HrService::officeEnd() }}{{ \App\Services\Hrm\Roster::on() ? ', or after the shift ends' : '' }}).@endif @if ($n = \App\Services\Hrm\HrService::lateCutEvery()) Late cut = one day's pay for every {{ $n }} late days.@endif</p>@endif
     </div>
 </x-filament-panels::page>

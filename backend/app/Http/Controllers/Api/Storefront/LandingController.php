@@ -79,6 +79,7 @@ class LandingController extends Controller
         $page = $this->find($request, $slug);
         abort_unless($page->status === LandingPage::PUBLISHED, 404); // প্রিভিউ থেকে আসল অর্ডার নয়
         app()->setLocale($page->locale);
+        CheckoutController::trimAdTags($request);
         $data = $request->validate($this->orderRules(true));
 
         try {
@@ -102,7 +103,7 @@ class LandingController extends Controller
                 'bkash_enabled' => $placement->bkashEnabled(),
                 'fbp' => $request->cookie('_fbp'),
                 'fbc' => $request->cookie('_fbc'),
-            ] + array_intersect_key($data, array_flip(['utm_source', 'utm_medium', 'utm_campaign', 'fbclid', 'ref', 'ref_at'])));
+            ] + array_intersect_key($data, array_flip(['request_key', 'utm_source', 'utm_medium', 'utm_campaign', 'fbclid', 'ref', 'ref_at'])));
         } catch (CheckoutException $e) {
             throw ValidationException::withMessages([$e->field => $e->getMessage()]);
         }
@@ -137,6 +138,7 @@ class LandingController extends Controller
                 'fbclid' => ['nullable', 'string', 'max:255'],
                 'ref' => ['nullable', 'string', 'max:20'],
                 'ref_at' => ['nullable', 'integer'],
+                'request_key' => ['nullable', 'string', 'max:64', 'alpha_num'],
             ];
         }
 
@@ -153,7 +155,7 @@ class LandingController extends Controller
             'items' => ['nullable', 'array', 'max:30'],
             'items.*.product_id' => ['required', 'integer'],
             'items.*.variant_id' => ['nullable', 'integer'],
-            'items.*.qty' => ['required', 'integer', 'min:1', 'max:20'],
+            'items.*.qty' => ['required', 'numeric', 'min:0.001', 'max:999'], // ওজনের পণ্য: 0.5 kg
             'items.*.name' => ['nullable', 'string', 'max:255'],
             'landing_slug' => ['nullable', 'string', 'max:191'],
             'website' => ['nullable', 'max:0'],

@@ -18,7 +18,7 @@ class MetaInjector
     public function __construct(private SettingsRepository $settings) {}
 
     /** SPA-র পরিচিত পাথ (এর বাইরে সব 404) — frontend/src/App.tsx-এর রাউটের সাথে মিল রাখতে হবে */
-    private const KNOWN = '#^/(|products|cart|checkout|track-order|cancel-order|login|register|forgot-password|reset-password|wishlist'
+    private const KNOWN = '#^/(|products|cart|checkout|track-order|cancel-order|login|register|forgot-password|reset-password|wishlist|warranty'
         .'|account(/.*)?|order/[^/]+/thank-you|track/[^/]+|category/[^/]+|product/[^/]+|page/[^/]+|lp/[^/]+(/thank-you)?)$#';
 
     /** সার্চে আসার দরকার নেই এমন পেজ (ব্যক্তিগত/লেনদেন/ইউটিলিটি) */
@@ -116,6 +116,9 @@ class MetaInjector
                 $meta['title'] = $this->title($pg->localized('title'), $site);
                 $meta['description'] = self::describe($pg->localized('content')) ?: $meta['description'];
                 $crumbs = [[$pg->localized('title'), $url]];
+                if ($pg->isPlaceholder()) {
+                    $meta['robots'] = 'noindex, follow';
+                }
             } else {
                 $meta['status'] = 404;
             }

@@ -191,10 +191,10 @@ $PHP artisan app:live-check
 
 ## ১২. ব্যাকআপ ও restore
 
-- **স্বয়ংক্রিয়:** `storage/app/backups/` — দৈনিক DB (`db-*.sql.gz`), সাপ্তাহিক ছবি (`uploads-*.zip`), ১৪ দিন রাখা হয়।
+- **স্বয়ংক্রিয়:** `storage/app/backups/` — দৈনিক DB (`db-*.sql.gz`), সাপ্তাহিক ছবি (`uploads-*.zip`) আর private ফাইল (`private-*.zip`: কর্মীর কাগজ, প্রেসক্রিপশন, ইনবক্সের ফাইল, শাখা সিংকের পরিচয়), ১৪ দিন রাখা হয়; শেষ ৩টা DB ব্যাকআপ সবসময় থাকে।
 - **সার্ভারের বাইরে:** `.env`-এ `BACKUP_MAIL_TO` দিলে দৈনিক DB ব্যাকআপ ইমেইলে যায় (১৫MB পর্যন্ত)। এছাড়া মাসে একবার cPanel → **Backup** থেকে Full Backup নামিয়ে নিজের কাছে রাখুন।
 - **হাতে ব্যাকআপ:** `$PHP artisan backup:run --with-uploads`
-- **Restore:** cPanel → phpMyAdmin → DB নির্বাচন → Import → `db-….sql.gz`। ছবি: `uploads-….zip` → `storage/app/public`-এ extract।
+- **Restore:** cPanel → phpMyAdmin → DB নির্বাচন → Import → `db-….sql.gz`। ছবি: `uploads-….zip` → `storage/app/public`-এ extract। `private-….zip` → `storage/app/`-এ extract (**`storage/app/public`-এ কখনো নয়**, তাহলে কর্মীর NID সবার জন্য খুলে যাবে)।
 
 > ⚠️ `APP_KEY` হারালে encrypted সেটিংস (বিকাশ/কুরিয়ার key) পড়া যাবে না — `.env`-এর একটা কপি নিরাপদ জায়গায় (পাসওয়ার্ড ম্যানেজার) রাখুন, **git-এ কখনো না**।
 

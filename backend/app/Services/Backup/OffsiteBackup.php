@@ -252,13 +252,13 @@ class OffsiteBackup
         return true;
     }
 
-    /** Drive-এর পুরনো ফাইল মোছা (শুধু এই সফটওয়্যারের তোলা): DB keep_days দিন, ছবি ৪টা */
+    /** Drive-এর পুরনো ফাইল মোছা (শুধু এই সফটওয়্যারের তোলা): DB keep_days দিন, ছবি আর গোপন কাগজ ৪টা করে */
     public function prune(): void
     {
         $days = max(7, (int) $this->s->get(self::KEEP, 30));
         $old = BackupUpload::where('kind', 'db')->where('status', 'done')->where('done_at', '<', now()->subDays($days))->whereNotNull('drive_id')->get();
-        $pics = BackupUpload::where('kind', 'uploads')->where('status', 'done')->whereNotNull('drive_id')->orderByDesc('id')->get()->slice(4);
-        foreach ($old->concat($pics)->take(20) as $row) {
+        $pics = fn (string $kind) => BackupUpload::where('kind', $kind)->where('status', 'done')->whereNotNull('drive_id')->orderByDesc('id')->get()->slice(4);
+        foreach ($old->concat($pics('uploads'))->concat($pics('private'))->take(20) as $row) {
             $r = $this->http()->delete('https://www.googleapis.com/drive/v3/files/'.$row->drive_id);
             if ($r->successful() || $r->status() === 404) {
                 $row->update(['drive_id' => null]);
@@ -274,7 +274,7 @@ class OffsiteBackup
     /** সার্ভারের সবচেয়ে নতুন ব্যাকআপ */
     public static function latestLocal(string $kind = 'db'): ?string
     {
-        $files = glob(self::dir().'/'.($kind === 'db' ? 'db-*.sql.gz' : 'uploads-*.zip')) ?: [];
+        $files = glob(self::dir().'/'.($kind === 'db' ? 'db-*.sql.gz' : $kind.'-*.zip')) ?: [];
         $files = array_filter($files, fn ($f) => ! str_ends_with($f, '.enc.zip'));
         sort($files);
 

@@ -196,7 +196,8 @@ class Applier
             return;
         }
         $old = (array) $old;
-        if ($this->device && ! $this->allowedFromDevice($t, $old, [])) {
+        // শেয়ার্ড টেবিলে (কাস্টমার, জার্নাল...) শাখার PC শুধু নিজের শাখার সারি মুছতে পারে
+        if ($this->device && (! $this->allowedFromDevice($t, $old, []) || (Tables::kind($t) === 'shared' && Tables::branchOf($t, $old)[0] !== $this->deviceBranch))) {
             $this->issue($t, $id, 'not_allowed', "This computer cannot delete {$t} #{$id}.");
 
             return;

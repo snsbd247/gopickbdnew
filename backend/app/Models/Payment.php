@@ -13,6 +13,9 @@ class Payment extends Model
     public const CANCELLED = 'cancelled';
     public const REFUNDED = 'refunded';
 
+    /** আর বদলায় না: টাকা জমা বা ফেরত হয়ে গেছে (গেটওয়ে আবার খবর দিলেও) */
+    public const SETTLED = [self::COMPLETED, self::REFUNDED];
+
     protected $fillable = [
         'order_id', 'method', 'purpose', 'amount', 'gateway_payment_id', 'trx_id', 'payer_reference',
         'status', 'refund_trx_id', 'refunded_by', 'raw',

@@ -20,10 +20,13 @@ Route::get('/llms.txt', [\App\Http\Controllers\SeoController::class, 'llms']);
 Route::get('/{key}.txt', [\App\Http\Controllers\SeoController::class, 'indexNowKey'])->where('key', '[a-f0-9]{32}');
 Route::get('/feeds/facebook.csv', [\App\Http\Controllers\SeoController::class, 'facebookFeed'])->middleware('throttle:30,1');
 // Customer app (PWA) — v1.31.0: manifest, service worker (রুট scope), আইকন, অফলাইন পাতা (মডিউল বন্ধ = 404)
+// session ছাড়া: ব্রাউজার এগুলো নিজে থেকে চায়, তখন অন্য ফর্মের একবারের বার্তা ("No job found") খরচ হয়ে যেত
+Route::withoutMiddleware([\Illuminate\Session\Middleware\StartSession::class, \Illuminate\View\Middleware\ShareErrorsFromSession::class, \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class])->group(function () {
 Route::get('/manifest.webmanifest', [\App\Http\Controllers\PwaController::class, 'manifest']);
 Route::get('/sw.js', [\App\Http\Controllers\PwaController::class, 'serviceWorker']);
 Route::get('/pwa-icon-{size}.png', [\App\Http\Controllers\PwaController::class, 'icon'])->whereNumber('size');
 Route::get('/offline', [\App\Http\Controllers\PwaController::class, 'offline']);
+});
 // Android অ্যাপ (TWA, v1.41.0): Digital Asset Links
 Route::get('/.well-known/assetlinks.json', [\App\Http\Controllers\PwaController::class, 'assetLinks']);
 
@@ -106,7 +109,7 @@ Route::middleware([\App\Http\Middleware\EnsureSubscription::class, \App\Http\Mid
 */
 // Quotation (মডিউল quotations): কাস্টমারের পাতা — দেখা, Accept / Reject
 Route::get('/q/{token}', [\App\Http\Controllers\QuotationController::class, 'show'])->where('token', '[A-Za-z0-9]{20,40}')->middleware('throttle:60,1')->name('quotation.show');
-Route::post('/q/{token}', [\App\Http\Controllers\QuotationController::class, 'answer'])->where('token', '[A-Za-z0-9]{20,40}')->middleware('throttle:10,1');
+Route::post('/q/{token}', [\App\Http\Controllers\QuotationController::class, 'answer'])->where('token', '[A-Za-z0-9]{20,40}')->middleware('throttle:10,1,quote-answer');
 // মেরামতের অবস্থা (মডিউল repairs)
 Route::get('/job/{token}', [\App\Http\Controllers\RepairController::class, 'show'])->where('token', '[A-Za-z0-9]{12}')->middleware('throttle:60,1');
 Route::post('/job/{token}', [\App\Http\Controllers\GarageController::class, 'answer'])->where('token', '[A-Za-z0-9]{12}')->middleware('throttle:10,1,job-answer'); // গ্যারেজ: এস্টিমেটের উত্তর
@@ -118,7 +121,7 @@ Route::post('/book/verify', [\App\Http\Controllers\BookingController::class, 've
 Route::get('/a/{token}', [\App\Http\Controllers\BookingController::class, 'show'])->where('token', '[A-Za-z0-9]{12}')->middleware('throttle:60,1');
 Route::post('/a/{token}', [\App\Http\Controllers\BookingController::class, 'cancel'])->where('token', '[A-Za-z0-9]{12}')->middleware('throttle:10,1,book-cancel');
 Route::get('/repair', [\App\Http\Controllers\RepairController::class, 'form'])->middleware('throttle:60,1');
-Route::post('/repair', [\App\Http\Controllers\RepairController::class, 'find'])->middleware('throttle:10,1');
+Route::post('/repair', [\App\Http\Controllers\RepairController::class, 'find'])->middleware('throttle:10,1,repair-find');
 // চাকরির বিজ্ঞপ্তি আর আবেদন (মডিউল recruitment, v1.52.0)
 Route::get('/jobs', [\App\Http\Controllers\JobsController::class, 'index'])->middleware('throttle:60,1');
 Route::get('/jobs/{slug}', [\App\Http\Controllers\JobsController::class, 'show'])->where('slug', '[a-z0-9\-]+')->middleware('throttle:60,1');
@@ -130,7 +133,7 @@ Route::post('/stop/{code}', [\App\Http\Controllers\SmsStopController::class, 'st
 Route::get('/po/{token}', [\App\Http\Controllers\PurchaseOrderController::class, 'show'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:60,1');
 // ডেলিভারির পর ফিডব্যাক (মডিউল feedback)
 Route::get('/r/{token}', [\App\Http\Controllers\FeedbackController::class, 'show'])->where('token', '[A-Za-z0-9]{12}')->middleware('throttle:60,1');
-Route::post('/r/{token}', [\App\Http\Controllers\FeedbackController::class, 'store'])->where('token', '[A-Za-z0-9]{12}')->middleware('throttle:10,1');
+Route::post('/r/{token}', [\App\Http\Controllers\FeedbackController::class, 'store'])->where('token', '[A-Za-z0-9]{12}')->middleware('throttle:10,1,feedback');
 // ছোট লিংক (Abandoned carts-এর SMS): /p/{id} → /product/{slug}
 Route::get('/p/{product}', [SpaController::class, 'shortProduct'])->whereNumber('product')->name('short.product');
 Route::get('/l/{page}', [SpaController::class, 'shortLanding'])->whereNumber('page')->name('short.landing');

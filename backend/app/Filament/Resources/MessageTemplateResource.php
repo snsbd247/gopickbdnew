@@ -75,7 +75,7 @@ class MessageTemplateResource extends Resource
                 Tables\Columns\TextColumn::make('key')->label('Event')->formatStateUsing(fn ($state) => MessageTemplate::label($state)),
                 Tables\Columns\TextColumn::make('channel')->badge()->color(fn ($state) => $state === 'whatsapp' ? 'success' : 'info'),
                 Tables\Columns\TextColumn::make('body')->limit(70)->wrap(),
-                Tables\Columns\ToggleColumn::make('is_active')->disabled(fn (MessageTemplate $record) => $record->key === 'abandoned_cart'),
+                Tables\Columns\ToggleColumn::make('is_active')->disabled(fn (MessageTemplate $record) => $record->key === 'abandoned_cart' || ! \App\Support\Permissions::canEditInline(MessageTemplate::class)),
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('channel')->options(['sms' => 'SMS', 'whatsapp' => 'WhatsApp']),

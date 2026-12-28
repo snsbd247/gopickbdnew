@@ -210,7 +210,7 @@ class Locations
      */
     public function pickOrder(Collection $items, ?int $warehouseId): array
     {
-        $wh = $warehouseId ?: app(StockService::class)->defaultWarehouse()->id;
+        $wh = $warehouseId ?: app(StockService::class)->currentWarehouse()->id;
         $map = $this->forProducts($items->pluck('product_id')->filter()->all(), $wh);
         $of = fn ($i) => $i->product_id ? self::pick($map, (int) $i->product_id, $i->product_variant_id ? (int) $i->product_variant_id : null) : collect();
 

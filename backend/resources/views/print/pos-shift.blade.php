@@ -58,6 +58,9 @@
         <tr><td>+ Cash sales</td><td class="n">{{ $m($x['cash_sales']) }}</td></tr>
         <tr><td>+ Cash in</td><td class="n">{{ $m($x['cash_in']) }}</td></tr>
         <tr><td>− Cash out</td><td class="n">{{ $m($x['cash_out']) }}</td></tr>
+        @if ($x['cash_refunds'] > 0)
+            <tr><td>− Cash refunds</td><td class="n">{{ $m($x['cash_refunds']) }}</td></tr>
+        @endif
         <tr class="t"><td>Expected</td><td class="n">{{ $m($s->expected_cash ?? $x['expected']) }}</td></tr>
         @if ($s->closed_at)
             <tr><td>Counted</td><td class="n">{{ $m($s->closing_cash) }}</td></tr>

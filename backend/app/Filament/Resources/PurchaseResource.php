@@ -88,7 +88,7 @@ class PurchaseResource extends Resource
                     ]),
                 Forms\Components\DatePicker::make('purchase_date')->required()->default(now())->native(false),
                 Forms\Components\Select::make('warehouse_id')->label('Receive into')->options(fn () => \App\Models\Warehouse::options())
-                    ->default(fn () => app(\App\Services\Inventory\StockService::class)->defaultWarehouse()->id)
+                    ->default(fn () => app(\App\Services\Inventory\StockService::class)->currentWarehouse()->id)
                     ->visible(fn () => \App\Support\Modules::enabled('inventory') && count(\App\Models\Warehouse::options()) > 1)
                     ->disabled(fn (?Purchase $record) => $record?->status === Purchase::RECEIVED),
                 Forms\Components\Select::make('status')->options([Purchase::DRAFT => 'Draft', Purchase::ORDERED => 'Ordered'])
@@ -101,7 +101,7 @@ class PurchaseResource extends Resource
                     ->addActionLabel('Add product')->live()
                     ->disabled(fn (?Purchase $record) => $record?->status === Purchase::RECEIVED)
                     ->schema([
-                        Forms\Components\Select::make('product_id')->label('Product')->columnSpan(5)->searchable()->live()
+                        Forms\Components\Select::make('product_id')->label('Product')->columnSpan(3)->searchable()->live()
                             ->getSearchResultsUsing(fn (string $search) => \App\Support\ProductSearch::apply(Product::query(), $search)
                                 ->limit(25)->get()->mapWithKeys(fn (Product $p) => [$p->id => $p->name.($p->sku ? ' ('.$p->sku.')' : '')]))
                             ->getOptionLabelUsing(fn ($value) => Product::find($value)?->name)
@@ -126,9 +126,9 @@ class PurchaseResource extends Resource
                         ...self::packFields(),
                         Forms\Components\TextInput::make('qty')->hidden(fn (Get $get) => (bool) self::med($get))->numeric()->step('any')->required()->minValue(0.001)->default(1)->columnSpan(1)->live(onBlur: true)
                             ->afterStateUpdated(fn (Get $get, Set $set) => $set('line_total', round((float) $get('qty') * (float) $get('unit_cost'), 2))),
-                        Forms\Components\TextInput::make('unit_cost')->hidden(fn (Get $get) => (bool) self::med($get))->label('Unit cost')->numeric()->required()->minValue(0)->prefix('৳')->columnSpan(1)->live(onBlur: true)
+                        Forms\Components\TextInput::make('unit_cost')->hidden(fn (Get $get) => (bool) self::med($get))->label('Unit cost')->numeric()->required()->minValue(0)->prefix('৳')->columnSpan(2)->live(onBlur: true)
                             ->afterStateUpdated(fn (Get $get, Set $set) => $set('line_total', round((float) $get('qty') * (float) $get('unit_cost'), 2))),
-                        Forms\Components\TextInput::make('line_total')->label('Total')->numeric()->prefix('৳')->columnSpan(fn (Get $get) => self::med($get) ? 2 : 1)->readOnly()
+                        Forms\Components\TextInput::make('line_total')->label('Total')->numeric()->prefix('৳')->columnSpan(2)->readOnly()
                             ->dehydrateStateUsing(fn (Get $get) => round((float) $get('qty') * (float) $get('unit_cost'), 2)),
                         // সিরিয়াল নম্বর (মডিউল serials): স্ক্যানারে একটার পর একটা, বা Excel থেকে পেস্ট
                         Forms\Components\Textarea::make('serials')->label('Serial numbers (one per line)')->rows(3)->columnSpan(9)
@@ -167,7 +167,8 @@ class PurchaseResource extends Resource
 
         return $table
             ->defaultSort('purchase_date', 'desc')
-            ->modifyQueryUsing(fn ($query) => $query->with('supplier:id,name,phone')->withCount('items'))
+            ->modifyQueryUsing(fn ($query) => \App\Services\Inventory\PurchaseReturnService::addReturnableQty($query->with('supplier:id,name,phone')->withCount('items'))
+                ->when(\App\Services\Serial\Serials::on(), fn ($q) => $q->selectRaw('exists(select 1 from product_serials ps where ps.purchase_id = purchases.id) as has_serials')))
             ->columns([
                 Tables\Columns\TextColumn::make('purchase_no')->label('PO No')->sortable()->extraAttributes(['class' => 'nr-col-id']),
                 Tables\Columns\TextColumn::make('supplier_id')->label('Supplier')->html()
@@ -207,7 +208,7 @@ class PurchaseResource extends Resource
                         }),
                     Tables\Actions\Action::make('serialStickers')->label('Print serial stickers')->icon('heroicon-o-qr-code')
                         ->visible(fn (Purchase $record) => \App\Services\Serial\Serials::on() && $record->status === Purchase::RECEIVED
-                            && \App\Models\ProductSerial::withoutGlobalScope('branch')->where('purchase_id', $record->id)->exists())
+                            && ($record->getAttribute('has_serials') ?? \App\Models\ProductSerial::withoutGlobalScope('branch')->where('purchase_id', $record->id)->exists()))
                         ->url(fn (Purchase $record) => route('admin.serials.print', ['purchase' => $record->id]))->openUrlInNewTab(),
                     Tables\Actions\Action::make('pay')->label('Add payment')->icon('heroicon-o-banknotes')
                         ->visible(fn (Purchase $record) => $record->status !== Purchase::CANCELLED && $record->due() > 0)

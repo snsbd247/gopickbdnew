@@ -81,7 +81,7 @@ Disallow: /
                 $lines[] = '- ['.$one($p->getTranslation('name', 'en')).']('.$base.'/product/'.$p->slug.'): '.number_format($p->effectivePrice()).' BDT';
             }
             $lines[] = '';
-            $pages = Page::where('is_active', true)->orderBy('id')->get();
+            $pages = Page::where('is_active', true)->orderBy('id')->get()->reject->isPlaceholder();
             if ($pages->isNotEmpty()) {
                 $lines[] = '## Policies and information';
                 foreach ($pages as $pg) {
@@ -126,7 +126,7 @@ Disallow: /
             foreach (Product::visible()->with('images:id,product_id,path,sort')->get(['id', 'slug', 'updated_at']) as $p) {
                 $urls[] = ['/product/'.$p->slug, $p->updated_at, $p->images->pluck('path')->take(10)->all()];
             }
-            foreach (Page::where('is_active', true)->get(['slug', 'updated_at']) as $pg) {
+            foreach (Page::where('is_active', true)->get()->reject->isPlaceholder() as $pg) {
                 $urls[] = ['/page/'.$pg->slug, $pg->updated_at, []];
             }
 
@@ -174,7 +174,7 @@ Disallow: /
                             continue; // ছবি ছাড়া Facebook আইটেম গ্রহণ করে না
                         }
                         $stock = $p->totalStock();
-                        $desc = Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags((string) ($p->getTranslation('description', 'en', false) ?: $p->getTranslation('short_description', 'en', false) ?: $p->getTranslation('name', 'en', false))))), 4900);
+                        $desc = Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags(preg_replace('/<(br|\/p|\/div|\/li|\/h[1-6]|\/tr|\/td)\b[^>]*>/i', ' ', (string) ($p->getTranslation('description', 'en', false) ?: $p->getTranslation('short_description', 'en', false) ?: $p->getTranslation('name', 'en', false)))))), 4900);
                         fputcsv($out, [
                             (string) $p->id,
                             Str::limit((string) ($p->getTranslation('name', 'en', false) ?: $p->name), 150, ''),

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -6,6 +6,7 @@ import { NotificationSwitch } from '../components/AppPrompt'
 import CancelOrderBox from '../components/CancelOrderBox'
 import ProductCard from '../components/ProductCard'
 import { ErrorState, Loading } from '../components/States'
+import PaymentStatus from '../components/PaymentStatus'
 import ReturnBox from '../components/ReturnBox'
 import TrackingView from '../components/TrackingView'
 import { useAuth } from '../context/AuthContext'
@@ -28,6 +29,7 @@ export function AccountLayout() {
   const tickets = useQuery({ queryKey: ['account', 'tickets'], queryFn: () => accountApi.tickets(), enabled: !!user, staleTime: 60_000 })
   const dealer = useQuery({ queryKey: ['account', 'dealer'], queryFn: () => accountApi.dealer(), enabled: !!user, staleTime: 60_000 })
   const affiliate = useQuery({ queryKey: ['account', 'affiliate'], queryFn: () => accountApi.affiliate(), enabled: !!user, staleTime: 60_000 })
+  const wallet = useQuery({ queryKey: ['account', 'wallet'], queryFn: () => accountApi.wallet(), enabled: !!user, staleTime: 30_000 })
 
   if (loading) return <Loading />
   if (!user) return <Navigate to={lp(`/login?next=${encodeURIComponent(location.pathname)}`)} replace />
@@ -43,7 +45,7 @@ export function AccountLayout() {
         <nav className="flex w-full flex-row flex-wrap gap-1 lg:w-56 lg:flex-col" aria-label={t('account.my_account')}>
           <NavLink to={lp('/account')} end className={link}>{t('account.orders')}</NavLink>
           <NavLink to={lp('/account/wishlist')} className={link}>{t('account.wishlist')}</NavLink>
-          <NavLink to={lp('/account/wallet')} className={link}>{t('wallet.title')}</NavLink>
+          {wallet.data?.data.enabled && <NavLink to={lp('/account/wallet')} className={link}>{t('wallet.title')}</NavLink>}
           {dealer.data?.data.enabled && <NavLink to={lp('/account/dealer')} className={link}>{t('dealer.title')}</NavLink>}
           {affiliate.data?.data.enabled && <NavLink to={lp('/account/affiliate')} className={link}>{t('aff.title')}</NavLink>}
           {tickets.data?.enabled && <NavLink to={lp('/account/support')} className={link}>{t('support.title')}</NavLink>}
@@ -98,15 +100,21 @@ export function AccountOrders() {
   const { t } = useTranslation()
   const lang = useLang()
   const lp = useLp()
-  const q = useQuery({ queryKey: ['account', 'orders'], queryFn: () => accountApi.orders() })
+  const q = useInfiniteQuery({
+    queryKey: ['account', 'orders'],
+    queryFn: ({ pageParam }) => accountApi.orders(pageParam),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.meta.current_page < last.meta.last_page ? last.meta.current_page + 1 : undefined),
+  })
+  const orders = q.data?.pages.flatMap((p) => p.data) ?? []
 
   if (q.isLoading) return <Loading />
   if (q.isError) return <ErrorState onRetry={() => void q.refetch()} />
-  if (!q.data?.data.length) return <p className="rounded-xl bg-pink-25 p-8 text-center text-muted">{t('account.no_orders')}</p>
+  if (!orders.length) return <p className="rounded-xl bg-pink-25 p-8 text-center text-muted">{t('account.no_orders')}</p>
 
   return (
     <ul className="flex flex-col gap-3">
-      {q.data.data.map((o) => (
+      {orders.map((o) => (
         <li key={o.order_no} className="flex flex-col gap-1.5">
           <Link to={lp(`/account/orders/${o.order_no}`)} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-4 text-ink no-underline hover:border-brand">
             <span className="flex flex-col">
@@ -128,6 +136,13 @@ export function AccountOrders() {
           </span>
         </li>
       ))}
+      {q.hasNextPage && (
+        <li className="text-center">
+          <button type="button" onClick={() => void q.fetchNextPage()} disabled={q.isFetchingNextPage} className="btn-pill-outline py-2.5 disabled:opacity-60">
+            {t('account.older_orders')}
+          </button>
+        </li>
+      )}
     </ul>
   )
 }
@@ -145,6 +160,9 @@ export function AccountOrderDetail() {
     <div className="flex flex-col gap-6">
       {cancelled && <p role="status" className="rounded-xl bg-[#E3F5EA] p-3 font-semibold text-[#1E7B45]">{t('cancel.done')}</p>}
       <ReorderButton orderNo={orderNo} className="self-end" />
+      {q.data.data.payment?.payment_due && (
+        <PaymentStatus order={{ order_no: orderNo, payment_method: q.data.data.payment_method, ...q.data.data.payment }} token={q.data.data.payment.token} result={null} lang="en" />
+      )}
       <TrackingView data={q.data.data} />
       {q.data.data.can_cancel && (
         <CancelOrderBox
@@ -655,7 +673,11 @@ export function AccountWishlist() {
   const { ids } = useWishlist()
   const q = useQuery({
     queryKey: ['wishlist-products', lang, ids],
-    queryFn: () => api.products(lang, { ids: ids.join(','), page: '1' }),
+    // সার্ভার এক পাতায় ২৪টা দেয় — বেশি হলে ভাগে ভাগে সব
+    queryFn: async () => {
+      const parts = Array.from({ length: Math.ceil(ids.length / 24) }, (_, n) => ids.slice(n * 24, n * 24 + 24))
+      return { data: (await Promise.all(parts.map((p) => api.products(lang, { ids: p.join(','), page: '1' })))).flatMap((r) => r.data) }
+    },
     enabled: ids.length > 0,
   })
   if (!ids.length) return <p className="rounded-xl bg-pink-25 p-8 text-center text-muted">{t('account.wishlist_empty')}</p>

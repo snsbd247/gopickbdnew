@@ -57,7 +57,7 @@ class PwaController extends Controller
     {
         $s = Brand::settings();
 
-        return substr(md5((string) $s->get(Brand::LOGO_ROUND).'|'.$s->get(Brand::LOGO).'|'.app(ThemeColors::class)->all()['brand']), 0, 8);
+        return substr(md5(Brand::name().'|'.$s->get(Brand::LOGO_ROUND).'|'.$s->get(Brand::LOGO).'|'.app(ThemeColors::class)->all()['brand']), 0, 8);
     }
 
     /** গোল লোগো (না থাকলে মূল লোগো) সাদা ক্যানভাসে মাঝখানে; লোগো না থাকলে ব্র্যান্ড রঙে নামের প্রথম অক্ষর */

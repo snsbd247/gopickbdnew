@@ -26,6 +26,29 @@ class PurchaseReturnService
 {
     public function __construct(private StockService $stock) {}
 
+    /** তালিকার কোয়েরিতে: প্রতিটা পারচেজে এখনো কত মাল ফেরত দেয়া যায় (`returnable_qty`), returnable()-এর যোগফল */
+    public static function addReturnableQty(\Illuminate\Database\Eloquent\Builder $q): \Illuminate\Database\Eloquent\Builder
+    {
+        $bought = DB::table('purchase_items as pi')->whereColumn('pi.purchase_id', 'purchases.id')->whereNotNull('pi.product_id')->selectRaw('coalesce(sum(pi.qty), 0)');
+        $back = DB::table('purchase_return_items as ri')->join('purchase_items as pi', 'pi.id', '=', 'ri.purchase_item_id')
+            ->whereColumn('pi.purchase_id', 'purchases.id')->whereNotNull('pi.product_id')->selectRaw('coalesce(sum(ri.qty), 0)');
+        if ($q->getQuery()->columns === null) {
+            $q->select('purchases.*');
+        }
+
+        return $q->selectRaw('('.$bought->toSql().') - ('.$back->toSql().') as returnable_qty');
+    }
+
+    /** "Return to supplier" বাটন দেখাবে কিনা (তালিকায় আগেই গোনা থাকলে আলাদা query লাগে না) */
+    public function canReturn(Purchase $p): bool
+    {
+        if ($p->status !== Purchase::RECEIVED) {
+            return false;
+        }
+
+        return array_key_exists('returnable_qty', $p->getAttributes()) ? (float) $p->getAttribute('returnable_qty') > 0.0005 : $this->returnable($p) !== [];
+    }
+
     /** লাইন → এখনো কতটা ফেরত দেয়া যায় */
     public function returnable(Purchase $p): array
     {

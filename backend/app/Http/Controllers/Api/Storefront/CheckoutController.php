@@ -48,6 +48,7 @@ class CheckoutController extends Controller
 
     public function store(Request $request, OrderService $orders, OrderPlacement $placement): JsonResponse
     {
+        self::trimAdTags($request);
         $data = $request->validate($this->itemRules() + [
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'phone' => ['required', 'string', 'max:20'],
@@ -65,6 +66,7 @@ class CheckoutController extends Controller
             'fbclid' => ['nullable', 'string', 'max:255'],
             'ref' => ['nullable', 'string', 'max:20'],
             'ref_at' => ['nullable', 'integer'],
+            'request_key' => ['nullable', 'string', 'max:64', 'alpha_num'],
         ]);
 
         try {
@@ -78,7 +80,7 @@ class CheckoutController extends Controller
                 'use_wallet' => (bool) ($data['use_wallet'] ?? false),
                 'fbp' => $request->cookie('_fbp'),
                 'fbc' => $request->cookie('_fbc'),
-            ] + array_intersect_key($data, array_flip(['utm_source', 'utm_medium', 'utm_campaign', 'fbclid', 'ref', 'ref_at'])));
+            ] + array_intersect_key($data, array_flip(['request_key', 'utm_source', 'utm_medium', 'utm_campaign', 'fbclid', 'ref', 'ref_at'])));
         } catch (CheckoutException $e) {
             throw ValidationException::withMessages([$e->field => $e->getMessage()]);
         }
@@ -127,6 +129,17 @@ class CheckoutController extends Controller
             ]),
             'created_at' => $order->created_at?->toIso8601String(),
         ]]);
+    }
+
+    /** বিজ্ঞাপনের লম্বা নাম (Facebook-এর campaign name) কেটে রাখা হয় — এর জন্য অর্ডার যেন কখনো না আটকায় */
+    public static function trimAdTags(Request $request): void
+    {
+        foreach (['utm_source' => 100, 'utm_medium' => 100, 'utm_campaign' => 100, 'fbclid' => 255, 'ref' => 20] as $k => $max) {
+            $v = $request->input($k);
+            if ($v !== null) {
+                $request->merge([$k => is_scalar($v) ? mb_substr((string) $v, 0, $max) : null]);
+            }
+        }
     }
 
     private function itemRules(): array

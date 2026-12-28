@@ -83,7 +83,7 @@ class ListProductionRuns extends \Filament\Resources\Pages\ListRecords
                         ->visible(fn (Get $get) => self::hasVariants($get('product_id')))->required(fn (Get $get) => self::hasVariants($get('product_id'))),
                     Forms\Components\Select::make('warehouse_id')->label('Warehouse')->required()
                         ->options(fn () => Warehouse::where('is_active', true)->pluck('name', 'id')->all())
-                        ->default(fn () => app(StockService::class)->defaultWarehouse()->id)
+                        ->default(fn () => app(StockService::class)->currentWarehouse()->id)
                         ->visible(fn () => \App\Support\Modules::enabled('inventory')),
                     Forms\Components\DatePicker::make('made_on')->label('Date')->native(false)->default(now())->maxDate(now())->required(),
                 ]),
@@ -97,7 +97,7 @@ class ListProductionRuns extends \Filament\Resources\Pages\ListRecords
                             ->visible(fn (Get $get) => self::hasVariants($get('product_id')))->required(fn (Get $get) => self::hasVariants($get('product_id'))),
                         Forms\Components\TextInput::make('qty')->label('Quantity')->numeric()->required()->minValue(0.001)
                             ->helperText(fn (Get $get) => $get('product_id') ? 'In stock: '.\App\Support\Qty::fmt(app(StockService::class)->qtyIn(
-                                (int) ($get('../../warehouse_id') ?: app(StockService::class)->defaultWarehouse()->id), (int) $get('product_id'), $get('product_variant_id') ? (int) $get('product_variant_id') : null)) : null),
+                                (int) ($get('../../warehouse_id') ?: app(StockService::class)->currentWarehouse()->id), (int) $get('product_id'), $get('product_variant_id') ? (int) $get('product_variant_id') : null)) : null),
                     ]),
                 Forms\Components\Grid::make(3)->schema([
                     Forms\Components\TextInput::make('labour_cost')->label('Wages (artisan work)')->numeric()->minValue(0)->prefix('৳')->default(0),

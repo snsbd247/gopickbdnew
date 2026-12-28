@@ -71,6 +71,12 @@ class ViewEmployee extends Page
         $this->tab = array_key_exists($tab, $this->tabs()) ? $tab : 'overview';
     }
 
+    /** ব্রাউজার থেকে সরাসরি ট্যাব বদলালেও অনুমতি দেখা হয় */
+    public function updatedTab(): void
+    {
+        $this->setTab($this->tab);
+    }
+
     public function shiftMonth(int $by): void
     {
         $this->month = Carbon::parse($this->month.'-01')->addMonths($by)->format('Y-m');
@@ -95,10 +101,10 @@ class ViewEmployee extends Page
             'late' => HrService::lateDays($rows),
             'absent' => $rows->where('status', 'absent')->count(),
             'leave_year' => $leaveYear,
-            'advance' => round((float) $e->advances()->where('status', 'open')->sum('remaining'), 2),
+            'advance' => ! $this->canSeePay() ? 0.0 : round((float) $e->advances()->where('status', 'open')->sum('remaining'), 2),
             'open_tasks' => $e->tasks()->open()->count(),
             'overdue' => $e->tasks()->overdue()->count(),
-            'due_pay' => round((float) $e->payslips()->whereHas('run', fn ($q) => $q->where('status', '!=', 'draft'))->get()->sum(fn (Payslip $p) => $p->due()), 2),
+            'due_pay' => ! $this->canSeePay() ? 0.0 : round((float) $e->payslips()->whereHas('run', fn ($q) => $q->where('status', '!=', 'draft'))->get()->sum(fn (Payslip $p) => $p->due()), 2),
         ];
     }
 
@@ -119,17 +125,23 @@ class ViewEmployee extends Page
 
     public function payslips()
     {
+        abort_unless($this->canSeePay(), 403); // Livewire: পাবলিক মেথড ব্রাউজার থেকেও ডাকা যায়
+
         return Payslip::with('run')->where('employee_id', $this->record->id)->join('payroll_runs', 'payroll_runs.id', '=', 'payslips.payroll_run_id')
             ->orderByDesc('payroll_runs.month')->select('payslips.*')->limit(36)->get();
     }
 
     public function payments()
     {
+        abort_unless($this->canSeePay(), 403);
+
         return SalaryPayment::with(['payslip.run', 'account'])->where('employee_id', $this->record->id)->latest('paid_on')->latest('id')->limit(100)->get();
     }
 
     public function salaryChanges()
     {
+        abort_unless($this->canSeePay(), 403);
+
         return \App\Models\SalaryChange::with('creator')->where('employee_id', $this->record->id)->latest('changed_on')->latest('id')->limit(100)->get();
     }
 

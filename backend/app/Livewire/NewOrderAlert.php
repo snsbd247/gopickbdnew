@@ -31,6 +31,9 @@ class NewOrderAlert extends Component
         if (! $user || ! $user->isAdmin() || ! $user->is_active) {
             return; // শুধু অ্যাডমিন (কাস্টমার/ভেন্ডর সেশন থেকে অর্ডারের খবর নয়)
         }
+        if (! \App\Support\Permissions::allows($user, 'orders', 'view')) {
+            return; // অর্ডার দেখার অনুমতি নেই (হিসাবরক্ষক, রাইডার ...)
+        }
         $new = Order::where('id', '>', $this->lastId)->orderBy('id')->limit(20)->get();
         if ($new->isEmpty()) {
             return;
@@ -57,11 +60,10 @@ class NewOrderAlert extends Component
         }
     }
 
-    /** বেলের তালিকায় ইতিহাস — অর্ডার হওয়ার পর একবার, প্যানেলের সব সক্রিয় স্টাফকে (নিজে বানালে নিজেকে নয়) */
+    /** বেলের তালিকায় ইতিহাস — অর্ডার হওয়ার পর একবার, যে স্টাফ অর্ডার দেখতে পারে তাদের (নিজে বানালে নিজেকে নয়) */
     public static function notifyStaff(Order $o): void
     {
-        $users = \App\Models\User::where('type', \App\Models\User::TYPE_ADMIN)->where('is_active', true)
-            ->when($o->created_by, fn ($q) => $q->whereKeyNot($o->created_by))->get();
+        $users = \App\Support\StaffBell::forOrder($o)->reject(fn ($u) => $u->id === $o->created_by)->values();
         if ($users->isEmpty()) {
             return;
         }

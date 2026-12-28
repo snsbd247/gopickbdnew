@@ -214,6 +214,6 @@ class Tables
     /** কাস্টমারের id যেসব কলামে থাকে (মার্জের সময় বদলাতে) */
     public const CUSTOMER_REFS = [
         'orders' => 'customer_id', 'journal_lines' => 'customer_id', 'return_requests' => 'customer_id', 'reviews' => 'customer_id',
-        'notification_logs' => 'customer_id', 'prescriptions' => 'customer_id',
+        'notification_logs' => 'customer_id', 'prescriptions' => 'customer_id', 'cheques' => 'customer_id', 'product_serials' => 'customer_id',
     ];
 }

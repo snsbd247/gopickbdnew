@@ -75,7 +75,13 @@ class AccountController extends Controller
         $order = Order::where('user_id', $request->user()->id)->where('order_no', $orderNo)->with('items')->firstOrFail();
 
         return response()->json(['data' => $tracking->present($order) + $this->returnInfo($order)
-            + ['can_subscribe' => \App\Http\Controllers\Api\Account\SubscriptionController::canSubscribe($order)]]);
+            + ['can_subscribe' => \App\Http\Controllers\Api\Account\SubscriptionController::canSubscribe($order),
+                // পেমেন্ট মাঝপথে থেমে গেলে এখান থেকেও "Pay now"
+                'payment' => [
+                    'payment_due' => app(\App\Services\Payment\OnlinePayments::class)->dueFor($order),
+                    'advance_paid' => (float) $order->advance_paid, 'cod_amount' => (float) $order->cod_amount,
+                    'payment_label' => \App\Services\Payment\OnlinePayments::label($order->payment_method), 'token' => $order->publicToken(),
+                ]]]);
     }
 
     /** আগের অর্ডারের পণ্য কার্টে আবার (এখনকার দাম; বন্ধ/স্টক-শেষ পণ্য বাদ, নাম ফেরত) — v1.18.0 */

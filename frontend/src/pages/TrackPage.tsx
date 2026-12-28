@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from 'react-router-dom'
 import CancelOrderBox from '../components/CancelOrderBox'
 import { ErrorState, Loading } from '../components/States'
 import TrackingView from '../components/TrackingView'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useLang } from '../hooks/useLang'
 import { accountApi, ApiError, type Tracking } from '../lib/api'
 
@@ -15,6 +16,7 @@ import { accountApi, ApiError, type Tracking } from '../lib/api'
  */
 export default function TrackPage({ mode = 'track' }: { mode?: 'track' | 'cancel' }) {
   const { t } = useTranslation()
+  useDocumentTitle(mode === 'cancel' ? t('cancel.page_title') : t('track.title'))
   const lang = useLang()
   const { orderNo } = useParams()
   const [params] = useSearchParams()

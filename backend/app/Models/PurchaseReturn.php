@@ -46,8 +46,8 @@ class PurchaseReturn extends Model
     public static function nextNumber(): string
     {
         $prefix = 'PR-'.\App\Sync\Node::tag().now()->format('ym').'-';
-        $last = static::where('return_no', 'like', $prefix.'%')->orderByDesc('return_no')->value('return_no');
+        $last = static::where('return_no', 'like', $prefix.'%')->orderByRaw('length(return_no) desc, return_no desc')->value('return_no');
 
-        return $prefix.str_pad((string) ($last ? (int) substr($last, -4) + 1 : 1), 4, '0', STR_PAD_LEFT);
+        return $prefix.str_pad((string) ($last ? (int) substr($last, strlen($prefix)) + 1 : 1), 4, '0', STR_PAD_LEFT);
     }
 }

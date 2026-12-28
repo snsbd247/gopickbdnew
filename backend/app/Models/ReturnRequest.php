@@ -27,7 +27,7 @@ class ReturnRequest extends Model
 
     protected $fillable = [
         'return_no', 'order_id', 'customer_id', 'type', 'status', 'reason', 'reason_note', 'photos', 'requested_via', 'warehouse_id',
-        'refund_method', 'refund_amount', 'refund_account_id', 'refund_reference', 'exchange_order_id', 'revenue_recognized', 'admin_note',
+        'refund_method', 'refund_amount', 'refund_account_id', 'refund_reference', 'pos_session_id', 'exchange_order_id', 'revenue_recognized', 'admin_note',
         'approved_by', 'approved_at', 'received_by', 'received_at', 'completed_at',
     ];
 
@@ -66,10 +66,19 @@ class ReturnRequest extends Model
         return round((float) $this->items->sum(fn ($i) => $i->qty * (float) $i->unit_price), 2);
     }
 
+    /** ফেরত মালের দাম, বিলের ছাড় আর আলাদা VAT ভাগ করে (Order::returnCreditSql-এর একই নিয়ম) */
+    public function creditValue(): float
+    {
+        $o = $this->order;
+        $ratio = $o && (float) $o->subtotal > 0 ? ((float) $o->total - (float) $o->delivery_charge) / (float) $o->subtotal : 1.0;
+
+        return round($this->itemsValue() * max(0, $ratio), 2);
+    }
+
     public static function nextNumber(): string
     {
         $base = 'RT-'.\App\Sync\Node::tag().now()->format('ym').'-';
-        $last = self::where('return_no', 'like', $base.'%')->orderByDesc('return_no')->value('return_no');
+        $last = self::where('return_no', 'like', $base.'%')->orderByRaw('length(return_no) desc, return_no desc')->value('return_no');
 
         return $base.str_pad((string) ($last ? (int) substr($last, strlen($base)) + 1 : 1), 4, '0', STR_PAD_LEFT);
     }

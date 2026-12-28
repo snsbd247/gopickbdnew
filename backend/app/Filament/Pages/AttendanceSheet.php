@@ -191,7 +191,8 @@ class AttendanceSheet extends Page
             return;
         }
         if (($r['status'] ?? '') === '') {
-            Attendance::where('employee_id', $e->id)->whereDate('date', $this->date)->delete();
+            // মডেল ধরে মোছা: শুধু-দেখার অ্যাকাউন্ট (Shareholder) এখানেই আটকায়
+            Attendance::where('employee_id', $e->id)->whereDate('date', $this->date)->get()->each->delete();
 
             return;
         }

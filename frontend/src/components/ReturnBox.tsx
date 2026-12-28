@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useLang } from '../hooks/useLang'
 import { accountApi, ApiError, type ReturnInfo } from '../lib/api'
 import { formatPrice } from '../lib/format'
+import { qText } from '../lib/qty'
 
 /** অ্যাকাউন্টের অর্ডার পাতায় রিটার্ন (ফেজ ১২): আগের অনুরোধ + নতুন অনুরোধের ফর্ম */
 export default function ReturnBox({ orderNo, info }: { orderNo: string; info: ReturnInfo }) {
@@ -58,7 +59,7 @@ export default function ReturnBox({ orderNo, info }: { orderNo: string; info: Re
       {info.returns.map((r) => (
         <div key={r.return_no} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-pink-25 p-3 text-sm">
           <div>
-            <b className="font-mono">{r.return_no}</b> · {r.items.map((i) => `${i.name} × ${i.qty}`).join(', ')}
+            <b className="font-mono">{r.return_no}</b> · {r.items.map((i) => `${i.name} × ${qText(i.qty)}`).join(', ')}
           </div>
           <div className="flex items-center gap-3">
             <span className="rounded-full bg-white px-3 py-1 font-semibold text-brand">{t(`returns.status.${r.status}`, r.status)}</span>
@@ -85,13 +86,28 @@ export default function ReturnBox({ orderNo, info }: { orderNo: string; info: Re
                 <span>{i.name}{i.variant ? ` — ${i.variant}` : ''}</span>
                 <span className="flex items-center gap-2">
                   {t('returns.qty')}
-                  <select
-                    value={qty[i.order_item_id] ?? 0}
-                    onChange={(e) => setQty({ ...qty, [i.order_item_id]: Number(e.target.value) })}
-                    className="h-10 rounded-lg border border-line-strong px-2"
-                  >
-                    {Array.from({ length: i.max_qty + 1 }, (_, n) => <option key={n} value={n}>{n}</option>)}
-                  </select>
+                  {Number.isInteger(Number(i.max_qty)) ? (
+                    <select
+                      value={qty[i.order_item_id] ?? 0}
+                      onChange={(e) => setQty({ ...qty, [i.order_item_id]: Number(e.target.value) })}
+                      className="h-10 rounded-lg border border-line-strong px-2"
+                    >
+                      {Array.from({ length: Number(i.max_qty) + 1 }, (_, n) => <option key={n} value={n}>{n}</option>)}
+                    </select>
+                  ) : (
+                    // ওজনের পণ্য (0.75 kg): দশমিক লেখা যায়
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min={0}
+                      max={i.max_qty}
+                      step="0.001"
+                      value={qty[i.order_item_id] ?? ''}
+                      placeholder={`0 – ${qText(i.max_qty)}`}
+                      onChange={(e) => setQty({ ...qty, [i.order_item_id]: Math.min(Number(i.max_qty), Math.max(0, Number(e.target.value))) })}
+                      className="h-10 w-28 rounded-lg border border-line-strong px-2"
+                    />
+                  )}
                 </span>
               </label>
             ))}

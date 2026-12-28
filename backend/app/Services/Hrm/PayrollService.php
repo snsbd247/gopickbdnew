@@ -85,7 +85,9 @@ class PayrollService
         } else {
             $present = $rows->whereIn('status', ['present', 'late'])->count() + 0.5 * $rows->where('status', 'half_day')->count();
         }
-        $absent = max(0, count($wdAll) - $present - $paidLeave);
+        // হাজিরা শিটে হাতে "Holiday" দেয়া কাজের দিন: ছুটি, বেতন কাটে না
+        $handHoliday = $rows->where('status', 'holiday')->filter(fn ($r) => in_array($r->date->toDateString(), $wdEmployed, true))->count();
+        $absent = max(0, count($wdAll) - $present - $paidLeave - $handHoliday);
         // লেটে কাটা (v1.47.0): প্রতি N বার লেটে ১ দিনের বেতন; সেটিং ০ = বন্ধ
         $every = HrService::lateCutEvery();
         $lates = HrService::lateDays($rows);
@@ -123,8 +125,11 @@ class PayrollService
         return $n;
     }
 
-    /** ঘর বদলালে (ওভারটাইম ঘণ্টা, বোনাস, অন্য কাটা) আবার হিসাব */
-    public function compute(Payslip $p, ?Employee $e = null): Payslip
+    /**
+     * ঘর বদলালে (ওভারটাইম ঘণ্টা, বোনাস, অন্য কাটা) আবার হিসাব।
+     * Draft-এ যা কাটতে চাওয়া হয়েছে সেটাই লেখা থাকে (পরে হাজিরা ঠিক করলে যেন হারিয়ে না যায়), net-এ শুধু যতটা কাটা যায়; $final (Approve) হলে কাটা অঙ্কই বসে।
+     */
+    public function compute(Payslip $p, ?Employee $e = null, bool $final = false): Payslip
     {
         $e ??= $p->employee;
         $monthly = (float) $p->basic + (float) $p->allowances;
@@ -133,7 +138,19 @@ class PayrollService
         $p->overtime_amount = round((float) $p->overtime_hours * $otRate, 2);
         $p->absence_deduction = round(min($monthly, (float) $p->absent_days * $perDay), 2);
         $p->gross = round($monthly + (float) $p->overtime_amount + (float) $p->bonus + (float) $p->commission, 2);
-        $p->net = round(max(0, $p->gross - (float) $p->absence_deduction - (float) $p->late_deduction - (float) $p->advance_deduction - (float) $p->other_deduction), 2);
+        // কাটা যায় শুধু যতটা বেতন আছে (আগে অন্য কাটা, তারপর অগ্রিম); অগ্রিমের কিস্তি খোলা অগ্রিমের বেশি নয় — বাকিটা পরের মাসে কাটবে
+        $left = max(0, round($p->gross - (float) $p->absence_deduction - (float) $p->late_deduction, 2));
+        $other = round(min((float) $p->other_deduction, $left), 2);
+        $left = round($left - $other, 2);
+        $advance = 0.0;
+        if ((float) $p->advance_deduction > 0) {
+            $open = (float) SalaryAdvance::where('employee_id', $p->employee_id)->where('status', 'open')->sum('remaining');
+            $advance = round(min((float) $p->advance_deduction, $left, $open), 2);
+        }
+        if ($final) {
+            [$p->other_deduction, $p->advance_deduction] = [$other, $advance];
+        }
+        $p->net = round($left - $advance, 2);
 
         return $p;
     }
@@ -175,8 +192,13 @@ class PayrollService
         }
 
         return DB::transaction(function () use ($run) {
+            // একই সময়ে দুজন Approve চাপলে অগ্রিম যেন দুবার না কাটে
+            if (PayrollRun::whereKey($run->id)->lockForUpdate()->value('status') !== 'draft') {
+                throw new RuntimeException('This payroll is already approved.');
+            }
             $run->load('payslips.employee');
             foreach ($run->payslips as $p) {
+                $this->compute($p, null, true)->save();
                 $left = (float) $p->advance_deduction;
                 foreach (SalaryAdvance::where('employee_id', $p->employee_id)->where('status', 'open')->orderBy('given_on')->lockForUpdate()->get() as $a) {
                     if ($left <= 0) {
@@ -188,6 +210,7 @@ class PayrollService
                     $left -= $take;
                 }
             }
+            $this->total($run);
             $run->update(['status' => 'approved', 'approved_at' => now()]);
 
             if (AutoPoster::on()) {
@@ -273,7 +296,7 @@ class PayrollService
                 try {
                     app(Ledger::class)->post($pay->paid_on, [
                         ['account' => $coa->get('salary_payable'), 'debit' => $amount],
-                        ['account' => $accountId ? Account::find($accountId) : $coa->get('cash'), 'credit' => $amount],
+                        ['account' => $accountId ? Account::find($accountId) : $coa->forMethod($pay->method, $p->employee?->branch_id), 'credit' => $amount],
                     ], ['type' => 'auto', 'source' => $pay, 'event' => 'salary.paid', 'narration' => 'Salary '.$p->run->label().' — '.$p->employee?->name]);
                 } catch (\Throwable $e) {
                     report($e);

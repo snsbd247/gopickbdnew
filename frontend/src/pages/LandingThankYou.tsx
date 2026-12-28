@@ -5,7 +5,8 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import PaymentStatus from '../components/PaymentStatus'
 import { ErrorState, Loading } from '../components/States'
 import { api } from '../lib/api'
-import { formatNumber, formatPrice } from '../lib/format'
+import { qText } from '../lib/qty'
+import { formatPrice } from '../lib/format'
 import { initAnalytics, purchase } from '../lib/analytics'
 import { useSite } from '../hooks/useSite'
 import { LandingShell } from './LandingPage'
@@ -59,7 +60,7 @@ export default function LandingThankYou() {
       <div className="mx-4 mt-6 rounded-xl border border-line p-4">
         {o.items.map((i, k) => (
           <div key={k} className="flex justify-between gap-3 text-[14px]">
-            <span>{i.name}{i.variant ? ` (${i.variant})` : ''} × {formatNumber(i.qty, lang)}</span>
+            <span>{i.name}{i.variant ? ` (${i.variant})` : ''} × {qText(i.qty)}</span>
             <span className="font-semibold">{formatPrice(i.line_total, lang)}</span>
           </div>
         ))}

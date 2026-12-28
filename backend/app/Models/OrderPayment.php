@@ -24,13 +24,23 @@ class OrderPayment extends Model
         return $this->belongsTo(User::class, 'received_by');
     }
 
+    protected static function booted(): void
+    {
+        // ক্যাশ নেয়ার সময় ওই স্টাফের শিফট খোলা থাকলে টাকাটা তার ড্রয়ারে (Due book, Sales, Repairs... POS-এর বাইরে নিলেও)
+        static::creating(function (self $p) {
+            if ($p->method === 'cash' && ! $p->pos_session_id && ($u = auth()->user()) instanceof User) {
+                $p->pos_session_id = PosSession::withoutGlobalScopes()->where('user_id', $u->id)->whereNull('closed_at')->latest('id')->value('id');
+            }
+        });
+    }
+
     /** মানি রিসিটের নম্বর (v1.36.0): এক রসিদে কয়েকটা বিলের টাকা থাকতে পারে — MR-{শাখা}{yymm}-0001 */
     public static function nextReceiptNo(): string
     {
         $prefix = 'MR-'.\App\Sync\Node::tag().now()->format('ym').'-';
-        $last = static::where('receipt_no', 'like', $prefix.'%')->orderByDesc('receipt_no')->value('receipt_no');
+        $last = static::where('receipt_no', 'like', $prefix.'%')->orderByRaw('length(receipt_no) desc, receipt_no desc')->value('receipt_no');
 
-        return $prefix.str_pad((string) ($last ? (int) substr($last, -4) + 1 : 1), 4, '0', STR_PAD_LEFT);
+        return $prefix.str_pad((string) ($last ? (int) substr($last, strlen($prefix)) + 1 : 1), 4, '0', STR_PAD_LEFT);
     }
 
     public function session(): BelongsTo

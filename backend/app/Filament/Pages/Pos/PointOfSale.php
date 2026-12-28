@@ -785,7 +785,7 @@ class PointOfSale extends Page
                 $s = $this->session();
                 $x = $s ? $this->pos()->summary($s) : null;
 
-                return $x ? 'Cash expected in the drawer: ৳'.number_format($x['expected'], 2).' (opening ৳'.number_format($x['opening'], 2).' + cash sales ৳'.number_format($x['cash_sales'], 2).' + in ৳'.number_format($x['cash_in'], 2).' − out ৳'.number_format($x['cash_out'], 2).')' : null;
+                return $x ? 'Cash expected in the drawer: ৳'.number_format($x['expected'], 2).' (opening ৳'.number_format($x['opening'], 2).' + cash sales ৳'.number_format($x['cash_sales'], 2).' + in ৳'.number_format($x['cash_in'], 2).' − out ৳'.number_format($x['cash_out'], 2).($x['cash_refunds'] > 0 ? ' − refunds ৳'.number_format($x['cash_refunds'], 2) : '').')' : null;
             })
             ->form([
                 Forms\Components\TextInput::make('counted')->label('Cash counted in the drawer')->numeric()->minValue(0)->prefix('৳')->required(),

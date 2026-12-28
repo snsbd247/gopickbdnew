@@ -160,6 +160,12 @@ class AppServiceProvider extends ServiceProvider
         \Filament\Tables\Table::configureUsing(fn (\Filament\Tables\Table $table) => $table
             ->paginated([50, 100, 200, 500])->defaultPaginationPageOption(50));
 
+        // তালিকার সুইচ আর লেখার ঘর: শুধু দেখার অনুমতি থাকলে বন্ধ (Filament এগুলোতে পার্মিশন দেখে না)
+        foreach ([\Filament\Tables\Columns\ToggleColumn::class, \Filament\Tables\Columns\TextInputColumn::class,
+            \Filament\Tables\Columns\SelectColumn::class, \Filament\Tables\Columns\CheckboxColumn::class] as $columnClass) {
+            $columnClass::configureUsing(fn ($column) => $column->disabled(fn ($record = null) => ! \App\Support\Permissions::canEditInline($record ? $record::class : null)));
+        }
+
         // private ফাইলের ঘরে বানানো path চলে না। isImportant: Filament-এর নিজের setUp() এর পরে বসতে হয়, নইলে ওটাই জেতে
         \Filament\Forms\Components\FileUpload::configureUsing(\App\Support\PrivateUploads::guard(...), isImportant: true);
 

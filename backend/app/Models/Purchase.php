@@ -73,8 +73,8 @@ class Purchase extends Model
     public static function nextNumber(): string
     {
         $prefix = 'PO-'.\App\Sync\Node::tag().now()->format('ym').'-';
-        $last = static::withoutGlobalScope('branch')->where('purchase_no', 'like', $prefix.'%')->orderByDesc('purchase_no')->value('purchase_no');
+        $last = static::withoutGlobalScope('branch')->where('purchase_no', 'like', $prefix.'%')->orderByRaw('length(purchase_no) desc, purchase_no desc')->value('purchase_no');
 
-        return $prefix.str_pad((string) ($last ? (int) substr($last, -4) + 1 : 1), 4, '0', STR_PAD_LEFT);
+        return $prefix.str_pad((string) ($last ? (int) substr($last, strlen($prefix)) + 1 : 1), 4, '0', STR_PAD_LEFT);
     }
 }

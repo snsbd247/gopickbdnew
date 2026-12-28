@@ -21,7 +21,9 @@ class CancelUnpaidOrders extends Command
     {
         $n = 0;
         Order::whereIn('payment_method', \App\Services\Payment\OnlinePayments::PREPAID)
-            ->where('payment_status', 'unpaid')
+            // ওয়ালেট থেকে আংশিক দিয়ে বাকিটা অনলাইনে না দিলেও (ওয়ালেটের টাকা বাতিলে ফেরত যায়)
+            ->where(fn ($q) => $q->where('payment_status', 'unpaid')
+                ->orWhere(fn ($w) => $w->where('payment_status', 'partial')->where('wallet_used', '>', 0)->whereColumn('advance_paid', '<=', 'wallet_used')))
             ->where('status', Order::PENDING)
             ->where('created_at', '<', now()->subHours((int) $this->option('hours')))
             ->each(function (Order $order) use ($status, &$n) {

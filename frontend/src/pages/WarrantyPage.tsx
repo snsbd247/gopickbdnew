@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useLang } from '../hooks/useLang'
 import { useSite } from '../hooks/useSite'
 import { api, ApiError } from '../lib/api'
@@ -10,6 +11,7 @@ import NotFoundPage from './NotFoundPage'
 /** /warranty — সিরিয়াল নম্বর দিয়ে ওয়ারেন্টি দেখা (মডিউল serials; কাস্টমারের তথ্য দেখায় না) */
 export default function WarrantyPage() {
   const { t, i18n } = useTranslation()
+  useDocumentTitle(t('warranty.title'))
   const lang = useLang()
   const { data: site } = useSite()
   const [params] = useSearchParams()

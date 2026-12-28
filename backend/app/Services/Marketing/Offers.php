@@ -145,7 +145,9 @@ class Offers
             }
             $p = Product::query()->visible()->with('mainImage')->find($o->reward_product_id);
             $qty = max(1, (float) ($o->get_qty ?: 1));
-            if (! $p || $p->has_variants || (float) $p->stock + 0.0005 < $qty) {
+            // অনলাইনে শুধু Online গুদামের স্টক (চেকআউটও সেখান থেকেই নেয়), নইলে গিফটের জন্য অর্ডার আটকে যেত
+            $have = $p ? (float) (\App\Support\Branches::onlineStock($p->id) ?? $p->stock) : 0.0;
+            if (! $p || $p->has_variants || $have + 0.0005 < $qty) {
                 continue;
             }
             $gifts[] = [
@@ -253,5 +255,23 @@ class Offers
             Offer::whereKey($a['id'])->incrementEach(['orders_count' => 1, 'discount_given' => (float) $a['saving']]);
         }
         $this->flush(); // বিক্রি গোনা বদলেছে — পরের হিসাব নতুন করে পড়বে
+    }
+
+    /** অর্ডার বাতিল বা পণ্য বদলালে: flash-এর গোনা পরিমাণ ফেরত ($totals = অফারের অর্ডার/ছাড়ের হিসাবও) */
+    public function release(Order $order, bool $totals = true): void
+    {
+        $n = 0;
+        foreach ($order->loadMissing('items')->items->whereNotNull('offer_id')->where('is_gift', false) as $i) {
+            $n += Offer::whereKey($i->offer_id)->where('type', Offer::FLASH)->update(['sold_qty' => \Illuminate\Support\Facades\DB::raw('greatest(0, sold_qty - '.(float) $i->qty.')')]);
+        }
+        foreach ($totals ? ($order->offers ?? []) : [] as $a) {
+            if (! empty($a['id'])) {
+                $n += Offer::whereKey($a['id'])->update(['orders_count' => \Illuminate\Support\Facades\DB::raw('case when orders_count > 0 then orders_count - 1 else 0 end'),
+                    'discount_given' => \Illuminate\Support\Facades\DB::raw('greatest(0, discount_given - '.(float) ($a['saving'] ?? 0).')')]);
+            }
+        }
+        if ($n) {
+            $this->flush();
+        }
     }
 }
